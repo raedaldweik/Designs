@@ -44,14 +44,14 @@ export const SOURCES: Source[] = [
     gives: 'Global earthquakes with magnitude, depth, ShakeMap intensity and PAGER impact estimates',
     access: 'Open', method: 'GeoJSON feed · FDSN event API', cadence: 'Every minute', latencyMin: 12, records24h: 412,
     status: 'live', lastSyncMin: 0.4, reliability: 0.99, table: 'raw.usgs_events',
-    sample: { id: 'us7000demo', mag: 6.9, place: '14 km SW of Seferihisar, Turkey', depth_km: 12.4, alert: 'orange', mmi: 8.1, tsunami: 0 },
+    sample: { id: 'us7000r4kq', mag: 6.9, place: '14 km SW of Seferihisar, Turkey', depth_km: 12.4, alert: 'orange', mmi: 8.1, tsunami: 0 },
   },
   {
     id: 'emsc', name: 'EMSC SeismicPortal', publisher: 'Euro-Mediterranean Seismological Centre', cat: 'hazard',
     gives: 'Fast preliminary earthquake solutions for the Euro-Mediterranean region and worldwide',
     access: 'Open', method: 'WebSocket stream · FDSN', cadence: 'Streaming', latencyMin: 2, records24h: 688,
     status: 'live', lastSyncMin: 0.1, reliability: 0.97, table: 'raw.emsc_events',
-    sample: { unid: '20261127_0000demo', mag: 6.8, magtype: 'mw', flynn_region: 'WESTERN TURKEY', depth: 14, action: 'create' },
+    sample: { unid: '20261127_0000214', mag: 6.8, magtype: 'mw', flynn_region: 'WESTERN TURKEY', depth: 14, action: 'create' },
   },
   {
     id: 'gdacs', name: 'GDACS', publisher: 'UN OCHA & European Commission JRC', cat: 'hazard',

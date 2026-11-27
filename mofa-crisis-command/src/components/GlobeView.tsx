@@ -1,7 +1,7 @@
 /**
- * Interactive crisis globe. Replaces the kit's static globe illustration with a real WebGL globe that
- * keeps the same art direction: aubergine sphere, rose atmosphere, glowing hotspots, golden routes from Doha.
- * Country outlines are bundled (Natural Earth 110m) so the globe renders with no network access.
+ * Offline crisis globe (WebGL). Real night-time Earth imagery with relief, rose atmosphere, glowing
+ * hotspots and golden routes from Doha. Everything is bundled, so it renders with no network access —
+ * it is the fallback for the Google Maps 3D globe in GoogleGlobe.tsx.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Globe, { type GlobeMethods } from 'react-globe.gl';
@@ -14,6 +14,8 @@ import { CITIZEN_CITIES, CITIZENS_BY_COUNTRY } from '../data/citizens';
 import { MISSIONS } from '../data/missions';
 import { useSize } from './ui';
 import { fmtInt } from '../lib/format';
+import earthNight from '../assets/globe/earth-night.jpg';
+import earthRelief from '../assets/globe/earth-topology.png';
 
 export interface Layers { crises: boolean; citizens: boolean; missions: boolean; routes: boolean }
 
@@ -49,20 +51,20 @@ export function GlobeView({
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
-  const material = useMemo(
-    () => new MeshPhongMaterial({ color: new Color('#1d1229'), emissive: new Color('#160a1f'), emissiveIntensity: 0.9, shininess: 18, specular: new Color('#6b3d78') }),
-    [],
-  );
+  // the library assigns the imagery and relief textures onto this material once they load
+  const material = useMemo(() => new MeshPhongMaterial({ bumpScale: 7, shininess: 14, specular: new Color('#3a2a55') }), []);
 
   /* scene setup: lights, controls, initial camera */
   useEffect(() => {
     const g = globe.current;
     if (!g || !ready) return;
-    const key = new DirectionalLight(0xffd3e6, 2.4);
+    // night imagery is dark by nature: light it evenly, then add a warm key and a violet rim for depth
+    const key = new DirectionalLight(0xffe1ee, 2.6);
     key.position.set(-1.2, 1.1, 0.9);
-    const rim = new DirectionalLight(0x8b5cf6, 1.1);
+    const rim = new DirectionalLight(0x9a6bff, 1.6);
     rim.position.set(1.4, -0.6, -0.4);
-    g.lights([new AmbientLight(0x9b7fb5, 1.5), key, rim]);
+    g.lights([new AmbientLight(0xd9ccff, 4.6), key, rim]);
+
     const c = g.controls();
     c.enablePan = false;
     c.minDistance = 150;
@@ -147,10 +149,11 @@ export function GlobeView({
           height={h}
           backgroundColor="rgba(0,0,0,0)"
           globeMaterial={material}
+          globeImageUrl={earthNight}
+          bumpImageUrl={earthRelief}
           showAtmosphere
-          atmosphereColor="#f08ab4"
-          atmosphereAltitude={0.19}
-          showGraticules
+          atmosphereColor="#f29ac0"
+          atmosphereAltitude={0.2}
           onGlobeReady={() => setReady(true)}
           onGlobeClick={() => onSelectRef.current(null)}
           /* countries */
@@ -159,13 +162,13 @@ export function GlobeView({
           polygonCapColor={(d) => {
             const f = d as CountryFeature;
             const c = crisisByIso.get(String(f.id));
-            if (String(f.id) === '634') return 'rgba(226,150,176,.95)';
-            if (!c) return 'rgba(74,50,96,.9)';
-            const a = c.id === selectedId ? 0.78 : [0.2, 0.34, 0.46, 0.6][SEV_META[c.severity].rank];
+            if (String(f.id) === '634') return 'rgba(255,255,255,.55)';
+            if (!c) return 'rgba(0,0,0,0)';
+            const a = c.id === selectedId ? 0.62 : [0.14, 0.24, 0.34, 0.46][SEV_META[c.severity].rank];
             return hexA(SEV_META[c.severity].color, a);
           }}
-          polygonSideColor={() => 'rgba(20,10,28,.6)'}
-          polygonStrokeColor={(d) => (crisisByIso.has(String((d as CountryFeature).id)) ? 'rgba(255,214,226,.7)' : 'rgba(222,190,240,.22)')}
+          polygonSideColor={() => 'rgba(0,0,0,0)'}
+          polygonStrokeColor={(d) => (crisisByIso.has(String((d as CountryFeature).id)) ? 'rgba(255,214,226,.75)' : 'rgba(200,190,255,.16)')}
           polygonsTransitionDuration={0}
           polygonLabel={(d) => {
             const f = d as CountryFeature;

@@ -4,7 +4,8 @@ import { CRISES, FEED, HERO_ID, SEV_COUNTS, SEV_META, TOTALS, TYPE_META, crisisB
 import { TOTAL_ABROAD } from '../data/citizens';
 import { FUNNEL, sourceById } from '../data/sources';
 import { READINESS } from '../data/agents';
-import { GlobeView, type Layers } from '../components/GlobeView';
+import type { Layers } from '../components/GlobeView';
+import { CrisisGlobe } from '../components/CrisisGlobe';
 import { CrisisFile } from '../components/CrisisFile';
 import { Assistant } from '../components/Assistant';
 import { AiTag, CountUp, Flag, Panel, Seg, SevChip, TypeIcon } from '../components/ui';
@@ -136,7 +137,7 @@ export function Watch({
 
         {/* globe stage */}
         <div className="stage">
-          <GlobeView selectedId={selectedId} onSelect={onSelect} layers={layers} focus={focus} />
+          <CrisisGlobe selectedId={selectedId} onSelect={onSelect} layers={layers} focus={focus} />
           <div className="stage-top">
             {focus ? (
               <button className="btn" onClick={() => onSelect(null)}><ArrowLeft size={14} /> Global view</button>

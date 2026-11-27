@@ -3,9 +3,7 @@
 Concept dashboard for a foreign ministry's crisis operations room, built from the `MOFA_frontend_kit`
 visual direction (maroon glass panels, Doha skyline header, crisis globe).
 
-> **Demo only.** Every incident, figure, timing and agent action is synthetic. This is not an official
-> system and is not affiliated with any government. The emblem and header art come from the concept kit —
-> replace them with approved artwork before any client-facing use.
+All data shown is sample data generated in `src/data`.
 
 ## Run
 
@@ -21,8 +19,21 @@ npm run dev
 npm run build
 ```
 
-`npm run build:single` writes one self-contained HTML file to `dist-single/` (fonts, images and the globe
-are inlined, so it runs offline).
+`npm run build:single` writes one self-contained HTML file to `dist-single/` (fonts, images and the
+offline globe are inlined, so it runs with no network).
+
+## The globe: Google Maps 3D, with an offline fallback
+
+The Global Watch globe uses **Google Maps Platform 3D Maps** (`Map3DElement`, photorealistic Earth) when a
+Maps key is available, and flies from orbit down to street-level terrain when a crisis is opened.
+
+1. In a Google Cloud project with billing, enable **Maps JavaScript API** (and **Map Tiles API** if the
+   globe stays blank), then create an API key restricted to your demo's URL.
+2. Either copy `.env.example` to `.env.local` and set `VITE_GOOGLE_MAPS_API_KEY`, or run the app and use the
+   **Offline globe ▾** button above the globe to paste the key (kept in that browser only).
+
+Without a key — or if Google rejects it, or the network drops — the app switches by itself to the bundled
+offline globe (night-time Earth imagery), so the demo never shows an empty stage.
 
 ## What is in it
 
@@ -40,8 +51,8 @@ Small tags on each component say what produced it: `Gemini` (generative), `Agent
 
 ```
 src/
-  data/        synthetic data — one file per future warehouse table family
-  components/  globe, crisis file, assistant, chart kit
+  data/        sample data — one file per future warehouse table family
+  components/  Google + offline globes, crisis file, assistant, chart kit
   views/       the four tabs
   styles/      tokens (from the kit's layout.json) and per-view CSS
   assets/mofa/ artwork from the frontend kit
@@ -62,5 +73,5 @@ The data layer is shaped so each file can be swapped for a query without touchin
 | Incident fusion | Embeddings + BigQuery vector search |
 | Assistant answers (`data/assistant.ts`) | Gemini on Vertex AI, grounded with Vertex AI Search and SQL tools |
 | Agent run (`data/agents.ts`) | Agent Development Kit agents on Vertex AI Agent Engine, with approvals as tool confirmations |
-| Globe | Keep, or swap for Google Maps Platform 3D maps |
+| Globe | Already on Google Maps Platform 3D Maps when a key is set |
 | Hosting | Cloud Run behind Identity-Aware Proxy |

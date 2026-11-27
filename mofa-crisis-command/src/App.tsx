@@ -83,7 +83,6 @@ export default function App() {
               <p>Global Situational Awareness<i>•</i>Citizen Safety<i>•</i>Humanitarian Response</p>
             </div>
             <div className="hdr-right">
-              <span className="demo-flag" title="Concept demo. Every incident, figure and timing is simulated. Not an official system.">Demo · synthetic data</span>
               <Clock />
               <button className="icon-btn" aria-label={`${pending} decisions awaiting approval`} onClick={() => go('response')}>
                 <Bell size={17} />

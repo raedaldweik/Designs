@@ -264,6 +264,139 @@
   pointer-events: none;
 }
 
+/* Google Maps 3D host. No bleed under the side panels: Google's logo and attribution must stay visible. */
+.gmaps-host {
+  position: absolute;
+  inset: -34px 0 0;
+  border-radius: 18px;
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse 55% 58% at 50% 49%, #000 68%, transparent 100%), linear-gradient(to top, #000 28px, transparent 28px);
+  mask-image: radial-gradient(ellipse 55% 58% at 50% 49%, #000 68%, transparent 100%), linear-gradient(to top, #000 28px, transparent 28px);
+}
+.gmaps-host gmp-map-3d {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease);
+}
+.gmaps-host.steady gmp-map-3d {
+  opacity: 1;
+}
+.gmaps-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-2);
+  pointer-events: none;
+}
+.stage:has(.gmaps-host) .stage-legend {
+  bottom: 36px;
+}
+.stage:has(.gmaps-host) .stage-hint {
+  display: none;
+}
+
+/* globe source switch */
+.globe-src {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 4;
+}
+.globe-src > .btn {
+  background: rgba(24, 18, 32, 0.58);
+  border-color: var(--line);
+  backdrop-filter: blur(18px);
+  color: var(--text-2);
+}
+.globe-pop {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  width: 292px;
+  padding: 8px;
+  display: grid;
+  gap: 4px;
+  background: linear-gradient(152deg, rgba(60, 30, 52, 0.94), rgba(22, 18, 30, 0.96));
+  animation: viewin 0.25s var(--ease) both;
+}
+.globe-opt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--text-2);
+}
+.globe-opt:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07);
+}
+.globe-opt:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.globe-opt b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.globe-opt small,
+.globe-key small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--text-3);
+}
+.globe-note {
+  margin: 2px 4px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #ffd98c;
+  background: rgba(255, 197, 92, 0.1);
+  border: 1px solid rgba(255, 197, 92, 0.3);
+}
+.globe-key {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+.globe-key label {
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.globe-key > div {
+  display: flex;
+  gap: 6px;
+}
+.globe-key input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font: 11.5px var(--mono);
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--line-2);
+}
+.linkish {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-size: 10.5px;
+}
+
 /* globe HTML markers */
 .gm {
   position: relative;

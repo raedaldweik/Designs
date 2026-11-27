@@ -115,7 +115,7 @@ export const QAS: QA[] = [
 
 export const FALLBACK: Answer = {
   kind: 'genai',
-  text: 'In this demo I answer from the synthetic incident record, the consular registry and the aid ledger. Try one of the suggested questions below.',
+  text: 'I can answer from the incident record, the consular registry and the aid ledger. Try one of the suggested questions below.',
 };
 
 export function findAnswer(q: string): Answer {
