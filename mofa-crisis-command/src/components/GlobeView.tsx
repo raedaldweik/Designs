@@ -1,11 +1,12 @@
 /**
- * Offline crisis globe (WebGL). Real night-time Earth imagery with relief, rose atmosphere, glowing
- * hotspots and golden routes from Doha. Everything is bundled, so it renders with no network access —
- * it is the fallback for the Google Maps 3D globe in GoogleGlobe.tsx.
+ * Offline crisis globe (WebGL). A realistic Earth — natural-colour daylight imagery, terrain relief,
+ * ocean glint, night-side city lights and atmospheric shading (see lib/earthMaterial) — carrying the
+ * crisis hotspots, citizen clusters, missions and routes from Doha. Everything is bundled, so it renders
+ * with no network access; it is also the fallback for the Google Maps 3D globe in GoogleGlobe.tsx.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Globe, { type GlobeMethods } from 'react-globe.gl';
-import { AmbientLight, Color, DirectionalLight, MeshPhongMaterial } from 'three';
+import { AmbientLight, DirectionalLight } from 'three';
 import { feature } from 'topojson-client';
 import { geoCircle } from 'd3-geo';
 import worldTopo from 'world-atlas/countries-110m.json';
@@ -14,8 +15,7 @@ import { CITIZEN_CITIES, CITIZENS_BY_COUNTRY } from '../data/citizens';
 import { MISSIONS } from '../data/missions';
 import { useSize } from './ui';
 import { fmtInt } from '../lib/format';
-import earthNight from '../assets/globe/earth-night.jpg';
-import earthRelief from '../assets/globe/earth-topology.png';
+import { LOOK_WATCH, createEarthMaterial } from '../lib/earthMaterial';
 
 export interface Layers { crises: boolean; citizens: boolean; missions: boolean; routes: boolean }
 
@@ -51,19 +51,16 @@ export function GlobeView({
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
-  // the library assigns the imagery and relief textures onto this material once they load
-  const material = useMemo(() => new MeshPhongMaterial({ bumpScale: 7, shininess: 14, specular: new Color('#3a2a55') }), []);
+  const material = useMemo(() => createEarthMaterial(LOOK_WATCH), []);
 
   /* scene setup: lights, controls, initial camera */
   useEffect(() => {
     const g = globe.current;
     if (!g || !ready) return;
-    // night imagery is dark by nature: light it evenly, then add a warm key and a violet rim for depth
-    const key = new DirectionalLight(0xffe1ee, 2.6);
+    // the Earth shader lights itself; these only shade the data marks (points, polygon sides)
+    const key = new DirectionalLight(0xfff4e0, 2.2);
     key.position.set(-1.2, 1.1, 0.9);
-    const rim = new DirectionalLight(0x9a6bff, 1.6);
-    rim.position.set(1.4, -0.6, -0.4);
-    g.lights([new AmbientLight(0xd9ccff, 4.6), key, rim]);
+    g.lights([new AmbientLight(0xffffff, 2.6), key]);
 
     const c = g.controls();
     c.enablePan = false;
@@ -118,13 +115,13 @@ export function GlobeView({
     if (layers.citizens)
       for (const c of CITIZEN_CITIES)
         pts.push({
-          lat: c.lat, lng: c.lng, r: 0.14 + Math.sqrt(c.count) * 0.0115, color: c.crisisId ? 'rgba(255,214,150,.95)' : 'rgba(132,214,255,.85)',
+          lat: c.lat, lng: c.lng, r: 0.14 + Math.sqrt(c.count) * 0.0115, color: c.crisisId ? 'rgba(255,255,255,1)' : 'rgba(236,214,160,.95)',
           label: `<b>${c.city}</b><br/>${fmtInt(c.count)} registered citizens`,
         });
     if (layers.missions)
       for (const m of MISSIONS)
         pts.push({
-          lat: m.lat, lng: m.lng, r: 0.2, color: m.status === 'Operational' ? 'rgba(255,255,255,.95)' : 'rgba(255,184,75,1)',
+          lat: m.lat, lng: m.lng, r: 0.2, color: m.status === 'Operational' ? 'rgba(170,205,255,1)' : 'rgba(255,154,98,1)',
           label: `<b>${m.kind} — ${m.city}</b><br/>${m.status}`,
         });
     return pts;
@@ -149,11 +146,9 @@ export function GlobeView({
           height={h}
           backgroundColor="rgba(0,0,0,0)"
           globeMaterial={material}
-          globeImageUrl={earthNight}
-          bumpImageUrl={earthRelief}
           showAtmosphere
-          atmosphereColor="#f29ac0"
-          atmosphereAltitude={0.2}
+          atmosphereColor="#6ea8ff"
+          atmosphereAltitude={0.16}
           onGlobeReady={() => setReady(true)}
           onGlobeClick={() => onSelectRef.current(null)}
           /* countries */
@@ -162,13 +157,13 @@ export function GlobeView({
           polygonCapColor={(d) => {
             const f = d as CountryFeature;
             const c = crisisByIso.get(String(f.id));
-            if (String(f.id) === '634') return 'rgba(255,255,255,.55)';
+            if (String(f.id) === '634') return 'rgba(227,207,160,.7)';
             if (!c) return 'rgba(0,0,0,0)';
-            const a = c.id === selectedId ? 0.62 : [0.14, 0.24, 0.34, 0.46][SEV_META[c.severity].rank];
+            const a = c.id === selectedId ? 0.5 : [0.16, 0.24, 0.32, 0.42][SEV_META[c.severity].rank];
             return hexA(SEV_META[c.severity].color, a);
           }}
           polygonSideColor={() => 'rgba(0,0,0,0)'}
-          polygonStrokeColor={(d) => (crisisByIso.has(String((d as CountryFeature).id)) ? 'rgba(255,214,226,.75)' : 'rgba(200,190,255,.16)')}
+          polygonStrokeColor={(d) => (crisisByIso.has(String((d as CountryFeature).id)) ? 'rgba(255,228,232,.85)' : 'rgba(255,255,255,.13)')}
           polygonsTransitionDuration={0}
           polygonLabel={(d) => {
             const f = d as CountryFeature;
@@ -193,8 +188,8 @@ export function GlobeView({
           arcsData={arcs}
           arcColor={(d: object) => {
             const a = d as { solid: boolean; evac: boolean };
-            if (a.solid) return ['rgba(255,206,120,.34)', 'rgba(255,206,120,.16)'];
-            return a.evac ? ['rgba(160,225,255,0)', 'rgba(160,225,255,1)'] : ['rgba(255,226,160,1)', 'rgba(255,150,170,0)'];
+            if (a.solid) return ['rgba(255,236,190,.5)', 'rgba(255,236,190,.22)'];
+            return a.evac ? ['rgba(190,235,255,0)', 'rgba(210,240,255,1)'] : ['rgba(255,240,200,1)', 'rgba(255,214,140,0)'];
           }}
           arcStroke={(d: object) => ((d as { solid: boolean }).solid ? 0.22 : 0.5)}
           arcAltitudeAutoScale={0.42}

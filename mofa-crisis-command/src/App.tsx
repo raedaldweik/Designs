@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bell, ChartColumn, Globe2, Network, User, Workflow } from 'lucide-react';
+import { Landing } from './views/Landing';
 import { Watch } from './views/Watch';
 import { Response } from './views/Response';
 import { Executive } from './views/Executive';
 import { Fabric } from './views/Fabric';
+import { Skyline } from './components/Skyline';
 import { APPROVALS } from './data/agents';
 import { HERO_ID, crisisById } from './data/crises';
-import { SOURCES } from './data/sources';
 import { useNow } from './components/ui';
 import { dohaTime } from './lib/format';
-import headerBg from './assets/mofa/header-background@2x.jpg';
 import emblem from './assets/mofa/qatar-emblem@3x.png';
+import aircraft from './assets/mofa/evacuation-aircraft@2x.jpg';
 
-type Tab = 'watch' | 'response' | 'executive' | 'fabric';
+type Tab = 'home' | 'watch' | 'response' | 'executive' | 'fabric';
 export type Decision = 'approved' | 'rejected';
 export type Decisions = Partial<Record<string, { state: Decision; at: number }>>;
 
-const TABS: { id: Tab; label: string; icon: typeof Globe2 }[] = [
+const TABS: { id: Exclude<Tab, 'home'>; label: string; icon: typeof Globe2 }[] = [
   { id: 'watch', label: 'Global Watch', icon: Globe2 },
   { id: 'response', label: 'Response Desk', icon: Workflow },
   { id: 'executive', label: 'Executive Brief', icon: ChartColumn },
@@ -25,7 +26,7 @@ const TABS: { id: Tab; label: string; icon: typeof Globe2 }[] = [
 
 function readHash(): { tab: Tab; id: string | null } {
   const [t, id] = window.location.hash.replace(/^#\/?/, '').split('/');
-  const tab = (TABS.find((x) => x.id === t)?.id ?? 'watch') as Tab;
+  const tab: Tab = TABS.find((x) => x.id === t)?.id ?? 'home';
   return { tab, id: tab === 'watch' && id && crisisById(id) ? id : null };
 }
 
@@ -34,9 +35,8 @@ function Clock() {
   const { time, date } = dohaTime(new Date(now));
   return (
     <div className="clock">
-      <small>Doha (AST)</small>
       <b className="num">{time}</b>
-      <small>{date}</small>
+      <small>Doha · {date.replace(/ \d{4}$/, '')}</small>
     </div>
   );
 }
@@ -48,7 +48,11 @@ export default function App() {
   useEffect(() => {
     const on = () => setRoute(readHash());
     window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
+    window.addEventListener('popstate', on);
+    return () => {
+      window.removeEventListener('hashchange', on);
+      window.removeEventListener('popstate', on);
+    };
   }, []);
 
   const go = useCallback((t: Tab, cid?: string | null) => {
@@ -59,65 +63,66 @@ export default function App() {
   }, []);
 
   const pending = APPROVALS.filter((a) => !decisions[a.id]).length;
-  const live = SOURCES.filter((s) => s.status === 'live').length;
 
   return (
     <>
       <div className="backdrop" />
-      <div className="app">
-        <header className="hdr">
-          <div className="hdr-bg" style={{ backgroundImage: `url(${headerBg})` }} />
-          <div className="hdr-scrim" />
-          <div className="hdr-inner">
-            <div className="brand">
-              <div className="brand-text">
-                <div className="brand-ar" lang="ar">وزارة الخارجية</div>
-                <div className="brand-en">Ministry of Foreign Affairs</div>
-                <div className="brand-sub">State of Qatar • <span className="ar-inline" lang="ar">دولة قطر</span></div>
+      {tab === 'home' ? (
+        <Landing onEnter={(t) => go(t)} pending={pending} />
+      ) : (
+        <>
+          {/* page artwork: each room has its own atmosphere */}
+          <div className={`artwork art-${tab}`} aria-hidden>
+            {tab === 'response' && <img className="art-aircraft" src={aircraft} alt="" />}
+            {tab === 'executive' && <Skyline className="art-skyline" />}
+            {tab === 'fabric' && <div className="art-grid" />}
+          </div>
+
+          <div className="app">
+            <header className="topbar">
+              <span className="flagmark" aria-hidden />
+              <button className="brand" onClick={() => go('home')} title="Back to the entrance">
+                <img src={emblem} alt="" />
+                <div className="brand-text">
+                  <div className="brand-ar" lang="ar">وزارة الخارجية</div>
+                  <div className="brand-en">Ministry of Foreign Affairs</div>
+                  <div className="brand-sub">Crisis Management Command Center</div>
+                </div>
+              </button>
+              <span className="divider" />
+              <nav className="nav" role="tablist" aria-label="Sections">
+                {TABS.map((t) => (
+                  <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go(t.id)}>
+                    <t.icon size={16} strokeWidth={1.8} />
+                    {t.label}
+                    {t.id === 'response' && pending > 0 && <span className="count">{pending}</span>}
+                  </button>
+                ))}
+              </nav>
+              <div className="top-right">
+                <span className="sim-flag" title="Every incident, figure and agent action in this environment is synthetic.">
+                  <span>Simulated<span className="long"> data</span></span>
+                </span>
+                <Clock />
+                <button className="icon-btn" aria-label={`${pending} decisions awaiting approval`} onClick={() => go('response')}>
+                  <Bell size={16} />
+                  {pending > 0 && <span className="dot">{pending}</span>}
+                </button>
+                <button className="icon-btn" aria-label="Duty officer profile"><User size={16} /></button>
               </div>
-              <img src={emblem} alt="" />
-            </div>
-            <div className="hdr-div" />
-            <div className="hdr-title">
-              <h1>Crisis Management Command Center</h1>
-              <p>Global Situational Awareness<i>•</i>Citizen Safety<i>•</i>Humanitarian Response</p>
-            </div>
-            <div className="hdr-right">
-              <Clock />
-              <button className="icon-btn" aria-label={`${pending} decisions awaiting approval`} onClick={() => go('response')}>
-                <Bell size={17} />
-                {pending > 0 && <span className="dot">{pending}</span>}
-              </button>
-              <button className="icon-btn" aria-label="Duty officer profile"><User size={17} /></button>
-            </div>
-          </div>
-        </header>
+            </header>
 
-        <div className="navrow">
-          <nav className="nav" role="tablist" aria-label="Sections">
-            {TABS.map((t) => (
-              <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => go(t.id)}>
-                <t.icon size={17} strokeWidth={1.9} />
-                {t.label}
-                {t.id === 'response' && pending > 0 && <span className="count">{pending}</span>}
-              </button>
-            ))}
-          </nav>
-          <div className="nav-right">
-            <span className="status-pill"><span className="live-dot" /><b>{live}</b> of {SOURCES.length} sources live</span>
-            <span className="status-pill">Data residency <b>Qatar</b></span>
+            <main className="main">
+              {tab === 'watch' && (
+                <Watch selectedId={id} onSelect={(cid: string | null) => go('watch', cid)} onOpenResponse={() => go('response')} onGoExecutive={() => go('executive')} pending={pending} />
+              )}
+              {tab === 'response' && <Response decisions={decisions} setDecisions={setDecisions} onOpenFile={() => go('watch', HERO_ID)} />}
+              {tab === 'executive' && <Executive onOpenFile={(cid: string) => go('watch', cid)} />}
+              {tab === 'fabric' && <Fabric />}
+            </main>
           </div>
-        </div>
-
-        <main className="main">
-          {tab === 'watch' && (
-            <Watch selectedId={id} onSelect={(cid) => go('watch', cid)} onOpenResponse={() => go('response')} onGoExecutive={() => go('executive')} pending={pending} />
-          )}
-          {tab === 'response' && <Response decisions={decisions} setDecisions={setDecisions} onOpenFile={() => go('watch', HERO_ID)} />}
-          {tab === 'executive' && <Executive onOpenFile={(cid) => go('watch', cid)} />}
-          {tab === 'fabric' && <Fabric />}
-        </main>
-      </div>
+        </>
+      )}
     </>
   );
 }

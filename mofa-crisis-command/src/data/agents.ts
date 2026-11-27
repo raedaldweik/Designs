@@ -15,13 +15,13 @@ export interface AgentDef {
 }
 
 export const AGENTS: AgentDef[] = [
-  { id: 'coordinator', name: 'Crisis Coordinator', role: 'Plans the response and delegates to specialists', color: '#bc8aff', tools: ['playbook.load', 'delegate'] },
+  { id: 'coordinator', name: 'Crisis Coordinator', role: 'Plans the response and delegates to specialists', color: '#e3cfa0', tools: ['playbook.load', 'delegate'] },
   { id: 'sentinel', name: 'Sentinel', role: 'Detects and verifies events across feeds', color: '#e24d8b', tools: ['emsc.stream', 'usgs.event', 'gdacs.alert', 'news.search'] },
   { id: 'exposure', name: 'Exposure Analyst', role: 'Sizes impact; locates citizens and missions', color: '#338ced', tools: ['run_sql', 'registry.lookup', 'predict_impact'] },
   { id: 'consular', name: 'Consular Liaison', role: 'Citizen outreach, check-ins and case triage', color: '#00a888', tools: ['draft_message', 'sms.send', 'hotline.triage'] },
-  { id: 'logistics', name: 'Logistics Planner', role: 'Evacuation routes, airports and aircraft', color: '#d28e05', tools: ['airport.status', 'flights.search', 'routes.drive_time'] },
+  { id: 'logistics', name: 'Logistics Planner', role: 'Evacuation routes, airports and aircraft', color: '#d9a13a', tools: ['airport.status', 'flights.search', 'routes.drive_time'] },
   { id: 'relief', name: 'Relief Planner', role: 'Matches needs to funding and deployable assets', color: '#e76624', tools: ['needs.search', 'ledger.query'] },
-  { id: 'briefing', name: 'Briefing Officer', role: 'Writes SITREPs in Arabic and English', color: '#9887ef', tools: ['generate_brief', 'translate'] },
+  { id: 'briefing', name: 'Briefing Officer', role: 'Writes SITREPs in Arabic and English', color: '#b9c2cf', tools: ['generate_brief', 'translate'] },
 ];
 
 export const HUMAN: AgentDef = { id: 'human', name: 'Duty officer', role: 'Human decision', color: '#f6f2f5', tools: [] };

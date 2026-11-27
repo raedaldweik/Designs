@@ -57,6 +57,29 @@ const AI_META = {
   sql: { label: 'Analytics', icon: Database },
   human: { label: 'Human', icon: UserCheck },
 } as const;
+/** Marks a capability as simulated in this build (scripted or generated, not a live integration). */
+export function SimTag({ label = 'Simulated' }: { label?: string }) {
+  return <span className="chip sim" title="Simulated in this build: scripted or generated, not a live integration">{label}</span>;
+}
+/** Marks a capability that is actually implemented and running. */
+export function ImplTag({ label = 'Implemented' }: { label?: string }) {
+  return <span className="chip impl" title="Implemented and running in this build">{label}</span>;
+}
+
+/** Open figure: label, numeral and note, without a container. */
+export function Stat({ label, value, note, aside }: { label: ReactNode; value: ReactNode; note?: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="stat">
+      <div className="stat-label">{label}</div>
+      <div className="stat-row">
+        <span className="stat-val">{value}</span>
+        {aside}
+      </div>
+      {note && <div className="stat-note">{note}</div>}
+    </div>
+  );
+}
+
 /** Provenance tag: which capability produced this component. */
 export function AiTag({ kind, label }: { kind: keyof typeof AI_META; label?: string }) {
   const m = AI_META[kind];

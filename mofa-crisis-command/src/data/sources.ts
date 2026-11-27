@@ -7,13 +7,13 @@ export type SourceCat = 'hazard' | 'conflict' | 'humanitarian' | 'news' | 'mobil
 export type Access = 'Open' | 'Free key' | 'Licensed' | 'Internal';
 
 export const CAT_META: Record<SourceCat, { label: string; color: string }> = {
-  hazard: { label: 'Natural hazards', color: 'var(--s6)' },
-  conflict: { label: 'Conflict & security', color: 'var(--s1)' },
-  humanitarian: { label: 'Humanitarian', color: 'var(--s4)' },
-  news: { label: 'News & advisories', color: 'var(--s3)' },
-  mobility: { label: 'Aviation & mobility', color: 'var(--s5)' },
-  baseline: { label: 'Population & baseline', color: 'var(--s2)' },
-  internal: { label: 'Ministry systems', color: '#c9bfd1' },
+  hazard: { label: 'Natural hazards', color: 'var(--c-orange)' },
+  conflict: { label: 'Conflict & security', color: 'var(--c-rose)' },
+  humanitarian: { label: 'Humanitarian', color: 'var(--c-aqua)' },
+  news: { label: 'News & advisories', color: '#b9c2cf' },
+  mobility: { label: 'Aviation & mobility', color: 'var(--c-blue)' },
+  baseline: { label: 'Population & baseline', color: 'var(--c-gold)' },
+  internal: { label: 'Ministry systems', color: '#e3cfa0' },
 };
 
 export interface Source {

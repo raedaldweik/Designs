@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Code2, Send, Sparkles } from 'lucide-react';
 import { findAnswer, OPENING, QAS, type Answer } from '../data/assistant';
 import { sourceById } from '../data/sources';
-import { AiTag } from './ui';
+import { AiTag, SimTag } from './ui';
 import { fmtInt } from '../lib/format';
 
 interface Msg { role: 'user' | 'ai'; text?: string; answer?: Answer; shown?: number }
@@ -117,7 +117,7 @@ export function Assistant({ onGo }: { onGo: (go: NonNullable<Answer['cta']>) => 
           Gemini Crisis Assistant
         </h3>
         <span className="sp" />
-        <span className="chip">Beta</span>
+        <SimTag label="Scripted" />
       </header>
       <div className="chat" ref={scroller}>
         {msgs.map((m, i) =>

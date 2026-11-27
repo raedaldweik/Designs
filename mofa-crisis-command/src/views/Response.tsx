@@ -6,7 +6,7 @@ import {
   ADVISORY, AGENTS, AID_PACKAGE, APPROVALS, EVAC_OPTIONS, GANTT, READINESS, SITREP, SMS, TRACE, agentById, type AgentId, type Approval, type TraceStep,
 } from '../data/agents';
 import { HERO_ID, STAGES, crisisById } from '../data/crises';
-import { AiTag, Flag, Panel, Seg, SevChip, useNow } from '../components/ui';
+import { AiTag, Flag, Panel, Seg, SevChip, SimTag, useNow } from '../components/ui';
 import { SegBar, Sparkline } from '../components/charts/Charts';
 import { dohaClock, fmtInt, tPlus, tPlusMin } from '../lib/format';
 import type { Decisions } from '../App';
@@ -93,45 +93,42 @@ export function Response({
 
   const cit = hero.citizens;
   const checkin = [
-    { key: 'Confirmed safe', value: cit.safe, color: 'var(--s4)' },
-    { key: 'Contacted', value: cit.contacted, color: 'var(--s5)' },
-    { key: 'Needs help', value: cit.assist, color: 'var(--s2)' },
-    { key: 'Not reached', value: cit.unreachable, color: 'var(--s1)' },
+    { key: 'Confirmed safe', value: cit.safe, color: 'var(--c-aqua)' },
+    { key: 'Contacted', value: cit.contacted, color: 'var(--c-blue)' },
+    { key: 'Needs help', value: cit.assist, color: 'var(--c-gold)' },
+    { key: 'Not reached', value: cit.unreachable, color: 'var(--c-rose)' },
   ];
   const responses = useMemo(() => Array.from({ length: 24 }, (_, i) => Math.round((cit.safe + cit.assist + cit.contacted) * (1 - Math.exp(-i / 5.5)))), [cit]);
 
   return (
     <div className="view response">
-      {/* incident context */}
-      <section className="panel ctx">
-        <Flag iso2={hero.iso2} size={42} />
-        <div className="ctx-title">
-          <div className="file-chips">
-            <span className="chip live"><span className="live-dot rose" />Active response</span>
-            <SevChip sev={hero.severity} />
-            <span className="chip mono">{hero.id}</span>
-          </div>
-          <h2>{hero.title}</h2>
-          <p>{hero.place} · playbook SOP-NAT-02 · sudden-onset natural disaster</p>
+      {/* mission header: who, how long, how far */}
+      <header className="resp-hero">
+        <div className="resp-id">
+          <p className="eyebrow">Active response · {hero.id} · playbook SOP-NAT-02</p>
+          <h1 className="display">{hero.title}</h1>
+          <p className="resp-where"><Flag iso2={hero.iso2} size={18} />{hero.place} · sudden-onset natural disaster <SevChip sev={hero.severity} /></p>
         </div>
-        <div className="ctx-timer">
+        <div className="resp-clock ticks">
           <span className="label">Since first signal</span>
           <b className="num">{tPlus(elapsedMin * 60)}</b>
         </div>
-        <ol className="stepper ctx-steps">
-          {STAGES.map((s, i) => (
-            <li key={s} className={i < stage ? 'done' : i === stage ? 'now' : ''}>
-              <i>{i < stage && <Check size={11} strokeWidth={3} />}</i>
-              <span>{s}</span>
-            </li>
-          ))}
-        </ol>
-        <button className="btn" onClick={onOpenFile}>Crisis file <ArrowUpRight size={14} /></button>
-      </section>
+        <div className="resp-stage">
+          <ol className="stepper">
+            {STAGES.map((s, i) => (
+              <li key={s} className={i < stage ? 'done' : i === stage ? 'now' : ''}>
+                <i>{i < stage && <Check size={10} strokeWidth={3.2} />}</i>
+                <span>{s}</span>
+              </li>
+            ))}
+          </ol>
+          <button className="btn gold" onClick={onOpenFile}>Open crisis file <ArrowUpRight size={14} /></button>
+        </div>
+      </header>
 
       <div className="resp-grid">
         {/* agent team */}
-        <Panel className="team" title="Agent team" right={<AiTag kind="agent" label="7 agents" />}>
+        <Panel className="team bare" title="Agent team" right={<AiTag kind="agent" label="7 agents" />}>
           <ul className="team-list">
             {AGENTS.map((a) => {
               const st = agentStatus(a.id);
@@ -159,9 +156,12 @@ export function Response({
           title="Agent run"
           sub={`${steps.length} steps · ${new Set(steps.flatMap((s) => s.tools ?? [])).size} tool calls`}
           right={
-            <button className="btn sm" onClick={() => { setVisible(0); setReplaying(true); }} disabled={replaying}>
-              <RotateCcw size={12} /> {replaying ? 'Replaying…' : 'Replay run'}
-            </button>
+            <>
+              <SimTag label="Scripted run" />
+              <button className="btn sm" onClick={() => { setVisible(0); setReplaying(true); }} disabled={replaying}>
+                <RotateCcw size={12} /> {replaying ? 'Replaying…' : 'Replay run'}
+              </button>
+            </>
           }
         >
           <div className="trace-scroll" ref={scroller}>
@@ -216,7 +216,7 @@ export function Response({
         </Panel>
 
         {/* approvals */}
-        <Panel className="approvals" title="Awaiting your decision" right={<span className={`chip ${pending.length ? 'warn' : 'ok'}`}>{pending.length ? `${pending.length} pending` : 'All clear'}</span>}>
+        <Panel className="approvals raised" title="Awaiting your decision" right={<span className={`chip ${pending.length ? 'warn' : 'ok'}`}>{pending.length ? `${pending.length} pending` : 'All clear'}</span>}>
           <div className="ap-list">
             {APPROVALS.map((a) => {
               const d = decisions[a.id];
@@ -301,28 +301,28 @@ export function Response({
       </div>
 
       <div className="resp-bottom">
-        <section className="panel ready static" style={{ backgroundImage: `url(${aircraft})` }}>
-          <span className="ready-scrim" />
-          <span className="ready-body">
-            <span className="ready-label">Evacuation readiness</span>
+        <section className="panel fleet">
+          <span className="ready-img" style={{ backgroundImage: `url(${aircraft})` }} />
+          <div className="fleet-body">
+            <span className="label">Evacuation readiness</span>
             <span className="ready-row">
-              <b>{Math.round(READINESS.pct * 100)}%</b>
+              <b className="num">{Math.round(READINESS.pct * 100)}%</b>
               <span className="meter mint"><i style={{ width: `${READINESS.pct * 100}%` }} /></span>
             </span>
-          </span>
-          <ul className="ready-list">
-            {READINESS.items.map((x) => <li key={x.k}><span>{x.k}</span><b>{x.v}</b></li>)}
-          </ul>
+            <ul className="ready-list">
+              {READINESS.items.map((x) => <li key={x.k}><span>{x.k}</span><b>{x.v}</b></li>)}
+            </ul>
+          </div>
         </section>
 
-        <Panel title="Citizen check-in" sub={`${fmtInt(cit.inArea)} citizens · sent ${tPlusMin(12.8)}`} right={<AiTag kind="sql" label="Live registry" />}>
+        <Panel className="bare" title="Citizen check-in" sub={`${fmtInt(cit.inArea)} citizens · sent ${tPlusMin(12.8)}`} right={<AiTag kind="sql" label="Registry" />}>
           <div className="pb checkin">
             <SegBar parts={checkin} tall fmt={fmtInt} labelFor={(p) => fmtInt(p.value)} />
             <div className="legend">{checkin.map((p) => <span key={p.key}><i style={{ background: p.color }} />{p.key}</span>)}</div>
             <div className="checkin-row">
               <div>
                 <span className="label">Replies since send</span>
-                <Sparkline data={responses} color="var(--s4)" height={44} />
+                <Sparkline data={responses} color="var(--c-aqua)" height={44} />
               </div>
               <blockquote className="sms" lang="ar">
                 <span className="ar">{SMS.ar}</span>
@@ -331,7 +331,7 @@ export function Response({
           </div>
         </Panel>
 
-        <Panel title="Next 24 hours" sub="planned movements" right={<AiTag kind="agent" label="Plan" />}>
+        <Panel className="bare" title="Next 24 hours" sub="planned movements" right={<AiTag kind="agent" label="Plan" />}>
           <div className="pb gantt">
             {GANTT.map((g) => {
               const on = approved(g.lane === 'evac' ? 'evac' : 'aid');
@@ -350,8 +350,8 @@ export function Response({
             })}
             <div className="g-axis"><span /> <div><em>Now</em><em>+6 h</em><em>+12 h</em><em>+18 h</em><em>+24 h</em></div></div>
             <div className="legend">
-              <span><i style={{ background: 'var(--s6)' }} />Relief</span>
-              <span><i style={{ background: 'var(--s5)' }} />Evacuation</span>
+              <span><i style={{ background: 'var(--c-orange)' }} />Relief</span>
+              <span><i style={{ background: 'var(--c-blue)' }} />Evacuation</span>
               <span><i className="pend" />Pending approval</span>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Building2, HandCoins, Layers as LayersIcon, Radar, Route, TriangleAlert, Users, UsersRound } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, Layers as LayersIcon, Route, TriangleAlert, Users } from 'lucide-react';
 import { CRISES, FEED, HERO_ID, SEV_COUNTS, SEV_META, TOTALS, TYPE_META, crisisById, type TypeGroup } from '../data/crises';
 import { TOTAL_ABROAD } from '../data/citizens';
 import { FUNNEL, sourceById } from '../data/sources';
@@ -8,7 +8,7 @@ import type { Layers } from '../components/GlobeView';
 import { CrisisGlobe } from '../components/CrisisGlobe';
 import { CrisisFile } from '../components/CrisisFile';
 import { Assistant } from '../components/Assistant';
-import { AiTag, CountUp, Flag, Panel, Seg, SevChip, TypeIcon } from '../components/ui';
+import { AiTag, CountUp, Flag, Seg, SevChip, SimTag, Stat, TypeIcon } from '../components/ui';
 import { Donut } from '../components/charts/Charts';
 import { ago, fmtCompact, fmtInt, fmtUsdM } from '../lib/format';
 import aircraft from '../assets/mofa/evacuation-aircraft@2x.jpg';
@@ -38,102 +38,77 @@ export function Watch({
 
   return (
     <div className={`view watch ${focus ? 'focus' : ''}`}>
+      {/* telemetry: one quiet strip instead of five cards */}
       {!focus && (
-        <div className="kpis k5">
-          <div className="panel kpi">
-            <span className="kpi-ic rose"><TriangleAlert size={20} /></span>
-            <div className="kpi-body">
-              <div className="kpi-label">Active crises</div>
-              <div className="kpi-row">
-                <span className="kpi-val"><CountUp value={TOTALS.crises} format={fmtInt} /></span>
-                <span className="delta bad">▲ 2 today</span>
-              </div>
-              <div className="kpi-note">{SEV_COUNTS[0].n} critical · {SEV_COUNTS[1].n} high · {SEV_COUNTS[2].n} medium</div>
-            </div>
-          </div>
-          <div className="panel kpi">
-            <span className="kpi-ic"><UsersRound size={20} /></span>
-            <div className="kpi-body">
-              <div className="kpi-label">Citizens in high-risk areas</div>
-              <div className="kpi-row">
-                <span className="kpi-val"><CountUp value={TOTALS.citizensHighRisk} format={fmtInt} /></span>
-                <span className="delta bad">{fmtInt(TOTALS.unreachable)} not reached</span>
-              </div>
-              <div className="kpi-note">of {fmtInt(TOTAL_ABROAD)} registered abroad</div>
-            </div>
-          </div>
-          <div className="panel kpi">
-            <span className="kpi-ic amber"><Users size={20} /></span>
-            <div className="kpi-body">
-              <div className="kpi-label">People affected</div>
-              <div className="kpi-row">
-                <span className="kpi-val"><CountUp value={TOTALS.affected} format={(n) => fmtCompact(n)} /></span>
-              </div>
-              <div className="kpi-note">{fmtCompact(TOTALS.displaced)} displaced across {TOTALS.crises} crises</div>
-            </div>
-          </div>
-          <div className="panel kpi">
-            <span className="kpi-ic mint"><HandCoins size={20} /></span>
-            <div className="kpi-body">
-              <div className="kpi-label">Aid committed to these crises</div>
-              <div className="kpi-row">
-                <span className="kpi-val"><CountUp value={TOTALS.aidCommitted} format={(n) => fmtUsdM(n, 0)} /></span>
-                <span className="chip">{TOTALS.flights} relief flights</span>
-              </div>
-              <div className="kpi-note">year to date · 12 recipient countries</div>
-            </div>
-          </div>
-          <div className="panel kpi">
-            <span className="kpi-ic violet"><Radar size={20} /></span>
-            <div className="kpi-body">
-              <div className="kpi-label">Signals processed · 24 h</div>
-              <div className="kpi-row">
-                <span className="kpi-val"><CountUp value={FUNNEL[0].value} format={(n) => fmtCompact(n, 2)} /></span>
-                <span className="delta good">4 min to detect</span>
-              </div>
-              <div className="kpi-note">fused into {FUNNEL[3].value} incidents · {FUNNEL[4].value} on watch</div>
-            </div>
-          </div>
-        </div>
+        <section className="panel telemetry" aria-label="Headline figures">
+          <Stat
+            label="Active crises"
+            value={<CountUp value={TOTALS.crises} format={fmtInt} />}
+            aside={<span className="delta bad">▲ 2 today</span>}
+            note={`${SEV_COUNTS[0].n} critical · ${SEV_COUNTS[1].n} high · ${SEV_COUNTS[2].n} medium`}
+          />
+          <Stat
+            label="Citizens in high-risk areas"
+            value={<CountUp value={TOTALS.citizensHighRisk} format={fmtInt} />}
+            aside={<span className="delta bad">{fmtInt(TOTALS.unreachable)} not reached</span>}
+            note={`of ${fmtInt(TOTAL_ABROAD)} registered abroad`}
+          />
+          <Stat
+            label="People affected"
+            value={<CountUp value={TOTALS.affected} format={(n) => fmtCompact(n)} />}
+            note={`${fmtCompact(TOTALS.displaced)} displaced across ${TOTALS.crises} crises`}
+          />
+          <Stat
+            label="Aid committed to these crises"
+            value={<CountUp value={TOTALS.aidCommitted} format={(n) => fmtUsdM(n, 0)} />}
+            aside={<span className="delta flat">{TOTALS.flights} relief flights</span>}
+            note="year to date · 12 recipient countries"
+          />
+          <Stat
+            label="Signals processed · 24 h"
+            value={<CountUp value={FUNNEL[0].value} format={(n) => fmtCompact(n, 2)} />}
+            aside={<span className="delta good">4 min to detect</span>}
+            note={`fused into ${FUNNEL[3].value} incidents · ${FUNNEL[4].value} on watch`}
+          />
+        </section>
       )}
 
       <div className="watch-mid">
         {/* priority queue */}
-        <Panel
-          className="queue"
-          title="Priority queue"
-          right={<span className="chip live"><span className="live-dot rose" />Live</span>}
-        >
+        <section className="panel queue">
+          <header className="ph">
+            <h3>Priority queue</h3>
+            <span className="sp" />
+            <AiTag kind="ml" label="Ranked" />
+            <SimTag label="Sim feed" />
+          </header>
           <div className="queue-filter">
             <Seg value={filter} onChange={setFilter} options={[{ v: 'all', label: `All ${CRISES.length}` }, { v: 'natural', label: 'Natural' }, { v: 'conflict', label: 'Conflict' }, { v: 'health', label: 'Health' }]} />
-            <AiTag kind="ml" label="Ranked" />
           </div>
           <ul className="queue-list">
-            {list.map((c) => (
+            {list.map((c, i) => (
               <li key={c.id}>
-                <button className={c.id === selectedId ? 'sel' : ''} onClick={() => onSelect(c.id === selectedId ? null : c.id)}>
-                  <Flag iso2={c.iso2} size={32} />
+                <button className={c.id === selectedId ? 'sel' : ''} onClick={() => onSelect(c.id === selectedId ? null : c.id)} style={{ ['--sev' as string]: SEV_META[c.severity].color }}>
+                  <span className="q-rank num">{String(i + 1).padStart(2, '0')}</span>
+                  <Flag iso2={c.iso2} size={28} />
                   <div className="q-main">
                     <b>{c.title.split(' — ')[0]} — {c.country}</b>
                     <span>{c.place.replace(`, ${c.country}`, '')}</span>
                     <div className="q-meta">
                       <span><TypeIcon type={c.type} size={11} />{TYPE_META[c.type].label}</span>
                       {c.citizens.inArea > 0 && <span><Users size={11} />{fmtInt(c.citizens.inArea)}</span>}
+                      <span>{ago(c.detectedMinsAgo)}</span>
                     </div>
                   </div>
                   <div className="q-side">
+                    <em className="num" title="Priority score">{c.score}</em>
                     <SevChip sev={c.severity} />
-                    <small>{ago(c.detectedMinsAgo)}</small>
-                    <div className="q-score" title="Priority score">
-                      <i style={{ width: `${c.score}%`, background: SEV_META[c.severity].color }} />
-                      <em className="num">{c.score}</em>
-                    </div>
                   </div>
                 </button>
               </li>
             ))}
           </ul>
-        </Panel>
+        </section>
 
         {/* globe stage */}
         <div className="stage">
@@ -153,12 +128,13 @@ export function Watch({
           </div>
           <div className="stage-legend">
             {SEV_COUNTS.map((s) => (
-              <span key={s.sev}><i style={{ background: SEV_META[s.sev].color, boxShadow: `0 0 10px ${SEV_META[s.sev].color}` }} />{SEV_META[s.sev].label}<b>{s.n}</b></span>
+              <span key={s.sev}><i style={{ background: SEV_META[s.sev].color }} />{SEV_META[s.sev].label}<b>{s.n}</b></span>
             ))}
-            {layers.citizens && <span><i style={{ background: '#84d6ff' }} />Citizens</span>}
-            {layers.routes && <span><i className="route" />Aid & evacuation routes</span>}
+            {layers.citizens && <span><i style={{ background: '#ecd6a0' }} />Citizens</span>}
+            {layers.missions && <span><i style={{ background: '#aacdff' }} />Missions</span>}
+            {layers.routes && <span><i className="route" />Routes from Doha</span>}
           </div>
-          {!focus && <div className="stage-hint">Drag to rotate · scroll to zoom · click a hotspot to open its file</div>}
+          {!focus && <div className="stage-hint">Drag to rotate · scroll to zoom · select a hotspot to open its file</div>}
         </div>
 
         {/* right rail: assistant, or the crisis file in focus mode */}
@@ -175,27 +151,26 @@ export function Watch({
         )}
       </div>
 
+      {/* one continuous band: four different instruments rather than four matching cards */}
       {!focus && (
-        <div className="watch-bottom">
-          <button className="panel ready" onClick={onOpenResponse} style={{ backgroundImage: `url(${aircraft})` }}>
-            <span className="ready-scrim" />
-            <span className="ready-top">
-              <span className="chip">{pending} decisions pending</span>
-              <ArrowRight size={16} />
-            </span>
+        <section className="panel band">
+          <button className="ready" onClick={onOpenResponse}>
+            <span className="ready-img" style={{ backgroundImage: `url(${aircraft})` }} />
             <span className="ready-body">
-              <span className="ready-label">Evacuation readiness</span>
+              <span className="label">Evacuation readiness</span>
               <span className="ready-row">
-                <b>{Math.round(READINESS.pct * 100)}%</b>
+                <b className="num">{Math.round(READINESS.pct * 100)}%</b>
                 <span className="meter mint"><i style={{ width: `${READINESS.pct * 100}%` }} /></span>
               </span>
-              <small>Charter on 2-hour call · 2 of 3 relief aircraft available</small>
+              <small>Charter on 2-hour call · 2 of 3 relief aircraft</small>
+              <span className="ready-cta">{pending} decisions pending <ArrowRight size={13} /></span>
             </span>
           </button>
 
-          <Panel title="Citizen exposure" sub="registered, inside crisis areas" className="expo">
+          <div className="band-cell expo">
+            <span className="label">Citizen exposure · inside crisis areas</span>
             <div className="expo-body">
-              <Donut parts={exposure} size={128} thickness={15}>
+              <Donut parts={exposure} size={104} thickness={10}>
                 <b>{fmtInt(TOTALS.citizensAllAreas)}</b>
                 <small>citizens</small>
               </Donut>
@@ -209,37 +184,35 @@ export function Watch({
                 ))}
               </ul>
             </div>
-          </Panel>
+          </div>
 
-          <Panel title="From signal to crisis" sub="last 24 h" right={<AiTag kind="ml" label="Pipeline" />} className="funnel">
-            <div className="funnel-body">
+          <div className="band-cell funnel">
+            <span className="label">From signal to crisis · last 24 h <AiTag kind="ml" label="Pipeline" /></span>
+            <ol className="funnel-steps">
               {FUNNEL.map((f, i) => (
-                <div key={f.key} className="fn-row">
-                  <span className="fn-label">{f.key}</span>
-                  <div className="fn-track"><i style={{ width: `${Math.max(3, (Math.log10(f.value) / Math.log10(FUNNEL[0].value)) * 100)}%`, opacity: 0.42 + i * 0.145 }} /></div>
-                  <b className="num">{fmtCompact(f.value, 2)}</b>
-                </div>
+                <li key={f.key} style={{ ['--k' as string]: i }}>
+                  <b className="num">{f.value >= 10000 ? fmtCompact(f.value, 2) : fmtInt(f.value)}</b>
+                  <span>{f.key}</span>
+                </li>
               ))}
-            </div>
-          </Panel>
+            </ol>
+          </div>
 
-          <Panel title="Key updates" right={<span className="muted small">all sources</span>} className="feed">
+          <div className="band-cell feed">
+            <span className="label">Key updates</span>
             <ul className="feed-list">
               {FEED.slice(0, 4).map((u, i) => (
                 <li key={i}>
-                  <button onClick={() => onSelect(u.crisisId)}>
+                  <button onClick={() => onSelect(u.crisisId)} title={sourceById(u.src)?.name}>
                     <i style={{ background: SEV_META[u.severity].color }} />
-                    <span>
-                      {u.text}
-                      <small>{sourceById(u.src)?.name}</small>
-                    </span>
+                    <span>{u.text}</span>
                     <time>{ago(u.minsAgo)}</time>
                   </button>
                 </li>
               ))}
             </ul>
-          </Panel>
-        </div>
+          </div>
+        </section>
       )}
     </div>
   );

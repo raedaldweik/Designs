@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { ArrowRight, Building2, Check, HandCoins, Home, Plane, Users, X } from 'lucide-react';
 import { FACTORS, HERO_ID, SEV_META, STAGES, TYPE_META, type Crisis } from '../data/crises';
 import { sourceById } from '../data/sources';
-import { AiTag, Flag, Seg, SevChip, TrendTag, TypeIcon } from './ui';
+import { AiTag, Flag, Seg, SevChip, SimTag, TrendTag, TypeIcon } from './ui';
 import { ForecastChart, ScoreRing, SegBar } from './charts/Charts';
 import { ago, dohaClock, fmtCompact, fmtInt, fmtUsdM } from '../lib/format';
 
 const STATUS = [
-  { key: 'safe', label: 'Confirmed safe', color: 'var(--s4)' },
-  { key: 'contacted', label: 'Contacted', color: 'var(--s5)' },
-  { key: 'assist', label: 'Needs help', color: 'var(--s2)' },
-  { key: 'unreachable', label: 'Not reached', color: 'var(--s1)' },
+  { key: 'safe', label: 'Confirmed safe', color: 'var(--c-aqua)' },
+  { key: 'contacted', label: 'Contacted', color: 'var(--c-blue)' },
+  { key: 'assist', label: 'Needs help', color: 'var(--c-gold)' },
+  { key: 'unreachable', label: 'Not reached', color: 'var(--c-rose)' },
 ] as const;
 
 export function CrisisFile({ c, onClose, onRespond }: { c: Crisis; onClose: () => void; onRespond: () => void }) {
@@ -46,6 +46,7 @@ export function CrisisFile({ c, onClose, onRespond }: { c: Crisis; onClose: () =
           <div className="card-h">
             <h4>Situation summary</h4>
             <AiTag kind="genai" />
+            <SimTag />
             <span className="sp" />
             <Seg value={lang} onChange={setLang} options={[{ v: 'en', label: 'EN' }, { v: 'ar', label: 'عربي' }]} />
           </div>

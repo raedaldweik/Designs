@@ -9,7 +9,7 @@ import { area, curveMonotoneX, line } from 'd3-shape';
 import { useSize, useTip } from '../ui';
 import { fmtCompact } from '../../lib/format';
 
-const SURFACE = '#1c1624';
+const SURFACE = '#111317';
 
 /* ───────────── Sparkline ───────────── */
 export function Sparkline({ data, color = 'var(--s1)', height = 36, fill = true }: { data: number[]; color?: string; height?: number; fill?: boolean }) {
@@ -188,9 +188,9 @@ export function StackedColumns({
           {oLine && (
             <>
               <path d={oLine} fill="none" stroke={SURFACE} strokeWidth={5} strokeLinecap="round" />
-              <path d={oLine} fill="none" stroke="#f6f2f5" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={oLine} fill="none" stroke="#f3efe7" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
               {overlay!.values.map((v, i) => (
-                <circle key={i} cx={cx(i)} cy={y(v)} r={i === labels.length - 1 ? 4 : 0} fill="#f6f2f5" stroke={SURFACE} strokeWidth={2} />
+                <circle key={i} cx={cx(i)} cy={y(v)} r={i === labels.length - 1 ? 4 : 0} fill="#f3efe7" stroke={SURFACE} strokeWidth={2} />
               ))}
             </>
           )}
@@ -322,7 +322,7 @@ export function Dumbbell({ rows, fmt }: { rows: { key: string; before: number; a
                 <rect x={0} y={cy - rowH / 2} width={w} height={rowH} fill="transparent" />
                 <text x={0} y={cy + 4} fontSize={12} fill="var(--text-2)">{r.key}</text>
                 <line x1={x(r.after)} x2={x(r.before)} y1={cy} y2={cy} stroke="rgba(255,255,255,.2)" strokeWidth={2} />
-                <circle cx={x(r.before)} cy={cy} r={5} fill="#8b8194" stroke={SURFACE} strokeWidth={2} />
+                <circle cx={x(r.before)} cy={cy} r={5} fill="#7d7f85" stroke={SURFACE} strokeWidth={2} />
                 <circle cx={x(r.after)} cy={cy} r={6} fill="var(--s1)" stroke={SURFACE} strokeWidth={2} />
                 <text x={x(r.after)} y={cy - 11} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--text)">{fmt(r.after)}</text>
                 <text x={x(r.before)} y={cy - 11} textAnchor="middle" fontSize={11} fill="var(--text-3)">{fmt(r.before)}</text>
