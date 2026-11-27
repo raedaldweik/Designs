@@ -1,0 +1,624 @@
+"""Ooredoo Data Shield — FastAPI application (concept demo, synthetic data only).
+
+All pipeline behaviour is real: detection, policy gates, cryptographic transforms,
+validation, transactional publish and export. The on-premises boundary is simulated.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import shutil
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, File, Form, Query, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from . import (analytics, assistant, audit, destinations, jobs, policy_service, recommendations, runs, sample_sheet,
+               seeding, settings_store, validation, views)
+from .config import (ALLOWED_EXTENSIONS, ENVIRONMENT_LABEL, REVIEWER_NAME, REVIEWER_ROLE, SAMPLE_FILENAME, VERSION,
+                     get_config)
+from .db import init_meta, meta, wipe_meta
+from .detectors.engine import SPEC_BY_ID, SPECS
+from .enums import OBJECTIVES
+from .errors import ApiError
+from .events import list_events
+from .sources import registry
+from .sources.upload import ingest_upload
+from .state import load_run
+from .transforms import crypto
+
+log = logging.getLogger("datashield")
+
+
+def bootstrap() -> None:
+    """Idempotent start-up: directories, metadata schema, seed data, sample file, demo keys, crash recovery."""
+    cfg = get_config()
+    cfg.ensure_dirs()
+    init_meta()
+    seeding.ensure_seeded()
+    sample_sheet.ensure_sample()
+    crypto.key_info()            # creates demo keys on first run (never logged or returned)
+    runs.recover_interrupted()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    bootstrap()
+    yield
+
+
+app = FastAPI(title="Ooredoo Data Shield API", version=VERSION, lifespan=lifespan,
+              description="Concept presales demo. Synthetic data only. Simulated on-premises boundary.")
+class UploadSizeGuard:
+    """Pure ASGI middleware: reject oversized uploads from Content-Length before the body is read.
+
+    (Deliberately not a BaseHTTPMiddleware so streaming responses and client-disconnect
+    detection for the SSE endpoint are untouched.)"""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == "/api/sources/upload":
+            limit_mb = get_config().max_upload_mb
+            declared = 0
+            for name, value in scope.get("headers", []):
+                if name == b"content-length":
+                    try:
+                        declared = int(value)
+                    except ValueError:
+                        declared = 0
+            if declared > limit_mb * 1024 * 1024 + 256 * 1024:
+                err = ApiError(413, "FILE_TOO_LARGE", f"The file exceeds the {limit_mb} MB limit.",
+                               {"max_upload_mb": limit_mb})
+                await run_in_threadpool(audit.log_now, "upload.rejected", None, "blocked",
+                                        "Upload rejected: FILE_TOO_LARGE.")
+                await JSONResponse(err.body(), status_code=413)(scope, receive, send)
+                return
+        await self.inner(scope, receive, send)
+
+
+app.add_middleware(UploadSizeGuard)
+app.add_middleware(  # added last ⇒ outermost, so every response (including early rejections) carries CORS headers
+    CORSMiddleware, allow_origins=list(get_config().cors_origins), allow_methods=["*"], allow_headers=["*"],
+    expose_headers=["Content-Disposition"],
+)
+
+# Number of currently open SSE streams (diagnostics / tests).
+open_streams = 0
+
+
+# ───────────────────────── error handling ─────────────────────────
+
+@app.exception_handler(ApiError)
+async def _api_error(_: Request, exc: ApiError):
+    return JSONResponse(exc.body(), status_code=exc.status)
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_: Request, exc: RequestValidationError):
+    # Never echo submitted values back: keep location + message only.
+    errors = [{"field": ".".join(str(p) for p in e.get("loc", ()) if p != "body"), "message": e.get("msg", "")}
+              for e in exc.errors()]
+    return JSONResponse({"detail": {"code": "VALIDATION_ERROR", "message": "The request is not valid.",
+                                    "extra": {"errors": errors[:20]}}}, status_code=422)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(_: Request, exc: StarletteHTTPException):
+    code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}.get(exc.status_code, "HTTP_ERROR")
+    message = exc.detail if isinstance(exc.detail, str) else "Request failed."
+    return JSONResponse({"detail": {"code": code, "message": message}}, status_code=exc.status_code)
+
+
+@app.exception_handler(Exception)
+async def _unhandled(_: Request, exc: Exception):
+    log.error("unhandled error type=%s", type(exc).__name__)   # type only: messages could echo data
+    return JSONResponse({"detail": {"code": "INTERNAL_ERROR", "message": "Unexpected server error."}}, status_code=500)
+
+
+# ───────────────────────── request models ─────────────────────────
+
+class DestinationIn(BaseModel):
+    type: str
+    dataset: str | None = None
+
+
+class RunOptionsIn(BaseModel):
+    allow_email_recovery: bool | None = None
+    scan_mode: str | None = None
+    sample_size: int | None = None
+
+
+class CreateRunIn(BaseModel):
+    source_id: str
+    tables: list[str] | None = None
+    objective: str
+    custom_objective: str | None = None
+    destination: DestinationIn
+    options: RunOptionsIn | None = None
+
+
+class PolicyChangeIn(BaseModel):
+    rule_id: str
+    action: str | None = None
+    rationale: str | None = None
+    accept_review: bool | None = None
+
+
+class PolicyPatchIn(BaseModel):
+    changes: list[PolicyChangeIn]
+
+
+class ApproveIn(BaseModel):
+    policy_version: int
+    note: str | None = None
+
+
+class RejectIn(BaseModel):
+    reason: str
+
+
+class TransformIn(BaseModel):
+    inject_fault: bool | None = False
+
+
+class PublishIn(BaseModel):
+    confirm: bool = False
+
+
+class AssistantIn(BaseModel):
+    intent: str = "summary"
+    rule_id: str | None = None
+    finding_id: str | None = None
+    info_type: str | None = None
+    question: str | None = None
+
+
+class DetectorToggleIn(BaseModel):
+    id: str
+    enabled: bool
+
+
+class SettingsPatchIn(BaseModel):
+    ai_mode: str | None = None
+    scan_mode: str | None = None
+    sample_size: int | None = None
+    chunk_size: int | None = None
+    fault_injection_enabled: bool | None = None
+    detectors: list[DetectorToggleIn] | None = None
+
+
+class ResetIn(BaseModel):
+    confirm: str
+
+
+# ───────────────────────── health / config ─────────────────────────
+
+def _limits() -> dict:
+    cfg = get_config()
+    return {"max_upload_mb": cfg.max_upload_mb, "max_rows": cfg.max_rows, "max_columns": cfg.max_columns,
+            "allowed_extensions": ALLOWED_EXTENSIONS}
+
+
+@app.get("/api/health")
+def health():
+    cfg = get_config()
+    ai = recommendations.ai_status()
+    configured = settings_store.gemini_configured()
+    if ai["active"]:
+        gemini = {"status": "active", "label": "Gemini (Vertex AI / API)", "detail": f"Model {ai['model']} answering with sanitised evidence only."}
+    elif configured:
+        failure = recommendations.last_failure()
+        if ai["mode"] == "rules":
+            detail = "API key present but AI mode is set to local rules. Nothing is sent to Gemini."
+        elif failure:
+            detail = failure
+        else:
+            detail = "API key present and Gemini selected; no successful call yet, so rules are used until one succeeds."
+        gemini = {"status": "error" if (failure and ai["mode"] == "gemini") else "not_configured",
+                  "label": "Gemini (Vertex AI / API)", "detail": detail}
+    else:
+        gemini = {"status": "not_configured", "label": "Gemini (Vertex AI / API)",
+                  "detail": "Not configured (no GEMINI_API_KEY). The assistant runs in local rules mode."}
+    return {
+        "status": "ok", "version": VERSION,
+        "environment": {"label": ENVIRONMENT_LABEL, "simulated_on_prem": True, "synthetic_only": True},
+        "ai": ai, "limits": _limits(), "reviewer": {"name": REVIEWER_NAME, "role": REVIEWER_ROLE},
+        "integrations": {
+            "sqlite": {"status": "active" if cfg.source_db.exists() else "error", "label": "SQLite source & protected destination",
+                       "detail": "Real local databases: source_demo.sqlite (read-only source), isolated staging, protected_demo.sqlite."},
+            "bigquery": {"status": "not_configured", "label": "Google BigQuery destination",
+                         "detail": "Optional integration, not configured in this build. No data is sent to BigQuery."},
+            "gemini": gemini,
+            "gemma": {"status": "not_configured", "label": "Gemma (local model)",
+                      "detail": "Proposed future on-prem model for contextual detection. Not part of this demo."},
+            "on_prem": {"status": "simulated", "label": "On-premises boundary",
+                        "detail": "Simulated. This demo runs on local or cloud compute with synthetic data; no physical on-prem boundary is enforced."},
+        },
+    }
+
+
+@app.get("/api/overview")
+def overview():
+    sources = [registry.source_summary(s) for s in registry.list_sources()]
+    with meta() as conn:
+        latest = conn.execute("SELECT * FROM runs ORDER BY created_at DESC, id DESC LIMIT 1").fetchone()
+        latest_run = runs.serialize_run(conn, latest) if latest else None
+        totals = {"runs": conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0],
+                  "published": conn.execute("SELECT COUNT(*) FROM runs WHERE state = 'PUBLISHED'").fetchone()[0]}
+    return {"latest_run": latest_run, "sources": sources, "activity": audit.list_audit(limit=12), "totals": totals}
+
+
+@app.get("/api/objectives")
+def objectives():
+    return {"objectives": [{"id": k, "label": v["label"], "description": v["description"], "rationale": v["rationale"],
+                            "default_dataset": v["default_dataset"], "highlights": v["highlights"]}
+                           for k, v in OBJECTIVES.items()]}
+
+
+@app.get("/api/destinations")
+def destination_list():
+    return {"destinations": runs.destination_options()}
+
+
+# ───────────────────────── sources ─────────────────────────
+
+@app.get("/api/sources")
+def sources_list():
+    return {"sources": [registry.source_summary(s) for s in registry.list_sources()]}
+
+
+@app.post("/api/sources/upload")
+async def sources_upload(file: UploadFile = File(...), synthetic_attestation: str = Form("")):
+    cfg = get_config()
+    limit = cfg.max_upload_mb * 1024 * 1024
+    try:
+        data = await file.read(limit + 1)
+    finally:
+        await file.close()
+    attested = synthetic_attestation.strip().lower() in ("true", "1", "yes", "on")
+    filename = file.filename or "upload"
+    try:
+        summary, warnings = await run_in_threadpool(ingest_upload, filename, data, attested)
+    except ApiError as exc:
+        await run_in_threadpool(audit.log_now, "upload.rejected", None, "blocked",
+                                f"Upload rejected: {exc.code}.", {"size_bytes": len(data)})
+        raise
+    except Exception:
+        await run_in_threadpool(audit.log_now, "upload.rejected", None, "failed",
+                                "Upload rejected: PARSE_ERROR.", {"size_bytes": len(data)})
+        raise ApiError(422, "PARSE_ERROR", "The file could not be parsed.") from None
+    await run_in_threadpool(
+        audit.log_now, "upload.accepted", None, "ok",
+        f"Synthetic {summary['file']['format'].upper()} upload accepted: {summary['table_count']} table(s), "
+        f"{summary['row_count']:,} row(s). Synthetic-only attestation recorded.",
+        {"tables": summary["table_count"], "rows": summary["row_count"], "size_bytes": len(data),
+         "warnings": len(warnings)})
+    return {"source": summary, "warnings": warnings}
+
+
+@app.get("/api/sources/{source_id}")
+def source_get(source_id: str):
+    return registry.source_summary(registry.get_source(source_id))
+
+
+@app.get("/api/sources/{source_id}/tables")
+def source_tables(source_id: str):
+    record = registry.get_source(source_id)
+    return {"tables": registry.table_summaries(record), "relationships": record.adapter().relationships()}
+
+
+@app.get("/api/sources/{source_id}/tables/{table}/schema")
+def source_schema(source_id: str, table: str, run_id: str | None = None):
+    return views.table_schema(registry.get_source(source_id), table, run_id or None)
+
+
+@app.get("/api/sources/{source_id}/tables/{table}/preview")
+def source_preview(source_id: str, table: str, page: int = 1, page_size: int = 25, reveal: bool = False,
+                   search: str = "", sort: str = "", order: str = "asc"):
+    return views.preview_page(registry.get_source(source_id), table, page, page_size, reveal, search, sort, order)
+
+
+@app.get("/api/sample-spreadsheet")
+def sample_spreadsheet():
+    path = sample_sheet.ensure_sample()
+    return FileResponse(str(path), filename=SAMPLE_FILENAME,
+                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+# ───────────────────────── runs ─────────────────────────
+
+@app.post("/api/runs")
+def runs_create(body: CreateRunIn):
+    run_id = runs.create_run(body.model_dump())
+    return runs.get_run(run_id)
+
+
+@app.get("/api/runs")
+def runs_list(limit: int = 50):
+    return {"runs": runs.list_runs(limit)}
+
+
+@app.get("/api/runs/{run_id}")
+def runs_get(run_id: str):
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/scan")
+def runs_scan(run_id: str):
+    runs.start_scan(run_id)
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/cancel")
+def runs_cancel(run_id: str):
+    runs.cancel_run(run_id)
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/retry")
+def runs_retry(run_id: str):
+    runs.retry_run(run_id)
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/recommend")
+def runs_recommend(run_id: str):
+    policy_service.propose(run_id)
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/revise")
+def runs_revise(run_id: str):
+    policy_service.revise(run_id)
+    return runs.get_run(run_id)
+
+
+@app.get("/api/runs/{run_id}/events")
+async def runs_events(run_id: str, request: Request, after: int = 0):
+    def _exists():
+        with meta() as conn:
+            load_run(conn, run_id)
+    await run_in_threadpool(_exists)
+    try:
+        last = int(request.headers.get("last-event-id") or after or 0)
+    except ValueError:
+        last = after
+
+    async def stream():
+        nonlocal last
+        global open_streams
+        open_streams += 1
+        idle = 0.0
+        try:
+            yield "retry: 2000\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                events = await run_in_threadpool(list_events, run_id, last, 200)
+                for ev in events:
+                    last = ev["seq"]
+                    yield f"id: {ev['seq']}\nevent: {ev['type']}\ndata: {json.dumps(ev, separators=(',', ':'))}\n\n"
+                if events:
+                    idle = 0.0
+                else:
+                    idle += 0.2
+                    if idle >= 15.0:
+                        idle = 0.0
+                        yield ": heartbeat\n\n"
+                    await asyncio.sleep(0.2)
+        finally:
+            open_streams -= 1
+
+    return StreamingResponse(stream(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no",
+                                      "Connection": "keep-alive"})
+
+
+@app.get("/api/runs/{run_id}/events/list")
+def runs_events_list(run_id: str, after: int = 0, limit: int = 500):
+    with meta() as conn:
+        load_run(conn, run_id)
+    return {"events": list_events(run_id, after, limit)}
+
+
+@app.get("/api/runs/{run_id}/findings")
+def runs_findings(run_id: str, table: str | None = None, column: str | None = None, info_type: str | None = None,
+                  severity: str | None = None, needs_review: bool | None = None, scope: str | None = None,
+                  page: int = 1, page_size: int = 25):
+    filters = {"table": table, "column": column, "info_type": info_type, "severity": severity,
+               "needs_review": needs_review, "scope": scope}
+    return views.findings_page(run_id, filters, page, page_size)
+
+
+@app.get("/api/runs/{run_id}/findings/summary")
+def runs_findings_summary(run_id: str):
+    return views.findings_summary(run_id)
+
+
+@app.get("/api/runs/{run_id}/policy")
+def runs_policy(run_id: str):
+    return policy_service.get_policy(run_id)
+
+
+@app.patch("/api/runs/{run_id}/policy")
+def runs_policy_patch(run_id: str, body: PolicyPatchIn):
+    return policy_service.patch_policy(run_id, [c.model_dump(exclude_none=True) for c in body.changes])
+
+
+@app.post("/api/runs/{run_id}/approve")
+def runs_approve(run_id: str, body: ApproveIn):
+    policy_service.approve(run_id, body.policy_version, body.note)
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/reject")
+def runs_reject(run_id: str, body: RejectIn):
+    policy_service.reject(run_id, body.reason)
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/transform")
+def runs_transform(run_id: str, body: TransformIn | None = None):
+    runs.start_transform(run_id, bool(body.inject_fault) if body else False)
+    return runs.get_run(run_id)
+
+
+@app.get("/api/runs/{run_id}/comparison")
+def runs_comparison(run_id: str, table: str | None = None, page: int = 1, page_size: int = 10, reveal: bool = False):
+    return views.comparison(run_id, table or None, page, page_size, reveal)
+
+
+@app.get("/api/runs/{run_id}/validation")
+def runs_validation(run_id: str):
+    with meta() as conn:
+        return validation.get_report(conn, run_id)
+
+
+@app.post("/api/runs/{run_id}/publish")
+def runs_publish(run_id: str, body: PublishIn | None = None):
+    runs.start_publish(run_id, bool(body.confirm) if body else False)
+    return runs.get_run(run_id)
+
+
+@app.get("/api/runs/{run_id}/destination")
+def runs_destination(run_id: str, table: str | None = None, page: int = 1, page_size: int = 10):
+    return destinations.destination_view(run_id, table or None, page, page_size)
+
+
+@app.get("/api/runs/{run_id}/export")
+def runs_export(run_id: str, format: str = Query("xlsx")):
+    path, filename, media = destinations.build_export(run_id, format.lower())
+    return FileResponse(str(path), filename=filename, media_type=media)
+
+
+@app.get("/api/runs/{run_id}/audit")
+def runs_audit(run_id: str):
+    with meta() as conn:
+        load_run(conn, run_id)
+    return {"events": audit.list_audit(run_id=run_id, limit=1000, newest_first=False)}
+
+
+@app.post("/api/runs/{run_id}/assistant")
+def runs_assistant(run_id: str, body: AssistantIn):
+    return assistant.answer(run_id, body.model_dump())
+
+
+@app.post("/api/assistant")
+def assistant_global(body: AssistantIn):
+    return assistant.answer(None, body.model_dump())
+
+
+# ───────────────────────── audit / analytics / settings / reset ─────────────────────────
+
+@app.get("/api/audit")
+def audit_list(run_id: str | None = None, type: str | None = None, limit: int = 200):
+    return {"events": audit.list_audit(run_id=run_id or None, type_=type or None, limit=limit)}
+
+
+@app.get("/api/audit/export")
+def audit_export(run_id: str | None = None):
+    name = f"data_shield_audit_{run_id}.csv" if run_id else "data_shield_audit.csv"
+    name = "".join(ch for ch in name if ch.isalnum() or ch in "._-")
+    return PlainTextResponse(audit.export_csv(run_id or None), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@app.get("/api/analytics/churn")
+def analytics_churn(run_id: str | None = None):
+    return analytics.churn_analytics(run_id or None)
+
+
+def _settings_payload() -> dict:
+    raw = settings_store.get_raw()
+    disabled = set(raw["detectors_disabled"])
+    return {
+        "ai_mode": raw["ai_mode"] if raw["ai_mode"] in ("rules", "gemini") else "rules",
+        "gemini_configured": settings_store.gemini_configured(),
+        "scan_mode": raw["scan_mode"], "sample_size": int(raw["sample_size"]), "chunk_size": int(raw["chunk_size"]),
+        "fault_injection_enabled": bool(raw["fault_injection_enabled"]),
+        "detectors": [{"id": s.id, "version": s.version, "kind": s.kind, "label": s.label, "info_type": s.info_type,
+                       "enabled": s.id not in disabled, "custom": s.custom, "description": s.description}
+                      for s in SPECS],
+        "limits": _limits(), "keys": crypto.key_info(),
+    }
+
+
+@app.get("/api/settings")
+def settings_get():
+    return _settings_payload()
+
+
+@app.patch("/api/settings")
+def settings_patch(body: SettingsPatchIn):
+    changes: dict = {}
+    if body.ai_mode is not None:
+        if body.ai_mode not in ("rules", "gemini"):
+            raise ApiError(422, "VALIDATION_ERROR", "ai_mode must be 'rules' or 'gemini'.")
+        if body.ai_mode == "gemini" and not settings_store.gemini_configured():
+            raise ApiError(422, "GEMINI_NOT_CONFIGURED",
+                           "Gemini cannot be enabled: no GEMINI_API_KEY is configured on the server. The assistant stays in local rules mode.")
+        changes["ai_mode"] = body.ai_mode
+        recommendations.reset_ai_state()
+    if body.scan_mode is not None:
+        if body.scan_mode not in ("full", "sample"):
+            raise ApiError(422, "VALIDATION_ERROR", "scan_mode must be 'full' or 'sample'.")
+        changes["scan_mode"] = body.scan_mode
+    if body.sample_size is not None:
+        if not 1 <= body.sample_size <= 1_000_000:
+            raise ApiError(422, "VALIDATION_ERROR", "sample_size must be between 1 and 1,000,000.")
+        changes["sample_size"] = body.sample_size
+    if body.chunk_size is not None:
+        if not 50 <= body.chunk_size <= 5000:
+            raise ApiError(422, "VALIDATION_ERROR", "chunk_size must be between 50 and 5,000.")
+        changes["chunk_size"] = body.chunk_size
+    if body.fault_injection_enabled is not None:
+        changes["fault_injection_enabled"] = body.fault_injection_enabled
+    if body.detectors is not None:
+        disabled = set(settings_store.get_raw()["detectors_disabled"])
+        for d in body.detectors:
+            if d.id not in SPEC_BY_ID:
+                raise ApiError(422, "VALIDATION_ERROR", "Unknown detector id.")
+            (disabled.discard if d.enabled else disabled.add)(d.id)
+        changes["detectors_disabled"] = sorted(disabled)
+    if changes:
+        settings_store.set_values(changes)
+        audit.log_now("settings.changed", status="info",
+                      message="Settings changed: " + ", ".join(sorted(changes)) + ".",
+                      counts={"detectors_disabled": len(changes.get("detectors_disabled", []))}
+                      if "detectors_disabled" in changes else {})
+    return _settings_payload()
+
+
+@app.post("/api/demo/reset")
+def demo_reset(body: ResetIn):
+    if body.confirm != "RESET":
+        raise ApiError(422, "CONFIRMATION_REQUIRED", 'Send {"confirm": "RESET"} to reset the demo.')
+    cfg = get_config()
+    jobs.cancel_all()
+    jobs.wait_idle(60)
+    wipe_meta()
+    for folder in (cfg.staging_dir, cfg.uploads_dir, cfg.exports_dir, cfg.tmp_dir):
+        shutil.rmtree(folder, ignore_errors=True)
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        try:
+            os.unlink(str(cfg.protected_db) + suffix)
+        except OSError:
+            pass
+    cfg.ensure_dirs()
+    result = seeding.seed_source()
+    sample_sheet.write_sample()
+    recommendations.reset_ai_state()
+    audit.log_now("demo.reset", status="info",
+                  message=f"Demo reset: metadata, staging, uploads, exports and protected destination cleared; "
+                          f"source re-seeded deterministically ({result['rows']:,} rows in {result['tables']} tables).",
+                  counts={"tables": result["tables"], "rows": result["rows"]})
+    return {"ok": True, "seeded": {"tables": result["tables"], "rows": result["rows"]}}

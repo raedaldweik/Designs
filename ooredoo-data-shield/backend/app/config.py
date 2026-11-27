@@ -1,0 +1,95 @@
+"""Runtime configuration. Everything is read from the environment on demand so
+tests can point the whole backend at a temporary data directory."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+VERSION = "0.1.0"
+REVIEWER_NAME = "Demo Analyst"
+REVIEWER_ROLE = "Privacy Analyst"
+ENVIRONMENT_LABEL = "Cloud demo · simulated on-prem"
+SEEDED_SOURCE_ID = "seeded"
+SEEDED_SOURCE_NAME = "Ooredoo Customer Database"
+ALLOWED_EXTENSIONS = [".xlsx", ".csv"]
+MAX_CELL_CHARS = 32_767
+SAMPLE_FILENAME = "novel_synthetic_sample.xlsx"
+
+
+def _int_env(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+
+@dataclass(frozen=True)
+class Config:
+    data_dir: Path
+    seed_mode: str
+    max_upload_mb: int
+    max_rows: int
+    max_columns: int
+    max_zip_entries: int
+    max_zip_uncompressed_mb: int
+    max_zip_ratio: int
+    cors_origins: tuple[str, ...]
+
+    @property
+    def source_db(self) -> Path:
+        return self.data_dir / "source_demo.sqlite"
+
+    @property
+    def protected_db(self) -> Path:
+        return self.data_dir / "protected_demo.sqlite"
+
+    @property
+    def meta_db(self) -> Path:
+        return self.data_dir / "meta.sqlite"
+
+    @property
+    def uploads_dir(self) -> Path:
+        return self.data_dir / "uploads"
+
+    @property
+    def staging_dir(self) -> Path:
+        return self.data_dir / "staging"
+
+    @property
+    def exports_dir(self) -> Path:
+        return self.data_dir / "exports"
+
+    @property
+    def keys_file(self) -> Path:
+        return self.data_dir / "keys" / "demo_keys.json"
+
+    @property
+    def sample_file(self) -> Path:
+        return self.data_dir / "sample" / SAMPLE_FILENAME
+
+    @property
+    def tmp_dir(self) -> Path:
+        return self.data_dir / "tmp"
+
+    def ensure_dirs(self) -> None:
+        for p in (self.data_dir, self.uploads_dir, self.staging_dir, self.exports_dir,
+                  self.keys_file.parent, self.sample_file.parent, self.tmp_dir):
+            p.mkdir(parents=True, exist_ok=True)
+
+
+def get_config() -> Config:
+    data_dir = Path(os.environ.get("DATASHIELD_DATA_DIR") or (BACKEND_DIR / "data")).resolve()
+    origins = os.environ.get("DATASHIELD_CORS_ORIGINS") or "http://localhost:3000,http://127.0.0.1:3000"
+    return Config(
+        data_dir=data_dir,
+        seed_mode=(os.environ.get("DATASHIELD_SEED_MODE") or "full").lower(),
+        max_upload_mb=_int_env("DATASHIELD_MAX_UPLOAD_MB", 10),
+        max_rows=_int_env("DATASHIELD_MAX_ROWS", 100_000),
+        max_columns=_int_env("DATASHIELD_MAX_COLUMNS", 200),
+        max_zip_entries=_int_env("DATASHIELD_MAX_ZIP_ENTRIES", 2000),
+        max_zip_uncompressed_mb=_int_env("DATASHIELD_MAX_ZIP_UNCOMPRESSED_MB", 200),
+        max_zip_ratio=_int_env("DATASHIELD_MAX_ZIP_RATIO", 200),
+        cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
+    )

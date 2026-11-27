@@ -1,0 +1,37 @@
+{
+  "name": "ooredoo-data-shield",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Ooredoo Data Shield \u2014 Intelligent Data Privacy & Protection (concept presales demo, synthetic data only)",
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "typecheck": "tsc --noEmit",
+    "backend": "cd backend && python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log",
+    "seed": "cd backend && python3 -m scripts.seed",
+    "seed:fixture": "cd backend && python3 -m scripts.seed --fixture",
+    "sample": "cd backend && python3 -m scripts.make_sample_spreadsheet",
+    "dev:all": "node scripts/dev-all.mjs",
+    "test:backend": "cd backend && python3 -m pytest -q",
+    "test:e2e": "playwright test --trace off",
+    "test": "npm run test:backend && npm run test:e2e",
+    "smoke": "cd backend && python3 -m scripts.e2e_smoke"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/outfit": "^5.3.0",
+    "lucide-react": "^1.82.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  }
+}
