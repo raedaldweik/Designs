@@ -123,9 +123,10 @@ def _samples(src, table: str, column: str) -> tuple[list[str], int]:
     return [str(r[0]) for r in rows if str(r[0]).strip()], distinct
 
 
-def suggest_columns(rules: list[dict], src, ctx: PolicyContext) -> dict:
+def suggest_columns(rules: list[dict], src, ctx: PolicyContext, should_stop=None) -> dict:
     """Ask the local model about text columns without findings. Mutates matching rules into
-    review-required suggestions. → {"mode", "model", "asked", "accepted", "discarded", "fallback_reason"}."""
+    review-required suggestions. → {"mode", "model", "asked", "accepted", "discarded", "fallback_reason"}.
+    ``should_stop`` (optional callable) ends the model step early, e.g. when the demo is being reset."""
     result = {"mode": "rules", "model": None, "asked": 0, "accepted": 0, "discarded": [], "fallback_reason": None}
     client = model_client()
     if client is None:
@@ -136,7 +137,8 @@ def suggest_columns(rules: list[dict], src, ctx: PolicyContext) -> dict:
     for rule in rules:
         if rule["info_type"] != "NON_SENSITIVE" or not is_text_type(rule.get("col_type", "TEXT")):
             continue
-        if result["asked"] >= MAX_COLUMNS_PER_RUN or time.monotonic() - started > TIME_BUDGET_SECONDS:
+        if result["asked"] >= MAX_COLUMNS_PER_RUN or time.monotonic() - started > TIME_BUDGET_SECONDS \
+                or (should_stop is not None and should_stop()):
             break
         try:
             samples, distinct = _samples(src, rule["table"], rule["column"])
@@ -149,7 +151,11 @@ def suggest_columns(rules: list[dict], src, ctx: PolicyContext) -> dict:
         try:
             answer = client.classify_column(rule["table"], rule["column"], samples)
             answered = True
-        except Exception as exc:  # noqa: BLE001 - any model failure means a clean rules-only fallback
+        except (ValueError, KeyError, IndexError, TypeError):
+            answered = True                            # the model answered, but not with usable JSON
+            result["discarded"].append(f"{where}: answer was not valid JSON; ignored.")
+            continue
+        except Exception as exc:  # noqa: BLE001 - any transport failure means a clean rules-only fallback
             result["fallback_reason"] = (f"Local model unavailable ({type(exc).__name__}); "
                                          "deterministic rules were used instead.")
             break

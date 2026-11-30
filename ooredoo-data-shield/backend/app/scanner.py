@@ -66,8 +66,10 @@ def clear_scan_results(conn, run_id: str) -> None:
 
 def scan_job(run_id: str, cancel: threading.Event) -> None:
     conn = open_meta()
+    chain = False
     try:
         _scan(conn, run_id, cancel)
+        chain = bool(run_options(load_run(conn, run_id)).get("auto_recommend"))
     except jobs.Cancelled:
         conn.rollback()
         conn.execute("BEGIN IMMEDIATE")
@@ -89,6 +91,26 @@ def scan_job(run_id: str, cancel: threading.Event) -> None:
         raise
     finally:
         conn.close()
+    if chain:
+        _auto_recommend(run_id, cancel)
+
+
+def _auto_recommend(run_id: str, cancel: threading.Event) -> None:
+    """`auto_recommend`: prepare the protection plan right after a successful scan.
+    If that fails the run simply stays SCANNED and the plan can be requested by hand."""
+    from . import policy_service
+    from .db import meta
+    try:
+        policy_service.propose(run_id, cancel.is_set)
+    except Exception as exc:  # noqa: BLE001 - never echo exception text (could contain data values)
+        try:
+            with meta(write=True) as conn:
+                load_run(conn, run_id)                    # the run may be gone (demo reset): then say nothing
+                emit(conn, run_id, "policy.auto_recommend_failed", "recommend",
+                     f"The protection plan could not be prepared automatically ({type(exc).__name__}). "
+                     "Request the recommendations again.", "warning")
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _scan(conn, run_id: str, cancel: threading.Event) -> None:

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -129,10 +129,12 @@ export default function WorkspacePage() {
   const [openCol, setOpenCol] = useState<{ name: string; el: HTMLElement } | null>(null);
   const [destView, setDestView] = useState<'rows' | 'passport'>('rows');
   const [checksOpen, setChecksOpen] = useState(false);
+  const [sensFirst, setSensFirst] = useState(true);
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
 
   // arriving from Connectors with a dataset picked → start a fresh run on it
+  const router = useRouter();
   const wanted = useSearchParams().get('source');
   useEffect(() => {
     if (wanted) {
@@ -143,7 +145,7 @@ export default function WorkspacePage() {
 
   // as many rows as the viewport comfortably holds, so the whole flow sits on one screen
   useEffect(() => {
-    const fit = () => setRows(Math.max(6, Math.min(14, Math.floor((window.innerHeight - 600) / 38))));
+    const fit = () => setRows(Math.max(6, Math.min(14, Math.floor((window.innerHeight - (window.innerHeight <= 960 ? 524 : 600)) / 38))));
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
@@ -218,6 +220,8 @@ export default function WorkspacePage() {
       });
       adoptRun(created);
       setDraft(false);
+      // the run now owns the dataset choice — drop it from the URL so a reload shows this run
+      if (wanted) router.replace('/workspace', { scroll: false });
       adoptRun(await api.scan(created.id));
     });
 
@@ -227,7 +231,12 @@ export default function WorkspacePage() {
   };
   const applyAll = (m: Method | 'RECOMMENDED') => guard(`all-${m}`, async () => run && afterPolicy(await api.applyAll(run.id, m)));
   const setRule = (ruleId: string, action: Action) =>
-    guard(ruleId, async () => run && afterPolicy(await api.patchPolicy(run.id, { changes: [{ rule_id: ruleId, action, accept_review: true }] })));
+    guard(ruleId, async () => {
+      if (!run) return;
+      // choosing a method for a flagged item is the human decision; unflagged rules must not carry a review
+      const flagged = policy?.rules.find((r) => r.id === ruleId)?.review_status === 'pending';
+      await afterPolicy(await api.patchPolicy(run.id, { changes: [{ rule_id: ruleId, action, ...(flagged ? { accept_review: true } : {}) }] }));
+    });
   const acceptAll = () =>
     guard('accept', async () => {
       if (!run || !policy) return;
@@ -303,7 +312,16 @@ export default function WorkspacePage() {
   const total = hasPolicy ? preview?.total_rows ?? 0 : srcPage?.total_rows ?? 0;
   const pages = Math.max(1, Math.ceil(total / rows));
   const openColumn = openCol ? cols.find((c) => c.name === openCol.name) ?? null : null;
-  const slmOn = health?.ai.mode === 'slm' && health.ai.active;
+  // view option: bring protected columns to the front so they are visible without scrolling
+  const order = useMemo(() => {
+    const idx = srcCols.map((_, i) => i);
+    if (!hasPolicy || !sensFirst || !cols.length) return idx;
+    return [...idx.filter((i) => cols[i]?.scope !== 'NONE'), ...idx.filter((i) => cols[i]?.scope === 'NONE')];
+  }, [srcCols, cols, hasPolicy, sensFirst]);
+  const wide = (i: number) => cols[i]?.scope === 'SPAN';
+  // both tables keep the same fixed height (header + rows) so the three panes and the HITL bar stay on one screen
+  const gridH = 54 + rows * 38;
+  const slmOn = health?.integrations.slm.status === 'active';
 
   return (
     <>
@@ -361,14 +379,15 @@ export default function WorkspacePage() {
               </Link>
             )}
           </div>
-          <div className="grid-wrap" ref={left} onScroll={sync('l')}>
+          <div className="grid-wrap" style={{ height: gridH }} ref={left} onScroll={sync('l')}>
             {!srcRows.length ? (
               <SkeletonRows rows={rows} />
             ) : (
               <table className="grid">
                 <thead>
                   <tr>
-                    {srcCols.map((c, i) => {
+                    {order.map((i) => {
+                      const c = srcCols[i];
                       const meta = cols[i];
                       return (
                         <th key={c.name}>
@@ -386,10 +405,10 @@ export default function WorkspacePage() {
                 <tbody>
                   {srcRows.map((r) => (
                     <tr key={r.row_id} className={hover === r.row_id ? 'hot' : undefined} onMouseEnter={() => setHover(r.row_id)} onMouseLeave={() => setHover(null)}>
-                      {r.cells.map((c, i) => (
+                      {order.map((i) => (
                         <td key={i}>
-                          <div className="clip">
-                            <MaskedText value={c.value} spans={c.spans} />
+                          <div className={cx('clip', wide(i) && 'wide')}>
+                            <MaskedText value={r.cells[i]?.value} spans={r.cells[i]?.spans} />
                           </div>
                         </td>
                       ))}
@@ -403,6 +422,12 @@ export default function WorkspacePage() {
             <span className="tnum">
               {num(total)} rows{source ? ` · ${source.engine_label}` : ''}
             </span>
+            {hasPolicy && (
+              <label className="sf">
+                <input type="checkbox" checked={sensFirst} onChange={(e) => setSensFirst(e.target.checked)} />
+                Sensitive columns first
+              </label>
+            )}
             <span className="pager">
               <button className="icon-btn" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous rows">
                 <ChevronLeft size={15} />
@@ -433,7 +458,7 @@ export default function WorkspacePage() {
           </div>
           <h2>On-prem agent</h2>
           <span className="slm" title={health?.ai.detail}>
-            <Cpu size={13} /> {slmOn ? `SLM · ${health?.ai.model}` : 'SLM off · rules only'}
+            <Cpu size={13} /> {slmOn ? `SLM · ${health?.ai.model ?? 'local'}` : 'SLM off · rules only'}
           </span>
           <ol className="steps" aria-label="Progress">
             {['Read', 'Classify', 'Your call', 'Write'].map((s, i) => (
@@ -449,7 +474,7 @@ export default function WorkspacePage() {
           {!setup && run?.state === 'SCANNING' && <Meter value={scanPct} tone="info" live label="Rows read" />}
           {!setup && run?.state === 'TRANSFORMING' && <Meter value={writePct} tone="ok" live label="Rows written" />}
 
-          {hasPolicy && (
+          {hasPolicy && !written && !reached(run?.state, 'APPROVED') && (
             <div className="methods" role="radiogroup" aria-label="Protection method for every sensitive column">
               <div className="methods-k">Protect sensitive columns with</div>
               <button role="radio" aria-checked={preset === 'RECOMMENDED'} className={cx('method REC', preset === 'RECOMMENDED' && 'on')} disabled={!editable || !!busy} onClick={() => applyAll('RECOMMENDED')}>
@@ -494,7 +519,7 @@ export default function WorkspacePage() {
               <ShieldCheck size={18} strokeWidth={1.7} />
             </span>
             <div className="grow">
-              <div className="pane-k">Destination · {written ? 'written' : hasPolicy ? 'preview of what will be written' : 'empty'}</div>
+              <div className="pane-k">Destination · {written ? 'written' : hasPolicy ? 'preview' : 'empty'}</div>
               <div className="pane-title ellipsis mono">{run && !setup ? `${run.destination.dataset}.${table ?? ''}` : 'protected table'}</div>
             </div>
             {hasPolicy && (
@@ -527,7 +552,7 @@ export default function WorkspacePage() {
           </div>
 
           {destView === 'passport' && hasPolicy ? (
-            <div className="grid-wrap passport">
+            <div className="grid-wrap passport" style={{ height: gridH }}>
               {!passport ? (
                 <SkeletonRows rows={rows} />
               ) : (
@@ -587,7 +612,7 @@ export default function WorkspacePage() {
               )}
             </div>
           ) : (
-            <div className="grid-wrap" ref={right} onScroll={sync('r')}>
+            <div className="grid-wrap" style={{ height: gridH }} ref={right} onScroll={sync('r')}>
               {!hasPolicy ? (
                 <div className="dest-empty">
                   <div className="ghost" aria-hidden />
@@ -600,7 +625,7 @@ export default function WorkspacePage() {
                 <table className="grid" style={{ opacity: previewLoading ? 0.55 : 1 }}>
                   <thead>
                     <tr>
-                      {cols.map((c) => (
+                      {order.map((i) => cols[i]).filter(Boolean).map((c) => (
                         <th key={c.name}>
                           {c.scope === 'NONE' ? (
                             <>
@@ -630,13 +655,15 @@ export default function WorkspacePage() {
                   <tbody>
                     {preview.rows.map((r) => (
                       <tr key={r.row_id} className={hover === r.row_id ? 'hot' : undefined} onMouseEnter={() => setHover(r.row_id)} onMouseLeave={() => setHover(null)}>
-                        {r.protected.map((c, i) => (
-                          <td key={i}>
-                            <div className="clip">
-                              <ProtectedValue cell={c} />
-                            </div>
-                          </td>
-                        ))}
+                        {order.map((i) =>
+                          r.protected[i] ? (
+                            <td key={i}>
+                              <div className={cx('clip', wide(i) && 'wide')}>
+                                <ProtectedValue cell={r.protected[i]} />
+                              </div>
+                            </td>
+                          ) : null,
+                        )}
                       </tr>
                     ))}
                   </tbody>
@@ -728,11 +755,6 @@ export default function WorkspacePage() {
                   </div>
                 </div>
               ))}
-              {pending.length > 1 && (
-                <button className="btn btn-quiet btn-sm" onClick={acceptAll} disabled={!!busy}>
-                  Accept the agent&apos;s pick for all {pending.length}
-                </button>
-              )}
             </div>
           ) : (
             <p>
@@ -768,11 +790,18 @@ export default function WorkspacePage() {
               <Plus size={16} /> New run
             </button>
           ) : (
+            <>
+              {pending.length > 0 && (
+                <button className="btn btn-ghost" onClick={acceptAll} disabled={!!busy} aria-label={`Accept the agent's pick for all ${pending.length}`} title="Keep the agent's suggestion for every open decision">
+                  {busy === 'accept' ? <LoaderCircle size={15} className="spin" /> : <Check size={15} />} Accept all {pending.length}
+                </button>
+              )}
             <button className="btn btn-primary btn-lg" onClick={approveAndWrite} disabled={!policy?.can_approve || !!busy || active || run?.state !== 'AWAITING_APPROVAL'} title={policy?.blocking.join(' · ') || undefined}>
               {busy === 'write' || active ? <LoaderCircle size={16} className="spin" /> : null}
               {active ? 'Writing…' : 'Approve & write'}
               {!active && <ArrowRight size={17} />}
             </button>
+            </>
           )}
         </div>
       </section>

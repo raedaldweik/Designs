@@ -74,7 +74,7 @@ def create_run(body: dict) -> str:
                        f"{option['label']} is not configured in this demo. Choose the protected SQLite or file destination.")
     short_hex = secrets.token_hex(3)
     default_dataset = (OBJECTIVES[objective]["default_dataset"] if source.kind == "sqlite_seeded"
-                       else f"upload_{source.id.split('_')[-1]}")
+                       else f"{'upload' if source.connector_id == 'file' else source.connector_id}_{source.id.split('_')[-1]}")
     raw_dataset = destination.get("dataset")
     dataset = sanitize_dataset(raw_dataset) if raw_dataset else default_dataset
     if not dataset:
@@ -94,7 +94,8 @@ def create_run(body: dict) -> str:
         if not 1 <= sample_size <= 1_000_000:
             raise ApiError(422, "VALIDATION_ERROR", "sample_size must be between 1 and 1,000,000.")
     options = {"allow_email_recovery": bool(opts.get("allow_email_recovery", False)),
-               "scan_mode": scan_mode, "sample_size": sample_size}
+               "scan_mode": scan_mode, "sample_size": sample_size,
+               "auto_recommend": bool(opts.get("auto_recommend", False))}
 
     now = now_iso()
     run_id = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d')}_{short_hex}"
@@ -125,7 +126,8 @@ def create_run(body: dict) -> str:
                   counts={"tables": len(tables), "records": total})
         audit.log(conn, "run.created", run_id,
                   message=f"Objective: {OBJECTIVES[objective]['label']}; destination: {destination_label(dest_type)} · {dataset}; "
-                          f"snapshot {snapshot[:12]}…; e-mail recovery scenario {'on' if options['allow_email_recovery'] else 'off'}.",
+                          f"snapshot {snapshot[:12]}…"
+                          + ("; the plan is prepared automatically after the scan." if options["auto_recommend"] else "."),
                   counts={"tables": len(tables), "records": total})
     return run_id
 
@@ -206,6 +208,8 @@ def _waiting_on(run: sqlite3.Row, tables: list[sqlite3.Row], pending_reviews: in
         msg = (f"Scanning {running['name']} — {running['scanned_rows']:,} of {running['row_count']:,} records."
                if running else "Scan is queued and will start shortly.")
         return {"actor": "system", "message": msg, "cta": None}
+    if state == "SCANNED" and run_options(run).get("auto_recommend") and jobs.is_running(run["id"]):
+        return {"actor": "system", "message": "Scan complete. Preparing the protection plan.", "cta": None}
     if state == "SCANNED":
         return {"actor": "analyst", "message": "Scan complete. Generate the protection plan for your objective.",
                 "cta": {"action": "recommend", "label": "Generate recommendations"}}
@@ -219,7 +223,7 @@ def _waiting_on(run: sqlite3.Row, tables: list[sqlite3.Row], pending_reviews: in
         return {"actor": "analyst", "message": f"Policy v{v} was rejected. Revise the plan and resubmit.",
                 "cta": {"action": "revise", "label": "Revise policy"}}
     if state == "APPROVED":
-        return {"actor": "analyst", "message": f"Policy v{v} is approved. Apply it to produce protected staging data.",
+        return {"actor": "analyst", "message": f"Policy v{v} is approved. Apply it to write the protected table.",
                 "cta": {"action": "transform", "label": "Run transformation"}}
     if state == "TRANSFORMING":
         running = next((t for t in tables if t["transform_status"] == "running"), None)
@@ -227,11 +231,13 @@ def _waiting_on(run: sqlite3.Row, tables: list[sqlite3.Row], pending_reviews: in
                if running else "Transformation is queued and will start shortly.")
         return {"actor": "system", "message": msg, "cta": None}
     if state == "VALIDATING":
-        return {"actor": "system", "message": "Validating staged output: integrity, cryptography, policy coverage and residual rescan.",
+        return {"actor": "system", "message": "Checking the staged output: integrity, cryptography, policy coverage and residual rescan.",
                 "cta": None}
     if state == "VALIDATION_FAILED":
         return {"actor": "analyst", "message": "Validation failed. Publishing is blocked until the failures are resolved.",
                 "cta": {"action": "view_validation", "label": "View validation"}}
+    if state == "READY_TO_PUBLISH" and run["auto_publish"] and jobs.is_running(run["id"]):
+        return {"actor": "system", "message": "Validation passed. Writing the protected table.", "cta": None}
     if state == "READY_TO_PUBLISH":
         return {"actor": "analyst", "message": "Validation passed. Review the evidence and publish explicitly.",
                 "cta": {"action": "publish", "label": "Review & publish"}}
@@ -345,7 +351,8 @@ def start_scan(run_id: str) -> None:
     jobs.submit(run_id, scan_job)
 
 
-def start_transform(run_id: str, inject_fault: bool = False) -> None:
+def start_transform(run_id: str, inject_fault: bool = False, auto_publish: bool = False) -> None:
+    """``auto_publish``: the analyst pressed "Approve & write" — publish as soon as validation passes."""
     if inject_fault and not get_settings()["fault_injection_enabled"]:
         raise ApiError(409, "FAULT_INJECTION_DISABLED",
                        "Demo fault injection is disabled. Enable it in Settings before using it.")
@@ -370,9 +377,10 @@ def start_transform(run_id: str, inject_fault: bool = False) -> None:
             raise ApiError(409, "STALE_APPROVAL", f"{reason} Re-approve the current policy before transforming.")
         transition(conn, run_id, "TRANSFORMING", expect={"APPROVED", "VALIDATION_FAILED"},
                    action="Starting the transformation", attempt=run["attempt"] + 1, validation_status="not_run",
-                   fault_injected=0, transform_json=None, failed_stage=None, error_json=None)
+                   fault_injected=0, transform_json=None, failed_stage=None, error_json=None,
+                   auto_publish=1 if auto_publish else 0)
         conn.execute("UPDATE run_tables SET transformed_rows = 0, transform_status = 'pending' WHERE run_id = ?", (run_id,))
-    jobs.submit(run_id, transform_job, bool(inject_fault))
+    jobs.submit(run_id, transform_job, bool(inject_fault), bool(auto_publish))
 
 
 def start_publish(run_id: str, confirm: bool) -> bool:
@@ -425,6 +433,7 @@ def retry_run(run_id: str) -> None:
     with meta(write=True) as conn:
         run = load_run(conn, run_id)
         state, stage = run["state"], run["failed_stage"]
+        auto_publish = bool(run["auto_publish"])     # a retry keeps what the analyst authorised
         if state == "VALIDATION_FAILED":
             target = "transform"
         elif state in ("FAILED", "CANCELLED"):
@@ -452,7 +461,7 @@ def retry_run(run_id: str) -> None:
     if target == "scan":
         start_scan(run_id)
     elif target == "transform":
-        start_transform(run_id, False)
+        start_transform(run_id, False, auto_publish)
     else:
         start_publish(run_id, True)
 

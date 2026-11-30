@@ -6,3 +6,8 @@ openpyxl==3.1.5
 python-multipart==0.0.32
 httpx==0.29.0
 pytest==9.1.1
+
+# Optional connector drivers — install only the ones you need (a connector shows "needs setup" without its driver):
+# psycopg[binary]==3.3.9          # PostgreSQL snapshot import (verified live against PostgreSQL 16)
+# pymysql                         # MySQL / MariaDB snapshot import (not verified against a live server)
+# google-cloud-bigquery           # BigQuery (cloud service; read path unverified, write path not implemented)

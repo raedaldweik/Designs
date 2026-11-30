@@ -19,7 +19,7 @@ const NAV = [
 function TopBar() {
   const pathname = usePathname();
   const { health } = useApp();
-  const slm = health?.ai.mode === 'slm' && health.ai.active;
+  const slm = health?.integrations.slm.status === 'active';
   const reviewer = health?.reviewer ?? { name: 'Demo Analyst', role: 'Privacy Analyst' };
   const initials = reviewer.name
     .split(/\s+/)

@@ -10,11 +10,11 @@ from . import audit, recommendations
 from .classification import build_rules
 from .config import REVIEWER_NAME, REVIEWER_ROLE
 from .db import meta, now_iso
-from .enums import ACTIONS, OBJECTIVES
+from .enums import ACTIONS, METHODS, OBJECTIVES
 from .errors import ApiError, invalid_state
 from .events import emit
-from .policies import (MAX_RATIONALE, MIN_RATIONALE, PolicyContext, allowed_actions, evaluate_checks, is_allowed,
-                       is_sensitive, output_type, rationale_required)
+from .policies import (MAX_RATIONALE, PolicyContext, allowed_actions, evaluate_checks, is_allowed, is_sensitive,
+                       join_groups, output_type)
 from .sources.registry import get_source
 from .state import destination_string, load_run, run_options, run_tables, transition
 
@@ -105,7 +105,7 @@ def discard_staging(conn: sqlite3.Connection, run_id: str) -> None:
 
 # ───────────────────────── propose ─────────────────────────
 
-def propose(run_id: str) -> None:
+def propose(run_id: str, should_stop=None) -> None:
     with meta() as conn:
         run = load_run(conn, run_id)
         if run["state"] != "SCANNED":
@@ -119,9 +119,13 @@ def propose(run_id: str) -> None:
     short = run["short_id"].lower()
     for i, rule in enumerate(rules, start=1):
         rule["id"] = f"rule_{short}_{i:03d}"
-    context = {"objective": ctx.objective_label, "allow_email_recovery": ctx.allow_email_recovery,
-               "destination": destination_string(run)}
-    outcome = recommendations.recommend(rules, ctx, context)
+    recommendations.recommend(rules, ctx)
+    # Optional local SLM: may flag text columns the detectors could not classify — review-only suggestions.
+    try:
+        outcome = recommendations.suggest_columns(rules, get_source(run["source_id"]).adapter(), ctx, should_stop)
+    except Exception as exc:  # noqa: BLE001 - the model layer can never break a proposal
+        outcome = {"mode": "rules", "model": None, "asked": 0, "accepted": 0, "discarded": [],
+                   "fallback_reason": f"Local model step failed ({type(exc).__name__}); deterministic rules were used."}
 
     with meta(write=True) as conn:
         transition(conn, run_id, "POLICY_PROPOSED", expect={"SCANNED"}, action="Generating recommendations",
@@ -147,20 +151,28 @@ def propose(run_id: str) -> None:
         sensitive = [r for r in stored if is_sensitive(r["info_type"])]
         pending = sum(1 for r in stored if r["review_status"] == "pending")
         counts = {a.lower(): sum(1 for r in sensitive if r["action"] == a) for a in ACTIONS}
-        provider_text = "local rules" if outcome["mode"] == "rules" else "Gemini (validated against hard policy)"
+        provider_text = ("deterministic rules" if outcome["mode"] == "rules"
+                         else f"deterministic rules + local model {outcome['model'] or ''}".strip())
         emit(conn, run_id, "policy.proposed", "recommend",
              f"Protection plan v1 proposed for {len(stored)} field rule(s) by {provider_text}.",
              level="success", counts={"rules": len(stored), "sensitive_rules": len(sensitive), **counts})
+        if outcome["accepted"]:
+            emit(conn, run_id, "policy.model_suggestions", "recommend",
+                 f"The local model flagged {outcome['accepted']} column(s) the detectors could not classify. "
+                 "They are suggestions only and wait for your review.",
+                 level="warning", counts={"asked": outcome["asked"], "suggested": outcome["accepted"]})
         if outcome["discarded"]:
             emit(conn, run_id, "policy.model_output_discarded", "recommend",
-                 f"{len(outcome['discarded'])} model suggestion(s) were discarded by the policy validator.",
+                 f"{len(outcome['discarded'])} local-model answer(s) were invalid and discarded.",
                  level="warning", counts={"discarded": len(outcome["discarded"])})
         if outcome["fallback_reason"]:
             emit(conn, run_id, "policy.rules_fallback", "recommend", outcome["fallback_reason"], level="warning")
         audit.log(conn, "policy.proposed", run_id, policy_version=1, actor="system", role="Policy engine",
                   message=f"Plan v1: {len(stored)} rules ({len(sensitive)} sensitive), provider: {provider_text}."
-                          + (f" {len(outcome['discarded'])} model suggestion(s) discarded." if outcome["discarded"] else ""),
+                          + (f" {outcome['accepted']} local-model suggestion(s) await review." if outcome["accepted"] else "")
+                          + (f" {len(outcome['discarded'])} invalid model answer(s) discarded." if outcome["discarded"] else ""),
                   counts={"rules": len(stored), **counts, "needs_review": pending,
+                          "model_asked": outcome["asked"], "model_suggested": outcome["accepted"],
                           "model_discarded": len(outcome["discarded"])})
         transition(conn, run_id, "AWAITING_APPROVAL", expect={"POLICY_PROPOSED"})
         emit(conn, run_id, "review.required", "review",
@@ -175,7 +187,7 @@ def _decorate(rule: dict, ctx: PolicyContext) -> dict:
     out = dict(rule)
     out["allowed"] = allowed_actions(rule, ctx)
     out["overridden"] = rule["action"] != rule["recommended_action"]
-    out["output_type"] = output_type(rule)
+    out["output_type"] = output_type(rule, ctx)
     out.pop("coarse", None)
     out.pop("col_type", None)
     return out
@@ -188,9 +200,10 @@ def get_policy(run_id: str) -> dict:
         approval = current_approval(conn, run)
     ctx = context_for(run)
     objective = OBJECTIVES.get(run["objective"], OBJECTIVES["custom"])
-    provider_mode = run["provider_mode"] if run["provider_mode"] in ("rules", "gemini") else "rules"
+    provider_mode = run["provider_mode"] if run["provider_mode"] in ("rules", "slm") else "rules"
     provider = {"mode": provider_mode,
-                "label": recommendations.GEMINI_LABEL if provider_mode == "gemini" else recommendations.RULES_LABEL}
+                "label": (recommendations.slm_label(recommendations.slm_config()["model"]) if provider_mode == "slm"
+                          else recommendations.RULES_LABEL)}
     base = {
         "run_id": run_id, "version": run["policy_version"], "state": run["state"],
         "objective": {"id": run["objective"], "label": objective["label"]},
@@ -239,21 +252,86 @@ def get_policy(run_id: str) -> dict:
 
 # ───────────────────────── edit ─────────────────────────
 
+def _open_for_edit(conn: sqlite3.Connection, run_id: str):
+    run = load_run(conn, run_id)
+    state = run["state"]
+    if state == "PUBLISHED":
+        raise invalid_state("The run is published; its policy is read-only. Start a new run to change the plan.", state)
+    if state not in EDITABLE_STATES or run["policy_version"] < 1:
+        raise invalid_state("The policy cannot be edited in the current run state.", state)
+    if state in ("FAILED", "CANCELLED") and run["failed_stage"] == "scan":
+        raise invalid_state("The policy cannot be edited before a completed scan.", state)
+    return run, state, context_for(run), {r["id"]: r for r in load_rules(conn, run_id)}
+
+
+def _commit_edit(conn: sqlite3.Connection, run: sqlite3.Row, state: str, rules: dict[str, dict],
+                 updated: dict[str, dict], headline: str | None = None, audit_action: str = "policy.edited") -> bool:
+    """Store changed rules as ONE new policy version; invalidate any approval. → whether anything changed."""
+    run_id = run["id"]
+    effective = {rid: r for rid, r in updated.items()
+                 if (r["action"], r["review_status"], r["rationale"]) !=
+                 (rules[rid]["action"], rules[rid]["review_status"], rules[rid]["rationale"])}
+    if not effective:
+        return False
+    new_version = run["policy_version"] + 1
+    for rid, r in effective.items():
+        conn.execute("UPDATE policy_rules SET action = ?, review_status = ?, rationale = ? WHERE id = ? AND run_id = ?",
+                     (r["action"], r["review_status"], r["rationale"], rid, run_id))
+        conn.execute(
+            "INSERT INTO review_decisions (run_id, rule_id, policy_version, action, review_status, has_rationale, actor, ts) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (run_id, rid, new_version, r["action"], r["review_status"], 1 if r["rationale"] else 0,
+             REVIEWER_NAME, now_iso()))
+    conn.execute("UPDATE approvals SET valid = 0 WHERE run_id = ?", (run_id,))
+    if state in REOPEN_STATES:
+        transition(conn, run_id, "AWAITING_APPROVAL", action="Editing the policy",
+                   policy_version=new_version, failed_stage=None, error_json=None, rejected_json=None)
+        discard_staging(conn, run_id)
+    else:
+        conn.execute("UPDATE runs SET policy_version = ?, updated_at = ? WHERE id = ?",
+                     (new_version, now_iso(), run_id))
+    run2 = load_run(conn, run_id)
+    stored = load_rules(conn, run_id)
+    n_actions = sum(1 for rid, r in effective.items() if r["action"] != rules[rid]["action"])
+    n_reviews = sum(1 for rid, r in effective.items() if r["review_status"] != rules[rid]["review_status"])
+    summary = headline or f"{n_actions} action change(s), {n_reviews} review decision(s)"
+    conn.execute(
+        "INSERT OR REPLACE INTO policy_versions (run_id, version, created_at, actor, digest, change_summary) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (run_id, new_version, now_iso(), REVIEWER_NAME, policy_digest(run2, stored), summary))
+    msg = f"Policy edited → v{new_version}: {summary}."
+    if state in REOPEN_STATES:
+        msg += " Any earlier approval was invalidated and staged output discarded; re-approval is required."
+    emit(conn, run_id, "policy.edited", "review", msg, counts={"version": new_version, "rules_changed": len(effective)})
+    audit.log(conn, audit_action, run_id, policy_version=new_version, message=msg,
+              counts={"rules_changed": len(effective), "action_changes": n_actions, "reviews": n_reviews})
+    return True
+
+
+def _propagate_join_key(rule: dict, ctx: PolicyContext, rules: dict[str, dict], updated: dict[str, dict]) -> None:
+    """A join key must use one method in every linked table: mirror the change onto its peers."""
+    if rule["scope"] != "COLUMN":
+        return
+    node = (rule["table"], rule["column"])
+    for group in join_groups(ctx.relationships):
+        if node not in group:
+            continue
+        for rid, other in rules.items():
+            if rid == rule["id"] or other["scope"] != "COLUMN" or other["info_type"] != rule["info_type"] \
+                    or (other["table"], other["column"]) not in group:
+                continue
+            peer = updated.get(rid) or dict(other)
+            if peer["action"] != rule["action"] and is_allowed(peer, rule["action"], ctx)[0]:
+                peer["action"] = rule["action"]
+                updated[rid] = peer
+
+
 def patch_policy(run_id: str, changes: list[dict]) -> dict:
     if not changes:
         raise ApiError(422, "VALIDATION_ERROR", "No policy changes were supplied.")
     violations: list[dict] = []
     with meta(write=True) as conn:
-        run = load_run(conn, run_id)
-        state = run["state"]
-        if state == "PUBLISHED":
-            raise invalid_state("The run is published; its policy is read-only. Start a new run to change the plan.", state)
-        if state not in EDITABLE_STATES or run["policy_version"] < 1:
-            raise invalid_state("The policy cannot be edited in the current run state.", state)
-        if state in ("FAILED", "CANCELLED") and run["failed_stage"] == "scan":
-            raise invalid_state("The policy cannot be edited before a completed scan.", state)
-        ctx = context_for(run)
-        rules = {r["id"]: r for r in load_rules(conn, run_id)}
+        run, state, ctx, rules = _open_for_edit(conn, run_id)
         updated: dict[str, dict] = {}
         for change in changes:
             rule_id = change.get("rule_id")
@@ -265,13 +343,14 @@ def patch_policy(run_id: str, changes: list[dict]) -> dict:
             where = f"{rule['table']}.{rule['column']} ({rule['info_type']})"
             action = change.get("action")
             rationale = change.get("rationale")
-            if rationale is not None:
+            if rationale is not None:                    # optional note; never required
                 rationale = str(rationale).strip()
                 if len(rationale) > MAX_RATIONALE:
                     violations.append({"rule_id": rule_id, "code": "RATIONALE_TOO_LONG",
-                                       "message": f"{where}: rationale is limited to {MAX_RATIONALE} characters."})
+                                       "message": f"{where}: the note is limited to {MAX_RATIONALE} characters."})
                     continue
                 rule["rationale"] = rationale or None
+            changed_action = False
             if action is not None:
                 if action not in ACTIONS:
                     violations.append({"rule_id": rule_id, "code": "UNKNOWN_ACTION",
@@ -282,7 +361,8 @@ def patch_policy(run_id: str, changes: list[dict]) -> dict:
                     violations.append({"rule_id": rule_id, "code": "ACTION_NOT_ALLOWED",
                                        "message": f"{where}: {action} is not allowed. {reason}"})
                     continue
-                if action != rule["action"] and rule["needs_review"]:
+                changed_action = action != rule["action"]
+                if changed_action and rule["needs_review"]:
                     rule["review_status"] = "accepted"   # an explicit analyst decision resolves the review
                 rule["action"] = action
             if change.get("accept_review"):
@@ -291,15 +371,12 @@ def patch_policy(run_id: str, changes: list[dict]) -> dict:
                                        "message": f"{where}: this rule is not flagged for review."})
                     continue
                 rule["review_status"] = "accepted"
-            if rationale_required(rule, rule["action"], ctx) and len((rule.get("rationale") or "").strip()) < MIN_RATIONALE:
-                violations.append({"rule_id": rule_id, "code": "RATIONALE_REQUIRED",
-                                   "message": f"{where}: choosing {rule['action']} requires a rationale of at least "
-                                              f"{MIN_RATIONALE} characters."})
-                continue
-            if rule["action"] == rule["recommended_action"] and not rationale_required(rule, rule["action"], ctx) \
-                    and change.get("action") is not None and rationale is None:
-                rule["rationale"] = rules[rule_id]["rationale"] if rules[rule_id]["action"] == rule["action"] else None
+            if action is not None and rationale is None and rule["action"] == rule["recommended_action"] \
+                    and rules[rule_id]["action"] != rule["action"]:
+                rule["rationale"] = None                 # back to the recommendation: the old note no longer applies
             updated[rule_id] = rule
+            if changed_action:
+                _propagate_join_key(rule, ctx, rules, updated)
 
         if violations:
             conn.rollback()
@@ -315,43 +392,30 @@ def patch_policy(run_id: str, changes: list[dict]) -> dict:
                            violations[0]["message"] if len(violations) == 1
                            else f"{len(violations)} changes violate the hard policy. Nothing was changed.",
                            {"violations": violations})
+        _commit_edit(conn, run, state, rules, updated)
+    return get_policy(run_id)
 
-        effective = {rid: r for rid, r in updated.items()
-                     if (r["action"], r["review_status"], r["rationale"]) !=
-                     (rules[rid]["action"], rules[rid]["review_status"], rules[rid]["rationale"])}
-        if effective:
-            new_version = run["policy_version"] + 1
-            for rid, r in effective.items():
-                conn.execute("UPDATE policy_rules SET action = ?, review_status = ?, rationale = ? WHERE id = ? AND run_id = ?",
-                             (r["action"], r["review_status"], r["rationale"], rid, run_id))
-                conn.execute(
-                    "INSERT INTO review_decisions (run_id, rule_id, policy_version, action, review_status, has_rationale, actor, ts) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (run_id, rid, new_version, r["action"], r["review_status"], 1 if r["rationale"] else 0,
-                     REVIEWER_NAME, now_iso()))
-            conn.execute("UPDATE approvals SET valid = 0 WHERE run_id = ?", (run_id,))
-            if state in REOPEN_STATES:
-                transition(conn, run_id, "AWAITING_APPROVAL", action="Editing the policy",
-                           policy_version=new_version, failed_stage=None, error_json=None, rejected_json=None)
-                discard_staging(conn, run_id)
+
+def apply_all(run_id: str, action: str) -> dict:
+    """Set every sensitive rule to one method, or restore the agent's recommendation everywhere.
+    Review statuses are left alone; the result is one new policy version."""
+    if action not in METHODS and action != "RECOMMENDED":
+        raise ApiError(422, "VALIDATION_ERROR", "action must be HASH, MASK, ENCRYPT or RECOMMENDED.")
+    with meta(write=True) as conn:
+        run, state, ctx, rules = _open_for_edit(conn, run_id)
+        updated: dict[str, dict] = {}
+        for rid, rule in rules.items():
+            if action == "RECOMMENDED":
+                target = rule["recommended_action"]
+            elif is_sensitive(rule["info_type"]):
+                target = action
             else:
-                conn.execute("UPDATE runs SET policy_version = ?, updated_at = ? WHERE id = ?",
-                             (new_version, now_iso(), run_id))
-            run2 = load_run(conn, run_id)
-            stored = load_rules(conn, run_id)
-            n_actions = sum(1 for rid, r in effective.items() if r["action"] != rules[rid]["action"])
-            n_reviews = sum(1 for rid, r in effective.items() if r["review_status"] != rules[rid]["review_status"])
-            summary = f"{n_actions} action change(s), {n_reviews} review decision(s)"
-            conn.execute(
-                "INSERT OR REPLACE INTO policy_versions (run_id, version, created_at, actor, digest, change_summary) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (run_id, new_version, now_iso(), REVIEWER_NAME, policy_digest(run2, stored), summary))
-            msg = f"Policy edited → v{new_version}: {summary}."
-            if state in REOPEN_STATES:
-                msg += " Any earlier approval was invalidated and staged output discarded; re-approval is required."
-            emit(conn, run_id, "policy.edited", "review", msg, counts={"version": new_version, "rules_changed": len(effective)})
-            audit.log(conn, "policy.edited", run_id, policy_version=new_version, message=msg,
-                      counts={"rules_changed": len(effective), "action_changes": n_actions, "reviews": n_reviews})
+                continue
+            if target != rule["action"] and is_allowed(rule, target, ctx)[0]:
+                updated[rid] = {**rule, "action": target}
+        headline = ("restored the recommended method on " if action == "RECOMMENDED"
+                    else f"applied {action} to ") + f"{len(updated)} rule(s)"
+        _commit_edit(conn, run, state, rules, updated, headline=headline, audit_action="policy.applied_all")
     return get_policy(run_id)
 
 

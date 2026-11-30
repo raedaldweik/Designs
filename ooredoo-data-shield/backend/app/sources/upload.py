@@ -340,7 +340,7 @@ def ingest_upload(filename: str, data: bytes, attested: bool) -> tuple[dict, lis
                     f"{'sheet' if len(prepared) == 1 else 'sheets'}).",
         engine_label=f"{fmt.upper()} upload", path=db_path, created_at=now_iso(),
         file={"original_name": display, "size_bytes": len(data), "format": fmt, "sheets": len(prepared)},
-        meta={"tables": tables_meta},
+        meta={"tables": tables_meta}, connector_id="file",
     )
     register_upload(record)
     return source_summary(record), warnings

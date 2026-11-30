@@ -13,10 +13,10 @@ from pathlib import Path
 from . import audit, jobs
 from .config import get_config
 from .db import meta, now_iso, open_meta
-from .enums import NON_SENSITIVE_TYPES
 from .errors import ApiError, invalid_state
 from .events import emit
-from .policy_service import load_rules
+from .policies import is_whole_field
+from .policy_service import approval_binding_ok, load_rules
 from .sources.adapter import open_readonly, q
 from .sources.registry import get_source
 from .state import destination_label, load_run, run_tables, transition
@@ -43,37 +43,68 @@ def dest_table(dataset: str, table: str) -> str:
     return f"{dataset}__{table}"
 
 
-def column_actions(rules: list[dict]) -> dict[tuple[str, str], str]:
-    """Column-level action summary: a single action or MIXED."""
+def column_actions(rules: list[dict], key: str = "action") -> dict[tuple[str, str], str]:
+    """Column-level method summary: a single action or MIXED (``key`` may be ``recommended_action``)."""
+    whole: dict[tuple[str, str], str] = {}
     acts: dict[tuple[str, str], set[str]] = {}
     spans: set[tuple[str, str]] = set()
     for r in rules:
-        key = (r["table"], r["column"])
-        if r["info_type"] in NON_SENSITIVE_TYPES:
-            if r["action"] != "RETAIN":
-                acts.setdefault(key, set()).add(r["action"])
+        col = (r["table"], r["column"])
+        if is_whole_field(r):                       # non-sensitive column, residual free text, model suggestion
+            whole[col] = r[key]
         else:
-            acts.setdefault(key, set()).add(r["action"])
+            acts.setdefault(col, set()).add(r[key])
             if r["scope"] == "SPAN":
-                spans.add(key)
+                spans.add(col)
     out = {}
-    for r in rules:
-        key = (r["table"], r["column"])
-        a = acts.get(key, set())
-        whole_redact = any(x["info_type"] in NON_SENSITIVE_TYPES and x["action"] == "REDACT"
-                           for x in rules if (x["table"], x["column"]) == key)
-        if whole_redact:
-            out[key] = "REDACT"
+    for col in set(whole) | set(acts):
+        a = acts.get(col, set())
+        if whole.get(col, "RETAIN") != "RETAIN":    # the whole cell is replaced
+            out[col] = whole[col]
         elif not a or a == {"RETAIN"}:
-            out[key] = "RETAIN"
-        elif key in spans or len(a) > 1:
-            out[key] = "MIXED"
+            out[col] = "RETAIN"
+        elif col in spans or len(a) > 1:
+            out[col] = "MIXED"
         else:
-            out[key] = next(iter(a))
+            out[col] = next(iter(a))
     return out
 
 
+PASSPORT_DDL = (
+    "CREATE TABLE IF NOT EXISTS _ds_passport (dataset TEXT PRIMARY KEY, run_id TEXT NOT NULL, "
+    "generated_at TEXT NOT NULL, passport_json TEXT NOT NULL)"
+)
+
+
 # ───────────────────────── publish ─────────────────────────
+
+def auto_publish_after_validation(run_id: str, cancel: threading.Event) -> bool:
+    """"Approve & write": the analyst authorised publication together with the approval, so the
+    engine publishes as soon as — and only if — validation passed. Every publish gate still applies."""
+    with meta(write=True) as conn:
+        run = load_run(conn, run_id)
+        if run["state"] != "READY_TO_PUBLISH" or run["validation_status"] != "passed" or cancel.is_set():
+            return False                                  # e.g. VALIDATION_FAILED: stop there
+        ok, reason = approval_binding_ok(conn, run)
+        if not ok:
+            audit.log(conn, "publish.blocked", run_id, status="blocked", policy_version=run["policy_version"],
+                      message=f"Automatic publish refused: stale approval. {reason}")
+            emit(conn, run_id, "publish.blocked", "publish",
+                 "Validation passed but the approval no longer matches; publish explicitly after re-approval.", "warning")
+            return False
+        transition(conn, run_id, "PUBLISHING", expect={"READY_TO_PUBLISH"}, action="Publishing")
+        emit(conn, run_id, "publish.authorised", "publish",
+             f"Validation passed. Publishing now: publication was authorised together with the approval of policy v{run['policy_version']}.",
+             "info", counts={"version": run["policy_version"]})
+        audit.log(conn, "publish.authorised", run_id, policy_version=run["policy_version"],
+                  message=f"Publication was authorised together with the approval of policy v{run['policy_version']} "
+                          "(“Approve & write”). Validation passed, so the engine publishes without a second confirmation.")
+    try:
+        publish_job(run_id, cancel)
+    except Exception:  # noqa: BLE001 - publish_job has already recorded the failure (run is FAILED, retryable)
+        return False
+    return True
+
 
 def publish_job(run_id: str, cancel: threading.Event) -> None:
     conn = open_meta()
@@ -109,6 +140,9 @@ def _publish(conn: sqlite3.Connection, run_id: str) -> None:
 
     published_at = now_iso()
     transaction_id = f"txn_{run['short_id'].lower()}_{run['attempt']}"
+    from .passport import build_passport              # the metadata passport travels with the dataset
+    passport = build_passport(conn, run, published=True, generated_at=published_at)
+    conn.commit()
     staged_counts: dict[str, int] = {}
     dest = sqlite3.connect(str(cfg.protected_db), timeout=60, isolation_level=None)
     try:
@@ -116,6 +150,7 @@ def _publish(conn: sqlite3.Connection, run_id: str) -> None:
         dest.execute("BEGIN IMMEDIATE")
         try:
             dest.execute(MANIFEST_DDL)
+            dest.execute(PASSPORT_DDL)
             # replace any earlier publication of this dataset atomically
             for (old,) in dest.execute("SELECT dest_table FROM _ds_manifest WHERE dataset = ?", (dataset,)).fetchall():
                 dest.execute(f"DROP TABLE IF EXISTS main.{q(old)}")
@@ -133,6 +168,10 @@ def _publish(conn: sqlite3.Connection, run_id: str) -> None:
                     "INSERT INTO _ds_manifest (dataset, source_table, dest_table, run_id, policy_version, rows, published_at) "
                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (dataset, t, name, run_id, run["policy_version"], staged_counts[t], published_at))
+            for entry in passport["tables"]:
+                entry["rows"] = staged_counts.get(entry["name"], entry["rows"])
+            dest.execute("INSERT OR REPLACE INTO _ds_passport (dataset, run_id, generated_at, passport_json) VALUES (?, ?, ?, ?)",
+                         (dataset, run_id, published_at, json.dumps(passport, ensure_ascii=False)))
             dest.execute("COMMIT")
         except BaseException:
             dest.execute("ROLLBACK")

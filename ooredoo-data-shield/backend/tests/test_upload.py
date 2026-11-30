@@ -6,6 +6,8 @@ from openpyxl import Workbook, load_workbook
 
 from app.config import get_config
 from app.sample_sheet import write_sample
+from app.transforms import crypto
+from app.transforms.masking import mask_text
 
 from .helpers import accept_reviews, error_code, policy, published, rule, scanned, wait_run
 
@@ -95,10 +97,14 @@ def test_novel_xlsx_goes_through_the_same_pipeline_with_real_findings(client, tm
     out = {r[0]: r for r in dest.execute(f'SELECT rowid, reference, notes, amount_qar, category FROM "{dataset}__requests"')}
     src_db = sqlite3.connect(str(get_config().uploads_dir / f"{src['id']}.sqlite"))
     orig = {r[0]: r for r in src_db.execute("SELECT rowid, reference, notes, amount_qar, category FROM requests")}
-    assert out[1][2] == "Send invoice to [REDACTED]"                         # recovery scenario off for this run → redact
+    prefix = "Send invoice to "                                               # e-mail inside free text → encrypted in place
+    assert out[1][2].startswith(prefix + "enc:v1:k1:") and orig[1][2].startswith(prefix)
+    assert crypto.decrypt_value(out[1][2][len(prefix):]) == orig[1][2][len(prefix):]
     assert out[2][2].startswith("Subscriber psn:v1:sub:") and out[2][2].endswith(" requested cancellation")
-    assert out[3][2] == "Callback requested on [REDACTED]"
-    assert out[7][2].count("[REDACTED]") == 2
+    callback = "Callback requested on "                                      # phone inside free text → masked in place
+    assert out[3][2] == callback + mask_text("PHONE_NUMBER", orig[3][2][len(callback):]) and "*" in out[3][2]
+    assert len(out[3][2]) == len(orig[3][2])                                 # masking preserves length
+    assert out[7][2].count("enc:v1:k1:") == 2
     changed = 0
     for row_id, row in orig.items():
         if row_id in by_row:

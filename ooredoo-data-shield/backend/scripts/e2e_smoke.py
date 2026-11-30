@@ -4,8 +4,13 @@
     cd backend && python3 -m scripts.e2e_smoke                     # terminal 2
 
 Drives the seeded-database scenario and the novel-spreadsheet upload scenario
-through the same API the UI uses. Nothing is auto-approved silently: the script
-plays the analyst and records explicit review decisions, approval and publish.
+through the same API the one-screen workspace uses:
+
+    create (auto_recommend) → scan → plan → live preview → Hash / Mask / Encrypt for
+    everything → approve → write (auto_publish) → written preview → data passport → export
+
+Nothing is approved silently: the script plays the analyst and records explicit
+review decisions and the approval.
 """
 from __future__ import annotations
 
@@ -17,17 +22,15 @@ import time
 
 import httpx
 
-BUSY = {"DRAFT", "SCANNING", "POLICY_PROPOSED", "TRANSFORMING", "VALIDATING", "PUBLISHING"}
 
-
-def wait(client: httpx.Client, run_id: str, timeout: float = 300.0) -> dict:
+def wait_for(client: httpx.Client, run_id: str, states: tuple[str, ...], timeout: float = 600.0) -> dict:
     end = time.time() + timeout
     while True:
         run = client.get(f"/api/runs/{run_id}").json()
-        if run["state"] not in BUSY:
+        if run["state"] in states:
             return run
-        if time.time() > end:
-            raise SystemExit(f"timeout in state {run['state']}")
+        if run["state"] in ("FAILED", "CANCELLED") or time.time() > end:
+            raise SystemExit(f"run stopped in state {run['state']}: {run.get('error')}")
         time.sleep(0.1)
 
 
@@ -49,8 +52,16 @@ def sse_listener(base: str, run_id: str, sink: list, stop: threading.Event) -> N
                     event = {}
 
 
+def timed_get(client: httpx.Client, url: str, **params) -> tuple[dict, float]:
+    started = time.perf_counter()
+    r = client.get(url, params=params)
+    r.raise_for_status()
+    return r.json(), (time.perf_counter() - started) * 1000
+
+
 def pipeline(client: httpx.Client, base: str, label: str, body: dict) -> dict:
     print(f"\n=== {label} ===")
+    body = {**body, "options": {**body.get("options", {}), "auto_recommend": True}}
     run = client.post("/api/runs", json=body).json()
     rid = run["id"]
     print(f"run {run['short_id']} created · {len(run['tables'])} table(s) · {run['stats']['records_total']:,} records · snapshot {run['snapshot_hash'][:12]}…")
@@ -58,56 +69,80 @@ def pipeline(client: httpx.Client, base: str, label: str, body: dict) -> dict:
     stop = threading.Event()
     listener = threading.Thread(target=sse_listener, args=(base, rid, sink, stop), daemon=True)
     listener.start()
+    empty, _ = timed_get(client, f"/api/runs/{rid}/preview")
+    assert empty["available"] is False and empty["rows"] == []
 
     t = time.time()
     client.post(f"/api/runs/{rid}/scan").raise_for_status()
-    run = wait(client, rid)
-    scan_s = time.time() - t
-    assert run["state"] == "SCANNED", run
+    run = wait_for(client, rid, ("AWAITING_APPROVAL",))                      # scan → plan, chained by auto_recommend
     s = run["stats"]
-    print(f"scan: {scan_s:.1f}s · {s['findings_total']:,} findings · {s['records_with_findings']:,} records with findings "
-          f"({s['records_with_high_risk']:,} high risk) · {s['fields_with_findings']}/{s['fields_total']} fields · {s['info_types_detected']} infoTypes")
-    summary = client.get(f"/api/runs/{rid}/findings/summary").json()
-    for item in summary["by_info_type"]:
-        print(f"   {item['info_type']:<26}{item['findings']:>8,}  in {item['fields']} field(s)")
-    for h in summary["free_text_highlights"][:3]:
-        print(f"   free-text example: {h['info_type']} in {h['table']}.{h['column']} ({h['record_locator']}): {h['masked_excerpt'][:80]}")
-
-    client.post(f"/api/runs/{rid}/recommend").raise_for_status()
+    print(f"scan + plan: {time.time() - t:.1f}s · {s['findings_total']:,} findings · {s['records_with_findings']:,} records with findings "
+          f"· {s['fields_with_findings']}/{s['fields_total']} fields · {s['info_types_detected']} infoTypes")
     policy = client.get(f"/api/runs/{rid}/policy").json()
     print(f"policy v{policy['version']}: {policy['summary']['rules_total']} rules ({policy['summary']['sensitive_rules']} sensitive) · "
-          f"actions {policy['summary']['actions']} · {policy['summary']['unresolved']} review(s) pending · provider {policy['provider']['mode']}")
+          f"actions {policy['summary']['actions']} · {policy['summary']['unresolved']} review(s) pending · provider {policy['provider']['label']}")
+
+    # live preview: a dry run of the real transforms, nothing written
+    table = run["tables"][0]["name"]
+    preview, ms = timed_get(client, f"/api/runs/{rid}/preview", table=table)
+    assert preview["available"] and preview["mode"] == "preview" and preview["rows"]
+    print(f"preview ({table}, {len(preview['rows'])} rows): {ms:.0f} ms · mode {preview['mode']}")
+    shown = 0
+    for col in preview["columns"]:
+        if col["examples"] and shown < 5:
+            shown += 1
+            e = col["examples"]
+            print(f"   {col['name']:<20}{col['scope']:<7}{e['original_masked']:<22} HASH {e['HASH']:<26} MASK {e['MASK']:<22} ENCRYPT {e['ENCRYPT']}")
+    slowest = max(timed_get(client, f"/api/runs/{rid}/preview", table=t_["name"])[1] for t_ in run["tables"])
+    print(f"   slowest table preview: {slowest:.0f} ms")
+
     name_rule = next((r for r in policy["rules"] if r["info_type"] == "PERSON_NAME"), None)
     if name_rule:
         blocked = client.patch(f"/api/runs/{rid}/policy", json={"changes": [{"rule_id": name_rule["id"], "action": "RETAIN"}]})
-        print(f"invalid choice (RETAIN a name): HTTP {blocked.status_code} {blocked.json()['detail']['code']}")
+        print(f"invalid choice (keep a name as-is): HTTP {blocked.status_code} {blocked.json()['detail']['code']}")
     early = client.post(f"/api/runs/{rid}/transform", json={})
-    print(f"transform before approval: HTTP {early.status_code} {early.json()['detail']['code']}")
+    print(f"write before approval: HTTP {early.status_code} {early.json()['detail']['code']}")
+
+    # the analyst reviews the uncertain findings, then tries each method on everything
     pending = [{"rule_id": r["id"], "accept_review": True} for r in policy["rules"] if r["review_status"] == "pending"]
     if pending:
         policy = client.patch(f"/api/runs/{rid}/policy", json={"changes": pending}).json()
-    assert policy["can_approve"], policy["blocking"]
+    for method in ("HASH", "MASK", "ENCRYPT", "RECOMMENDED"):
+        r = client.post(f"/api/runs/{rid}/policy/apply-all", json={"action": method})
+        r.raise_for_status()
+        policy = r.json()
+        assert policy["can_approve"], (method, policy["blocking"])
+        join = next(c for c in policy["checks"] if c["id"] == "join_consistency")
+        sample, ms = timed_get(client, f"/api/runs/{rid}/preview", table=table, page_size=1)
+        cell = next((c for c in sample["rows"][0]["protected"] if c["tokens"]), None)
+        print(f"apply-all {method:<12}→ v{policy['version']} · actions {policy['summary']['actions']} · joins: {join['status']} · "
+              f"approvable · preview {ms:.0f} ms · e.g. {cell['display'] if cell else '—'}")
     client.post(f"/api/runs/{rid}/approve", json={"policy_version": policy["version"], "note": "e2e smoke approval"}).raise_for_status()
     print(f"approved policy v{policy['version']} (explicit analyst decision recorded)")
 
     t = time.time()
-    client.post(f"/api/runs/{rid}/transform", json={}).raise_for_status()
-    while client.get(f"/api/runs/{rid}").json()["state"] == "TRANSFORMING":
-        time.sleep(0.05)
-    transform_s = time.time() - t
-    run = wait(client, rid)
-    validate_s = time.time() - t - transform_s
-    assert run["state"] == "READY_TO_PUBLISH", client.get(f"/api/runs/{rid}/validation").json()
+    client.post(f"/api/runs/{rid}/transform", json={"auto_publish": True}).raise_for_status()
+    run = wait_for(client, rid, ("PUBLISHED", "VALIDATION_FAILED"))
+    assert run["state"] == "PUBLISHED", client.get(f"/api/runs/{rid}/validation").json()
     v = run["stats"]["validation"]
-    print(f"transform: {transform_s:.1f}s · {run['stats']['transform']['action_counts']} · quarantined {run['stats']['transform']['quarantined']}")
-    print(f"validation: {validate_s:.1f}s · {v['passed']}/{v['total']} passed, {v['failed']} failed, {v['warnings']} warning(s)")
-
-    t = time.time()
-    client.post(f"/api/runs/{rid}/publish", json={"confirm": True}).raise_for_status()
-    run = wait(client, rid)
-    assert run["state"] == "PUBLISHED", run
+    print(f"write (transform + validate + publish): {time.time() - t:.1f}s · {run['stats']['transform']['action_counts']} · "
+          f"quarantined {run['stats']['transform']['quarantined']} · validation {v['passed']}/{v['total']} passed, {v['failed']} failed, {v['warnings']} warning(s)")
     dest = client.get(f"/api/runs/{rid}/destination").json()
-    print(f"publish: {time.time() - t:.1f}s · {dest['publish']['rows']:,} rows in {dest['publish']['tables']} table(s) → {dest['destination']['location']} · verified={dest['publish']['verified']}")
+    print(f"published: {dest['publish']['rows']:,} rows in {dest['publish']['tables']} table(s) → {dest['destination']['location']} · verified={dest['publish']['verified']}")
+    written, ms = timed_get(client, f"/api/runs/{rid}/preview", table=table)
+    assert written["mode"] == "written" and written["rows"]
+    print(f"preview after write: mode {written['mode']} · {written['total_rows']:,} rows · {ms:.0f} ms")
+
+    passport = client.get(f"/api/runs/{rid}/metadata").json()
+    assert passport["destination"]["published"] and passport["validation"]["status"] == "passed"
+    methods: dict[str, int] = {}
+    for t_ in passport["tables"]:
+        for c in t_["columns"]:
+            methods[c["method"]] = methods.get(c["method"], 0) + 1
+    download = client.get(f"/api/runs/{rid}/metadata", params={"download": 1})
+    print(f"passport: source {passport['source']['name']} ({passport['source']['connector_id']}, {passport['source']['classification']}) · "
+          f"policy v{passport['policy']['version']} by {passport['policy']['approved_by']} · columns by method {methods} · "
+          f"{download.headers['content-disposition']}")
     for fmt in ("xlsx", "csv"):
         t = time.time()
         r = client.get(f"/api/runs/{rid}/export", params={"format": fmt})
@@ -136,11 +171,12 @@ def main() -> None:
         cors = client.get("/api/health", headers={"Origin": "http://localhost:3000"})
         print("CORS allow-origin:", cors.headers.get("access-control-allow-origin"))
         seeded = client.get("/api/sources/seeded").json()
-        print(f"seeded source: {seeded['table_count']} tables · {seeded['row_count']:,} rows · {seeded['status']}")
+        print(f"seeded source: {seeded['table_count']} tables · {seeded['row_count']:,} rows · {seeded['status']} · classification {seeded['classification']}")
+        print("connectors: " + " · ".join(f"{c['id']}={c['status']}({c['verified']})"
+                                          for c in client.get("/api/connectors").json()["connectors"]))
 
         pipeline(client, args.base, "Seeded customer database → churn analytics", {
-            "source_id": "seeded", "objective": "churn_analytics", "destination": {"type": "sqlite"},
-            "options": {"allow_email_recovery": True}})
+            "source_id": "seeded", "objective": "churn_analytics", "destination": {"type": "sqlite"}})
         churn = client.get("/api/analytics/churn").json()
         assert churn["available"], churn["reason"]
         print(f"churn analytics (protected tables only): {churn['kpis']}")
@@ -155,8 +191,7 @@ def main() -> None:
         source = up.json()["source"]
         print(f"\nupload accepted: {source['name']} · {source['table_count']} sheet(s) · {source['row_count']} rows · warnings: {up.json()['warnings']}")
         pipeline(client, args.base, "Novel uploaded spreadsheet → protected file export", {
-            "source_id": source["id"], "objective": "support_analytics", "destination": {"type": "file"},
-            "options": {"allow_email_recovery": False}})
+            "source_id": source["id"], "objective": "support_analytics", "destination": {"type": "file"}})
     print("\nE2E SMOKE OK")
 
 

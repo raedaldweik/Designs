@@ -6,7 +6,6 @@ model: answers are deterministic and fully on-prem.
 """
 from __future__ import annotations
 
-import json
 import re
 
 from . import recommendations, validation, views
@@ -257,12 +256,11 @@ def answer(run_id: str | None, req: dict) -> dict:
         intent, routed_info = _route_free_text(question)
         info_type = info_type or routed_info
         if intent == "unknown":
-            out = _resp("In local rules mode I answer from pipeline facts rather than open-ended chat. I can help with:",
-                        ["Summarise this run.", "Explain a detection or an infoType (e.g. “explain EMAIL_ADDRESS”).",
-                         "Why a rule was recommended and which actions hard policy allows.",
-                         "What is blocking publish, and what to do next."],
-                        ["assistant.capabilities"])
-            return _maybe_model(out, question, run, summary)
+            return _resp("I answer from pipeline facts rather than open-ended chat. I can help with:",
+                         ["Summarise this run.", "Explain a detection or an infoType (e.g. “explain EMAIL_ADDRESS”).",
+                          "Why a method was recommended and which methods the policy allows.",
+                          "What is blocking publish, and what to do next."],
+                         ["assistant.capabilities"])
     with meta() as conn:
         if intent == "summary":
             out = _summary(conn, run, summary)

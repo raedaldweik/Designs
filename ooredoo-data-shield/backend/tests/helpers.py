@@ -16,6 +16,19 @@ def wait_run(client, run_id: str, timeout: float = 90.0) -> dict:
     return run
 
 
+def wait_state(client, run_id: str, states, timeout: float = 90.0) -> dict:
+    """Poll until the run reaches one of ``states`` (chained jobs pass through non-busy states)."""
+    states = {states} if isinstance(states, str) else set(states)
+    end = time.time() + timeout
+    while True:
+        run = client.get(f"/api/runs/{run_id}").json()
+        if run["state"] in states:
+            return run
+        if time.time() > end:
+            raise AssertionError(f"run is {run['state']}, expected one of {sorted(states)}")
+        time.sleep(0.03)
+
+
 def create_run(client, source_id: str = "seeded", objective: str = "churn_analytics", recovery: bool = True,
                tables: list[str] | None = None, options: dict | None = None, dataset: str | None = None,
                dest_type: str = "sqlite") -> dict:

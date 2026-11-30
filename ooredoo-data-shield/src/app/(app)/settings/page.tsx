@@ -45,7 +45,7 @@ export default function SettingsPage() {
     }
   };
 
-  const slmOn = health?.ai.mode === 'slm' && health.ai.active;
+  const slmOn = health?.integrations.slm.status === 'active';
 
   return (
     <>
@@ -88,7 +88,7 @@ export default function SettingsPage() {
               <div className="card-body">
                 <div className="set-row">
                   <div className="grow">
-                    <b>{slmOn ? settings.slm.model : 'Rules only'}</b>
+                    <b>{slmOn ? settings.slm.model ?? 'Local model' : 'Rules only'}</b>
                     <small>{health?.ai.detail}</small>
                   </div>
                 </div>

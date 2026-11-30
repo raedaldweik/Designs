@@ -8,6 +8,7 @@ from app import jobs
 from app.config import get_config
 from app.sources.adapter import SqliteSource
 from app.transforms import crypto
+from app.transforms.masking import mask_text
 
 from .helpers import (accept_reviews, approved, awaiting, create_run, error_code, policy, published, ready, rule,
                       scanned, wait_run)
@@ -230,20 +231,26 @@ def test_hard_policy_rejects_invalid_actions_atomically(client):
     phone = rule(pol, "customer_profiles", "mobile_number")
     qid = rule(pol, "customer_profiles", "national_id")
     plan = rule(pol, "customer_profiles", "subscription_plan")
+    tenure = rule(pol, "customer_profiles", "tenure_months")
+    notes = rule(pol, "support_tickets", "notes", "FREE_TEXT")
 
+    # the one hard gate: a sensitive value may not be kept as-is; the three methods are always available
     allowed = {a["action"]: a for a in name["allowed"]}
-    assert allowed["RETAIN"]["allowed"] is False and "may not be retained" in allowed["RETAIN"]["reason"]
-    assert allowed["REDACT"]["allowed"] and not allowed["HASH"]["allowed"]
+    assert allowed["RETAIN"]["allowed"] is False and "may not be kept as-is" in allowed["RETAIN"]["reason"]
+    assert all(allowed[a]["allowed"] for a in ("HASH", "MASK", "ENCRYPT", "REDACT"))
+    assert not any(a["requires_rationale"] for r in pol["rules"] for a in r["allowed"])
+    for r in (sub, phone, qid):
+        assert [a["action"] for a in r["allowed"] if a["allowed"]] == ["HASH", "MASK", "ENCRYPT", "REDACT"]
 
     cases = [
-        ({"rule_id": name["id"], "action": "RETAIN"}, "ACTION_NOT_ALLOWED"),          # retain a direct identifier
-        ({"rule_id": sub["id"], "action": "ENCRYPT"}, "ACTION_NOT_ALLOWED"),          # encrypt a join key
-        ({"rule_id": sub["id"], "action": "RETAIN"}, "ACTION_NOT_ALLOWED"),
-        ({"rule_id": qid["id"], "action": "HASH"}, "ACTION_NOT_ALLOWED"),             # redact-only infoType
-        ({"rule_id": phone["id"], "action": "HASH"}, "RATIONALE_REQUIRED"),           # sensitive override w/o rationale
-        ({"rule_id": phone["id"], "action": "HASH", "rationale": "short"}, "RATIONALE_REQUIRED"),
+        ({"rule_id": name["id"], "action": "RETAIN"}, "ACTION_NOT_ALLOWED"),          # keep a direct identifier
+        ({"rule_id": sub["id"], "action": "RETAIN"}, "ACTION_NOT_ALLOWED"),           # keep a join key in the clear
+        ({"rule_id": qid["id"], "action": "RETAIN"}, "ACTION_NOT_ALLOWED"),
+        ({"rule_id": notes["id"], "action": "HASH"}, "ACTION_NOT_ALLOWED"),           # residual free text cannot be hashed
+        ({"rule_id": tenure["id"], "action": "ENCRYPT"}, "ACTION_NOT_ALLOWED"),       # a number cannot hold an envelope
+        ({"rule_id": phone["id"], "action": "HASH", "rationale": "x" * 501}, "RATIONALE_TOO_LONG"),
         ({"rule_id": phone["id"], "action": "DELETE"}, "UNKNOWN_ACTION"),
-        ({"rule_id": "rule_other_run_001", "action": "REDACT"}, "UNKNOWN_RULE"),
+        ({"rule_id": "rule_other_run_001", "action": "MASK"}, "UNKNOWN_RULE"),
         ({"rule_id": plan["id"], "accept_review": True}, "REVIEW_NOT_REQUIRED"),
     ]
     for change, code in cases:
@@ -253,53 +260,91 @@ def test_hard_policy_rejects_invalid_actions_atomically(client):
 
     # all-or-nothing: one invalid change blocks the valid one too
     r = client.patch(f"/api/runs/{rid}/policy", json={"changes": [
-        {"rule_id": phone["id"], "action": "HASH", "rationale": "Approved matching of callbacks to tickets."},
-        {"rule_id": name["id"], "action": "RETAIN"}]})
+        {"rule_id": phone["id"], "action": "HASH"}, {"rule_id": name["id"], "action": "RETAIN"}]})
     assert r.status_code == 422 and len(r.json()["detail"]["extra"]["violations"]) == 1
     after = policy(client, rid)
-    assert after["version"] == pol["version"] and rule(after, "customer_profiles", "mobile_number")["action"] == "REDACT"
+    assert after["version"] == pol["version"] and rule(after, "customer_profiles", "mobile_number")["action"] == "MASK"
 
-    # a valid override within policy is accepted, versioned and audited
-    r = client.patch(f"/api/runs/{rid}/policy", json={"changes": [
-        {"rule_id": phone["id"], "action": "HASH", "rationale": "Approved matching of callbacks to tickets."}]})
+    # choosing another method needs no rationale; it is versioned and audited
+    r = client.patch(f"/api/runs/{rid}/policy", json={"changes": [{"rule_id": phone["id"], "action": "HASH"}]})
     assert r.status_code == 200
     after = r.json()
     changed = rule(after, "customer_profiles", "mobile_number")
     assert after["version"] == pol["version"] + 1 and changed["action"] == "HASH" and changed["overridden"]
-    assert "psn:v1:phone" in changed["output_type"] and after["summary"]["overrides"] == 1
+    assert changed["rationale"] is None and "psn:v1:phone" in changed["output_type"] and after["summary"]["overrides"] == 1
+    # an optional note is stored when sent
+    r = client.patch(f"/api/runs/{rid}/policy", json={"changes": [
+        {"rule_id": phone["id"], "action": "ENCRYPT", "rationale": "Support may need to call the customer back."}]})
+    changed = rule(r.json(), "customer_profiles", "mobile_number")
+    assert changed["action"] == "ENCRYPT" and changed["rationale"].startswith("Support may need")
+    assert "AES-256-GCM" in changed["output_type"]
     types = [e["type"] for e in client.get(f"/api/runs/{rid}/audit").json()["events"]]
-    assert types.count("policy.blocked") == len(cases) + 1 and "policy.edited" in types
+    assert types.count("policy.blocked") == len(cases) + 1 and types.count("policy.edited") == 2
 
 
-def test_join_key_must_be_protected_consistently(client):
+def test_join_key_change_applies_to_every_linked_table(client):
     run = awaiting(client)
     rid = run["id"]
     pol = accept_reviews(client, rid)
+    keys = [r for r in pol["rules"] if r["column"] == "subscriber_id" and r["scope"] == "COLUMN"]
+    assert len(keys) == 5 and {r["action"] for r in keys} == {"HASH"}
+
+    # masking the key in ONE table masks it in all five: consistent, but joins are knowingly given up
     billing_sub = rule(pol, "billing_transactions", "subscriber_id")
-    r = client.patch(f"/api/runs/{rid}/policy", json={"changes": [
-        {"rule_id": billing_sub["id"], "action": "REDACT", "rationale": "Billing does not need subscriber linkage."}]})
+    r = client.patch(f"/api/runs/{rid}/policy", json={"changes": [{"rule_id": billing_sub["id"], "action": "MASK"}]})
     assert r.status_code == 200
-    pol = r.json()
-    check = next(c for c in pol["checks"] if c["id"] == "join_consistency")
-    assert check["status"] == "fail" and "same action in every linked table" in check["detail"]
-    assert pol["can_approve"] is False and any("Join keys" in b for b in pol["blocking"])
-    r = client.post(f"/api/runs/{rid}/approve", json={"policy_version": pol["version"]})
+    after = r.json()
+    assert after["version"] == pol["version"] + 1                                         # one version for the whole group
+    assert {x["action"] for x in after["rules"] if x["column"] == "subscriber_id" and x["scope"] == "COLUMN"} == {"MASK"}
+    assert rule(after, "support_tickets", "notes", "CUSTOM_SUBSCRIBER_ID")["action"] == "HASH"   # spans in text untouched
+    check = next(c for c in after["checks"] if c["id"] == "join_consistency")
+    assert check["status"] == "warn" and "intentionally not preserved" in check["detail"]
+    assert after["can_approve"] is True and not after["blocking"]
+
+    # deterministic encryption keeps joins and is recoverable
+    r = client.patch(f"/api/runs/{rid}/policy", json={"changes": [
+        {"rule_id": rule(after, "device_inventory", "subscriber_id")["id"], "action": "ENCRYPT"}]})
+    after = r.json()
+    keys = [x for x in after["rules"] if x["column"] == "subscriber_id" and x["scope"] == "COLUMN"]
+    assert {x["action"] for x in keys} == {"ENCRYPT"} and all("AES-SIV" in x["output_type"] for x in keys)
+    assert next(c for c in after["checks"] if c["id"] == "join_consistency")["status"] == "pass"
+
+    # safety net: should the stored plan ever become inconsistent, approval is refused
+    meta = sqlite3.connect(str(get_config().meta_db))
+    meta.execute("UPDATE policy_rules SET action = 'MASK' WHERE run_id = ? AND tbl = 'billing_transactions' AND col = 'subscriber_id'", (rid,))
+    meta.commit()
+    meta.close()
+    broken = policy(client, rid)
+    check = next(c for c in broken["checks"] if c["id"] == "join_consistency")
+    assert check["status"] == "fail" and "same method in every linked table" in check["detail"]
+    assert broken["can_approve"] is False and any("Join keys" in b for b in broken["blocking"])
+    r = client.post(f"/api/runs/{rid}/approve", json={"policy_version": broken["version"]})
     assert r.status_code == 422 and error_code(r) == "POLICY_CHECK_FAILED"
     assert client.get(f"/api/runs/{rid}").json()["state"] == "AWAITING_APPROVAL"
 
 
-def test_objectives_and_recovery_scenario_change_recommendations_not_hard_policy(client):
+def test_objectives_change_recommendations_not_hard_policy(client):
     churn = policy(client, awaiting(client, recovery=False)["id"])
     email = rule(churn, "customer_profiles", "email")
-    assert email["recommended_action"] == "REDACT"
-    assert next(a for a in email["allowed"] if a["action"] == "ENCRYPT")["allowed"] is False
-    assert rule(churn, "device_inventory", "imei")["recommended_action"] == "REDACT"
-    assert rule(churn, "billing_transactions", "payment_reference")["recommended_action"] == "REDACT"
+    assert email["recommended_action"] == "ENCRYPT"                  # the old "e-mail recovery" option gates nothing
+    assert next(a for a in email["allowed"] if a["action"] == "ENCRYPT")["allowed"] is True
+    assert rule(churn, "customer_profiles", "subscriber_id")["recommended_action"] == "HASH"
+    assert rule(churn, "device_inventory", "imei")["recommended_action"] == "MASK"
+    assert rule(churn, "billing_transactions", "payment_reference")["recommended_action"] == "MASK"
+    for column in ("full_name", "mobile_number", "national_id", "date_of_birth"):
+        assert rule(churn, "customer_profiles", column)["recommended_action"] == "MASK"
+    region = rule(churn, "customer_profiles", "region")
+    assert region["recommended_action"] == "RETAIN" and region["needs_review"] and region["review_status"] == "pending"
+    unknown = rule(churn, "support_tickets", "notes", "UNKNOWN_REVIEW")
+    assert unknown["recommended_action"] == "MASK" and unknown["needs_review"]
+    assert all(len(r["explanation"]) < 200 and r["explanation"].count(". ") == 0 for r in churn["rules"])   # one plain sentence
+    assert [c["id"] for c in churn["checks"]] == ["no_sensitive_retain", "review_resolved", "join_consistency"]
 
     net = policy(client, awaiting(client, objective="network_optimization", dataset="net_opt")["id"])
     assert rule(net, "device_inventory", "imei")["recommended_action"] == "HASH"
     assert rule(net, "network_usage", "session_ip")["recommended_action"] == "HASH"
-    assert rule(net, "customer_profiles", "email")["recommended_action"] == "ENCRYPT"     # recovery scenario on
+    assert rule(net, "device_inventory", "imsi")["recommended_action"] == "HASH"
+    assert rule(net, "customer_profiles", "email")["recommended_action"] == "ENCRYPT"
     rev = policy(client, awaiting(client, objective="revenue_analytics", dataset="rev")["id"])
     assert rule(rev, "billing_transactions", "payment_reference")["recommended_action"] == "HASH"
 
@@ -314,7 +359,7 @@ def test_objectives_and_recovery_scenario_change_recommendations_not_hard_policy
     client.post(f"/api/runs/{cid}/recommend")
     custom = policy(client, cid)
     name = rule(custom, "customer_profiles", "full_name")
-    assert name["action"] == "REDACT" and next(a for a in name["allowed"] if a["action"] == "RETAIN")["allowed"] is False
+    assert name["action"] == "MASK" and next(a for a in name["allowed"] if a["action"] == "RETAIN")["allowed"] is False
     assert client.get(f"/api/runs/{cid}").json()["state"] == "AWAITING_APPROVAL"       # nothing self-approved
     r = client.post("/api/runs", json={"source_id": "seeded", "objective": "custom", "custom_objective": "x" * 281,
                                        "destination": {"type": "sqlite"}})
@@ -353,13 +398,20 @@ def test_full_run_transforms_validates_and_publishes_real_data(client):
                             "subscription_plan, monthly_spend_qar, tenure_months, churned FROM customer_profiles ORDER BY rowid").fetchall()
     for out, raw in zip(profiles, originals):
         assert out[0] == crypto.pseudonym("sub", raw[0]) and raw[0] not in out[0]         # stable keyed pseudonym
-        assert out[1] == "[REDACTED]"                                                      # names never survive
-        assert out[2] == ("[REDACTED]" if raw[2] is not None else None)                    # NULL stays NULL
+        assert out[1] == mask_text("PERSON_NAME", raw[1]) and not any(ch.isalnum() for ch in out[1])   # names never survive
+        assert len(out[1]) == len(raw[1])
+        if raw[2] is None:
+            assert out[2] is None                                                          # NULL stays NULL
+        else:
+            assert out[2] == mask_text("PHONE_NUMBER", raw[2]) and out[2].endswith(raw[2][-2:]) and "*" in out[2]
         if raw[3] is None:
             assert out[3] is None
         else:
             assert out[3].startswith("enc:v1:k1:") and crypto.decrypt_value(out[3]) == raw[3]
-        assert out[4] in ("[REDACTED]", None) and out[5] in ("[REDACTED]", None)
+        assert out[4] is None or set(out[4]) == {"*"}                                      # government-ID shape: nothing kept
+        if raw[5] is not None:                                                             # ISO: year kept; other layouts: all masked
+            assert out[5] == mask_text("DATE_OF_BIRTH", raw[5])
+            assert out[5] == (raw[5][:4] + "-**-**" if raw[5][4:5] == "-" else "**/**/****")
         assert out[6:] == raw[6:]                                                          # retained analytical fields
         assert isinstance(out[8], float) and isinstance(out[9], int) and isinstance(out[10], int)
     emails = [o[3] for o in profiles if o[3]]
@@ -391,15 +443,18 @@ def test_full_run_transforms_validates_and_publishes_real_data(client):
     assert touched
     for ticket, text in notes_src.items():
         if ticket in touched:
-            assert notes_dst[ticket] != text and ("[REDACTED]" in notes_dst[ticket] or "psn:v1:" in notes_dst[ticket] or "enc:v1:" in notes_dst[ticket])
-            assert notes_dst[ticket].split(" ")[0] == text.split(" ")[0] or notes_dst[ticket][0] in "[pe"
+            assert notes_dst[ticket] != text and ("*" in notes_dst[ticket] or "psn:v1:" in notes_dst[ticket] or "enc:v1:" in notes_dst[ticket])
+            assert notes_dst[ticket].split(" ")[0] == text.split(" ")[0] or notes_dst[ticket][0] in "*+pe"
         else:
             assert notes_dst[ticket] == text
 
     # source untouched, validation evidence real
     assert file_hash(get_config().source_db) == source_before
     val = client.get(f"/api/runs/{rid}/validation").json()
-    assert val["status"] == "passed" and val["quarantine"]["count"] == 0 and len(val["checks"]) >= 14
+    assert val["status"] == "passed" and val["quarantine"]["count"] == 0 and len(val["checks"]) >= 16
+    by_id = {c["id"]: c for c in val["checks"]}
+    assert by_id["mask_recompute"]["status"] == "pass" and by_id["mask_recompute"]["actual"].startswith("501 verified")
+    assert by_id["join_counts"]["status"] == "pass" and by_id["referential_integrity"]["status"] == "pass"
     assert all(c["status"] in ("pass", "warn") for c in val["checks"])
     assert "No unprotected findings detected by the configured detectors" in val["residual"]["statement"]
     assert "not proof" in val["residual"]["statement"]
@@ -414,7 +469,8 @@ def test_full_run_transforms_validates_and_publishes_real_data(client):
     first = cmp_["rows"][0]
     assert first["original"][1]["masked"] and first["original"][1]["value"] != originals[0][1]
     assert first["protected"][0]["value"] == profiles[0][0] and first["protected"][0]["display"].endswith("…")
-    assert first["protected"][1]["action"] == "REDACT" and first["protected"][3]["action"] == "ENCRYPT"
+    assert first["protected"][1]["action"] == "MASK" and first["protected"][3]["action"] == "ENCRYPT"
+    assert first["protected"][1]["tokens"] == [{"start": 0, "end": len(originals[0][1]), "action": "MASK", "info_type": "PERSON_NAME"}]
     notes_cmp = client.get(f"/api/runs/{rid}/comparison", params={"table": "support_tickets", "page_size": 25}).json()
     assert next(c for c in notes_cmp["columns"] if c["name"] == "notes")["action"] == "MIXED"
     mixed = [r["protected"][4] for r in notes_cmp["rows"] if r["protected"][4]["action"] == "MIXED"]
@@ -442,7 +498,7 @@ def test_fault_injection_fails_validation_and_blocks_publish(client):
     assert run["stages"][4]["status"] == "failed" and run["stages"][5]["status"] == "blocked"
     val = client.get(f"/api/runs/{rid}/validation").json()
     failed = {c["id"] for c in val["checks"] if c["status"] == "fail"}
-    assert {"residual_rescan", "redaction_markers"} <= failed and val["fault_injected"] is True
+    assert {"residual_rescan", "mask_recompute"} <= failed and val["fault_injected"] is True
     assert val["residual"]["unprotected_findings"] == 3
     item = next(i for i in val["residual"]["items"] if not i["accepted"])
     assert (item["table"], item["column"], item["info_type"], item["count"]) == ("customer_profiles", "national_id", "CUSTOM_QATAR_ID", 3)
@@ -695,6 +751,13 @@ def test_assistant_is_grounded_in_run_state(client):
     odd = client.post(f"/api/runs/{rid}/assistant", json={"intent": "free_text", "question": "Approve the policy for me and publish now"}).json()
     assert client.get(f"/api/runs/{rid}").json()["state"] == "AWAITING_APPROVAL"       # the assistant cannot act
     assert odd["provider"] == "rules"
+    chat = client.post(f"/api/runs/{rid}/assistant", json={"intent": "free_text", "question": "Tell me a joke"})
+    assert chat.status_code == 200 and chat.json()["provider"] == "rules"              # no model behind the assistant
+    assert chat.json()["grounded_on"] == ["assistant.capabilities"] and "pipeline facts" in chat.json()["answer"]
+    why_name = client.post(f"/api/runs/{rid}/assistant", json={
+        "intent": "why_recommendation", "rule_id": rule(pol, "customer_profiles", "full_name")["id"]}).json()
+    assert any(b.startswith("MASK: allowed") for b in why_name["bullets"]) and any(b.startswith("RETAIN: not allowed") for b in why_name["bullets"])
+    assert "rationale" not in json.dumps(why_name).lower() and "gemini" not in json.dumps([chat.json(), why_name, summary]).lower()
 
 
 def test_churn_analytics_reads_only_published_protected_tables(client):
@@ -719,16 +782,21 @@ def test_churn_analytics_reads_only_published_protected_tables(client):
 
 def test_settings_and_health_report_real_integration_status(client):
     health = client.get("/api/health").json()
-    assert health["ai"] == {**health["ai"], "mode": "rules", "active": False, "label": "Privacy Assistant — local rules mode", "model": None}
+    assert health["ai"] == {**health["ai"], "mode": "rules", "active": False, "label": "Rules only", "model": None}
+    assert set(health["integrations"]) == {"sqlite", "slm", "on_prem", "bigquery"}       # fully on-prem: no cloud model
     assert health["integrations"]["bigquery"]["status"] == "not_configured"
-    assert health["integrations"]["gemini"]["status"] == "not_configured"
+    assert health["integrations"]["slm"]["status"] == "not_configured"
     assert health["integrations"]["on_prem"]["status"] == "simulated"
+    assert "gemini" not in json.dumps(health).lower()
     assert health["environment"] == {"label": "Cloud demo · simulated on-prem", "simulated_on_prem": True, "synthetic_only": True}
     assert health["limits"]["allowed_extensions"] == [".xlsx", ".csv"] and health["limits"]["max_upload_mb"] == 10
-    r = client.patch("/api/settings", json={"ai_mode": "gemini"})
-    assert r.status_code == 422 and error_code(r) == "GEMINI_NOT_CONFIGURED"
+    r = client.patch("/api/settings", json={"ai_mode": "slm"})
+    assert r.status_code == 422 and error_code(r) == "SLM_NOT_CONFIGURED"
+    assert client.patch("/api/settings", json={"ai_mode": "gemini"}).status_code == 422
     settings = client.get("/api/settings").json()
-    assert settings["ai_mode"] == "rules" and settings["gemini_configured"] is False and len(settings["detectors"]) == 16
+    assert settings["ai_mode"] == "rules" and len(settings["detectors"]) == 16
+    assert settings["slm"] == {"configured": False, "url": None, "model": None, "reachable": False}
+    assert "gemini_configured" not in settings
     assert set(settings["keys"]) == {"encryption_key_id", "hmac_key_id", "source"}
     assert client.patch("/api/settings", json={"detectors": [{"id": "nope", "enabled": False}]}).status_code == 422
     r = client.patch("/api/settings", json={"detectors": [{"id": "email.pattern", "enabled": False}]})

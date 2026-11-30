@@ -24,8 +24,9 @@ async function waitForState(request: APIRequestContext, id: string, states: stri
 
 /** Scan the dataset currently selected in the workspace and wait for the agent's proposal. */
 async function scan(page: Page, request: APIRequestContext) {
+  const before = (await latestRun(request))?.id ?? null;
   await page.getByRole('button', { name: /scan with agent/i }).click();
-  await expect.poll(async () => (await latestRun(request))?.state, { timeout: 60_000 }).toBeTruthy();
+  await expect.poll(async () => (await latestRun(request))?.id ?? null, { timeout: 60_000 }).not.toBe(before);
   const run = await latestRun(request);
   await waitForState(request, run.id, ['AWAITING_APPROVAL']);
   await expect(page.getByRole('radio', { name: /agent.s pick/i })).toBeVisible();
@@ -65,7 +66,7 @@ test('the engine refuses to write without a human approval when called directly'
 });
 
 test('read one table, choose Hash / Mask / Encrypt, approve, write one table', async ({ page, request }) => {
-  await page.goto('/workspace');
+  await page.goto('/workspace?source=seeded');
   await expect(page.getByText('customer_profiles').first()).toBeVisible();
   const run = await scan(page, request);
   expect(run.source.id).toBe('seeded');

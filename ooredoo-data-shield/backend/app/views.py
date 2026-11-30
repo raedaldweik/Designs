@@ -5,19 +5,20 @@ import json
 import sqlite3
 
 from . import audit
+from .config import get_config
 from .db import meta
-from .destinations import column_actions
-from .detectors.engine import SPECS, SPEC_BY_ID, ColumnContext, as_text, detect, mask_value, schema_hint
-from .enums import CUSTOM_TYPES, INFO_LABELS, NON_SENSITIVE_TYPES, SEVERITY_ORDER
+from .destinations import column_actions, dest_table, owns_destination
+from .detectors.engine import SPECS, SPEC_BY_ID, ColumnContext, as_text, detect, mask_span, mask_value, schema_hint
+from .enums import CUSTOM_TYPES, DEFAULT_SEVERITY, INFO_LABELS, NON_SENSITIVE_TYPES, SEVERITY_ORDER
 from .errors import ApiError
-from .policies import output_type
-from .policy_service import load_rules
+from .policies import allowed_list, is_sensitive, is_whole_field, output_type
+from .policy_service import context_for, load_rules
 from .settings_store import get_raw as get_settings
 from .sources.adapter import open_readonly, q
 from .sources.registry import SourceRecord, get_source
 from .state import load_run, run_options, run_tables
-from .transforms.crypto import DOMAIN_TO_INFO, PSN_TOKEN_RE, TOKEN_RE, shorten_token
-from .transforms.engine import build_plan, scan_disabled, staging_path
+from .transforms.crypto import DOMAIN_TO_INFO, ENC_TOKEN_RE, PSN_TOKEN_RE, TOKEN_RE, shorten_token
+from .transforms.engine import cell_parts, nulls_out, plan_for, protect_token, scan_disabled, staging_path
 
 
 def _disabled() -> frozenset[str]:
@@ -233,50 +234,281 @@ def findings_summary(run_id: str) -> dict:
     }
 
 
-# ───────────────────────── comparison ─────────────────────────
+# ───────────────────────── protected cells ─────────────────────────
+
+def _token_type(cp, info_type: str) -> str:
+    """infoType shown for a token: whole-field actions on non-sensitive / residual text get their own label."""
+    if cp.whole == "RETAIN" or is_sensitive(cp.whole_type):
+        return info_type
+    return "FREE_TEXT" if cp.by_type else "NON_SENSITIVE"
+
+
+def _assemble(parts: list[tuple], cp, tokens_text: list[str]) -> dict:
+    """Protected cell from the rebuilt parts and the token text of every ``tok`` part (in order)."""
+    full, shown, tokens, n, it = [], [], [], 0, iter(tokens_text)
+    for p in parts:
+        if p[0] == "lit":
+            full.append(p[1])
+            shown.append(p[1])
+            n += len(p[1])
+            continue
+        text = next(it)
+        short = shorten_token(text)
+        tokens.append({"start": n, "end": n + len(short), "action": p[2], "info_type": _token_type(cp, p[3])})
+        full.append(text)
+        shown.append(short)
+        n += len(short)
+    single = len(tokens) == 1 and all(p[0] == "tok" or not p[1].strip() for p in parts)
+    return {"value": "".join(full), "display": "".join(shown),
+            "action": tokens[0]["action"] if single else "MIXED", "tokens": tokens}
+
+
+def _dry_cell(value, cp, ctx: ColumnContext, disabled: frozenset[str]) -> dict:
+    """What the cell WOULD become under the current plan — the real transform code, run in memory."""
+    if value is None:
+        return {"value": None, "display": None, "action": "RETAIN", "tokens": []}
+    parts = cell_parts(value, cp, ctx, disabled)
+    if parts is None:
+        shown = value if isinstance(value, (int, float, str)) else str(value)
+        return {"value": shown, "display": str(shown), "action": "RETAIN", "tokens": []}
+    whole = cp.whole != "RETAIN"
+    toks = [p for p in parts if p[0] == "tok"]
+    if any(nulls_out(cp, p[2], whole) for p in toks):
+        return {"value": None, "display": None, "action": toks[0][2], "tokens": []}
+    return _assemble(parts, cp, [protect_token(p[2], p[3], p[1], p[4]) for p in toks])
+
+
+def _align(text: str, parts: list[tuple]) -> list[str] | None:
+    """Token text of every planned token in a written cell, or None when the cell is not what the plan produces."""
+    pos, found = 0, []
+    for p in parts:
+        if p[0] == "lit":
+            if not text.startswith(p[1], pos):
+                return None
+            pos += len(p[1])
+            continue
+        _, raw, action, info_type, det, _planned = p
+        if action == "ENCRYPT" and not det:               # random nonce: recognise the envelope, not its bytes
+            m = ENC_TOKEN_RE.match(text, pos)
+            if not m:
+                return None
+            token = m.group()
+        else:
+            token = protect_token(action, info_type, raw, det)
+            if not text.startswith(token, pos):
+                return None
+        found.append(token)
+        pos += len(token)
+    return found if pos == len(text) else None
+
 
 def _protected_cell(staged, source_value, cp, ctx: ColumnContext, disabled: frozenset[str]) -> dict:
+    """A cell read back from staging / the destination, with its protected tokens located."""
+    parts = cell_parts(source_value, cp, ctx, disabled) if source_value is not None else None
     if staged is None:
-        action = "REDACT" if (source_value is not None and cp.whole == "REDACT") else "RETAIN"
+        action = "RETAIN"
+        if parts:
+            toks = [p for p in parts if p[0] == "tok"]
+            if any(nulls_out(cp, p[2], cp.whole != "RETAIN") for p in toks):
+                action = toks[0][2]
         return {"value": None, "display": None, "action": action, "tokens": []}
     if not isinstance(staged, str):
         return {"value": staged, "display": str(staged), "action": "RETAIN", "tokens": []}
+    if parts:
+        tokens_text = _align(staged, parts)
+        if tokens_text is not None:
+            return _assemble(parts, cp, tokens_text)
+    # Not what the plan produces (e.g. the demo fault): show well-formed tokens only, claim nothing else.
     found = list(TOKEN_RE.finditer(staged))
     if not found:
         return {"value": staged, "display": staged, "action": "RETAIN", "tokens": []}
-    # infoTypes of the transformed spans, left to right, re-derived from the source cell
-    source_types: list[str] = []
-    if source_value is not None and cp.whole == "RETAIN":
-        for m in detect(source_value, ctx, disabled):
-            if cp.by_type.get(m.info_type, "REDACT") != "RETAIN":
-                source_types.append(m.info_type)
-    aligned = len(source_types) == len(found)
-    parts, tokens, pos, out_len = [], [], 0, 0
-    for i, tm in enumerate(found):
+    out, tokens, pos, n = [], [], 0, 0
+    for tm in found:
         before = staged[pos:tm.start()]
-        parts.append(before)
-        out_len += len(before)
+        out.append(before)
+        n += len(before)
         text = tm.group()
         action = "ENCRYPT" if tm.lastgroup == "enc" else "HASH" if tm.lastgroup == "psn" else "REDACT"
         short = shorten_token(text)
-        if aligned:
-            info_type = source_types[i]
-        elif action == "HASH":
+        info_type = "UNKNOWN_REVIEW"
+        if action == "HASH":
             pm = PSN_TOKEN_RE.fullmatch(text)
             info_type = DOMAIN_TO_INFO.get(pm.group(1), "NON_SENSITIVE") if pm else "NON_SENSITIVE"
-        else:
-            info_type = "FREE_TEXT" if cp.whole != "RETAIN" else "UNKNOWN_REVIEW"
-        if cp.whole != "RETAIN":
-            info_type = "FREE_TEXT" if cp.by_type else "NON_SENSITIVE"
-        tokens.append({"start": out_len, "end": out_len + len(short), "action": action, "info_type": info_type})
-        parts.append(short)
-        out_len += len(short)
+        tokens.append({"start": n, "end": n + len(short), "action": action, "info_type": _token_type(cp, info_type)})
+        out.append(short)
+        n += len(short)
         pos = tm.end()
-    parts.append(staged[pos:])
+    out.append(staged[pos:])
     whole = len(found) == 1 and found[0].start() == 0 and found[0].end() == len(staged)
-    return {"value": staged, "display": "".join(parts), "action": tokens[0]["action"] if whole else "MIXED",
+    return {"value": staged, "display": "".join(out), "action": tokens[0]["action"] if whole else "MIXED",
             "tokens": tokens}
 
+
+# ───────────────────────── live preview (read table → write table) ─────────────────────────
+
+WRITTEN_STATES = ("VALIDATING", "VALIDATION_FAILED", "READY_TO_PUBLISH", "PUBLISHING", "PUBLISHED")
+_NO_PLAN_STATES = ("DRAFT", "SOURCE_READY", "SCANNING", "SCANNED")
+_EXAMPLE_LOOKAHEAD = 200
+
+
+def _original_cell(value, cp, ctx: ColumnContext, disabled: frozenset[str], reveal: bool) -> dict:
+    cell = _preview_cell(value, ctx, disabled, reveal)
+    if value is not None and not cell["spans"] and is_sensitive(cp.whole_type):
+        # a column the local model flagged: treat the whole value as sensitive in the preview too
+        text = value if isinstance(value, str) else str(value)
+        return {"value": text if reveal else mask_span(text), "masked": not reveal,
+                "spans": [{"start": 0, "end": len(text), "info_type": cp.whole_type,
+                           "severity": DEFAULT_SEVERITY.get(cp.whole_type, "MEDIUM")}]}
+    return cell
+
+
+def _example(values, cp, ctx: ColumnContext, disabled: frozenset[str]) -> dict | None:
+    """One real value (or the first detected span of a free-text cell) under each of the three methods."""
+    for value in values:
+        if value is None:
+            continue
+        if is_sensitive(cp.whole_type):
+            raw, info_type, det = (value if isinstance(value, str) else str(value)), cp.whole_type, cp.join_key
+        else:
+            match = next((m for m in detect(value, ctx, disabled) if m.info_type in cp.by_type), None)
+            if match is None:
+                continue
+            raw = as_text(value)[match.start:match.end]
+            info_type, det = match.info_type, cp.join_key or match.info_type == "CUSTOM_SUBSCRIBER_ID"
+        if not raw.strip():
+            continue
+        return {
+            "original_masked": mask_span(raw),
+            "HASH": shorten_token(protect_token("HASH", info_type, raw, det)),
+            "MASK": protect_token("MASK", info_type, raw, det) if cp.text else "NULL",
+            "ENCRYPT": shorten_token(protect_token("ENCRYPT", info_type, raw, det)),
+        }
+    return None
+
+
+def _preview_columns(target: str, columns, plan, rules: list[dict], ctx_policy) -> list[dict]:
+    actions = column_actions(rules)
+    recommended = column_actions(rules, "recommended_action")
+    out = []
+    for c, cp in zip(columns, plan):
+        mine = [r for r in rules if r["table"] == target and r["column"] == c.name]
+        sensitive = [r for r in mine if is_sensitive(r["info_type"])]
+        whole = next((r for r in mine if is_whole_field(r)), None)
+        action = actions.get((target, c.name), "RETAIN")
+        driving = whole if (whole and whole["action"] != "RETAIN") else (sensitive[0] if sensitive else whole)
+        out.append({
+            "name": c.name, "data_type": c.data_type,
+            "scope": "NONE" if not sensitive else "SPAN" if any(r["scope"] == "SPAN" for r in sensitive) else "COLUMN",
+            "info_types": [r["info_type"] for r in sensitive],
+            "severity": max((r["severity"] for r in sensitive), key=lambda x: SEVERITY_ORDER[x], default="NONE"),
+            "action": action, "recommended": recommended.get((target, c.name), "RETAIN"),
+            "rules": [{
+                "id": r["id"], "info_type": r["info_type"], "action": r["action"],
+                "recommended_action": r["recommended_action"], "findings": r["findings"],
+                "needs_review": r["needs_review"], "review_status": r["review_status"],
+                "allowed": allowed_list(r, ctx_policy), "explanation": r["explanation"],
+            } for r in sensitive],
+            "needs_review": any(r["review_status"] == "pending" for r in sensitive),
+            "join_key": cp.join_key,
+            "output_type": ("TEXT · mixed inline tokens" if action == "MIXED"
+                            else output_type(driving, ctx_policy) if driving else f"{c.data_type} · unchanged"),
+            "examples": None,
+        })
+    return out
+
+
+def run_preview(run_id: str, table: str | None, page: int, page_size: int, reveal: bool) -> dict:
+    """Source table next to the protected table for the CURRENT policy.
+
+    ``written``: rows read back from staging (or the published destination) for this policy version.
+    ``preview``: nothing has been written yet — the same transform code is run in memory on one page."""
+    page = max(1, int(page))
+    page_size = max(1, min(int(page_size), 100))
+    with meta() as conn:
+        run = load_run(conn, run_id)
+        rules = load_rules(conn, run_id)
+        counts = {r["name"]: r["row_count"] for r in conn.execute(
+            "SELECT name, row_count FROM run_tables WHERE run_id = ?", (run_id,))}
+    tables = run_tables(run)
+    target = table or tables[0]
+    if target not in tables:
+        raise ApiError(404, "NOT_FOUND", "Table was not found in this run.")
+    base = {"mode": "preview", "available": False, "table": target, "tables": tables, "page": page,
+            "page_size": page_size, "total_rows": counts.get(target, 0), "revealed": bool(reveal),
+            "policy_version": run["policy_version"], "columns": [], "rows": []}
+    if not rules or run["policy_version"] < 1 or run["state"] in _NO_PLAN_STATES:
+        return base
+    src = get_source(run["source_id"]).adapter()
+    columns = src.columns(target)
+    plan = plan_for(src, rules, tables, [target])[target]
+    disabled = scan_disabled(run)
+    ctxs = [ColumnContext(target, c.name, c.data_type, schema_hint(c.name)) for c in columns]
+    col_sql = ", ".join(q(c.name) for c in columns)
+    offset = (page - 1) * page_size
+
+    written = None                                   # rows already written for this policy version
+    if run["state"] in WRITTEN_STATES:
+        stg = staging_path(run_id)
+        store, name = (stg, target) if stg.exists() else (None, None)
+        if store is None and owns_destination(run):
+            store, name = get_config().protected_db, dest_table(run["dest_dataset"], target)
+        if store is not None:
+            sconn = open_readonly(store)
+            try:
+                if sconn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?", (name,)).fetchone():
+                    written = sconn.execute(f"SELECT rowid, {col_sql} FROM {q(name)} ORDER BY rowid LIMIT ? OFFSET ?",
+                                            (page_size, offset)).fetchall()
+                    base["total_rows"] = sconn.execute(f"SELECT COUNT(*) FROM {q(name)}").fetchone()[0]
+            finally:
+                sconn.close()
+
+    rows = []
+    if written is not None:
+        base["mode"] = "written"
+        originals = src.rows_by_ids(target, [r[0] for r in written])
+        page_values = []
+        for r in written:
+            original = originals.get(r[0], tuple([None] * len(columns)))
+            page_values.append(original)
+            rows.append({
+                "row_id": r[0],
+                "original": [_original_cell(v, plan[i], ctxs[i], disabled, reveal) for i, v in enumerate(original)],
+                "protected": [_protected_cell(r[1 + i], original[i], plan[i], ctxs[i], disabled)
+                              for i in range(len(columns))],
+            })
+    else:
+        source_rows, _filtered, total = src.page(target, page, page_size)
+        base["total_rows"] = total
+        page_values = [r[1:] for r in source_rows]
+        for r in source_rows:
+            rows.append({
+                "row_id": r[0],
+                "original": [_original_cell(v, plan[i], ctxs[i], disabled, reveal) for i, v in enumerate(r[1:])],
+                "protected": [_dry_cell(v, plan[i], ctxs[i], disabled) for i, v in enumerate(r[1:])],
+            })
+
+    out_columns = _preview_columns(target, columns, plan, rules, context_for(run))
+    for i, col in enumerate(out_columns):
+        if col["scope"] == "NONE":
+            continue
+        col["examples"] = _example((row[i] for row in page_values), plan[i], ctxs[i], disabled)
+        if col["examples"] is None:                  # nothing on this page: look a little further down the table
+            conn = src.connect()
+            try:
+                more = [r[0] for r in conn.execute(
+                    f"SELECT {q(columns[i].name)} FROM {q(target)} WHERE {q(columns[i].name)} IS NOT NULL LIMIT ?",
+                    (_EXAMPLE_LOOKAHEAD,))]
+            finally:
+                conn.close()
+            col["examples"] = _example(more, plan[i], ctxs[i], disabled)
+    if reveal:
+        audit.log_now("preview.revealed", run_id, status="info",
+                      message=f"Demo-only reveal of unmasked source values in the live preview: {target} · page {page}.",
+                      counts={"rows": len(rows)})
+    return {**base, "available": True, "columns": out_columns, "rows": rows}
+
+
+# ───────────────────────── comparison ─────────────────────────
 
 def comparison(run_id: str, table: str | None, page: int, page_size: int, reveal: bool) -> dict:
     page = max(1, int(page))
@@ -292,6 +524,7 @@ def comparison(run_id: str, table: str | None, page: int, page_size: int, reveal
     src = record.adapter()
     columns = src.columns(target)
     actions = column_actions(rules)
+    policy_ctx = context_for(run)
     info_by_col: dict[str, list[str]] = {}
     out_by_col: dict[str, str] = {}
     for r in rules:
@@ -300,7 +533,7 @@ def comparison(run_id: str, table: str | None, page: int, page_size: int, reveal
         if r["info_type"] not in NON_SENSITIVE_TYPES:
             info_by_col.setdefault(r["column"], []).append(r["info_type"])
         if r["column"] not in out_by_col or r["info_type"] not in NON_SENSITIVE_TYPES:
-            out_by_col.setdefault(r["column"], output_type(r))
+            out_by_col.setdefault(r["column"], output_type(r, policy_ctx))
     col_meta = [{
         "name": c.name, "data_type": c.data_type, "action": actions.get((target, c.name), "RETAIN"),
         "info_types": info_by_col.get(c.name, []),
@@ -315,7 +548,7 @@ def comparison(run_id: str, table: str | None, page: int, page_size: int, reveal
     if not available:
         return base
     disabled = scan_disabled(run)
-    plan = build_plan(rules, {target: columns})[target]
+    plan = plan_for(src, rules, tables, [target])[target]
     ctxs = [ColumnContext(target, c.name, c.data_type, schema_hint(c.name)) for c in columns]
     sconn = open_readonly(stg)
     try:

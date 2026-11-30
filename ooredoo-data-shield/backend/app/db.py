@@ -17,7 +17,8 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS sources (
     id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, description TEXT NOT NULL,
     engine_label TEXT NOT NULL, path TEXT NOT NULL, created_at TEXT NOT NULL,
-    file_json TEXT, meta_json TEXT
+    file_json TEXT, meta_json TEXT,
+    connector_id TEXT, classification TEXT
 );
 CREATE TABLE IF NOT EXISTS runs (
     id TEXT PRIMARY KEY, short_id TEXT NOT NULL,
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS runs (
     validation_status TEXT NOT NULL DEFAULT 'not_run',
     fault_injected INTEGER NOT NULL DEFAULT 0,
     provider_mode TEXT NOT NULL DEFAULT 'rules',
+    auto_publish INTEGER NOT NULL DEFAULT 0,
     stats_json TEXT, transform_json TEXT, publish_json TEXT, rejected_json TEXT,
     created_at TEXT NOT NULL, updated_at TEXT NOT NULL, started_at TEXT, finished_at TEXT,
     actor TEXT NOT NULL
@@ -132,6 +134,13 @@ META_TABLES = (
     "validation_checks", "publish_results", "events", "audit_events", "settings",
 )
 
+# Columns added after the first release: applied to metadata databases created by an older build.
+_MIGRATIONS = (
+    ("sources", "connector_id", "TEXT"),
+    ("sources", "classification", "TEXT"),
+    ("runs", "auto_publish", "INTEGER NOT NULL DEFAULT 0"),
+)
+
 _init_lock = threading.Lock()
 _initialised: set[str] = set()
 
@@ -152,6 +161,9 @@ def open_meta(path: Path | None = None) -> sqlite3.Connection:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA synchronous=NORMAL")
             conn.executescript(SCHEMA)
+            for table, column, ddl in _MIGRATIONS:
+                if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
+                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
             conn.commit()
             _initialised.add(key)
     return conn

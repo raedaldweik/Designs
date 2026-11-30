@@ -84,7 +84,7 @@ def retain_exempt(rule: dict) -> bool:
 
 
 def is_join_key(rule: dict, ctx: PolicyContext) -> bool:
-    return (rule["table"], rule["column"]) in ctx.join_keys and rule.get("scope") == "COLUMN"
+    return (rule["table"], rule["column"]) in ctx.join_keys
 
 
 def deterministic_encrypt(rule: dict, ctx: PolicyContext) -> bool:
@@ -276,7 +276,7 @@ def evaluate_checks(rules: list[dict], ctx: PolicyContext) -> list[dict]:
 
     by_field = {}
     for r in rules:
-        if r["scope"] == "COLUMN" and is_sensitive(r["info_type"]) and not is_suggestion(r):
+        if r["scope"] == "COLUMN" and r["info_type"] != "FREE_TEXT" and not is_suggestion(r):
             by_field.setdefault((r["table"], r["column"]), []).append(r)
     inconsistent, broken, groups_seen = [], [], 0
     for group in join_groups(ctx.relationships):

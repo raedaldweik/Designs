@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATASHIELD_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("DATASHIELD_SEED_MODE", "fixture")
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("DATASHIELD_SLM_URL", raising=False)
+    monkeypatch.delenv("DATASHIELD_SLM_MODEL", raising=False)
     monkeypatch.delenv("DATASHIELD_ENC_KEY", raising=False)
     monkeypatch.delenv("DATASHIELD_HMAC_KEY", raising=False)
 

@@ -20,8 +20,8 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import (analytics, assistant, audit, destinations, jobs, policy_service, recommendations, runs, sample_sheet,
-               seeding, settings_store, validation, views)
+from . import (analytics, assistant, audit, connectors, destinations, jobs, passport, policy_service, recommendations,
+               runs, sample_sheet, seeding, settings_store, validation, views)
 from .config import (ALLOWED_EXTENSIONS, ENVIRONMENT_LABEL, REVIEWER_NAME, REVIEWER_ROLE, SAMPLE_FILENAME, VERSION,
                      get_config)
 from .db import init_meta, meta, wipe_meta
@@ -135,6 +135,7 @@ class RunOptionsIn(BaseModel):
     allow_email_recovery: bool | None = None
     scan_mode: str | None = None
     sample_size: int | None = None
+    auto_recommend: bool | None = None
 
 
 class CreateRunIn(BaseModel):
@@ -166,8 +167,29 @@ class RejectIn(BaseModel):
     reason: str
 
 
+class PolicyApplyAllIn(BaseModel):
+    action: str
+
+
 class TransformIn(BaseModel):
     inject_fault: bool | None = False
+    auto_publish: bool | None = False
+
+
+class ConnectorParamsIn(BaseModel):
+    params: dict[str, str | int | float | None] = {}
+
+
+class ConnectorImportIn(BaseModel):
+    params: dict[str, str | int | float | None] = {}
+    tables: list[str] | None = None
+    name: str | None = None
+    classification: str | None = None
+
+
+class SourcePatchIn(BaseModel):
+    classification: str | None = None
+    name: str | None = None
 
 
 class PublishIn(BaseModel):
@@ -208,26 +230,31 @@ def _limits() -> dict:
             "allowed_extensions": ALLOWED_EXTENSIONS}
 
 
+def _slm_integration(ai: dict) -> dict:
+    cfg = recommendations.slm_config()
+    label = "Local language model (SLM)"
+    if not cfg["configured"]:
+        return {"status": "not_configured", "label": label,
+                "detail": "No local model configured (DATASHIELD_SLM_URL / DATASHIELD_SLM_MODEL). Detection uses deterministic rules only."}
+    if ai["mode"] == "rules":
+        return {"status": "not_configured", "label": label,
+                "detail": f"{cfg['model']} is configured but switched off in Settings. No model is called."}
+    if ai["active"]:
+        return {"status": "active", "label": label,
+                "detail": f"{cfg['model']} at the local endpoint flags text columns the detectors could not classify. Review-only suggestions."}
+    reachable = recommendations.slm_reachable()
+    failure = recommendations.last_failure()
+    if failure or not reachable:
+        return {"status": "error", "label": label,
+                "detail": failure or f"{cfg['model']} is configured but the local endpoint is not reachable. Rules only until it answers."}
+    return {"status": "active", "label": label,
+            "detail": f"{cfg['model']} is configured and its local endpoint is reachable; it is consulted on the next scan."}
+
+
 @app.get("/api/health")
 def health():
     cfg = get_config()
     ai = recommendations.ai_status()
-    configured = settings_store.gemini_configured()
-    if ai["active"]:
-        gemini = {"status": "active", "label": "Gemini (Vertex AI / API)", "detail": f"Model {ai['model']} answering with sanitised evidence only."}
-    elif configured:
-        failure = recommendations.last_failure()
-        if ai["mode"] == "rules":
-            detail = "API key present but AI mode is set to local rules. Nothing is sent to Gemini."
-        elif failure:
-            detail = failure
-        else:
-            detail = "API key present and Gemini selected; no successful call yet, so rules are used until one succeeds."
-        gemini = {"status": "error" if (failure and ai["mode"] == "gemini") else "not_configured",
-                  "label": "Gemini (Vertex AI / API)", "detail": detail}
-    else:
-        gemini = {"status": "not_configured", "label": "Gemini (Vertex AI / API)",
-                  "detail": "Not configured (no GEMINI_API_KEY). The assistant runs in local rules mode."}
     return {
         "status": "ok", "version": VERSION,
         "environment": {"label": ENVIRONMENT_LABEL, "simulated_on_prem": True, "synthetic_only": True},
@@ -235,13 +262,11 @@ def health():
         "integrations": {
             "sqlite": {"status": "active" if cfg.source_db.exists() else "error", "label": "SQLite source & protected destination",
                        "detail": "Real local databases: source_demo.sqlite (read-only source), isolated staging, protected_demo.sqlite."},
-            "bigquery": {"status": "not_configured", "label": "Google BigQuery destination",
-                         "detail": "Optional integration, not configured in this build. No data is sent to BigQuery."},
-            "gemini": gemini,
-            "gemma": {"status": "not_configured", "label": "Gemma (local model)",
-                      "detail": "Proposed future on-prem model for contextual detection. Not part of this demo."},
+            "slm": _slm_integration(ai),
             "on_prem": {"status": "simulated", "label": "On-premises boundary",
-                        "detail": "Simulated. This demo runs on local or cloud compute with synthetic data; no physical on-prem boundary is enforced."},
+                        "detail": "Simulated. The engine makes no outbound calls (the optional model is a local endpoint), but this demo runs on local or cloud compute with synthetic data; no physical boundary is enforced."},
+            "bigquery": {"status": "not_configured", "label": "Google BigQuery",
+                         "detail": next(c["status_detail"] for c in connectors.catalog() if c["id"] == "bigquery")},
         },
     }
 
@@ -308,6 +333,45 @@ async def sources_upload(file: UploadFile = File(...), synthetic_attestation: st
 @app.get("/api/sources/{source_id}")
 def source_get(source_id: str):
     return registry.source_summary(registry.get_source(source_id))
+
+
+@app.patch("/api/sources/{source_id}")
+def source_patch(source_id: str, body: SourcePatchIn):
+    """Rename a dataset and / or record its owner-declared classification tier (C0–C4; null clears it)."""
+    sent = body.model_fields_set
+    record = registry.update_source(source_id, name=body.name if "name" in sent else None,
+                                    classification=body.classification, set_classification="classification" in sent)
+    if sent & {"name", "classification"}:
+        audit.log_now("source.updated", status="info",
+                      message=f"Dataset “{record.name}” updated: " + ", ".join(sorted(sent & {"name", "classification"}))
+                              + (f" (classification {record.classification or 'not declared'})" if "classification" in sent else "") + ".")
+    return registry.source_summary(record)
+
+
+@app.delete("/api/sources/{source_id}")
+def source_delete(source_id: str):
+    record = registry.delete_source(source_id)
+    audit.log_now("source.deleted", status="info",
+                  message=f"Dataset “{record.name}” ({record.engine_label}) and its local snapshot were deleted.")
+    return {"ok": True}
+
+
+# ───────────────────────── connectors ─────────────────────────
+
+@app.get("/api/connectors")
+def connectors_list():
+    return {"connectors": connectors.catalog()}
+
+
+@app.post("/api/connectors/{connector_id}/test")
+def connectors_test(connector_id: str, body: ConnectorParamsIn | None = None):
+    return connectors.test_connector(connector_id, body.params if body else {})
+
+
+@app.post("/api/connectors/{connector_id}/import")
+def connectors_import(connector_id: str, body: ConnectorImportIn):
+    summary, warnings = connectors.import_snapshot(connector_id, body.params, body.tables, body.name, body.classification)
+    return {"source": summary, "warnings": warnings}
 
 
 @app.get("/api/sources/{source_id}/tables")
@@ -454,6 +518,11 @@ def runs_policy_patch(run_id: str, body: PolicyPatchIn):
     return policy_service.patch_policy(run_id, [c.model_dump(exclude_none=True) for c in body.changes])
 
 
+@app.post("/api/runs/{run_id}/policy/apply-all")
+def runs_policy_apply_all(run_id: str, body: PolicyApplyAllIn):
+    return policy_service.apply_all(run_id, body.action)
+
+
 @app.post("/api/runs/{run_id}/approve")
 def runs_approve(run_id: str, body: ApproveIn):
     policy_service.approve(run_id, body.policy_version, body.note)
@@ -468,8 +537,23 @@ def runs_reject(run_id: str, body: RejectIn):
 
 @app.post("/api/runs/{run_id}/transform")
 def runs_transform(run_id: str, body: TransformIn | None = None):
-    runs.start_transform(run_id, bool(body.inject_fault) if body else False)
+    runs.start_transform(run_id, bool(body.inject_fault) if body else False,
+                         bool(body.auto_publish) if body else False)
     return runs.get_run(run_id)
+
+
+@app.get("/api/runs/{run_id}/preview")
+def runs_preview(run_id: str, table: str | None = None, page: int = 1, page_size: int = 12, reveal: bool = False):
+    return views.run_preview(run_id, table or None, page, page_size, reveal)
+
+
+@app.get("/api/runs/{run_id}/metadata")
+def runs_metadata(run_id: str, download: bool = False):
+    data = passport.data_passport(run_id)
+    if not download:
+        return data
+    name = "".join(ch for ch in f"data-passport-{run_id}.json" if ch.isalnum() or ch in "._-")
+    return JSONResponse(data, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.get("/api/runs/{run_id}/comparison")
@@ -541,8 +625,8 @@ def _settings_payload() -> dict:
     raw = settings_store.get_raw()
     disabled = set(raw["detectors_disabled"])
     return {
-        "ai_mode": raw["ai_mode"] if raw["ai_mode"] in ("rules", "gemini") else "rules",
-        "gemini_configured": settings_store.gemini_configured(),
+        "ai_mode": recommendations.effective_mode(),
+        "slm": {**recommendations.slm_config(), "reachable": recommendations.slm_reachable()},
         "scan_mode": raw["scan_mode"], "sample_size": int(raw["sample_size"]), "chunk_size": int(raw["chunk_size"]),
         "fault_injection_enabled": bool(raw["fault_injection_enabled"]),
         "detectors": [{"id": s.id, "version": s.version, "kind": s.kind, "label": s.label, "info_type": s.info_type,
@@ -561,11 +645,12 @@ def settings_get():
 def settings_patch(body: SettingsPatchIn):
     changes: dict = {}
     if body.ai_mode is not None:
-        if body.ai_mode not in ("rules", "gemini"):
-            raise ApiError(422, "VALIDATION_ERROR", "ai_mode must be 'rules' or 'gemini'.")
-        if body.ai_mode == "gemini" and not settings_store.gemini_configured():
-            raise ApiError(422, "GEMINI_NOT_CONFIGURED",
-                           "Gemini cannot be enabled: no GEMINI_API_KEY is configured on the server. The assistant stays in local rules mode.")
+        if body.ai_mode not in ("rules", "slm"):
+            raise ApiError(422, "VALIDATION_ERROR", "ai_mode must be 'rules' or 'slm'.")
+        if body.ai_mode == "slm" and not recommendations.slm_config()["configured"]:
+            raise ApiError(422, "SLM_NOT_CONFIGURED",
+                           "No local model is configured on the server (DATASHIELD_SLM_URL and DATASHIELD_SLM_MODEL). "
+                           "The engine stays in rules-only mode.")
         changes["ai_mode"] = body.ai_mode
         recommendations.reset_ai_state()
     if body.scan_mode is not None:

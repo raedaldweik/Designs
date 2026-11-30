@@ -220,8 +220,7 @@
   white-space: nowrap;
 }
 .grid-wrap {
-  flex: 1;
-  min-height: 0;
+  flex: none;
   overflow: auto;
   margin: 0 12px;
   border-radius: 12px;
@@ -283,9 +282,23 @@ table.grid {
   background: rgba(255, 255, 255, 0.045);
 }
 .grid .clip {
-  max-width: 250px;
+  max-width: 230px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.grid .clip.wide {
+  max-width: 460px;
+}
+.sf {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sf input {
+  accent-color: var(--brand);
 }
 .pv {
   font-family: var(--font-mono);
@@ -841,13 +854,12 @@ table.grid {
   gap: 10px;
   overflow-x: auto;
   scrollbar-width: none;
+  padding-right: 26px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 34px), transparent);
 }
 .asks::-webkit-scrollbar {
   display: none;
-}
-.asks > .btn {
-  align-self: center;
-  flex: none;
 }
 .ask-card {
   flex: none;
@@ -1612,4 +1624,39 @@ button.cx:hover:not(:disabled) {
   color: var(--faint);
   max-width: 900px;
   line-height: 1.5;
+}
+
+/* short laptop screens: keep source → agent → destination and the HITL bar on one screen */
+@media (max-height: 960px) {
+  .ws-hero {
+    padding: 14px 30px 15px;
+  }
+  .ws-hero p {
+    display: none;
+  }
+  .orb {
+    width: 84px;
+    height: 84px;
+  }
+  .agent {
+    gap: 8px;
+    padding-top: 14px;
+  }
+  .agent .say {
+    min-height: 0;
+  }
+  .methods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .methods-k {
+    grid-column: 1 / -1;
+  }
+  .method {
+    padding: 8px 9px;
+    gap: 8px;
+  }
+  .method small {
+    display: none;
+  }
 }
