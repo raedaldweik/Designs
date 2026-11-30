@@ -1,5 +1,8 @@
-/* ───────────────────────────── tokens ───────────────────────────── */
-:root {
+/* ───────────────────────────── tokens ─────────────────────────────
+   Dark is the base set. The light set lives in theme-light.css and only redefines
+   tokens; `.scheme-dark` re-applies the dark set to an island (image banners). */
+:root,
+.scheme-dark {
   --base: #080810;
   --bg: #0d0c15;
   --panel: #12131f;
@@ -31,6 +34,44 @@
   --solid-a: rgba(21, 21, 34, 0.94);
   --solid-b: rgba(14, 14, 24, 0.96);
 
+  /* r,g,b triplets, used as rgba(var(--x), alpha) */
+  --ov: 255, 255, 255; /* overlay ink: hairlines, hovers, faint fills */
+  --well: 7, 7, 13; /* recessed surfaces: grids, inputs, wells */
+  --pop-hi: 32, 29, 47; /* raised surfaces: popovers, modals, toasts */
+  --pop-lo: 14, 14, 24;
+  --shade: 0, 0, 0; /* shadows; --shade-k scales their strength */
+  --shade-k: 1;
+  --track: 0, 0, 0; /* control tracks */
+  --track-k: 1;
+  --brand-rgb: 240, 24, 73;
+  --ok-rgb: 54, 213, 170;
+  --warn-rgb: 245, 172, 70;
+  --info-rgb: 89, 157, 255;
+  --ai-rgb: 168, 122, 249;
+  --hash-rgb: 106, 168, 255;
+  --mask-rgb: 255, 107, 143;
+  --enc-rgb: 248, 187, 98;
+  --keep-rgb: 95, 227, 191;
+
+  /* tinted text on a tinted fill */
+  --fg-bad: #ff9db4;
+  --fg-warn: #ffcf8a;
+  --fg-info: #a9cbff;
+  --fg-ok: #7df0cf;
+  --fg-ai: #d3bbff;
+  --fg-hash: #b5d2ff;
+  --fg-mask: #ffb1c3;
+  --fg-enc: #ffd9a1;
+  --fg-keep: #9af3da;
+  --on-method: #0b0a12; /* text on a solid method colour */
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 28px 56px -34px rgba(0, 0, 0, 0.85);
+  color-scheme: dark;
+}
+.scheme-dark {
+  color: var(--text);
+}
+:root {
   --radius: 16px;
   --radius-sm: 10px;
   --radius-lg: 22px;
@@ -44,8 +85,6 @@
   --gap: 16px;
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 28px 56px -34px rgba(0, 0, 0, 0.85);
-  color-scheme: dark;
 }
 
 *,
@@ -103,24 +142,24 @@ img {
   max-width: 100%;
 }
 ::selection {
-  background: rgba(240, 24, 73, 0.4);
+  background: rgba(var(--brand-rgb), 0.4);
   color: #fff;
 }
 :focus-visible {
-  outline: 2px solid rgba(255, 107, 143, 0.9);
+  outline: 2px solid rgba(var(--mask-rgb), 0.9);
   outline-offset: 2px;
   border-radius: 6px;
 }
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-color: rgba(var(--ov), 0.14) transparent;
 }
 *::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 *::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--ov), 0.12);
   border-radius: 10px;
   border: 3px solid transparent;
   background-clip: content-box;
@@ -176,7 +215,7 @@ img {
   height: 620px;
   left: -180px;
   top: 34%;
-  background: radial-gradient(circle, rgba(240, 24, 73, 0.34), transparent 66%);
+  background: radial-gradient(circle, rgba(var(--brand-rgb), 0.34), transparent 66%);
   animation: drift-a 38s var(--ease) infinite alternate;
 }
 .atmo-orb.b {
@@ -279,10 +318,10 @@ img {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: linear-gradient(180deg, rgba(8, 8, 16, 0.88) 0%, rgba(8, 8, 16, 0.62) 100%);
+  background: linear-gradient(180deg, rgba(var(--well), 0.88) 0%, rgba(var(--well), 0.62) 100%);
   backdrop-filter: blur(22px) saturate(140%);
   -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid rgba(var(--ov), 0.06);
 }
 .topbar-art {
   position: absolute;
@@ -318,12 +357,12 @@ img {
 .brandmark .logo {
   height: 27px;
   width: auto;
-  filter: drop-shadow(0 0 14px rgba(240, 24, 73, 0.45));
+  filter: drop-shadow(0 0 14px rgba(var(--brand-rgb), 0.45));
 }
 .brandmark .divider {
   width: 1px;
   height: 30px;
-  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.24), transparent);
+  background: linear-gradient(180deg, transparent, rgba(var(--ov), 0.24), transparent);
 }
 .brandmark .product {
   display: flex;
@@ -332,7 +371,7 @@ img {
 }
 .brandmark .shield {
   color: var(--brand-hi);
-  filter: drop-shadow(0 0 10px rgba(240, 24, 73, 0.7));
+  filter: drop-shadow(0 0 10px rgba(var(--brand-rgb), 0.7));
 }
 .brandmark .title {
   font-family: var(--font-display);
@@ -347,7 +386,7 @@ img {
   margin-left: 18px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(10, 9, 16, 0.5);
+  background: rgba(var(--well), 0.5);
   border: 1px solid var(--hair);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -365,12 +404,12 @@ img {
   transition: color 0.18s var(--ease), background 0.18s var(--ease);
 }
 .topnav a:hover {
-  color: #fff;
+  color: var(--text);
 }
 .topnav a.active {
   color: #fff;
-  background: linear-gradient(180deg, rgba(240, 24, 73, 0.5), rgba(240, 24, 73, 0.22));
-  box-shadow: inset 0 0 0 1px rgba(255, 110, 145, 0.4), 0 8px 24px -10px rgba(240, 24, 73, 0.9);
+  background: linear-gradient(180deg, rgba(var(--brand-rgb), 0.5), rgba(var(--brand-rgb), 0.22));
+  box-shadow: inset 0 0 0 1px rgba(255, 110, 145, 0.4), 0 8px 24px -10px rgba(var(--brand-rgb), 0.9);
 }
 .topbar .spacer {
   flex: 1;
@@ -386,9 +425,9 @@ img {
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.09em;
-  color: #ffd9a1;
-  background: rgba(245, 172, 70, 0.09);
-  border: 1px solid rgba(245, 172, 70, 0.32);
+  color: var(--fg-enc);
+  background: rgba(var(--warn-rgb), 0.09);
+  border: 1px solid rgba(var(--warn-rgb), 0.32);
   white-space: nowrap;
 }
 .demo-notice .dot {
@@ -408,8 +447,8 @@ img {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-2);
-  background: rgba(14, 13, 22, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(var(--well), 0.55);
+  border: 1px solid rgba(var(--ov), 0.13);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   white-space: nowrap;
@@ -437,8 +476,8 @@ img {
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
-  background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.03));
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: radial-gradient(circle at 30% 20%, rgba(var(--ov), 0.14), rgba(var(--ov), 0.03));
+  border: 1px solid rgba(var(--ov), 0.2);
 }
 .content {
   flex: 1;
@@ -454,14 +493,14 @@ img {
   gap: 12px;
   padding: 12px 16px;
   border-radius: 12px;
-  border: 1px solid rgba(240, 24, 73, 0.45);
-  background: linear-gradient(90deg, rgba(240, 24, 73, 0.18), rgba(240, 24, 73, 0.05));
+  border: 1px solid rgba(var(--brand-rgb), 0.45);
+  background: linear-gradient(90deg, rgba(var(--brand-rgb), 0.18), rgba(var(--brand-rgb), 0.05));
   font-size: 13px;
 }
 .backend-banner code {
   font-family: var(--font-mono);
   font-size: 12px;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(var(--track), calc(0.4 * var(--track-k)));
   padding: 2px 8px;
   border-radius: 6px;
 }
@@ -484,20 +523,20 @@ img {
   gap: 12px;
   padding: 13px 14px;
   border-radius: 13px;
-  background: linear-gradient(180deg, rgba(30, 27, 44, 0.97), rgba(15, 14, 24, 0.98));
+  background: linear-gradient(180deg, rgba(var(--pop-hi), 0.97), rgba(var(--pop-lo), 0.98));
   border: 1px solid var(--hair-2);
-  box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.95);
+  box-shadow: 0 24px 50px -18px rgba(var(--shade), calc(0.95 * var(--shade-k)));
   animation: toast-in 0.25s var(--ease);
   font-size: 13px;
 }
 .toast.bad {
-  border-color: rgba(240, 24, 73, 0.55);
+  border-color: rgba(var(--brand-rgb), 0.55);
 }
 .toast.ok {
-  border-color: rgba(54, 213, 170, 0.45);
+  border-color: rgba(var(--ok-rgb), 0.45);
 }
 .toast.warn {
-  border-color: rgba(245, 172, 70, 0.45);
+  border-color: rgba(var(--warn-rgb), 0.45);
 }
 .toast b {
   display: block;

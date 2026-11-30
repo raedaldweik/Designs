@@ -37,6 +37,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Chip, Drawer, MaskedText, Meter, Notice, SkeletonRows } from '@/components/ui';
+import { useTheme } from '@/components/shell';
 import { api, ApiError } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
 import { cx, dateTime, num, shortHash } from '@/lib/format';
@@ -125,12 +126,18 @@ export default function WorkspacePage() {
   const [page, setPage] = useState(1);
   const [reveal, setReveal] = useState(false);
   const [rows, setRows] = useState(10);
+  const [compare, setCompare] = useState(false);
+  const barRef = useRef<HTMLElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const theme = useTheme();
   const [busy, setBusy] = useState<string | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [openCol, setOpenCol] = useState<{ name: string; el: HTMLElement } | null>(null);
   const [destView, setDestView] = useState<'rows' | 'passport'>('rows');
   const [checksOpen, setChecksOpen] = useState(false);
   const [sensFirst, setSensFirst] = useState(true);
+  // light layout: the original value is shown above the protected one (needs a policy, see below)
+  const [compareOn, setCompareOn] = useState(false);
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
 
@@ -144,13 +151,30 @@ export default function WorkspacePage() {
     }
   }, [wanted]);
 
-  // as many rows as the viewport comfortably holds, so the whole flow sits on one screen
+  // as many rows as fit, so the whole page sits on one screen
   useEffect(() => {
-    const fit = () => setRows(Math.max(6, Math.min(14, Math.floor((window.innerHeight - (window.innerHeight <= 960 ? 524 : 566)) / 38))));
+    if (theme === 'light') {
+      // the table area is a flexible box: measure it
+      const el = wrapRef.current;
+      if (!el) return;
+      const rowH = compare ? 58 : 42;
+      const fit = () => setRows(Math.max(4, Math.min(16, Math.floor((el.clientHeight - 58) / rowH))));
+      fit();
+      const ro = new ResizeObserver(fit);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    // each theme states how much vertical room everything except the rows takes (--ws-chrome)
+    const fit = () => {
+      const css = getComputedStyle(document.documentElement);
+      const short = window.innerHeight <= 960;
+      const chrome = parseFloat(css.getPropertyValue(short ? '--ws-chrome-short' : '--ws-chrome')) || (short ? 524 : 566);
+      setRows(Math.max(6, Math.min(14, Math.floor((window.innerHeight - chrome) / 38))));
+    };
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, []);
+  }, [theme, compare]);
 
   const setup = !run || draft;
   const source: SourceSummary | null = useMemo(() => {
@@ -169,6 +193,7 @@ export default function WorkspacePage() {
   }, [table, run?.id, setup]);
 
   const hasPolicy = !setup && reached(run?.state, 'AWAITING_APPROVAL');
+  useEffect(() => setCompare(compareOn && hasPolicy && destView === 'rows'), [compareOn, hasPolicy, destView]);
   const written = !setup && run?.state === 'PUBLISHED';
   const active = !setup && isActive(run?.state);
 
@@ -238,6 +263,11 @@ export default function WorkspacePage() {
       const flagged = policy?.rules.find((r) => r.id === ruleId)?.review_status === 'pending';
       await afterPolicy(await api.patchPolicy(run.id, { changes: [{ rule_id: ruleId, action, ...(flagged ? { accept_review: true } : {}) }] }));
     });
+  const setRules = (key: string, ruleIds: string[], action: Action) =>
+    guard(`group-${key}`, async () => {
+      if (!run) return;
+      await afterPolicy(await api.patchPolicy(run.id, { changes: ruleIds.map((rule_id) => ({ rule_id, action, accept_review: true })) }));
+    });
   const acceptAll = () =>
     guard('accept', async () => {
       if (!run || !policy) return;
@@ -263,6 +293,21 @@ export default function WorkspacePage() {
     for (const m of METHODS) if (decided.length && decided.every((r) => r.action === m)) return m;
     return 'CUSTOM';
   }, [sensitiveRules]);
+  const groups = useMemo(() => {
+    const by = new Map<string, typeof pending>();
+    for (const r of pending) by.set(r.info_type, [...(by.get(r.info_type) ?? []), r]);
+    return [...by.entries()]
+      .map(([type, rules]) => ({
+        type,
+        rules,
+        values: rules.reduce((n, r) => n + (r.findings ?? 0), 0),
+        // only what every column in the group allows can be applied to the group
+        actions: (['HASH', 'MASK', 'ENCRYPT', 'RETAIN'] as Action[]).filter((a) => rules.every((r) => r.allowed.some((x) => x.action === a && x.allowed))),
+        same: rules.every((r) => r.action === rules[0].action) ? rules[0].action : null,
+      }))
+      .sort((a, b) => b.rules.length - a.rules.length || b.values - a.values);
+  }, [pending]);
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
   const warnings = policy?.checks.filter((c) => c.status === 'warn') ?? [];
   const editable = !!policy?.editable && run?.state !== 'PUBLISHED' && !active;
   const sensitiveCols = preview?.columns.filter((c) => c.scope !== 'NONE').length ?? 0;
@@ -324,6 +369,594 @@ export default function WorkspacePage() {
   const gridH = 54 + rows * 38;
   const slmOn = health?.integrations.slm.status === 'active';
 
+  /* ───────────────────────────── shared pieces ───────────────────────────── */
+  const passportBody = (
+    <>
+              {!passport ? (
+                <SkeletonRows rows={rows} />
+              ) : (
+                <>
+                  <dl className="pp-facts">
+                    <div>
+                      <dt>Source</dt>
+                      <dd>
+                        {passport.source.name} · {passport.source.classification ?? 'unclassified'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Snapshot</dt>
+                      <dd className="mono">{shortHash(passport.source.snapshot_hash, 12)}</dd>
+                    </div>
+                    <div>
+                      <dt>Policy</dt>
+                      <dd>
+                        v{passport.policy?.version ?? '—'}
+                        {passport.policy?.approved_by ? ' · approved' : ' · not approved yet'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Keys</dt>
+                      <dd className="mono">
+                        {passport.engine.key_ids.encryption} · {passport.engine.key_ids.pseudonym}
+                      </dd>
+                    </div>
+                  </dl>
+                  <table className="grid">
+                    <thead>
+                      <tr>
+                        <th>Column</th>
+                        <th>InfoType</th>
+                        <th>Method</th>
+                        <th>Joinable</th>
+                        <th>Reversible</th>
+                        <th>Stored as</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(passport.tables.find((t) => t.name === table) ?? passport.tables[0])?.columns.map((c) => (
+                        <tr key={c.name}>
+                          <td className="mono">{c.name}</td>
+                          <td>{c.info_types.length ? c.info_types.map(infoTypeLabel).join(', ') : <span className="faint">—</span>}</td>
+                          <td>
+                            <MethodPill action={c.method} small />
+                          </td>
+                          <td>{c.joinable ? <Check size={14} className="yes" /> : <span className="faint">—</span>}</td>
+                          <td>{c.reversible ? <KeyRound size={14} className="key" /> : <span className="faint">—</span>}</td>
+                          <td className="mono faint">{c.output_format}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+    </>
+  );
+  const destHead = (
+                  <thead>
+                    <tr>
+                      {order.map((i) => cols[i]).filter(Boolean).map((c) => (
+                        <th key={c.name}>
+                          {c.scope === 'NONE' ? (
+                            <>
+                              <span className="mono">{c.name}</span>
+                              <span className="it keep">kept</span>
+                            </>
+                          ) : (
+                            <button
+                              className={cx('colbtn', c.action, c.needs_review && 'flag', openCol?.name === c.name && 'open')}
+                              onClick={(e) => setOpenCol(openCol?.name === c.name ? null : { name: c.name, el: e.currentTarget })}
+                              aria-haspopup="dialog"
+                              aria-label={`${c.name}: ${c.action === 'MIXED' ? 'per type' : ACTION_LABEL[c.action]}. Change method`}
+                            >
+                              <span className="mono">{c.name}</span>
+                              <span className="row" style={{ gap: 5 }}>
+                                <MethodPill action={c.action} small />
+                                {c.join_key && <Link2 size={12} className="jk" aria-label="join key" />}
+                                {c.needs_review && <CircleAlert size={12} className="fl" aria-label="needs your decision" />}
+                                <ChevronDown size={12} className="chev" />
+                              </span>
+                            </button>
+                          )}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+  );
+  const overlays = (
+    <>
+      {/* ───── column method popover ───── */}
+      {openCol && openColumn && (
+        <Popover anchor={openCol.el} onClose={() => setOpenCol(null)}>
+          <ColumnMethods column={openColumn} editable={editable} busy={busy} onPick={(ruleId, action) => setRule(ruleId, action)} />
+        </Popover>
+      )}
+
+      {/* ───── checks drawer ───── */}
+      {checksOpen && validation && (
+        <Drawer
+          title="Validation"
+          sub={`${validation.checks.filter((c) => c.status === 'pass').length} of ${validation.checks.length} passed. Run before anything is written to the destination`}
+          icon={<ShieldCheck size={20} style={{ color: validation.status === 'passed' ? 'var(--success)' : 'var(--brand-hi)', marginTop: 2 }} />}
+          onClose={() => setChecksOpen(false)}
+        >
+          <ul className="checklist">
+            {validation.checks.map((c) => (
+              <li key={c.id} className={c.status}>
+                {c.status === 'pass' ? <CheckCircle2 size={16} /> : c.status === 'warn' ? <CircleAlert size={16} /> : <XCircle size={16} />}
+                <div>
+                  <b>{c.label}</b>
+                  <span>{c.status === 'pass' ? c.actual : `${c.detail} Expected ${c.expected}; got ${c.actual}.`}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Notice tone={validation.residual.unprotected_findings ? 'bad' : 'ok'}>{validation.residual.statement}</Notice>
+          <div className="inset" style={{ padding: 14 }}>
+            <div className="label" style={{ marginBottom: 8 }}>
+              Limitations
+            </div>
+            <ul className="limits">
+              {validation.limitations
+                .filter((l) => !/demo|synthetic|simulated/i.test(l))
+                .map((l, i) => (
+                  <li key={i}>{l}</li>
+                ))}
+            </ul>
+          </div>
+        </Drawer>
+      )}
+    </>
+  );
+
+  /* ───────────────────────────── light layout ─────────────────────────────
+     One screen, read left to right and top to bottom:
+     a pipeline strip (source → agent → protected copy), then the table that will be
+     written with a switch to see the original above each value, and a review panel
+     that holds the open decisions and the action that depends on them. */
+  if (theme === 'light') {
+    const reading = !setup && run?.state === 'SCANNING';
+    const writing = !setup && (run?.state === 'TRANSFORMING' || run?.state === 'VALIDATING' || run?.state === 'PUBLISHING' || run?.state === 'APPROVED');
+    const byAction = (a: Action) => sensitiveRules.filter((r) => r.action === a).length;
+    const agentShort = setup
+      ? 'Ready to scan'
+      : !run
+        ? ''
+        : reading
+          ? `Reading ${num(stats?.records_scanned)} of ${num(stats?.records_total)} rows`
+          : !hasPolicy && !failed
+            ? 'Classifying columns'
+            : failed
+              ? agentLine
+              : written
+                ? `${num(stats?.publish?.rows)} rows protected`
+                : writing
+                  ? run.state === 'TRANSFORMING'
+                    ? `Writing ${num(stats?.transform?.rows_processed)} of ${num(stats?.transform?.rows_total)} rows`
+                    : 'Validating output'
+                  : `${num(stats?.fields_with_findings)} of ${num(stats?.fields_total)} columns are sensitive`;
+
+    return (
+      <>
+        <h1 className="sr-only">Tables</h1>
+
+        {/* ───── source → agent → protected copy ───── */}
+        <section className={cx('card pipe', reading && 'reading', writing && 'writing')} aria-label="Agent">
+          <div className="pipe-node">
+            <span className="pipe-ico">
+              <Database size={20} strokeWidth={1.7} />
+            </span>
+            <div className="grow">
+              <div className="pipe-k">Source</div>
+              {setup ? (
+                <select className="pane-select" value={source?.id ?? ''} onChange={(e) => setSourceId(e.target.value)} aria-label="Dataset">
+                  {(sources ?? []).map((sr) => (
+                    <option key={sr.id} value={sr.id}>
+                      {sr.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <div className="pipe-t ellipsis">{run?.source.name}</div>
+              )}
+              <div className="pipe-s tnum">
+                {num(setup ? source?.row_count : stats?.records_total)} rows · {num(tables.length)} table{tables.length === 1 ? '' : 's'}
+                {source?.classification ? ` · ${source.classification}` : ''}
+              </div>
+            </div>
+            {setup && (
+              <Link href="/connectors" className="icon-btn pipe-add" aria-label="Add a dataset" title="Add a dataset">
+                <Plus size={16} />
+              </Link>
+            )}
+          </div>
+
+          <span className={cx('pipe-link', reading && 'on', hasPolicy && 'done')} aria-hidden />
+
+          <div className="pipe-agent">
+            <div className={cx('orb', (reading || writing) && 'busy', written && 'done')}>
+              <div className="orb-art" aria-hidden />
+            </div>
+            <div className="pipe-agent-t">
+              <b>Agent</b>
+              <span title={health?.ai.detail}>{slmOn ? health?.ai.model ?? 'Local model' : 'Rules engine'}</span>
+            </div>
+            <p className="pipe-say" aria-live="polite">
+              {agentShort}
+            </p>
+          </div>
+
+          <span className={cx('pipe-link', writing && 'on', written && 'done')} aria-hidden />
+
+          <div className="pipe-node">
+            <span className={cx('pipe-ico', written && 'ok')}>{written ? <CheckCircle2 size={20} strokeWidth={1.7} /> : <DatabaseZap size={20} strokeWidth={1.7} />}</span>
+            <div className="grow">
+              <div className="pipe-k">Destination</div>
+              <div className="pipe-t">Protected copy</div>
+              <div className="pipe-s tnum">
+                {written ? `${num(stats?.publish?.rows)} rows written` : hasPolicy ? 'Preview · not written yet' : 'Nothing written yet'}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="wsx">
+          {/* ───── the table ───── */}
+          <section className="card wsx-data" aria-label="Destination table">
+            <header className="wsx-bar">
+              <div className="pane-tabs" role="tablist" aria-label="Tables">
+                {tables.map((t) => (
+                  <button key={t} role="tab" aria-selected={t === table} className={cx(t === table && 'on')} onClick={() => setTable(t)}>
+                    <span className="mono">{t}</span>
+                  </button>
+                ))}
+              </div>
+              {!hasPolicy && (
+                <div className="wsx-tools">
+                  <button className={cx('btn btn-ghost btn-sm', reveal && 'is-on')} onClick={() => setReveal((v) => !v)} aria-pressed={reveal} title="Viewing values is logged.">
+                    {reveal ? <EyeOff size={14} /> : <Eye size={14} />} {reveal ? 'Hide values' : 'Show values'}
+                  </button>
+                </div>
+              )}
+            </header>
+
+            {hasPolicy && (
+              <div className="wsx-methods">
+                {destView === 'rows' && !written && (
+                  <>
+                    <span className="wsx-k">Protect with</span>
+                    <div className="seg wsx-seg" role="radiogroup" aria-label="Protection method for every sensitive column">
+                      <button role="radio" aria-checked={preset === 'RECOMMENDED'} className={cx('REC', preset === 'RECOMMENDED' && 'active')} disabled={!editable || !!busy} onClick={() => applyAll('RECOMMENDED')} title="The policy default for each column">
+                        <Sparkles size={14} /> Recommended
+                      </button>
+                      {METHODS.map((m) => {
+                        const Icon = METHOD_ICON[m];
+                        return (
+                          <button key={m} role="radio" aria-checked={preset === m} className={cx(m, preset === m && 'active')} disabled={!editable || !!busy} onClick={() => applyAll(m)} title={METHOD_META[m].blurb}>
+                            {busy === `all-${m}` ? <LoaderCircle size={14} className="spin" /> : <Icon size={14} />} {METHOD_META[m].label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+                <div className="wsx-tools">
+                  {destView === 'rows' && (
+                    <button
+                      className={cx('btn btn-ghost btn-sm', compareOn && 'is-on')}
+                      onClick={() => {
+                        const next = !compareOn;
+                        setCompareOn(next);
+                        setReveal(next);
+                      }}
+                      aria-pressed={compareOn}
+                      title="Show the original value above each protected value. Viewing originals is logged."
+                    >
+                      {compareOn ? <EyeOff size={14} /> : <Eye size={14} />} {compareOn ? 'Hide original' : 'Show original'}
+                    </button>
+                  )}
+                  <div className="seg" role="group" aria-label="Destination view">
+                    <button className={cx(destView === 'rows' && 'active')} onClick={() => setDestView('rows')}>
+                      Rows
+                    </button>
+                    <button className={cx(destView === 'passport' && 'active')} onClick={() => setDestView('passport')}>
+                      Passport
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className={cx('grid-wrap wsx-grid', destView === 'passport' && hasPolicy && 'passport', compare && 'cmp')} ref={wrapRef}>
+              {destView === 'passport' && hasPolicy ? (
+                passportBody
+              ) : !hasPolicy ? (
+                !srcRows.length ? (
+                  <SkeletonRows rows={rows} />
+                ) : (
+                  <table className="grid">
+                    <thead>
+                      <tr>
+                        {srcCols.map((c) => (
+                          <th key={c.name}>
+                            <span className="mono">{c.name}</span>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {srcRows.map((r) => (
+                        <tr key={r.row_id}>
+                          {srcCols.map((c, i) => (
+                            <td key={c.name}>
+                              <div className="clip">
+                                <MaskedText value={r.cells[i]?.value} spans={r.cells[i]?.spans} />
+                              </div>
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )
+              ) : !preview ? (
+                <SkeletonRows rows={rows} />
+              ) : (
+                <table className="grid" style={{ opacity: previewLoading ? 0.55 : 1 }}>
+                  {destHead}
+                  <tbody>
+                    {preview.rows.map((r) => (
+                      <tr key={r.row_id}>
+                        {order.map((i) =>
+                          r.protected[i] ? (
+                            <td key={i}>
+                              <div className={cx('clip', wide(i) && 'wide')}>
+                                {compare && cols[i]?.scope !== 'NONE' && (
+                                  <span className="orig">
+                                    <MaskedText value={r.original[i]?.value} spans={r.original[i]?.spans} />
+                                  </span>
+                                )}
+                                <ProtectedValue cell={r.protected[i]} />
+                              </div>
+                            </td>
+                          ) : null,
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <footer className="pane-foot">
+              {written ? (
+                <button className="link-btn ok" onClick={() => setChecksOpen(true)}>
+                  <CheckCircle2 size={14} /> {stats?.validation.passed}/{stats?.validation.total} checks passed
+                </button>
+              ) : hasPolicy ? (
+                <span>
+                  {preview?.mode === 'written' ? 'Staged output' : 'Preview · not written'} · {num(sensitiveCols)} protected column{sensitiveCols === 1 ? '' : 's'} in this table
+                </span>
+              ) : (
+                <span className="tnum">
+                  {num(total)} rows{source ? ` · ${source.engine_label}` : ''}
+                </span>
+              )}
+              {hasPolicy && destView === 'rows' && (
+                <span className="row dest-legend">
+                  {METHODS.map((m) => (
+                    <span key={m} className="lg">
+                      <i className={m} /> {METHOD_META[m].done}
+                    </span>
+                  ))}
+                </span>
+              )}
+              {destView === 'rows' && (
+                <span className="pager">
+                  <button className="icon-btn" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous rows">
+                    <ChevronLeft size={15} />
+                  </button>
+                  <span className="tnum">
+                    {num(page)} / {num(pages)}
+                  </span>
+                  <button className="icon-btn" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label="Next rows">
+                    <ChevronRight size={15} />
+                  </button>
+                </span>
+              )}
+            </footer>
+          </section>
+
+          {/* ───── review: the decisions and the action that depends on them ───── */}
+          <section className={cx('card wsx-side', written && 'done', failed && 'bad')} aria-label="Review">
+            {setup ? (
+              <>
+                <h2>Scan this dataset</h2>
+                <p className="wsx-p">The agent reads every row, tags the sensitive columns and proposes a method for each. Nothing is written until you approve.</p>
+                <div className="grow" />
+                <button className="btn btn-primary btn-lg btn-block" onClick={scan} disabled={!source || !!busy || backend !== 'up'}>
+                  {busy === 'scan' ? <LoaderCircle size={16} className="spin" /> : <ScanSearch size={17} />}
+                  Scan with agent
+                </button>
+              </>
+            ) : failed ? (
+              <>
+                <h2>{run?.state === 'VALIDATION_FAILED' ? 'Validation failed' : run?.state === 'CANCELLED' ? 'Stopped' : 'Run failed'}</h2>
+                <p className="wsx-p">Nothing was written. {run?.error?.message ?? ''}</p>
+                <div className="grow" />
+                {validation && validation.checks.length > 0 && (
+                  <button className="btn btn-ghost btn-block" onClick={() => setChecksOpen(true)}>
+                    See why
+                  </button>
+                )}
+                <button className="btn btn-primary btn-lg btn-block" onClick={retry} disabled={!!busy}>
+                  {busy === 'retry' ? <LoaderCircle size={15} className="spin" /> : <RotateCcw size={15} />} Retry
+                </button>
+              </>
+            ) : written ? (
+              <>
+                <h2>Written</h2>
+                <p className="wsx-p">
+                  {num(stats?.publish?.rows)} rows in {num(stats?.publish?.tables)} table{stats?.publish?.tables === 1 ? '' : 's'}, approved {dateTime(run?.approval?.approved_at)} under policy v{run?.approval?.policy_version}.
+                </p>
+                {stats?.transform && (
+                  <dl className="tally" aria-label="Values protected">
+                    {METHODS.map((m) => (
+                      <div key={m} className={m}>
+                        <dt>{ACTION_DONE[m]}</dt>
+                        <dd className="tnum">{num(stats.transform?.action_counts[m] ?? 0)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <div className="grow" />
+                <div className="wsx-dl">
+                  <a className="btn btn-ghost btn-sm" href={api.exportUrl(run!.id, 'xlsx')} download>
+                    <Download size={13} /> Excel
+                  </a>
+                  <a className="btn btn-ghost btn-sm" href={api.exportUrl(run!.id, 'csv')} download>
+                    <Download size={13} /> CSV
+                  </a>
+                  <a className="btn btn-ghost btn-sm" href={api.passportUrl(run!.id)} download title="Metadata passport (JSON)">
+                    <FileJson size={13} /> Passport
+                  </a>
+                </div>
+                <button className="btn btn-ghost btn-lg btn-block" onClick={() => setDraft(true)}>
+                  <Plus size={16} /> New run
+                </button>
+              </>
+            ) : !hasPolicy ? (
+              <>
+                <h2>{reading ? 'Reading' : 'Classifying'}</h2>
+                <p className="wsx-p">{agentLine}</p>
+                {reading && <Meter value={scanPct} tone="info" live label="Rows read" />}
+                <div className="grow" />
+                {active && (
+                  <button className="btn btn-ghost btn-block" onClick={cancel} disabled={!!busy}>
+                    <Ban size={14} /> Stop
+                  </button>
+                )}
+              </>
+            ) : writing ? (
+              <>
+                <h2>Writing</h2>
+                <p className="wsx-p">{agentLine}</p>
+                <Meter value={writePct} tone="ok" live label="Rows written" />
+                <div className="grow" />
+              </>
+            ) : pending.length > 0 ? (
+              <>
+                <h2>
+                  Needs a decision <span className="wsx-count">{num(pending.length)}</span>
+                </h2>
+                <p className="wsx-p">One click decides a whole group. Open a group to set single columns.</p>
+                <div className="wsx-queue">
+                  {groups.map((g) => {
+                    // a short queue is shown open; a long one stays folded until asked
+                    const single = g.rules.length === 1 ? g.rules[0] : null;
+                    const isOpen = !single && (pending.length <= 6) !== toggled.has(g.type);
+                    return (
+                      <div key={g.type} className={cx('qgroup', isOpen && 'open')}>
+                        <button
+                          className="qg-head"
+                          aria-expanded={single ? undefined : isOpen}
+                          disabled={!!single}
+                          onClick={() =>
+                            setToggled((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(g.type)) next.delete(g.type);
+                              else next.add(g.type);
+                              return next;
+                            })
+                          }
+                        >
+                          <span className="qg-t">
+                            <b>{infoTypeName(g.type)}</b>
+                            <span>
+                              {single ? `${single.table}.${single.column}` : `${num(g.rules.length)} columns`} · {num(g.values)} values
+                            </span>
+                          </span>
+                          {!single && <ChevronDown size={16} className="chev" />}
+                        </button>
+                        <div className="ask-b" role="group" aria-label={`Method for every ${infoTypeName(g.type)} column`}>
+                          {g.actions.map((a) => (
+                            <button
+                              key={a}
+                              className={cx('mbtn', a, g.same === a && 'rec')}
+                              disabled={!!busy}
+                              onClick={() => setRules(g.type, g.rules.map((r) => r.id), a)}
+                              title={g.rules.length === 1 ? ACTION_LABEL[a] : `${ACTION_LABEL[a]} for all ${g.rules.length} columns`}
+                            >
+                              {ACTION_LABEL[a]}
+                            </button>
+                          ))}
+                        </div>
+                        {isOpen && (
+                          <ul className="qg-list">
+                            {g.rules.map((r) => (
+                              <li key={r.id}>
+                                <span className="qg-col" title={`${r.table}.${r.column}`}>
+                                  <b>{r.column}</b>
+                                  <span>
+                                    {r.table} · {num(r.findings)} values
+                                  </span>
+                                </span>
+                                <span className="mini" role="group" aria-label={`Method for ${r.table}.${r.column}`}>
+                                  {r.allowed
+                                    .filter((a) => a.allowed && a.action !== 'REDACT')
+                                    .map((a) => (
+                                      <button key={a.action} className={cx(a.action, r.action === a.action && 'on')} disabled={!!busy} onClick={() => setRule(r.id, a.action)} title={ACTION_LABEL[a.action]}>
+                                        {ACTION_LABEL[a.action][0]}
+                                      </button>
+                                    ))}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+                <button className="btn btn-ghost btn-block" onClick={acceptAll} disabled={!!busy} aria-label={`Accept recommended for all ${pending.length}`}>
+                  {busy === 'accept' ? <LoaderCircle size={15} className="spin" /> : <Check size={15} />} Accept all {pending.length}
+                </button>
+                <button className="btn btn-primary btn-lg btn-block" disabled title="Resolve the open decisions first">
+                  Approve &amp; write <ArrowRight size={17} />
+                </button>
+              </>
+            ) : (
+              <>
+                <h2>Ready to write</h2>
+                <p className="wsx-p">
+                  {num(sensitiveRules.length)} sensitive field{sensitiveRules.length === 1 ? '' : 's'} across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected. Nothing is written until you approve.
+                </p>
+                <dl className="tally" aria-label="Fields by method">
+                  {METHODS.map((m) => (
+                    <div key={m} className={m}>
+                      <dt>{METHOD_META[m].label}</dt>
+                      <dd className="tnum">{num(byAction(m))}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {warnings.length > 0 && (
+                  <p className="wsx-warn">
+                    <CircleAlert size={14} /> {warnings[0].detail || warnings[0].label}
+                  </p>
+                )}
+                <div className="grow" />
+                <button className="btn btn-primary btn-lg btn-block" onClick={approveAndWrite} disabled={!policy?.can_approve || !!busy || active || run?.state !== 'AWAITING_APPROVAL'} title={policy?.blocking.join(' · ') || undefined}>
+                  {busy === 'write' ? <LoaderCircle size={16} className="spin" /> : null}
+                  Approve &amp; write <ArrowRight size={17} />
+                </button>
+              </>
+            )}
+          </section>
+        </div>
+        {overlays}
+      </>
+    );
+  }
+
   return (
     <>
       {/* ───── hero strip ───── */}
@@ -349,6 +982,33 @@ export default function WorkspacePage() {
               ? `${num(run.tables.length)} table${run.tables.length === 1 ? '' : 's'} · ${num(run.stats.records_total)} rows · ${STATE_LABEL[run.state]}${run.policy_version ? ` · policy v${run.policy_version}` : ''}`
               : ''}
         </p>
+        <div className="kpis">
+          <div className="kpi">
+            <i>
+              <Database size={19} strokeWidth={1.8} />
+            </i>
+            <div>
+              <b className="tnum">{num(setup ? source?.row_count : stats?.records_total)}</b>
+              <span>{setup || !run || run.state === 'SOURCE_READY' ? 'Rows' : run.state === 'SCANNING' ? 'Rows to read' : 'Rows read'}</span>
+            </div>
+          </div>
+          <div className="kpi">
+            <i>
+              <ScanSearch size={19} strokeWidth={1.8} />
+            </i>
+            <div>
+              <b className="tnum">{hasPolicy ? num(stats?.fields_with_findings) : setup ? num(source?.table_count) : '–'}</b>
+              <span>{hasPolicy ? `Sensitive of ${num(stats?.fields_total)} columns` : setup ? `Table${source?.table_count === 1 ? '' : 's'}` : 'Sensitive columns'}</span>
+            </div>
+          </div>
+          <div className={cx('kpi', written && 'ok', !written && hasPolicy && pending.length > 0 && 'warn')}>
+            <i>{written ? <CheckCircle2 size={19} strokeWidth={1.8} /> : <UserCheck size={19} strokeWidth={1.8} />}</i>
+            <div>
+              <b className="tnum">{written ? `${stats?.validation.passed}/${stats?.validation.total}` : hasPolicy ? num(pending.length) : source?.classification ?? '–'}</b>
+              <span>{written ? 'Checks passed' : hasPolicy ? (pending.length === 1 ? 'Decision open' : 'Decisions open') : 'Classification'}</span>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* ───── read → agent → write ───── */}
@@ -503,6 +1163,7 @@ export default function WorkspacePage() {
           {hasPolicy && !written && !reached(run?.state, 'APPROVED') && (
             <div className="methods" role="radiogroup" aria-label="Protection method for every sensitive column">
               <div className="methods-k">Protect sensitive columns with</div>
+              <div className="method-list">
               <button role="radio" aria-checked={preset === 'RECOMMENDED'} className={cx('method REC', preset === 'RECOMMENDED' && 'on')} disabled={!editable || !!busy} onClick={() => applyAll('RECOMMENDED')}>
                 <Sparkles size={16} />
                 <span>
@@ -522,6 +1183,7 @@ export default function WorkspacePage() {
                   </button>
                 );
               })}
+              </div>
             </div>
           )}
 
@@ -545,8 +1207,10 @@ export default function WorkspacePage() {
               <DatabaseZap size={18} strokeWidth={1.7} />
             </span>
             <div className="grow">
-              <div className="pane-k">Destination · {written ? 'written' : hasPolicy ? 'preview' : 'empty'}</div>
-              <div className="pane-title ellipsis mono">{run && !setup ? `${run.destination.dataset}.${table ?? ''}` : 'protected table'}</div>
+              <div className="pane-k">
+                Destination{run && !setup ? ` · ${run.destination.dataset}` : ''} · {written ? 'written' : hasPolicy ? 'preview' : 'empty'}
+              </div>
+              <div className="pane-title ellipsis mono">{run && !setup ? table ?? '' : 'protected table'}</div>
             </div>
             {hasPolicy && (
               <div className="seg" role="group" aria-label="Destination view">
@@ -579,63 +1243,7 @@ export default function WorkspacePage() {
 
           {destView === 'passport' && hasPolicy ? (
             <div className="grid-wrap passport" style={{ height: gridH }}>
-              {!passport ? (
-                <SkeletonRows rows={rows} />
-              ) : (
-                <>
-                  <dl className="pp-facts">
-                    <div>
-                      <dt>Source</dt>
-                      <dd>
-                        {passport.source.name} · {passport.source.classification ?? 'unclassified'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Snapshot</dt>
-                      <dd className="mono">{shortHash(passport.source.snapshot_hash, 12)}</dd>
-                    </div>
-                    <div>
-                      <dt>Policy</dt>
-                      <dd>
-                        v{passport.policy?.version ?? '—'}
-                        {passport.policy?.approved_by ? ` · approved by ${passport.policy.approved_by}` : ' · not approved yet'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Keys</dt>
-                      <dd className="mono">
-                        {passport.engine.key_ids.encryption} · {passport.engine.key_ids.pseudonym}
-                      </dd>
-                    </div>
-                  </dl>
-                  <table className="grid">
-                    <thead>
-                      <tr>
-                        <th>Column</th>
-                        <th>InfoType</th>
-                        <th>Method</th>
-                        <th>Joinable</th>
-                        <th>Reversible</th>
-                        <th>Stored as</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(passport.tables.find((t) => t.name === table) ?? passport.tables[0])?.columns.map((c) => (
-                        <tr key={c.name}>
-                          <td className="mono">{c.name}</td>
-                          <td>{c.info_types.length ? c.info_types.map(infoTypeLabel).join(', ') : <span className="faint">—</span>}</td>
-                          <td>
-                            <MethodPill action={c.method} small />
-                          </td>
-                          <td>{c.joinable ? <Check size={14} className="yes" /> : <span className="faint">—</span>}</td>
-                          <td>{c.reversible ? <KeyRound size={14} className="key" /> : <span className="faint">—</span>}</td>
-                          <td className="mono faint">{c.output_format}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </>
-              )}
+              {passportBody}
             </div>
           ) : (
             <div className="grid-wrap" style={{ height: gridH }} ref={right} onScroll={sync('r')}>
@@ -649,35 +1257,7 @@ export default function WorkspacePage() {
                 <SkeletonRows rows={rows} />
               ) : (
                 <table className="grid" style={{ opacity: previewLoading ? 0.55 : 1 }}>
-                  <thead>
-                    <tr>
-                      {order.map((i) => cols[i]).filter(Boolean).map((c) => (
-                        <th key={c.name}>
-                          {c.scope === 'NONE' ? (
-                            <>
-                              <span className="mono">{c.name}</span>
-                              <span className="it keep">kept</span>
-                            </>
-                          ) : (
-                            <button
-                              className={cx('colbtn', c.action, c.needs_review && 'flag', openCol?.name === c.name && 'open')}
-                              onClick={(e) => setOpenCol(openCol?.name === c.name ? null : { name: c.name, el: e.currentTarget })}
-                              aria-haspopup="dialog"
-                              aria-label={`${c.name}: ${c.action === 'MIXED' ? 'per type' : ACTION_LABEL[c.action]}. Change method`}
-                            >
-                              <span className="mono">{c.name}</span>
-                              <span className="row" style={{ gap: 5 }}>
-                                <MethodPill action={c.action} small />
-                                {c.join_key && <Link2 size={12} className="jk" aria-label="join key" />}
-                                {c.needs_review && <CircleAlert size={12} className="fl" aria-label="needs your decision" />}
-                                <ChevronDown size={12} className="chev" />
-                              </span>
-                            </button>
-                          )}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
+                  {destHead}
                   <tbody>
                     {preview.rows.map((r) => (
                       <tr key={r.row_id} className={hover === r.row_id ? 'hot' : undefined} onMouseEnter={() => setHover(r.row_id)} onMouseLeave={() => setHover(null)}>
@@ -735,15 +1315,10 @@ export default function WorkspacePage() {
       </div>
 
       {/* ───── review bar ───── */}
-      <section className={cx('card hitl', hasPolicy && !written && pending.length > 0 && 'ask', written && 'done', failed && 'bad')} aria-label="Review">
+      <section ref={barRef} className={cx('card hitl', hasPolicy && !written && pending.length > 0 && 'ask', written && 'done', failed && 'bad')} aria-label="Review">
         <span className="hitl-ico">
           <UserCheck size={20} strokeWidth={1.7} />
         </span>
-        <div className="hitl-k">
-          <b>{health?.reviewer.name ?? 'Data Steward'}</b>
-          <span>{health?.reviewer.role ?? 'Privacy Office'}</span>
-        </div>
-
         <div className="hitl-mid">
           {setup || (!hasPolicy && !failed) ? (
             <p>No pending decisions. Writes require approval.</p>
@@ -755,11 +1330,18 @@ export default function WorkspacePage() {
           ) : written ? (
             <p>
               <b>
-                Approved by {run?.approval?.reviewer} · {dateTime(run?.approval?.approved_at)}.
+                Approved {dateTime(run?.approval?.approved_at)}.
               </b>{' '}
               {num(stats?.publish?.rows)} rows in {num(stats?.publish?.tables)} table{stats?.publish?.tables === 1 ? '' : 's'} written to <span className="mono">{run?.destination.dataset}</span> under policy v{run?.approval?.policy_version}.
             </p>
           ) : pending.length > 0 ? (
+            <>
+            <p className="asks-msg">
+              <b>
+                {num(pending.length)} column{pending.length === 1 ? '' : 's'} need{pending.length === 1 ? 's' : ''} a decision.
+              </b>{' '}
+              Choose a method for each, or accept what is recommended.{pending.length > 4 ? ` Showing 4 of ${num(pending.length)}.` : ''}
+            </p>
             <div className="asks">
               {pending.slice(0, 4).map((r) => (
                 <div key={r.id} className="ask-card">
@@ -781,6 +1363,7 @@ export default function WorkspacePage() {
                 </div>
               ))}
             </div>
+            </>
           ) : (
             <p>
               <b>No open decisions.</b> {num(sensitiveRules.length)} sensitive fields across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected
@@ -831,47 +1414,7 @@ export default function WorkspacePage() {
         </div>
       </section>
 
-      {/* ───── column method popover ───── */}
-      {openCol && openColumn && (
-        <Popover anchor={openCol.el} onClose={() => setOpenCol(null)}>
-          <ColumnMethods column={openColumn} editable={editable} busy={busy} onPick={(ruleId, action) => setRule(ruleId, action)} />
-        </Popover>
-      )}
-
-      {/* ───── checks drawer ───── */}
-      {checksOpen && validation && (
-        <Drawer
-          title="Validation"
-          sub={`${validation.checks.filter((c) => c.status === 'pass').length} of ${validation.checks.length} passed. Run before anything is written to the destination`}
-          icon={<ShieldCheck size={20} style={{ color: validation.status === 'passed' ? 'var(--success)' : 'var(--brand-hi)', marginTop: 2 }} />}
-          onClose={() => setChecksOpen(false)}
-        >
-          <ul className="checklist">
-            {validation.checks.map((c) => (
-              <li key={c.id} className={c.status}>
-                {c.status === 'pass' ? <CheckCircle2 size={16} /> : c.status === 'warn' ? <CircleAlert size={16} /> : <XCircle size={16} />}
-                <div>
-                  <b>{c.label}</b>
-                  <span>{c.status === 'pass' ? c.actual : `${c.detail} Expected ${c.expected}; got ${c.actual}.`}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <Notice tone={validation.residual.unprotected_findings ? 'bad' : 'ok'}>{validation.residual.statement}</Notice>
-          <div className="inset" style={{ padding: 14 }}>
-            <div className="label" style={{ marginBottom: 8 }}>
-              Limitations
-            </div>
-            <ul className="limits">
-              {validation.limitations
-                .filter((l) => !/demo|synthetic|simulated/i.test(l))
-                .map((l, i) => (
-                  <li key={i}>{l}</li>
-                ))}
-            </ul>
-          </div>
-        </Drawer>
-      )}
+      {overlays}
     </>
   );
 }

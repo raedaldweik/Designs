@@ -51,7 +51,7 @@ export default function HistoryPage() {
                       <th>Dataset</th>
                       <th>Status</th>
                       <th className="num">Rows</th>
-                      <th>Approved by</th>
+                      <th>Approved</th>
                       <th>Started</th>
                       <th />
                     </tr>
@@ -71,7 +71,7 @@ export default function HistoryPage() {
                           <Chip tone={stateTone(r.state)}>{STATE_LABEL[r.state]}</Chip>
                         </td>
                         <td className="num">{num(r.stats.records_total)}</td>
-                        <td className="muted">{r.approval ? `${r.approval.reviewer} · v${r.approval.policy_version}` : '—'}</td>
+                        <td className="muted">{r.approval ? `Policy v${r.approval.policy_version}` : '—'}</td>
                         <td className="muted">{dateTime(r.created_at)}</td>
                         <td>
                           <button
@@ -112,7 +112,7 @@ export default function HistoryPage() {
                     <div>
                       <b>{e.label}</b>
                       <span>
-                        {e.message} · {e.actor}
+                        {e.message}
                       </span>
                     </div>
                   </li>

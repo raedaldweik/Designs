@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Cpu, FileText, History, Info, LayoutGrid, Plug, Scale, Settings, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, Cpu, FileText, History, Info, LayoutGrid, Moon, Plug, Scale, Settings, Sun, X, XCircle } from 'lucide-react';
 import { useApp } from '@/lib/app-context';
 import { cx } from '@/lib/format';
 import { APP_NAME, LOGO } from '@/lib/brand';
@@ -18,17 +18,48 @@ const NAV = [
   { href: '/history', label: 'History', icon: History },
 ];
 
+/** The theme currently applied to the document. Follows the toggle. */
+export function useTheme(): 'light' | 'dark' {
+  const read = () => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  const [theme, setTheme] = useState<'light' | 'dark'>(read);
+  useEffect(() => {
+    const sync = () => setTheme(read());
+    sync();
+    window.addEventListener('themechange', sync);
+    return () => window.removeEventListener('themechange', sync);
+  }, []);
+  return theme;
+}
+
+/** Light is the default; the choice is remembered on this device. */
+export function ThemeToggle() {
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  }, []);
+  const flip = () => {
+    const next = theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try {
+      window.localStorage.setItem('ds.theme', next);
+    } catch {
+      /* storage unavailable */
+    }
+    setTheme(next);
+    window.dispatchEvent(new Event('themechange'));
+  };
+  return (
+    <button className="icon-btn" onClick={flip} aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} title={theme === 'light' ? 'Dark theme' : 'Light theme'}>
+      {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+      <span className="lbl">{theme === 'light' ? 'Dark theme' : 'Light theme'}</span>
+    </button>
+  );
+}
+
 function TopBar() {
   const pathname = usePathname();
   const { health } = useApp();
   const slm = health?.integrations.slm.status === 'active';
-  const reviewer = health?.reviewer ?? { name: 'Data Steward', role: 'Privacy Office' };
-  const initials = reviewer.name
-    .split(/\s+/)
-    .map((p) => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 
   return (
     <header className="topbar">
@@ -56,12 +87,11 @@ function TopBar() {
         <span className="lbl">{slm ? health?.ai.model ?? 'Local model' : 'Rules engine'}</span>
         <i className={slm ? 'on' : 'off'} aria-hidden />
       </span>
+      <ThemeToggle />
       <Link href="/settings" className={cx('icon-btn', pathname.startsWith('/settings') && 'on')} aria-label="Settings" title="Settings">
         <Settings size={18} />
+        <span className="lbl">Settings</span>
       </Link>
-      <span className="avatar" title={`${reviewer.name} · ${reviewer.role}`}>
-        {initials}
-      </span>
     </header>
   );
 }

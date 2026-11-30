@@ -303,6 +303,7 @@ export default function DocumentsPage() {
           {doc && doc.rules.length > 0 && !written && (
             <div className="methods compact" role="radiogroup" aria-label="Protection method for every sensitive value">
               <div className="methods-k">Replace all with</div>
+              <div className="method-list">
               <button role="radio" aria-checked={preset === 'RECOMMENDED'} className={cx('method REC', preset === 'RECOMMENDED' && 'on')} disabled={!editable || !!busy} onClick={() => act('all', () => api.patchDocumentPolicy(doc.id, { apply_all: 'RECOMMENDED' }))}>
                 <Sparkles size={16} />
                 <span>
@@ -322,6 +323,7 @@ export default function DocumentsPage() {
                   </button>
                 );
               })}
+              </div>
             </div>
           )}
         </section>
@@ -386,17 +388,13 @@ export default function DocumentsPage() {
         <span className="hitl-ico">
           <UserCheck size={20} strokeWidth={1.7} />
         </span>
-        <div className="hitl-k">
-          <b>{health?.reviewer.name ?? 'Data Steward'}</b>
-          <span>{health?.reviewer.role ?? 'Privacy Office'}</span>
-        </div>
         <div className="hitl-mid">
           {!doc ? (
             <p>No document selected.</p>
           ) : written && doc.output ? (
             <p>
               <b>
-                Approved by {doc.approval?.reviewer} · {dateTime(doc.approval?.approved_at)}.
+                Approved {dateTime(doc.approval?.approved_at)}.
               </b>{' '}
               {num(doc.findings_total)} values removed from {doc.output.pages} page{doc.output.pages === 1 ? '' : 's'}. The output has no text layer, attachments or document properties.
             </p>

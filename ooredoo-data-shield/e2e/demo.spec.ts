@@ -37,12 +37,12 @@ const destination = (page: Page) => page.getByRole('region', { name: 'Destinatio
 
 test.describe.configure({ mode: 'serial' });
 
-test('landing leads into the single workspace', async ({ page }) => {
+test('landing leads into the workspace', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /data\s*protection/i, level: 1 })).toBeVisible();
   await page.getByRole('link', { name: /open workspace/i }).click();
   await page.waitForURL('**/workspace');
-  await expect(page.getByRole('region', { name: 'Source table' })).toBeVisible();
+  // one screen: the pipeline (source → agent → protected copy), the table, the review panel
   await expect(page.getByRole('region', { name: 'Agent' })).toBeVisible();
   await expect(destination(page)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Review' })).toBeVisible();
@@ -116,7 +116,7 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   expect(done.stats.publish.rows).toBe(52500);
   expect(done.stats.validation.failed).toBe(0);
   await expect(destination(page).getByText(/checks passed/i)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved by/i);
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved/i);
 
   // the metadata passport describes what was done to every column
   await destination(page).getByRole('button', { name: /passport/i }).click();
@@ -157,7 +157,7 @@ test('a new spreadsheet goes through the same agent and can be downloaded protec
   const done = await waitForState(request, run.id, ['PUBLISHED', 'VALIDATION_FAILED', 'FAILED']);
   expect(done.state).toBe('PUBLISHED');
 
-  const [download] = await Promise.all([page.waitForEvent('download'), destination(page).getByRole('link', { name: /excel/i }).click()]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /excel/i }).click()]);
   const out = join(tmpdir(), 'protected_export.xlsx');
   await download.saveAs(out);
   expect(statSync(out).size).toBeGreaterThan(2000);
@@ -231,7 +231,7 @@ test('a PDF is scanned, approved and written with the sensitive text actually re
   await page.getByRole('radio', { name: /recommended/i }).click();
 
   await page.getByRole('button', { name: /approve & write/i }).click();
-  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved by/i, { timeout: 60_000 });
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved/i, { timeout: 60_000 });
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /download pdf/i }).click()]);
   const out = join(tmpdir(), 'customer_letter.protected.pdf');
   await download.saveAs(out);

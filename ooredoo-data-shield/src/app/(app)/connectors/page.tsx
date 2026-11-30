@@ -103,7 +103,7 @@ export default function ConnectorsPage() {
     return (
       <button key={c.id} className={cx('card cx', c.status === 'planned' && 'planned')} onClick={() => usable && start(c)} disabled={!usable} title={c.status_detail}>
         <span className="cx-top">
-          <span className="cx-ico">
+          <span className="cx-ico" data-kind={c.id}>
             <Icon size={20} strokeWidth={1.7} />
           </span>
           <span className="grow">
