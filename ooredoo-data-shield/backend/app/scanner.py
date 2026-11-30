@@ -105,7 +105,7 @@ def _auto_recommend(run_id: str, cancel: threading.Event) -> None:
     except Exception as exc:  # noqa: BLE001 - never echo exception text (could contain data values)
         try:
             with meta(write=True) as conn:
-                load_run(conn, run_id)                    # the run may be gone (demo reset): then say nothing
+                load_run(conn, run_id)                    # the run may be gone (workspace reset): then say nothing
                 emit(conn, run_id, "policy.auto_recommend_failed", "recommend",
                      f"The protection plan could not be prepared automatically ({type(exc).__name__}). "
                      "Request the recommendations again.", "warning")
@@ -119,6 +119,7 @@ def _scan(conn, run_id: str, cancel: threading.Event) -> None:
     tables = run_tables(run)
     settings = get_settings()
     disabled = frozenset(settings["detectors_disabled"])
+    hints_off = frozenset(settings.get("metadata_rules_disabled") or [])     # switched-off column-name rules
     chunk_size = max(50, min(int(settings["chunk_size"]), 5000))
     limit = int(options["sample_size"]) if options["scan_mode"] == "sample" and options.get("sample_size") else None
     src = get_source(run["source_id"]).adapter()
@@ -147,7 +148,7 @@ def _scan(conn, run_id: str, cancel: threading.Event) -> None:
     for t in tables:
         columns = src.columns(t)
         fields_total += len(columns)
-        ctxs = [ColumnContext(t, c.name, c.data_type, schema_hint(c.name)) for c in columns]
+        ctxs = [ColumnContext(t, c.name, c.data_type, schema_hint(c.name, hints_off)) for c in columns]
         pk_idx = [i for i, c in enumerate(columns) if c.primary_key]
         pk_i = pk_idx[0] if len(pk_idx) == 1 else None
         caches: list[dict] = [dict() for _ in columns]
@@ -296,6 +297,7 @@ def _scan(conn, run_id: str, cancel: threading.Event) -> None:
         "fields_total": fields_total, "info_types_detected": len(info_types),
         "needs_review_fields": len(review_fields), "planned": to_scan,
         "detectors_disabled": sorted(disabled),
+        "metadata_rules_disabled": sorted(hints_off),
         "detector_versions": {d: SPEC_BY_ID[d].version for d in SPEC_BY_ID if d not in disabled},
     }
     conn.execute("BEGIN IMMEDIATE")

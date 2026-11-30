@@ -1,22 +1,24 @@
-# Ooredoo Data Shield
+# Ooredoo · Data Protection
 
-**An on-prem agent reads one table, protects what is sensitive, and writes one table — with a human in the loop.**
+**An agent reads one table or document, protects what is sensitive, and writes a protected copy after a person approves.**
 
-> **Concept demo · synthetic data only · simulated on-prem.**
-> Not an official Ooredoo product, an approved architecture, or a privacy / compliance / residency guarantee. Branding is concept artwork pending approval. Never load real customer data into it.
+> **Read this first.** This is a concept build for a presales conversation. All data in it is synthetic. It runs wherever you start it, so the on-premises boundary is not enforced here. It is not an official Ooredoo product, an approved architecture, or a privacy, compliance or residency guarantee, and the branding is concept artwork. Never load real customer data into it.
+>
+> The interface itself carries no demo or sample labels. That was a deliberate choice by the project owner so it reads like the finished product; it departs from rule 3 of the original brief in `AGENTS.md`, and this notice is where that disclosure now lives.
 
-![Sketch vs. build](design/screenshots/00-sketch-vs-build.jpg)
+![Sketch and build](design/screenshots/00-sketch-vs-build.jpg)
 
-One screen does the whole job (more captures in [`design/screenshots/`](design/screenshots/)):
+Screens (captures in [`design/screenshots/`](design/screenshots/)):
 
-| | |
+| Screen | What it does |
 |---|---|
-| **Source** (left) | The table the agent reads. Read-only, values masked on screen. |
-| **Agent** (middle) | Reads every row, tags infoTypes, proposes a method per column. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**. |
-| **Destination** (right) | A live preview of exactly what will be written. Click any column to change just that one and see a real value under each method. |
-| **Human in the loop** (bottom) | Anything the agent is unsure about waits here. Nothing is written until you press **Approve & write**. |
+| **Tables** | Source on the left, agent in the middle, destination on the right. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**; click a column to change just that one. Nothing is written until **Approve & write**. |
+| **Documents** | The same thing for PDFs. Original page on the left, protected page on the right. Sensitive regions are removed from the page, not covered. |
+| **Policy** | The infoType catalogue (how each type is detected, its sensitivity, tier and default method), metadata rules, the tier map, and the classification of any dataset. |
+| **Connectors** | Add datasets from a database or a file. |
+| **History** | Runs and the audit log. |
 
-Plus **Connectors** (add datasets), **History** (runs and audit log) and **Settings**.
+The target on-prem architecture (Kubernetes, CI/CD, ADK, Gemma, key management, Google stack mapping, compliance) is written up separately: see [§4](#4-architecture).
 
 ---
 
@@ -36,26 +38,27 @@ pip install -r backend/requirements.txt
 npm run dev:all
 ```
 
-Open <http://localhost:3000>. The engine runs on <http://localhost:8000>. First start seeds a synthetic telecom database (52,500 rows, 5 tables), writes a sample spreadsheet and generates local demo keys under `backend/data/` (git-ignored).
+Open <http://localhost:3000>. The engine runs on <http://localhost:8000>. First start seeds a synthetic telecom database (52,500 rows, 5 tables), writes a sample spreadsheet and a sample PDF, and generates local keys under `backend/data/` (git-ignored).
 
 | Command | What it does |
 |---|---|
 | `npm run dev:all` | Engine (8000) + web app (3000) |
 | `npm run backend` / `npm run dev` | Each side separately |
 | `npm run seed` / `npm run seed:fixture` | Re-seed the full source / a 525-row fixture |
-| `npm run test:backend` | 114 engine tests |
-| `npm run test:e2e` | 5 browser tests on the real UI and engine (needs `dev:all` running) |
-| `npm run smoke` | Both scenarios over the API (needs the engine running) |
+| `npm run test:backend` | 143 engine tests |
+| `npm run test:e2e` | 7 browser tests on the real UI and engine (needs `dev:all` running) |
+| `npm run smoke` | Both table scenarios over the API (needs the engine running) |
 
-Optional settings are in [`.env.example`](.env.example). Reset everything from *Settings → Reset demo*.
+Optional settings are in [`.env.example`](.env.example). Reset everything from *Settings → Reset workspace*.
 
-### Demo in five minutes
-1. **Workspace → Scan with agent.** Watch it read; columns get infoType tags.
-2. Flip **Hash / Mask / Encrypt** and watch the right-hand table change. Click a column for a per-column choice.
-3. Open the `support_tickets` table: phone numbers and e-mails hidden inside free-text `notes` are protected in place.
-4. Resolve what the agent was unsure about in the bottom bar, then **Approve & write**.
-5. Download the protected table, and open **Passport** to see what was done to every column.
-6. **Connectors → Excel / CSV file**: upload the sample spreadsheet (generic headers) and run the same thing.
+### Walkthrough
+1. **Tables → Scan with agent.** Columns get infoType tags as it reads.
+2. Flip **Hash / Mask / Encrypt** and watch the right-hand table change. Click a column for a per-column choice with a real value under each method.
+3. Open `support_tickets`: phone numbers and e-mails inside free-text `notes` are protected in place.
+4. Resolve what the agent was unsure about in the bottom bar, then **Approve & write**. Download the result; open **Passport** to see what was done to every column.
+5. **Documents → Example PDF**, add it, switch methods, **Approve & write**, download. Try to select text in the result: there is none.
+6. **Policy**: change a default method, switch a metadata rule off, open **Classification** to compare a dataset's declared tier with what its content says.
+7. **Connectors → Excel / CSV file**: upload the sample spreadsheet (generic headers) and run the same flow.
 
 ---
 
@@ -63,13 +66,14 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 
 | | What you get | Joins still work | Reversible |
 |---|---|---|---|
-| **Hash** | `psn:v1:sub:6d8c4c73…` — HMAC-SHA256 with a secret key ("seeded" hashing) | Yes | No |
-| **Mask** | `+974 **** **35` — characters starred out, shape kept | No | No |
-| **Encrypt** | `enc:v1:k1:PGl6Gh3yt…` — AES-256-GCM | Only for join keys (deterministic AES-SIV, `enc:v1d:`) | Yes, with the key |
+| **Hash** | `psn:v1:sub:6d8c4c73…`, HMAC-SHA-256 with a secret key per domain | Yes | No |
+| **Mask** | `+974 **** **35`, characters starred out, shape kept | No | No |
+| **Encrypt** | `enc:v1:k1:PGl6Gh3yt…`, AES-256-GCM | Only for join keys (deterministic AES-SIV, `enc:v1d:`) | Yes, with the key |
 
-- **Why the hash is keyed:** a plain SHA-256 of a phone number or national ID can be brute-forced in seconds because there are so few possible values. With a secret key held on-prem, nobody without the key can recompute it. Same key + same value → same token, so tables still join.
-- **One hard rule:** a sensitive value can never be written as-is. Everything else is the analyst's choice.
+- **Why the hash is keyed ("hash with a seed").** There are at most 100 million eight-digit Qatar mobile numbers. A plain SHA-256 of every one can be computed in seconds, so an unkeyed hash is a lookup table away from the number. With a secret key, nobody without the key can recompute a token. Same key and value give the same token, so tables still join.
+- **One hard rule.** A sensitive value can never be written as-is. Everything else is the reviewer's choice, and the Policy screen cannot switch this off.
 - Keys never appear in a response, log, export or the browser. There is no decrypt endpoint.
+- Hashed and encrypted output is *pseudonymised*. It is still personal data.
 
 ---
 
@@ -77,44 +81,45 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 
 | Area | Status |
 |---|---|
-| Detection, masking, hashing, encryption, validation (16 checks), write, export, audit | **Real** — every number on screen comes from the engine |
+| Detection, masking, hashing, encryption, validation, write, export, audit | **Real.** Every number on screen comes from the engine |
+| Policy catalogue, metadata rules, tier map, dataset classification | **Real.** Changes are versioned and apply to the next scan |
+| PDF de-identification | **Real** for PDFs with a text layer. Scanned pages are refused (no OCR yet) |
 | Seeded SQLite source, Excel / CSV upload | **Real** |
 | PostgreSQL connector | **Real**, verified against a live PostgreSQL 16 server (needs `pip install "psycopg[binary]"`) |
 | MySQL / MariaDB connector | Written, **not verified** against a server |
 | BigQuery | **Needs setup.** Read path written but never run; write path not implemented |
-| Oracle, SQL Server | **Planned** — shown greyed out |
-| Local model (SLM) | **Optional.** Off by default. Verified once during the build against Gemma 3 1B on CPU via llama.cpp (see §5) |
-| On-premises boundary | **Simulated** — this demo runs wherever you start it |
-| SSO / roles, key management, Kubernetes packaging | **Not built** (see §4) |
+| Oracle, SQL Server | **Planned**, shown greyed out |
+| Local model | **Optional.** Off by default; any OpenAI-compatible endpoint (see §5) |
+| ADK | **Not yet.** The agent is a plain Python pipeline today. The ADK design is in the architecture write-up |
+| On-premises boundary | **Not enforced here.** This build runs wherever you start it |
+| SSO and roles, HSM key management, Kubernetes packaging, OCR | **Not built** |
 
 ---
 
-## 4. Architecture — demo vs. on-prem production
+## 4. Architecture
+
+The full write-up, with diagrams and sources, is published as a separate page: <https://claude.ai/artifact/9QmcQBdHK7DScdQ8EcX2da> (private link; a standalone copy is in [`docs/architecture.html`](docs/architecture.html))
+
+Summary of the target:
 
 ```
- laptop ──► CI (build images) ──► CD (deploy) ──►  ┌──────────── customer network ────────────┐
-                                                   │  Web + REST API   Agent workers   SLM     │
-            source table ◄── read ─────────────────┤  metadata DB      key store (HSM/Vault)   │──── write ──► destination table
-                                                   └───────────────────────────────────────────┘
+ laptop ─► Git ─► CI (test, evaluate, scan, sign) ─► registry ─┊─► on-prem mirror ─► GitOps controller
+                                                               ┊
+                                          on-prem boundary ────┊──────────────────────────────────────────┐
+   source ── read-only ─► connector ─► transform Job ─► validation ─► destination                         │
+                              │              ▲   ▲                                                         │
+                       schema, samples       │   └── data keys from HSM                                    │
+                              ▼              │                                                             │
+                 agent (ADK): detectors · Gemma on vLLM · policy engine ─► review (person approves) ───────┘
 ```
 
-**Demo:** two processes on one machine, SQLite for everything. No containers needed.
-
-**Production recommendation: Kubernetes, on-prem.**
-- The agent is a batch job → one Kubernetes Job per run, scaled out by table or partition.
-- The SLM needs a GPU node pool, served behind an internal Service (vLLM or Ollama).
-- A deny-all egress NetworkPolicy is what makes "nothing leaves" enforceable rather than a promise: pods may reach the source databases and the approved destination, nothing else.
-- Your sketch's Laptop → CI → CD maps to GitOps: CI builds signed images, CD (e.g. Argo CD) deploys; an air-gapped site pulls from an internal registry.
-- Swap SQLite for PostgreSQL, the demo key file for an HSM or Vault, and the snapshot import for streaming reads in partitions.
-- Which distribution (Google Distributed Cloud, OpenShift, plain upstream) depends on what the customer already runs — confirm with their platform team.
-
-**How infoTypes are recognised.** Two small things, not one big system:
-1. *Detection — what is it?* Deterministic detectors (patterns, checksums, dictionaries) run on every value. Column names are only hints. The local model is asked only about text columns where the detectors found nothing; its answer is a suggestion a human must confirm.
-2. *Policy — what do we do about it?* A table: infoType → default method. Versioned, one hard rule (never keep a sensitive value raw), and every human override is recorded. No rules engine is needed at this stage. Customer-specific types (Qatar ID, IMSI, subscriber ID) are config entries: a pattern, a validator and test samples.
-
-**What the metadata is for.** Every run produces a *passport*: per column, the infoType, method, key id, whether it is still joinable or reversible, plus policy version, approver and source snapshot. It travels with the table (JSON download, also written into the destination). Uses: tagging columns in a data catalogue so access control follows the tag; lineage and audit; evidence for the data owner when deciding whether the protected table can be treated at a lower classification; spotting new sensitive columns on a re-scan.
-
-**"C3 data".** Qatar's National Data Classification Policy (NCSA, 2023) defines tiers C0 (public) to C4 (top secret). C3 is the second-highest tier — confidential customer and business data. Published sources label the middle tiers differently, so confirm the customer's exact wording and handling rules. In the app a dataset's tier is a label its owner declares under Connectors; the app never assigns or lowers a tier itself.
+- **Kubernetes, on-prem.** Four workloads: UI and API, the ADK agent, a Gemma model server on a GPU node, and one short-lived Job per approved run. Only Jobs have routes and credentials for the source, destination and key service. Default-deny network policy; no pod reaches the internet.
+- **CI/CD is pull-based.** CI builds, tests, evaluates detectors and the agent, scans and signs. A GitOps controller inside the boundary pulls images, the policy catalogue and model weights from an on-prem mirror. Policy and model changes are releases.
+- **ADK and Gemma.** ADK is open source and runs in any container with no connection to Google Cloud. It drives a local Gemma model through LiteLLM and vLLM. The model only suggests infoTypes for columns the rules could not place; it cannot approve, transform or write.
+- **What Google cannot provide on-prem.** Sensitive Data Protection (data has to be sent to the service), Model Armor, Agent Runtime and the Gemini Decisions API (hosted, and probabilistic rather than a rules engine). The design mirrors Sensitive Data Protection's concepts so policies port if lower-tier data is later processed in the cloud.
+- **How infoTypes and metadata are classified.** Three kinds of evidence per column: metadata rules (name, type, key), value detectors (pattern, checksum, dictionary, context) and, last, the local model. Content outranks a name. InfoType gives sensitivity, sensitivity gives a tier (C0–C4), a table takes its highest column, and a dataset's declared tier is compared with the computed one.
+- **Metadata out.** Every run produces a passport: per column, the infoType, method, key id, joinable or reversible, policy version and approver. It travels with the protected table.
+- **"C3".** Qatar's national data classification runs C0 to C4; C3 is the second-highest tier. Tier names differ between published sources, so take the handling rules from the customer's security office. In the app the owner declares a tier and the scan computes one; the app never lowers a tier by itself.
 
 ---
 
@@ -122,21 +127,30 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 
 | Suite | Result |
 |---|---|
-| `npm run test:backend` | **114 passed** — detectors, masking per infoType, AES-GCM / AES-SIV round-trip and tamper, keyed-hash joins, policy gate, approval binding, validation incl. a deliberately injected failure, transactional write, formula-safe export, connectors, local-model stub, no keys or raw values in logs |
-| `npm run test:e2e` | **5 passed** — full flow on the seeded database (all three methods, a single-column change, the keep-raw rule rejected, approve & write, passport, reload), a new spreadsheet end to end with download, unsafe upload rejected, engine refuses to write without approval |
+| `npm run test:backend` | **143 passed** |
+| `npm run test:e2e` | **7 passed** |
 
-Measured on the full seed (4 vCPU): scan and proposal ≈ 4 s; approve & write incl. checks ≈ 6–16 s depending on method; 137,815 sensitive values found in 18 of 42 columns.
+What the suites cover:
 
-**Local model, honestly:** with Gemma 3 1B on CPU it took about 3.5 s per column and correctly flagged an address column in an uploaded CSV; on the seeded database it added nothing the detectors had not already found. A 1B model is weak at this — plan on a larger local model for real use.
+- **Engine.** Detectors, masking per infoType, AES-GCM and AES-SIV round-trip and tamper, keyed-hash joins, the policy gate, approval binding, validation including a deliberately injected failure, transactional write, formula-safe export, connectors, the local-model stub, no keys or raw values in logs, the policy catalogue (versioning, the keep-raw rule refused, metadata rules, tier map, dataset classification) and PDF handling (scan, per-type methods, approve, eight output checks, rotated pages, encrypted and oversized files refused, no original value in the output bytes or the manifest).
+- **Browser.** The full table flow on the seeded database (all three methods, a single-column change, the keep-raw rule rejected, approve and write, passport, reload), a new spreadsheet end to end with download, an unsafe upload rejected, the engine refusing to write without approval, a policy default changed and reverted, and a PDF scanned, approved, written and downloaded.
+
+Checked separately by hand: the written PDF has zero extractable characters, contains only image objects, has no attachments or form, and none of the known sample values appear in its bytes or in the manifest.
+
+Measured on the full seed (4 vCPU): scan and proposal about 4 s; approve and write including checks 6 to 16 s depending on method; 137,815 sensitive values found in 18 of 42 columns. The two-page sample PDF scans in well under a second and writes in about 0.3 s.
+
+**Local model.** With Gemma 3 1B on CPU via llama.cpp it took about 3.5 s per column and correctly flagged an address column in an uploaded CSV; on the seeded database it added nothing the detectors had not already found. A 1B model is weak at this. Plan on a larger local model and measure it.
 
 ---
 
 ## 6. Limits
 
-- Detectors miss unusual formats, other languages and names they have not seen. "No unprotected values found" is not proof that none exist.
-- Protected is not anonymous: hashed keys stay linkable, and kept columns can identify people in combination.
-- Every connector takes a snapshot onto this machine — fine for a demo, wrong for very large tables.
-- One local reviewer identity; the audit log is append-only by convention, not tamper-evident.
-- Visuals were checked at 1440, 1536 and 1920 px wide. A stacked layout for narrower windows exists but was not checked; phones were not a target.
-- The supplied artwork in `public/assets/ooredoo/` is untouched; `hd/` holds 4× upscaled copies of the same images (`scripts/upscale_artwork.py`). All branding is unverified concept art.
-- `AGENTS.md`, `PROJECT_BRIEF.md` and `design/0*.png` are the original brief and references, kept for the record. The product was deliberately simplified from that brief to the single-screen model above.
+- Detectors miss unusual formats, other languages and names they have not seen. "No unprotected values found" is not proof that none exist. Names and addresses in running prose need a model; the rules mostly find structured identifiers.
+- Protected is not anonymous. Hashed keys stay linkable, and columns that are kept can identify people in combination. Nothing here measures re-identification risk on the output yet (k-anonymity, uniqueness).
+- PDFs: text-layer documents only. Output pages are images (about 170 KB per A4 page), so they are larger and not searchable. A picture embedded in a text page is **not inspected** and passes through unchanged, so a photographed ID inside a letter would survive. Comments and typed form values are dropped without being inspected. Text converted to outlines, multi-column layouts and names split across table cells can be missed. Faces, signatures, stamps and handwriting are not detected.
+- Every connector takes a snapshot onto this machine, which is wrong for very large tables.
+- One local reviewer identity. The audit log is append-only by convention, not tamper-evident.
+- AES-SIV is not on NIST's approved-modes list. If FIPS-approved modes are required, the deterministic method needs replacing.
+- Visuals were checked at 1440, 1536 and 1920 px wide. Phones were not a target.
+- The supplied artwork in `public/assets/ooredoo/` is untouched; `hd/` holds 4× upscaled copies (`scripts/upscale_artwork.py`). All branding is unverified concept art.
+- `AGENTS.md`, `PROJECT_BRIEF.md` and `design/0*.png` are the original brief and references, kept for the record. The product was deliberately simplified from that brief.

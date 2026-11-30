@@ -8,9 +8,8 @@ import '@/styles/app.css';
 import { AppProvider } from '@/lib/app-context';
 
 export const metadata: Metadata = {
-  title: 'Ooredoo Data Shield — Intelligent Data Privacy & Protection',
-  description:
-    'Concept presales demonstration: discover, classify and protect sensitive data with human approval before approved analytics. Synthetic data only.',
+  title: 'Ooredoo · Data Protection',
+  description: 'Detect, classify and protect sensitive data before it is written anywhere else.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

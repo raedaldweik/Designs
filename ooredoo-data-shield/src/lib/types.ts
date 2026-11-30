@@ -1,5 +1,5 @@
 /**
- * Ooredoo Data Shield — API contract.
+ * Ooredoo Data Protection: API contract.
  *
  * Single source of truth for the JSON shapes exchanged between the FastAPI
  * backend (`backend/app`) and the Next.js frontend. Keys are snake_case.
@@ -882,4 +882,153 @@ export interface Overview {
   sources: SourceSummary[];
   activity: AuditEvent[];
   totals: { runs: number; published: number };
+}
+
+/* ───────────────────────────── policy catalogue (infoTypes · metadata · tiers) ───────────────────────────── */
+
+export interface CatalogDetector {
+  id: string;
+  label: string;
+  /** `model` = the local language model */
+  kind: DetectorInfo['kind'] | 'model';
+  enabled: boolean;
+  description: string;
+}
+
+export interface CatalogInfoType {
+  info_type: InfoType;
+  name: string;
+  description: string;
+  /** organisation-defined type (e.g. subscriber ID) rather than a general one */
+  custom: boolean;
+  sensitivity: Severity;
+  /** classification tier this sensitivity maps to under the current mapping */
+  tier: Classification;
+  detection: CatalogDetector[];
+  /** what the agent proposes for this type */
+  default_method: Action;
+  allowed: Action[];
+  /** proposals of this type always wait for a reviewer */
+  needs_review: boolean;
+  /** one built-in sample value run through each method for real */
+  example: { input: string; HASH: string; MASK: string; ENCRYPT: string } | null;
+}
+
+/** A rule that classifies from metadata alone — names, types and keys — before any value is read. */
+export interface MetadataRule {
+  id: string;
+  label: string;
+  target: 'column_name' | 'table_name' | 'data_type' | 'key';
+  /** human-readable match, e.g. "phone, mobile, msisdn" */
+  pattern: string;
+  suggests: InfoType | null;
+  /** what the engine does when it matches */
+  effect: string;
+  enabled: boolean;
+}
+
+export interface PolicyCatalog {
+  version: number;
+  updated_at: string;
+  updated_by: string;
+  info_types: CatalogInfoType[];
+  metadata_rules: MetadataRule[];
+  /** sensitivity → classification tier */
+  tiers: { sensitivity: Severity; tier: Classification }[];
+  /** guarantees the engine enforces regardless of any setting */
+  hard_rules: { id: string; label: string; detail: string }[];
+}
+
+export interface PolicyCatalogPatch {
+  defaults?: { info_type: InfoType; method: Action }[];
+  tiers?: { sensitivity: Severity; tier: Classification }[];
+  metadata_rules?: { id: string; enabled: boolean }[];
+  detectors?: { id: string; enabled: boolean }[];
+}
+
+export interface ClassifiedColumn {
+  name: string;
+  data_type: string;
+  key: 'primary' | 'foreign' | null;
+  /** what the metadata rules suggest from the name / type alone */
+  name_hint: InfoType | null;
+  /** what a scan actually found in the values (empty before the first scan) */
+  found: InfoType[];
+  sensitivity: Severity;
+  tier: Classification | null;
+  /** content = values were inspected · name = metadata only · none = nothing sensitive */
+  signal: 'content' | 'name' | 'none';
+}
+
+export interface DatasetClassification {
+  source_id: string;
+  declared: Classification | null;
+  /** highest tier of any column */
+  computed: Classification | null;
+  /** content = from the latest scan; metadata = names, types and keys only */
+  basis: 'content' | 'metadata';
+  run_id: string | null;
+  /** true when the computed tier is higher than the declared one */
+  under_classified: boolean;
+  tables: { name: string; computed: Classification | null; columns: ClassifiedColumn[] }[];
+}
+
+/* ───────────────────────────── documents (PDF) ───────────────────────────── */
+
+export interface DocTypeRule {
+  info_type: InfoType;
+  severity: Severity;
+  findings: number;
+  method: Method;
+  recommended: Method;
+  needs_review: boolean;
+}
+
+export interface DocCheck {
+  id: string;
+  label: string;
+  status: 'pass' | 'fail';
+  detail: string;
+}
+
+export interface DocumentSummary {
+  id: string;
+  name: string;
+  pages: number;
+  size_bytes: number;
+  created_at: string;
+  state: 'SCANNED' | 'WRITTEN' | 'FAILED';
+  /** false for scanned images without text — those need OCR, which is not supported yet */
+  has_text_layer: boolean;
+  findings_total: number;
+  rules: DocTypeRule[];
+  policy_version: number;
+  approval: { reviewer: string; approved_at: string } | null;
+  output: { size_bytes: number; pages: number; written_at: string; checks: DocCheck[] } | null;
+  error: { code: string; message: string } | null;
+}
+
+export interface DocFinding {
+  id: string;
+  page: number;
+  info_type: InfoType;
+  severity: Severity;
+  /** masked text of the match */
+  masked: string;
+  /** boxes as fractions of the page: [x0, y0, x1, y1] with the origin at the top-left */
+  rects: [number, number, number, number][];
+  certainty: Certainty;
+  method: Method;
+}
+
+export interface DocPage {
+  page: number;
+  width: number;
+  height: number;
+  findings: DocFinding[];
+}
+
+export interface DocPolicyPatch {
+  changes?: { info_type: InfoType; method: Method }[];
+  apply_all?: Method | 'RECOMMENDED';
 }

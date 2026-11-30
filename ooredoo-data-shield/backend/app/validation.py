@@ -24,17 +24,17 @@ from .sources.adapter import open_readonly, q
 from .sources.registry import get_source
 from .state import load_run, run_options, run_tables, transition
 from .transforms.crypto import ENC_TOKEN_RE, DecryptionError, blank_tokens, decrypt_value, encrypt_deterministic
-from .transforms.engine import build_plan, cell_parts, nulls_out, protect_token, scan_disabled, staging_path
+from .transforms.engine import (build_plan, cell_parts, nulls_out, protect_token, scan_disabled, scan_rules_off,
+                                staging_path)
 
 LIMITATIONS = [
     "Detectors are pattern, checksum, dictionary and context rules. They can miss sensitive data in unusual formats, other languages or unseen name spellings.",
-    "PERSON_NAME detection relies on a synthetic name dictionary plus heuristics; unknown names inside free text may not be detected.",
+    "PERSON_NAME detection relies on a built-in name dictionary plus heuristics; unknown names inside free text may not be detected.",
     "Keyed-hash pseudonyms remain linkable personal data. Protected does not mean anonymous or risk-free.",
     "Masking keeps a few characters by design (for example the last 4 card digits or the e-mail domain); those remain visible.",
     "Deterministic encryption of join keys reveals which rows share a value — that is what keeps joins working.",
     "Retained quasi-identifiers (region, plan, spend, dates) can enable re-identification when combined.",
-    "Encrypted values are recoverable by anyone holding the demo key; production key management is out of scope.",
-    "This demo runs on local or cloud compute with synthetic data; no physical on-premises boundary is enforced.",
+    "Encrypted values are recoverable by anyone holding the encryption key. Keys come from the environment or a local key file, not from an HSM or key-management service.",
     "The audit trail is append-only by convention in a local SQLite file; it is not tamper-evident storage.",
 ]
 
@@ -53,6 +53,7 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
     relationships = src.relationships(tables)
     plan = build_plan(rules, columns_by_table, join_key_columns(relationships))
     disabled = scan_disabled(run)
+    hints_off = scan_rules_off(run)
     sample_mode = run_options(run).get("scan_mode") == "sample"
 
     conn.execute("BEGIN IMMEDIATE")
@@ -193,7 +194,7 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
         for t in tables:
             columns = columns_by_table[t]
             cplans = plan[t]
-            ctxs = [ColumnContext(t, c.name, c.data_type, schema_hint(c.name)) for c in columns]
+            ctxs = [ColumnContext(t, c.name, c.data_type, schema_hint(c.name, hints_off)) for c in columns]
             col_sql = ", ".join(q(c.name) for c in columns)
             caches: list[dict] = [dict() for _ in columns]
             for chunk in src.iter_chunks(t, 1000):

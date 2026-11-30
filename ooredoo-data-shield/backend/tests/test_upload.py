@@ -13,7 +13,7 @@ from .helpers import accept_reviews, error_code, policy, published, rule, scanne
 
 
 def upload(client, name: str, data: bytes, attest: str | None = "true"):
-    form = {} if attest is None else {"synthetic_attestation": attest}
+    form = {} if attest is None else {"attestation": attest}
     return client.post("/api/sources/upload", files={"file": (name, data, "application/octet-stream")}, data=form)
 
 
@@ -34,12 +34,12 @@ def xlsx_bytes(rows, title="Sheet1") -> bytes:
 
 def test_sample_spreadsheet_download_matches_brief(client):
     r = client.get("/api/sample-spreadsheet")
-    assert r.status_code == 200 and "novel_synthetic_sample.xlsx" in r.headers["content-disposition"]
+    assert r.status_code == 200 and "sample_support_cases.xlsx" in r.headers["content-disposition"]
     wb = load_workbook(io.BytesIO(r.content))
     assert wb.sheetnames == ["Requests", "Callbacks"]
     rows = list(wb["Requests"].iter_rows(values_only=True))
     assert rows[0] == ("reference", "notes", "amount_qar", "category")
-    assert rows[1] == ("REF-001", "Send invoice to demo@example.com", 350, "Billing")
+    assert rows[1] == ("REF-001", "Send invoice to accounts@example.com", 350, "Billing")
     assert rows[2] == ("REF-002", "Subscriber SUB-00821 requested cancellation", 250, "Retention")
     assert rows[3] == ("REF-003", "Callback requested on +974 0000 0000", 480, "Service")
     assert len(rows) == 61
@@ -70,13 +70,13 @@ def test_novel_xlsx_goes_through_the_same_pipeline_with_real_findings(client, tm
         by_row.setdefault(f["row_id"], []).append(f)
     assert [f["info_type"] for f in by_row[1]] == ["EMAIL_ADDRESS"]
     assert [f["info_type"] for f in by_row[2]] == ["CUSTOM_SUBSCRIBER_ID"]
-    assert by_row[3][0]["info_type"] == "PHONE_NUMBER" and "synthetic-format" in by_row[3][0]["note"].lower()
+    assert by_row[3][0]["info_type"] == "PHONE_NUMBER" and "placeholder number" in by_row[3][0]["note"].lower()
     assert [f["info_type"] for f in by_row[7]] == ["EMAIL_ADDRESS", "EMAIL_ADDRESS"]          # multiple values in one cell
     assert sorted(f["info_type"] for f in by_row[11]) == ["CUSTOM_SUBSCRIBER_ID", "PERSON_NAME", "PHONE_NUMBER", "PHONE_NUMBER"]
     assert [f["info_type"] for f in by_row[22]] == ["EMAIL_ADDRESS"]                           # prompt-injection row: just data
     assert 18 not in by_row and 14 not in by_row                                               # formula-looking + empty cells
     for f in page["findings"]:
-        assert f["scope"] == "SPAN" and "@example" not in f["masked_excerpt"] and "demo" not in f["masked_excerpt"]
+        assert f["scope"] == "SPAN" and "@example" not in f["masked_excerpt"] and "accounts" not in f["masked_excerpt"]
         first = f["excerpt_spans"][0]
         assert "•" in f["masked_excerpt"][first["start"]:first["end"]] or first["end"] - first["start"] <= 1
 
@@ -130,7 +130,7 @@ def test_novel_xlsx_goes_through_the_same_pipeline_with_real_findings(client, tm
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/zip")
     with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
         text = zf.read("requests.csv").decode()
-    assert "'=HYPERLINK" in text and "demo@example.com" not in text and "REF-001" in text
+    assert "'=HYPERLINK" in text and "accounts@example.com" not in text and "REF-001" in text
 
 
 def test_csv_with_different_headers_and_delimiter(client):

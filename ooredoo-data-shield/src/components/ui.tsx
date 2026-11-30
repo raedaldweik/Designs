@@ -92,7 +92,7 @@ export function InfoTag({ type }: { type: InfoType | string }) {
   const tone =
     type === 'NON_SENSITIVE' || type === 'FREE_TEXT' ? 't-neutral' : type === 'UNKNOWN_REVIEW' ? 't-review' : undefined;
   return (
-    <span className={cx('tag', tone)} title={meta ? `${meta.name}${meta.custom ? ' · custom demo infoType' : ''}` : type}>
+    <span className={cx('tag', tone)} title={meta ? `${meta.name}${meta.custom ? ' · custom infoType' : ''}` : type}>
       {infoTypeLabel(type)}
     </span>
   );

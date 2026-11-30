@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}img{max-width:100%}</style>
+</head>
+<body>
+<title>Protection Agent Architecture</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: a technical dossier. One reading column, figures break out wider, section index pinned on wide screens. */
+  :root {
+    --bg: #0c0b13;
+    --surface: #14131e;
+    --surface-2: #1b1a28;
+    --line: #2a2838;
+    --line-2: #3c394e;
+    --fg: #f4f1f6;
+    --fg-2: #cfcbd9;
+    --muted: #9a97ad;
+    --raw: #ff4d74;
+    --raw-soft: rgba(255, 77, 116, 0.12);
+    --safe: #3fd9b0;
+    --safe-soft: rgba(63, 217, 176, 0.12);
+    --note: #f2b25c;
+    --note-soft: rgba(242, 178, 92, 0.12);
+    --display: 'Outfit', 'Inter', system-ui, sans-serif;
+    --text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme='dark']) {
+      --bg: #f8f6f7;
+      --surface: #ffffff;
+      --surface-2: #f1eef1;
+      --line: #e3dee4;
+      --line-2: #c9c2cc;
+      --fg: #19161f;
+      --fg-2: #3a3644;
+      --muted: #6c6779;
+      --raw: #c8103d;
+      --raw-soft: rgba(200, 16, 61, 0.08);
+      --safe: #0b7f62;
+      --safe-soft: rgba(11, 127, 98, 0.09);
+      --note: #9a5b00;
+      --note-soft: rgba(154, 91, 0, 0.09);
+      color-scheme: light;
+    }
+  }
+  :root[data-theme='light'] {
+    --bg: #f8f6f7;
+    --surface: #ffffff;
+    --surface-2: #f1eef1;
+    --line: #e3dee4;
+    --line-2: #c9c2cc;
+    --fg: #19161f;
+    --fg-2: #3a3644;
+    --muted: #6c6779;
+    --raw: #c8103d;
+    --raw-soft: rgba(200, 16, 61, 0.08);
+    --safe: #0b7f62;
+    --safe-soft: rgba(11, 127, 98, 0.09);
+    --note: #9a5b00;
+    --note-soft: rgba(154, 91, 0, 0.09);
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--text);
+    font-size: 15.5px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-block: 44px 96px;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    column-gap: 56px;
+  }
+  .toc {
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + 28px);
+    align-self: start;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .toc b {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    margin-bottom: 10px;
+  }
+  .toc a {
+    color: var(--muted);
+    text-decoration: none;
+    padding: 5px 0 5px 12px;
+    border-left: 1px solid var(--line);
+  }
+  .toc a:hover,
+  .toc a:focus-visible {
+    color: var(--fg);
+    border-left-color: var(--raw);
+    outline: none;
+  }
+  main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 64px;
+  }
+  header.top {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 8px;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(30px, 4.4vw, 46px);
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .lede {
+    font-size: 18px;
+    line-height: 1.55;
+    color: var(--fg-2);
+    max-width: 68ch;
+    margin: 0;
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    scroll-margin-top: 24px;
+  }
+  h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.2;
+    margin: 0;
+    text-wrap: balance;
+  }
+  h3 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 17.5px;
+    margin: 10px 0 0;
+  }
+  p,
+  ul,
+  ol {
+    margin: 0;
+    max-width: 70ch;
+  }
+  ul,
+  ol {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  a {
+    color: inherit;
+    text-decoration-color: var(--line-2);
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    text-decoration-color: var(--raw);
+  }
+  code,
+  .mono {
+    font-family: var(--mono);
+    font-size: 0.87em;
+  }
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  strong {
+    font-weight: 600;
+  }
+
+  /* the answer block */
+  .answer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .answer > div {
+    background: var(--surface);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .answer .q {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .answer .a {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1.3;
+  }
+  .answer p {
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--fg-2);
+  }
+
+  /* figures */
+  figure {
+    margin: 6px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .fig {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .fig svg {
+    display: block;
+    width: 100%;
+    min-width: 860px;
+    height: auto;
+    color: var(--fg-2);
+    font-family: var(--text);
+  }
+  figcaption {
+    font-size: 13.5px;
+    color: var(--muted);
+    max-width: 78ch;
+  }
+  .bx {
+    fill: var(--surface-2);
+    stroke: var(--line-2);
+    stroke-width: 1;
+  }
+  .bx-in {
+    fill: var(--bg);
+    stroke: var(--line-2);
+    stroke-width: 1;
+  }
+  .bx-out {
+    fill: none;
+    stroke: var(--line-2);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+  .bnd {
+    fill: none;
+    stroke: var(--fg-2);
+    stroke-width: 1.5;
+    stroke-dasharray: 7 5;
+  }
+  .ns {
+    fill: none;
+    stroke: var(--line-2);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+  .t {
+    fill: var(--fg);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .ts {
+    fill: var(--muted);
+    font-size: 11.5px;
+  }
+  .tl {
+    fill: var(--fg-2);
+    font-size: 11.5px;
+  }
+  .tc {
+    fill: var(--muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+  }
+  .tm {
+    fill: var(--fg-2);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .ar {
+    fill: none;
+    stroke: var(--fg-2);
+    stroke-width: 1.4;
+  }
+  .ar-raw {
+    fill: none;
+    stroke: var(--raw);
+    stroke-width: 2;
+  }
+  .ar-safe {
+    fill: none;
+    stroke: var(--safe);
+    stroke-width: 2;
+  }
+  .ar-dash {
+    stroke-dasharray: 4 4;
+  }
+  .mk {
+    fill: var(--fg-2);
+  }
+  .mk-raw {
+    fill: var(--raw);
+  }
+  .mk-safe {
+    fill: var(--safe);
+  }
+  .t-raw {
+    fill: var(--raw);
+  }
+  .t-safe {
+    fill: var(--safe);
+  }
+
+  /* tables */
+  .tw {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    line-height: 1.45;
+    min-width: 720px;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 11px 14px;
+    border-top: 1px solid var(--line);
+  }
+  thead th {
+    border-top: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+  td:first-child {
+    font-weight: 600;
+    color: var(--fg);
+  }
+  td {
+    color: var(--fg-2);
+  }
+  .yes,
+  .no,
+  .part {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 1px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+  .yes {
+    color: var(--safe);
+    background: var(--safe-soft);
+  }
+  .no {
+    color: var(--raw);
+    background: var(--raw-soft);
+  }
+  .part {
+    color: var(--note);
+    background: var(--note-soft);
+  }
+
+  .callout {
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--note);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 14px 18px;
+    font-size: 14.5px;
+    max-width: 74ch;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .callout b {
+    font-family: var(--display);
+    font-weight: 600;
+  }
+  .steps {
+    counter-reset: s;
+    list-style: none;
+    padding: 0;
+    gap: 0;
+    max-width: 78ch;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .steps li {
+    counter-increment: s;
+    display: grid;
+    grid-template-columns: 34px 132px minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 11px 16px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .steps li:first-child {
+    border-top: 0;
+  }
+  .steps li::before {
+    content: counter(s, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    padding-top: 2px;
+  }
+  .steps li b {
+    font-weight: 600;
+  }
+  .steps li span {
+    color: var(--fg-2);
+  }
+  .steps .gate b {
+    color: var(--raw);
+  }
+  pre {
+    margin: 0;
+    padding: 16px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    overflow-x: auto;
+    color: var(--fg-2);
+    max-width: 100%;
+  }
+  .two {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .two > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .src {
+    font-size: 13px;
+    color: var(--muted);
+    columns: 2;
+    column-gap: 36px;
+    max-width: none;
+    padding-left: 18px;
+    display: block;
+  }
+  .src li {
+    break-inside: avoid;
+    margin-bottom: 7px;
+    overflow-wrap: anywhere;
+  }
+  .foot {
+    font-size: 12.5px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    max-width: none;
+  }
+  @media (max-width: 920px) {
+    .page {
+      grid-template-columns: minmax(0, 1fr);
+      padding-block: 28px 64px;
+    }
+    .toc {
+      display: none;
+    }
+    .answer,
+    .two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .steps li {
+      grid-template-columns: 30px minmax(0, 1fr);
+    }
+    .steps li span {
+      grid-column: 2;
+    }
+    .src {
+      columns: 1;
+    }
+  }
+</style>
+
+<div class="page">
+  <nav class="toc" aria-label="Sections">
+    <b>Contents</b>
+    <a href="#answer">Short answers</a>
+    <a href="#system">System and boundary</a>
+    <a href="#agent">The agent on ADK</a>
+    <a href="#classify">InfoTypes and metadata</a>
+    <a href="#methods">Hash, mask, encrypt</a>
+    <a href="#k8s">Kubernetes</a>
+    <a href="#cicd">CI/CD</a>
+    <a href="#google">Google stack on-prem</a>
+    <a href="#docs">PDF documents</a>
+    <a href="#compliance">Compliance</a>
+    <a href="#status">Built vs target</a>
+    <a href="#open">Open decisions</a>
+    <a href="#sources">Sources</a>
+  </nav>
+
+  <main>
+    <header class="top">
+      <span class="kicker">Target architecture · draft for discussion · 30 Nov 2026</span>
+      <h1>Protection agent, fully on-prem, built on Google's open agent stack</h1>
+      <p class="lede">
+        An agent reads one table or document, works out which values are sensitive, proposes how to protect each one, waits for a person to approve, then writes a protected copy. Everything
+        runs inside the customer's network. This page sets out how that is deployed, which Google technology it uses, and which Google services cannot be part of it.
+      </p>
+    </header>
+
+    <section id="answer">
+      <h2>Short answers to the questions you raised</h2>
+      <div class="answer">
+        <div>
+          <span class="q">Does the agent live in Kubernetes?</span>
+          <span class="a">Yes. Four workloads on one cluster inside the data centre.</span>
+          <p>API and UI, the ADK agent, a Gemma model server on a GPU node, and short-lived transform Jobs that do the reading and writing.</p>
+        </div>
+        <div>
+          <span class="q">Connected to CI/CD?</span>
+          <span class="a">Yes, pull-based. Nothing outside can push into the cluster.</span>
+          <p>CI builds, tests and signs. A GitOps controller inside the boundary pulls images, policy and model weights from an on-prem mirror.</p>
+        </div>
+        <div>
+          <span class="q">Can we use ADK?</span>
+          <span class="a">Yes. ADK is open source and runs in any container, with no call to Google Cloud.</span>
+          <p>It drives a local Gemma model through an OpenAI-compatible endpoint. ADK supplies the workflow, tools, guardrail hooks and evaluation harness.</p>
+        </div>
+        <div>
+          <span class="q">The new Google decisioning API?</span>
+          <span class="a">Not for this. It is hosted only and returns probabilities.</span>
+          <p>The Gemini Decisions API scores yes/no questions with a model. Rules that must always hold are enforced in our own code, on-prem.</p>
+        </div>
+        <div>
+          <span class="q">Do we need a policy system for infoTypes?</span>
+          <span class="a">Yes, a small one: a versioned catalogue plus a rule engine.</span>
+          <p>Each infoType has detectors, a sensitivity, a tier and a default method. Metadata rules add hints from names, types and keys.</p>
+        </div>
+        <div>
+          <span class="q">Hash with a seed?</span>
+          <span class="a">Keyed HMAC-SHA-256, one key per domain, key held in an HSM.</span>
+          <p>A plain or salted hash of a phone number can be reversed by trying every number. A secret key removes that attack.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="system">
+      <h2>System and trust boundary</h2>
+      <p>
+        The design separates two planes. The <strong>control plane</strong> decides what to do: it sees schema, statistics, samples and findings. The <strong>data plane</strong> does it: a
+        Job reads rows, transforms them and writes them. The model sits only in the control plane and has no credentials for the source or the destination.
+      </p>
+      <figure>
+        <div class="fig">
+          <svg viewBox="0 0 1160 640" role="img" aria-label="System diagram. Inside the on-prem boundary, raw rows flow from the source through a read-only connector into a transform Job, then validation, then the destination. Above that, the ADK agent proposes a policy that a reviewer approves before the Job runs. Only signed artefacts come in and only optional column tags go out.">
+            <defs>
+              <marker id="f1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk" /></marker>
+              <marker id="f1r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-raw" /></marker>
+              <marker id="f1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-safe" /></marker>
+            </defs>
+
+            <!-- outside -->
+            <rect class="bx-out" x="300" y="12" width="230" height="50" rx="10" />
+            <text class="t" x="316" y="33">CI · build, test, sign</text>
+            <text class="ts" x="316" y="50">images, policy bundle, model weights</text>
+            <rect class="bx-out" x="660" y="12" width="260" height="50" rx="10" />
+            <text class="t" x="676" y="33">Google Cloud · optional</text>
+            <text class="ts" x="676" y="50">Knowledge Catalog, metadata only</text>
+            <line class="ar" x1="415" y1="62" x2="415" y2="108" marker-end="url(#f1a)" />
+            <text class="tl" x="425" y="84">signed artefacts, pulled in</text>
+            <line class="ar ar-dash" x1="790" y1="108" x2="790" y2="64" marker-end="url(#f1a)" />
+            <text class="tl" x="800" y="84">column tags only</text>
+
+            <!-- boundary -->
+            <rect class="bnd" x="14" y="94" width="1132" height="534" rx="18" />
+            <text class="tc" x="36" y="122">ON-PREM BOUNDARY · NO OUTBOUND ROUTE</text>
+
+            <!-- control plane -->
+            <text class="tc" x="40" y="176">CONTROL PLANE</text>
+            <text class="ts" x="40" y="194">sees schema, statistics,</text>
+            <text class="ts" x="40" y="209">samples and findings</text>
+
+            <rect class="bx" x="250" y="140" width="470" height="160" rx="12" />
+            <text class="t" x="266" y="165">Agent · ADK workflow</text>
+            <rect class="bx-in" x="266" y="178" width="136" height="52" rx="8" />
+            <text class="t" x="278" y="200">Detectors</text>
+            <text class="ts" x="278" y="217">pattern · checksum</text>
+            <rect class="bx-in" x="417" y="178" width="136" height="52" rx="8" />
+            <text class="t" x="429" y="200">Gemma 4 · vLLM</text>
+            <text class="ts" x="429" y="217">unresolved columns</text>
+            <rect class="bx-in" x="568" y="178" width="136" height="52" rx="8" />
+            <text class="t" x="580" y="200">Policy engine</text>
+            <text class="ts" x="580" y="217">deterministic rules</text>
+            <text class="tm" x="266" y="258">profile_schema · sample_values · detect · propose_policy</text>
+            <text class="ts" x="266" y="282">The model suggests. It cannot approve, transform or write.</text>
+
+            <rect class="bx" x="800" y="160" width="190" height="120" rx="12" />
+            <text class="t" x="816" y="187">Review</text>
+            <text class="ts" x="816" y="207">a data steward approves</text>
+            <text class="ts" x="816" y="223">one policy version</text>
+            <text class="ts" x="816" y="250">second approver for C3+</text>
+            <line class="ar" x1="720" y1="220" x2="798" y2="220" marker-end="url(#f1a)" />
+            <text class="tl" x="759" y="211" text-anchor="middle">proposal</text>
+
+            <!-- data plane -->
+            <text class="tc" x="40" y="356">DATA PLANE · RAW VALUES</text>
+            <rect class="bx" x="40" y="372" width="170" height="88" rx="12" />
+            <text class="t" x="56" y="399">Source</text>
+            <text class="ts" x="56" y="419">Oracle · PostgreSQL</text>
+            <text class="ts" x="56" y="435">files · PDF</text>
+
+            <rect class="bx" x="250" y="372" width="170" height="88" rx="12" />
+            <text class="t" x="266" y="399">Connector</text>
+            <text class="ts" x="266" y="419">read-only account</text>
+            <text class="ts" x="266" y="435">snapshot to staging</text>
+
+            <rect class="bx" x="520" y="372" width="200" height="88" rx="12" />
+            <text class="t" x="536" y="399">Transform Job</text>
+            <text class="ts" x="536" y="419">hash · mask · encrypt</text>
+            <text class="ts" x="536" y="435">one per run, then gone</text>
+
+            <rect class="bx" x="770" y="372" width="170" height="88" rx="12" />
+            <text class="t" x="786" y="399">Validation</text>
+            <text class="ts" x="786" y="419">re-scans staged output</text>
+            <text class="ts" x="786" y="435">blocks on any finding</text>
+
+            <rect class="bx" x="980" y="372" width="150" height="88" rx="12" />
+            <text class="t" x="996" y="399">Destination</text>
+            <text class="ts" x="996" y="419">protected table</text>
+            <text class="ts" x="996" y="435">or file</text>
+
+            <line class="ar-raw" x1="210" y1="416" x2="248" y2="416" marker-end="url(#f1r)" />
+            <text class="tl t-raw" x="229" y="406" text-anchor="middle">read</text>
+            <line class="ar-raw" x1="420" y1="416" x2="518" y2="416" marker-end="url(#f1r)" />
+            <text class="tl t-raw" x="469" y="406" text-anchor="middle">raw rows</text>
+            <line class="ar-safe" x1="720" y1="416" x2="768" y2="416" marker-end="url(#f1s)" />
+            <text class="tl t-safe" x="744" y="406" text-anchor="middle">staged</text>
+            <line class="ar-safe" x1="940" y1="416" x2="978" y2="416" marker-end="url(#f1s)" />
+            <text class="tl t-safe" x="959" y="406" text-anchor="middle">write</text>
+
+            <line class="ar-raw" x1="360" y1="372" x2="360" y2="302" marker-end="url(#f1r)" />
+            <text class="tl t-raw" x="370" y="340">schema · samples</text>
+            <path class="ar" d="M895 280V336H620V370" marker-end="url(#f1a)" />
+            <text class="tl" x="757" y="328" text-anchor="middle">approved policy, version n</text>
+            <path class="ar" d="M250 250H232V556H248" marker-end="url(#f1a)" />
+            <text class="tl" x="224" y="494" text-anchor="end">findings,</text>
+            <text class="tl" x="224" y="509" text-anchor="end">policy</text>
+
+            <!-- services -->
+            <rect class="bx" x="250" y="524" width="170" height="64" rx="12" />
+            <text class="t" x="266" y="550">Metadata store</text>
+            <text class="ts" x="266" y="569">runs · findings · policy</text>
+            <rect class="bx" x="520" y="524" width="200" height="64" rx="12" />
+            <text class="t" x="536" y="550">Key service · HSM</text>
+            <text class="ts" x="536" y="569">wraps data keys, never exports</text>
+            <rect class="bx" x="770" y="524" width="170" height="64" rx="12" />
+            <text class="t" x="786" y="550">Audit log</text>
+            <text class="ts" x="786" y="569">append-only, no values</text>
+            <rect class="bx" x="980" y="524" width="150" height="64" rx="12" />
+            <text class="t" x="996" y="550">Passport · lineage</text>
+            <text class="ts" x="996" y="569">per column, per run</text>
+            <line class="ar" x1="620" y1="524" x2="620" y2="462" marker-end="url(#f1a)" />
+            <text class="tl" x="630" y="497">data keys</text>
+            <line class="ar" x1="855" y1="460" x2="855" y2="522" marker-end="url(#f1a)" />
+            <text class="tl" x="865" y="497">every step</text>
+            <line class="ar" x1="1055" y1="460" x2="1055" y2="522" marker-end="url(#f1a)" />
+            <text class="tl" x="1065" y="497">passport</text>
+
+            <!-- legend -->
+            <line class="ar-raw" x1="40" y1="608" x2="66" y2="608" />
+            <text class="ts" x="74" y="612">raw values</text>
+            <line class="ar-safe" x1="150" y1="608" x2="176" y2="608" />
+            <text class="ts" x="184" y="612">protected</text>
+          </svg>
+        </div>
+        <figcaption>
+          Raw values travel along one row only: source, connector, transform Job. The agent sees schema and samples and produces a proposal. Nothing is written until a named reviewer approves a
+          specific policy version, and validation re-scans the staged output before the destination write.
+        </figcaption>
+      </figure>
+
+      <h3>One run, step by step</h3>
+      <ol class="steps">
+        <li><b>Read</b><span>A connector opens the source with a read-only account and lands a snapshot in encrypted staging. The source is never modified.</span></li>
+        <li><b>Profile</b><span>Schema, keys, row counts, null rates, value lengths and character shapes are computed per column.</span></li>
+        <li><b>Detect</b><span>Metadata rules and value detectors score each column against the infoType catalogue. Free-text columns get span-level findings.</span></li>
+        <li><b>Resolve</b><span>Columns the rules could not place go to the local model, which may suggest an infoType. Model-only results are always flagged for review.</span></li>
+        <li><b>Propose</b><span>The policy engine maps infoType to sensitivity, tier and a default method. Hard rules are applied here and cannot be overridden.</span></li>
+        <li class="gate"><b>Approve</b><span>A reviewer sees source and protected preview side by side, changes methods where needed, and approves that policy version. The run stops here until they do.</span></li>
+        <li><b>Transform</b><span>A Kubernetes Job with its own identity fetches data keys, applies hash, mask or encrypt per column, and writes to staging.</span></li>
+        <li class="gate"><b>Validate</b><span>The staged output is scanned again with the same detectors, plus row counts, join integrity and format checks. Any failure blocks the write.</span></li>
+        <li><b>Write</b><span>Protected rows go to the destination. A passport records, for every column, what was done, with which key version, under which policy, approved by whom.</span></li>
+      </ol>
+    </section>
+
+    <section id="agent">
+      <h2>The agent on ADK</h2>
+      <p>
+        Agent Development Kit is Google's open-source agent framework (Apache 2.0; Python, TypeScript, Go, Java). Its documentation lists Agent Runtime, Cloud Run and GKE as deployment targets
+        and also any environment that runs container images, including ones with no connection to Google Cloud. That makes it usable inside the boundary without modification.
+      </p>
+      <div class="two">
+        <div>
+          <h3>How the product maps onto ADK</h3>
+          <ul>
+            <li><strong>Workflow.</strong> The nine steps above are a fixed graph. ADK 2.x has a graph workflow runtime for this, so the order is code and the model cannot skip a step.</li>
+            <li><strong>Tools.</strong> <code>profile_schema</code>, <code>sample_values</code>, <code>detect</code>, <code>propose_policy</code>, <code>preview</code>. Plain Python functions. No tool can write to a destination.</li>
+            <li><strong>One LLM step.</strong> An <code>LlmAgent</code> that receives the unresolved columns and returns a suggested infoType with a reason, as JSON checked against a schema.</li>
+            <li><strong>Guardrails.</strong> A runner-level plugin and <code>before_tool_callback</code> enforce tool allow-lists, argument limits and sample redaction on every call.</li>
+            <li><strong>Evaluation.</strong> <code>adk eval</code> runs a labelled set of tables through the agent in CI and fails the build if precision or recall drops.</li>
+            <li><strong>Interop.</strong> The agent can be exposed over A2A so another agent, for example a data-request assistant, can ask for a protected extract. MCP Toolbox for Databases gives read-only schema tools for PostgreSQL, Oracle, SQL Server and MySQL.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Local model wiring</h3>
+          <pre>from google.adk.agents import LlmAgent
+from google.adk.models.lite_llm import LiteLlm
+
+resolver = LlmAgent(
+    name="column_resolver",
+    model=LiteLlm(
+        model="hosted_vllm/google/gemma-4-E4B-it",
+        api_base="http://vllm.dp-model.svc:8000/v1",
+    ),
+    instruction=RESOLVER_PROMPT,
+    tools=[profile_schema, sample_values],
+)</pre>
+          <p style="font-size: 13.5px; color: var(--muted)">
+            Shape taken from the ADK vLLM guide. vLLM needs tool calling switched on with <code>--enable-auto-tool-choice</code> and a parser matching the model. Model size is chosen by
+            evaluation: start with the smallest Gemma 4 that passes the labelled set.
+          </p>
+        </div>
+      </div>
+      <div class="callout">
+        <b>Three ADK limits that shape the design</b>
+        <span>
+          ADK's built-in tool confirmation is documented as unsupported with the database session service. Approval therefore lives in our own run state machine: the workflow ends at
+          "awaiting approval" and a second invocation resumes it by run id. This also survives pod restarts.
+        </span>
+        <span>
+          Structured output combined with tools is documented as less reliable on non-Gemini models. The resolver's JSON is validated; anything invalid becomes "unknown, needs review" and
+          never a guess.
+        </span>
+        <span>
+          The Gemma connection goes through LiteLLM, which had compromised releases on PyPI in March 2026. Pin exact versions, mirror wheels into the on-prem registry and install with
+          hashes.
+        </span>
+      </div>
+      <h3>What the model is allowed to see</h3>
+      <p>
+        By default the model gets column names, data types, statistics and <em>value shapes</em> such as <code>9999-9999</code> or <code>Aaaaa Aaaaaa</code>, plus a handful of sampled values
+        only when the dataset's tier permits it. Because the model runs inside the boundary this is a minimisation choice, not a residency one. Prompts and responses are logged as hashes and
+        token counts, never as text.
+      </p>
+    </section>
+
+    <section id="classify">
+      <h2>How infoTypes and metadata are classified</h2>
+      <p>
+        Three kinds of evidence are combined per column. Content outranks a name: a column called <code>notes</code> that contains phone numbers is classified by what is in it, and a column
+        called <code>email</code> that is empty is only a hint until a scan confirms it.
+      </p>
+      <figure>
+        <div class="fig">
+          <svg viewBox="0 0 1120 330" role="img" aria-label="Classification flow. Metadata rules give a hint, value detectors give evidence and the local model gives a suggestion. These are scored into an infoType with a sensitivity, which maps to a tier, a default method and a review flag.">
+            <defs>
+              <marker id="f2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk" /></marker>
+            </defs>
+            <rect class="bx" x="20" y="30" width="250" height="70" rx="12" />
+            <text class="t" x="36" y="58">Metadata rules</text>
+            <text class="ts" x="36" y="78">column name, type, key, comment</text>
+            <rect class="bx" x="20" y="130" width="250" height="70" rx="12" />
+            <text class="t" x="36" y="158">Value detectors</text>
+            <text class="ts" x="36" y="178">pattern · checksum · dictionary · context</text>
+            <rect class="bx" x="20" y="230" width="250" height="70" rx="12" />
+            <text class="t" x="36" y="258">Local model</text>
+            <text class="ts" x="36" y="278">only for columns still unresolved</text>
+
+            <rect class="bx" x="370" y="110" width="200" height="110" rx="12" />
+            <text class="t" x="386" y="142">Evidence score</text>
+            <text class="ts" x="386" y="162">per infoType, per column</text>
+            <text class="ts" x="386" y="194">content outranks name</text>
+
+            <line class="ar" x1="270" y1="65" x2="368" y2="136" marker-end="url(#f2a)" />
+            <text class="tl" x="330" y="90">hint</text>
+            <line class="ar" x1="270" y1="165" x2="368" y2="165" marker-end="url(#f2a)" />
+            <text class="tl" x="319" y="157" text-anchor="middle">evidence</text>
+            <line class="ar ar-dash" x1="270" y1="265" x2="368" y2="194" marker-end="url(#f2a)" />
+            <text class="tl" x="330" y="250">suggestion</text>
+
+            <rect class="bx" x="660" y="110" width="190" height="110" rx="12" />
+            <text class="t" x="676" y="142">InfoType</text>
+            <text class="tm" x="676" y="163">CUSTOM_QATAR_ID</text>
+            <text class="ts" x="676" y="194">sensitivity: high</text>
+            <line class="ar" x1="570" y1="165" x2="658" y2="165" marker-end="url(#f2a)" />
+            <text class="tl" x="614" y="157" text-anchor="middle">best match</text>
+
+            <rect class="bx" x="930" y="30" width="170" height="70" rx="12" />
+            <text class="t" x="946" y="58">Tier C0 to C4</text>
+            <text class="ts" x="946" y="78">table takes its highest</text>
+            <rect class="bx" x="930" y="130" width="170" height="70" rx="12" />
+            <text class="t" x="946" y="158">Default method</text>
+            <text class="ts" x="946" y="178">hash · mask · encrypt</text>
+            <rect class="bx" x="930" y="230" width="170" height="70" rx="12" />
+            <text class="t" x="946" y="258">Review flag</text>
+            <text class="ts" x="946" y="278">low score or model-only</text>
+            <line class="ar" x1="850" y1="136" x2="928" y2="70" marker-end="url(#f2a)" />
+            <text class="tl" x="872" y="92" text-anchor="end">tier map</text>
+            <line class="ar" x1="850" y1="165" x2="928" y2="165" marker-end="url(#f2a)" />
+            <text class="tl" x="889" y="157" text-anchor="middle">policy</text>
+            <line class="ar ar-dash" x1="850" y1="194" x2="928" y2="260" marker-end="url(#f2a)" />
+            <text class="tl" x="872" y="246" text-anchor="end">if unsure</text>
+          </svg>
+        </div>
+        <figcaption>A model suggestion never becomes a classification on its own. It arrives as a dashed input and leaves with a review flag.</figcaption>
+      </figure>
+
+      <div class="two">
+        <div>
+          <h3>The policy system, concretely</h3>
+          <ul>
+            <li><strong>InfoType catalogue.</strong> One entry per type: detectors, sensitivity, tier, allowed methods, default method, example. Custom types for Qatar ID, subscriber ID, IMEI and IMSI sit next to the standard ones.</li>
+            <li><strong>Detectors.</strong> Pattern, checksum (Luhn for cards and IMEI, national ID check rules), dictionary, and context words near a value. Each can be switched off individually.</li>
+            <li><strong>Metadata rules.</strong> Regular expressions over column names, table names, data types and key roles that add a hint before any value is read.</li>
+            <li><strong>Tier map.</strong> Sensitivity to C0–C4. A table takes the highest tier of its columns; a dataset takes the highest of its tables.</li>
+            <li><strong>Hard rules.</strong> A sensitive value is never written as-is. Join keys get a deterministic method. A model cannot approve. These are code, not configuration.</li>
+            <li><strong>Versioning.</strong> Every change bumps the catalogue version. A run records the version it used, so any output can be traced to the exact rules that produced it.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Metadata is data too</h3>
+          <ul>
+            <li><strong>Classified before content.</strong> Names, types, keys and comments are scored first. This gives a tier estimate for every table in a database without reading a row, which is how you triage thousands of tables.</li>
+            <li><strong>Declared versus computed.</strong> The owner declares a tier. The scan computes one. If content says C3 and the label says C2, the dataset is flagged as under-classified.</li>
+            <li><strong>Carries its own tier.</strong> A column named <code>hiv_status</code> or a table named <code>vip_fraud_cases</code> is sensitive as a name. Metadata exported to a catalogue is filtered by its own tier.</li>
+            <li><strong>Passport out.</strong> Per column: infoType, method, key id and version, hash domain, reversible or not, joinable or not, policy version, approver, checks passed. This travels with the protected table.</li>
+            <li><strong>Lineage.</strong> Source table to destination table per run, in OpenLineage form, so a catalogue can show that <code>customers_protected</code> came from <code>customers</code> under policy v12.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="methods">
+      <h2>Hash, mask, encrypt, and where the keys live</h2>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Mechanism</th>
+              <th>Reversible</th>
+              <th>Joinable</th>
+              <th>Use it for</th>
+              <th>Residual risk</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Hash</td>
+              <td>HMAC-SHA-256 with a secret key per domain. Output <code>psn:v1:&lt;domain&gt;:&lt;hex&gt;</code></td>
+              <td><span class="no">no</span></td>
+              <td><span class="yes">yes, within a domain</span></td>
+              <td>Identifiers analysts must join or count on: subscriber ID, national ID, MSISDN</td>
+              <td>Still personal data. Same input gives the same token, so frequency and linkage attacks remain</td>
+            </tr>
+            <tr>
+              <td>Mask</td>
+              <td>Characters replaced, format and a few characters kept</td>
+              <td><span class="no">no</span></td>
+              <td><span class="no">no</span></td>
+              <td>Values people read on a screen: name, email, card number</td>
+              <td>Kept characters narrow the search. Not suitable as a join key</td>
+            </tr>
+            <tr>
+              <td>Encrypt</td>
+              <td>AES-256-GCM with a fresh nonce per value</td>
+              <td><span class="yes">yes, with the key</span></td>
+              <td><span class="no">no</span></td>
+              <td>Values that must be recovered later by an authorised process</td>
+              <td>Whoever holds the key holds the data. Access to decrypt must be logged and rare</td>
+            </tr>
+            <tr>
+              <td>Encrypt, deterministic</td>
+              <td>AES-SIV. Same input and key give the same ciphertext</td>
+              <td><span class="yes">yes, with the key</span></td>
+              <td><span class="yes">yes</span></td>
+              <td>Join keys that also need to be recoverable</td>
+              <td>Equality leaks, as with hashing</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Why "hash with a seed" has to be a keyed hash</h3>
+      <p>
+        Qatar mobile numbers have eight digits. There are at most 100 million of them. An unkeyed SHA-256 of every possible number can be computed on a laptop in seconds, so a plain hash of a
+        phone number is a lookup table away from the phone number. A per-row salt stops table reuse but then the token no longer joins. A secret key solves both: without the key the token
+        cannot be recomputed, and with one key per domain the same customer gets the same token in every table of that domain and a different token elsewhere.
+      </p>
+      <h3>Key management</h3>
+      <ul>
+        <li><strong>Envelope encryption.</strong> Data keys are generated per domain and version, wrapped by a key-encryption key that never leaves the HSM. The transform Job receives an unwrapped data key in memory for the length of one run.</li>
+        <li><strong>Separation of duties.</strong> The people who approve policies cannot read keys. The Job's identity can use a key but not export it. Decrypt is a separate permission with its own audit trail.</li>
+        <li><strong>Rotation.</strong> Encryption keys rotate by version; old versions stay available for decrypt. Rotating a hash key changes every token, so it is a planned re-keying of the destination, not a background task.</li>
+        <li><strong>Domains.</strong> One hash key per purpose, for example marketing analytics versus fraud. Two extracts given to two teams cannot be joined to each other unless that was intended.</li>
+        <li><strong>Destruction.</strong> Destroying a key version makes every ciphertext under it unrecoverable. This is the practical way to honour a deletion request across protected copies.</li>
+      </ul>
+    </section>
+
+    <section id="k8s">
+      <h2>Kubernetes deployment</h2>
+      <p>
+        The application is written against plain Kubernetes so it runs on GKE on Google Distributed Cloud, on OpenShift, or on whatever conformant cluster the customer already operates.
+        Which distribution is a commercial and operational choice covered under open decisions.
+      </p>
+      <figure>
+        <div class="fig">
+          <svg viewBox="0 0 1160 570" role="img" aria-label="Cluster layout. Four namespaces: application with UI, API and ADK agent; model with vLLM serving Gemma on a GPU pool; jobs with per-run transform Jobs; data with the metadata database and staging store. Jobs are the only workloads that reach the source, the destination and the key service.">
+            <defs>
+              <marker id="f3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk" /></marker>
+              <marker id="f3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-raw" /></marker>
+              <marker id="f3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk-safe" /></marker>
+            </defs>
+            <rect class="bnd" x="200" y="16" width="760" height="428" rx="18" />
+            <text class="tc" x="220" y="42">KUBERNETES CLUSTER · DEFAULT-DENY NETWORK POLICY · SIGNED IMAGES ONLY · mTLS BETWEEN PODS</text>
+
+            <!-- app -->
+            <rect class="ns" x="220" y="56" width="350" height="170" rx="12" />
+            <text class="tm" x="234" y="78">namespace dp-app</text>
+            <rect class="bx" x="240" y="90" width="110" height="52" rx="8" />
+            <text class="t" x="254" y="112">UI</text>
+            <text class="ts" x="254" y="129">Next.js</text>
+            <rect class="bx" x="380" y="90" width="170" height="52" rx="8" />
+            <text class="t" x="394" y="112">API</text>
+            <text class="ts" x="394" y="129">runs · policy · review</text>
+            <rect class="bx" x="240" y="160" width="310" height="50" rx="8" />
+            <text class="t" x="254" y="181">Agent · ADK runner</text>
+            <text class="ts" x="254" y="198">no source or destination credentials</text>
+
+            <!-- model -->
+            <rect class="ns" x="600" y="56" width="340" height="170" rx="12" />
+            <text class="tm" x="614" y="78">namespace dp-model · GPU node pool</text>
+            <rect class="bx" x="620" y="90" width="300" height="52" rx="8" />
+            <text class="t" x="634" y="112">Model weights</text>
+            <text class="ts" x="634" y="129">read-only volume, versioned and hashed</text>
+            <rect class="bx" x="620" y="160" width="300" height="50" rx="8" />
+            <text class="t" x="634" y="181">vLLM · Gemma 4</text>
+            <text class="ts" x="634" y="198">OpenAI-compatible, no egress at all</text>
+
+            <!-- jobs -->
+            <rect class="ns" x="220" y="250" width="350" height="174" rx="12" />
+            <text class="tm" x="234" y="272">namespace dp-jobs</text>
+            <text class="ts" x="330" y="296">own service account per Job</text>
+            <text class="ts" x="330" y="312">short-lived database credentials</text>
+            <text class="ts" x="330" y="328">egress: source, destination, keys</text>
+            <rect class="bx" x="240" y="346" width="310" height="60" rx="8" />
+            <text class="t" x="254" y="371">Transform Job · document Job</text>
+            <text class="ts" x="254" y="390">one per approved run, deleted afterwards</text>
+
+            <!-- data -->
+            <rect class="ns" x="600" y="250" width="340" height="174" rx="12" />
+            <text class="tm" x="614" y="272">namespace dp-data</text>
+            <rect class="bx" x="620" y="286" width="300" height="52" rx="8" />
+            <text class="t" x="634" y="308">Metadata database</text>
+            <text class="ts" x="634" y="325">AlloyDB Omni or PostgreSQL</text>
+            <rect class="bx" x="620" y="356" width="300" height="50" rx="8" />
+            <text class="t" x="634" y="377">Staging store</text>
+            <text class="ts" x="634" y="394">encrypted at rest, expires after the run</text>
+
+            <!-- outside -->
+            <rect class="bx" x="20" y="90" width="150" height="52" rx="8" />
+            <text class="t" x="34" y="112">Reviewers</text>
+            <text class="ts" x="34" y="129">corporate SSO</text>
+            <line class="ar" x1="170" y1="116" x2="238" y2="116" marker-end="url(#f3a)" />
+            <text class="tl" x="184" y="136" text-anchor="middle">HTTPS</text>
+            <line class="ar" x1="350" y1="116" x2="378" y2="116" marker-end="url(#f3a)" />
+            <line class="ar" x1="465" y1="142" x2="465" y2="158" marker-end="url(#f3a)" />
+            <line class="ar" x1="550" y1="185" x2="618" y2="185" marker-end="url(#f3a)" />
+            <text class="tl" x="585" y="176" text-anchor="middle">chat API</text>
+            <line class="ar" x1="285" y1="210" x2="285" y2="344" marker-end="url(#f3a)" />
+            <text class="tl" x="293" y="243">Job per approved run</text>
+            <line class="ar-safe" x1="550" y1="381" x2="618" y2="381" marker-end="url(#f3s)" />
+            <text class="tl t-safe" x="585" y="372" text-anchor="middle">staged</text>
+
+            <rect class="bx" x="200" y="496" width="140" height="56" rx="8" />
+            <text class="t" x="214" y="520">Source</text>
+            <text class="ts" x="214" y="538">read-only account</text>
+            <rect class="bx" x="360" y="496" width="140" height="56" rx="8" />
+            <text class="t" x="374" y="520">Destination</text>
+            <text class="ts" x="374" y="538">write account</text>
+            <rect class="bx" x="520" y="496" width="160" height="56" rx="8" />
+            <text class="t" x="534" y="520">Key service · HSM</text>
+            <text class="ts" x="534" y="538">wrap / unwrap only</text>
+            <line class="ar-raw" x1="270" y1="496" x2="270" y2="408" marker-end="url(#f3r)" />
+            <text class="tl t-raw" x="278" y="474">raw rows</text>
+            <line class="ar-safe" x1="430" y1="406" x2="430" y2="494" marker-end="url(#f3s)" />
+            <text class="tl t-safe" x="438" y="474">protected</text>
+            <line class="ar" x1="540" y1="496" x2="540" y2="408" marker-end="url(#f3a)" />
+            <text class="tl" x="548" y="474">data key</text>
+
+            <rect class="bx" x="990" y="286" width="150" height="52" rx="8" />
+            <text class="t" x="1004" y="308">SIEM</text>
+            <text class="ts" x="1004" y="325">audit and metrics</text>
+            <line class="ar" x1="960" y1="312" x2="988" y2="312" marker-end="url(#f3a)" />
+          </svg>
+        </div>
+        <figcaption>
+          Only the Job namespace has network routes to the source, the destination and the key service. The agent and the model have neither credentials nor routes, so a prompt injection
+          hidden in a data value has nothing to act with.
+        </figcaption>
+      </figure>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Concern</th>
+              <th>Control</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Network</td><td>Default-deny NetworkPolicy in every namespace. Named egress per workload. No route to the internet from any pod. Model namespace has no egress at all.</td></tr>
+            <tr><td>Workload identity</td><td>One service account per workload, one per Job. mTLS between pods through the mesh. Database credentials issued per Job with a lifetime of minutes.</td></tr>
+            <tr><td>Pod hardening</td><td>Restricted pod security standard: non-root, read-only root filesystem, no privilege escalation, seccomp default, no host mounts.</td></tr>
+            <tr><td>Supply chain</td><td>Admission policy accepts only images signed by the CI key and pulled from the on-prem registry. SBOM stored per image. Model weights verified by hash at start-up.</td></tr>
+            <tr><td>Secrets</td><td>No secrets in manifests or environment files. Mounted from the secret store at run time. etcd encrypted with a key held in the HSM.</td></tr>
+            <tr><td>Data at rest</td><td>Staging volumes encrypted and deleted when the run ends or after a fixed time limit, whichever is first.</td></tr>
+            <tr><td>Observability</td><td>OpenTelemetry traces and metrics to the customer's stack. Log fields are typed; a value field cannot be logged. Audit events are append-only and shipped to the SIEM.</td></tr>
+            <tr><td>Scale</td><td>Transform Jobs partition large tables by primary-key range and run in parallel. The model server scales separately and is idle for most of a run.</td></tr>
+            <tr><td>Availability</td><td>API and agent run two replicas. A run is resumable from its last committed state, so a lost node costs a retry, not a rerun.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="cicd">
+      <h2>CI/CD</h2>
+      <figure>
+        <div class="fig">
+          <svg viewBox="0 0 1160 230" role="img" aria-label="Delivery pipeline. A change goes from laptop to Git by pull request, through CI which tests, evaluates, scans and signs, into a registry. A one-way transfer mirrors it across the on-prem boundary, where a GitOps controller pulls it into staging and then production after approval.">
+            <defs>
+              <marker id="f4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="mk" /></marker>
+            </defs>
+            <rect class="bx" x="20" y="70" width="110" height="76" rx="12" />
+            <text class="t" x="36" y="100">Laptop</text>
+            <text class="ts" x="36" y="120">code · policy</text>
+            <rect class="bx" x="180" y="70" width="130" height="76" rx="12" />
+            <text class="t" x="196" y="100">Git</text>
+            <text class="ts" x="196" y="120">pull request,</text>
+            <text class="ts" x="196" y="135">second reviewer</text>
+            <rect class="bx" x="360" y="70" width="220" height="76" rx="12" />
+            <text class="t" x="376" y="100">CI build</text>
+            <text class="ts" x="376" y="120">tests · detector and agent evals</text>
+            <text class="ts" x="376" y="135">scan · SBOM · sign</text>
+            <rect class="bx" x="630" y="70" width="130" height="76" rx="12" />
+            <text class="t" x="646" y="100">Registry</text>
+            <text class="ts" x="646" y="120">images · policy</text>
+            <text class="ts" x="646" y="135">model weights</text>
+            <line class="bnd" x1="795" y1="20" x2="795" y2="210" />
+            <text class="tc" x="807" y="34">ON-PREM BOUNDARY</text>
+            <rect class="bx" x="830" y="70" width="130" height="76" rx="12" />
+            <text class="t" x="846" y="100">Mirror</text>
+            <text class="ts" x="846" y="120">on-prem registry</text>
+            <text class="ts" x="846" y="135">verifies signatures</text>
+            <rect class="bx" x="1010" y="70" width="130" height="76" rx="12" />
+            <text class="t" x="1026" y="100">CD deploy</text>
+            <text class="ts" x="1026" y="120">GitOps controller</text>
+            <text class="ts" x="1026" y="135">staging, then prod</text>
+            <line class="ar" x1="130" y1="108" x2="178" y2="108" marker-end="url(#f4a)" />
+            <text class="tl" x="154" y="99" text-anchor="middle">push</text>
+            <line class="ar" x1="310" y1="108" x2="358" y2="108" marker-end="url(#f4a)" />
+            <text class="tl" x="334" y="99" text-anchor="middle">merge</text>
+            <line class="ar" x1="580" y1="108" x2="628" y2="108" marker-end="url(#f4a)" />
+            <text class="tl" x="604" y="99" text-anchor="middle">publish</text>
+            <line class="ar" x1="760" y1="108" x2="828" y2="108" marker-end="url(#f4a)" />
+            <text class="tl" x="794" y="170" text-anchor="middle">one-way transfer</text>
+            <line class="ar" x1="1010" y1="108" x2="962" y2="108" marker-end="url(#f4a)" />
+            <text class="tl" x="986" y="99" text-anchor="middle">pull</text>
+          </svg>
+        </div>
+        <figcaption>
+          The cluster pulls; nothing outside holds credentials to it. Application images, the policy catalogue and model weights are three artefacts that move through the same gates.
+        </figcaption>
+      </figure>
+      <div class="two">
+        <div>
+          <h3>What CI must prove</h3>
+          <ul>
+            <li>Unit and pipeline tests, including a seeded-fault test that checks validation blocks a bad write.</li>
+            <li><strong>Detector evaluation.</strong> Precision and recall per infoType on a labelled synthetic corpus. A regression fails the build.</li>
+            <li><strong>Agent evaluation.</strong> <code>adk eval</code> on recorded cases: the right tools in the right order, no tool outside the allow-list, valid JSON.</li>
+            <li>Dependency and image scan, SBOM, signature with a key held by CI, build provenance.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>What CD must control</h3>
+          <ul>
+            <li>Environment state is a Git repository. The controller reconciles the cluster to it; manual <code>kubectl apply</code> is not a path to production.</li>
+            <li>Promotion to production needs a named approval. Rollback is a Git revert.</li>
+            <li><strong>Policy changes are releases.</strong> A new catalogue version goes through the same review, evaluation and promotion as code.</li>
+            <li><strong>Model changes are releases.</strong> New weights are evaluated against the labelled set before promotion, and the passport records which model version made each suggestion.</li>
+          </ul>
+        </div>
+      </div>
+      <p>
+        With Google tooling this is Cloud Build, Artifact Registry and Config Sync, or Cloud Deploy to a fleet-registered cluster. Both need connectivity from the cluster to Google Cloud. For
+        a disconnected site the same flow uses an on-prem registry such as Harbor and Argo CD or Flux, with a controlled transfer across the boundary.
+      </p>
+    </section>
+
+    <section id="google">
+      <h2>Google stack: what runs on-prem and what does not</h2>
+      <p>
+        The agentic layer can be Google end to end. The data-protection layer cannot use Google's managed services, because those inspect data inside Google Cloud. We mirror their model so
+        that the same policy vocabulary applies if lower-tier data is later processed in the Doha region.
+      </p>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Google technology</th>
+              <th>On-prem</th>
+              <th>Role in this design</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Agent framework</td><td>Agent Development Kit 2.x</td><td><span class="yes">yes</span></td><td>Workflow, tools, callbacks, evaluation. Runs in our container.</td></tr>
+            <tr><td>Model</td><td>Gemma 4, Apache 2.0</td><td><span class="yes">yes</span></td><td>Served by vLLM on a GPU node. Suggests infoTypes for unresolved columns and names in free text.</td></tr>
+            <tr><td>Model, alternative</td><td>Gemini on Google Distributed Cloud</td><td><span class="part">air-gapped hardware only</span></td><td>Possible if the customer buys GDC air-gapped. Availability in Qatar must be confirmed with Google.</td></tr>
+            <tr><td>Database tools</td><td>MCP Toolbox for Databases</td><td><span class="yes">yes</span></td><td>Read-only schema and profiling tools for PostgreSQL, Oracle, SQL Server, MySQL.</td></tr>
+            <tr><td>Agent interop</td><td>A2A protocol</td><td><span class="yes">yes</span></td><td>Lets other agents request a protected extract. Protocol only, no service dependency.</td></tr>
+            <tr><td>Kubernetes</td><td>GKE on Google Distributed Cloud</td><td><span class="part">depends on variant</span></td><td>Software-only needs a fleet connection to Google Cloud. Air-gapped is fully disconnected on Google-supplied hardware.</td></tr>
+            <tr><td>Metadata database</td><td>AlloyDB Omni</td><td><span class="yes">yes</span></td><td>PostgreSQL-compatible store for runs, findings, policies, passports.</td></tr>
+            <tr><td>Detection and de-identification</td><td>Sensitive Data Protection (DLP API)</td><td><span class="no">no</span></td><td>Hybrid jobs still send the data to the API. We reuse its concepts: infoTypes, likelihood, the same transformation families.</td></tr>
+            <tr><td>Deterministic rules</td><td>Gemini Decisions API</td><td><span class="no">no</span></td><td>Hosted, model-scored. Not used. Rules run in our policy engine.</td></tr>
+            <tr><td>Prompt screening</td><td>Model Armor</td><td><span class="no">no</span></td><td>Cloud API with no Middle East region. Replaced by ADK callbacks and plugins.</td></tr>
+            <tr><td>Managed agent hosting</td><td>Agent Runtime, Gemini Enterprise</td><td><span class="no">no</span></td><td>Not used. The same ADK code could be deployed there for non-sensitive workloads.</td></tr>
+            <tr><td>Catalogue</td><td>Knowledge Catalog (formerly Dataplex)</td><td><span class="part">metadata only</span></td><td>Optional export of column tags and lineage, filtered by metadata tier. Otherwise an on-prem catalogue.</td></tr>
+            <tr><td>Keys</td><td>Cloud KMS, Cloud HSM, EKM</td><td><span class="no">no</span></td><td>These protect cloud resources. On-prem uses the customer's HSM. GDC air-gapped includes its own HSM-backed key service.</td></tr>
+            <tr><td>Delivery</td><td>Cloud Build, Artifact Registry, Config Sync, Binary Authorization</td><td><span class="part">needs connectivity</span></td><td>Usable when the cluster is fleet-registered. Otherwise an on-prem registry and GitOps controller.</td></tr>
+            <tr><td>Analytics destination</td><td>BigQuery</td><td><span class="part">connector</span></td><td>A destination for protected output, where policy allows the protected tier to leave the premises.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <b>On the "decisioning API"</b>
+        <span>
+          The closest match is the Gemini Decisions API, announced in November 2026. It takes a batch of yes/no, choice or rubric questions and returns calibrated probabilities. That is
+          useful for triage at scale, and "policy checks" is a stated use. It is not a rules engine: the answer is a model's estimate, and your code still applies the threshold. It is
+          served from the Gemini API only, so on-prem data could not be sent to it in any case.
+        </span>
+        <span>
+          For rules that must always hold, the right tools are ordinary ones: the policy engine in this design, optionally expressed in CEL or OPA so that security teams can review them
+          without reading Python.
+        </span>
+      </div>
+    </section>
+
+    <section id="docs">
+      <h2>Unstructured data: PDF documents</h2>
+      <p>
+        The same catalogue and the same methods apply to documents. What changes is where the values are and what "removed" has to mean. Drawing a black box over text leaves the text in
+        the file, where copy and paste or a text extractor will recover it. The output has to be rebuilt without the original content.
+      </p>
+      <ol class="steps">
+        <li><b>Extract</b><span>Words and their positions are read from the PDF text layer, page by page.</span></li>
+        <li><b>Detect</b><span>The same detectors run over the page text and return spans. Each span maps back to one or more rectangles on the page.</span></li>
+        <li><b>Review</b><span>Original and protected page side by side. The reviewer picks a method per infoType, exactly as for a table.</span></li>
+        <li><b>Rebuild</b><span>Each page is rendered to an image, the rectangles are painted over, and the replacement text is drawn in place. The new PDF contains only these images.</span></li>
+        <li class="gate"><b>Verify</b><span>The output is opened again. It must have no text layer, no attachments, no form fields and no metadata from the original, and none of the found values may be recoverable.</span></li>
+        <li><b>Record</b><span>A manifest lists every replacement by page, position, infoType and method, without the original value.</span></li>
+      </ol>
+      <div class="two">
+        <div>
+          <h3>What this handles</h3>
+          <ul>
+            <li>Digitally produced PDFs: letters, statements, contracts, exported reports.</li>
+            <li>Structured identifiers anywhere on the page: phone, email, card, national ID, IMEI, IBAN-style references.</li>
+            <li>Hidden content. Rebuilding from images drops layers, comments, embedded files and document properties without having to enumerate them.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>What it needs next</h3>
+          <ul>
+            <li><strong>OCR</strong> for scanned pages and photos of documents. Tesseract runs on-prem; GDC air-gapped also offers an OCR service.</li>
+            <li><strong>Named-entity recognition</strong> for names and addresses in running prose, where there is no pattern to match. This is the strongest case for the local model.</li>
+            <li><strong>A searchable output.</strong> Image-only pages are larger and cannot be searched. A text layer can be regenerated from the protected text.</li>
+            <li><strong>Pictures inside a page.</strong> Today an embedded image on a text page is carried through without inspection, so a photographed ID inside a letter would survive. OCR on embedded images closes this.</li>
+            <li>Faces, signatures, stamps and handwriting need image models and are out of scope for now.</li>
+          </ul>
+        </div>
+      </div>
+      <p>
+        Rebuilding from images is the conservative choice. A 2023 study of eleven PDF redaction tools found that removed text could be recovered from the positions of the remaining glyphs,
+        and two tools did not remove the text at all. The UK regulator recommends converting to an image and back. Google's own reference sample for PDF redaction does the same: rasterise,
+        redact the image, reassemble.
+      </p>
+      <p>
+        Google's Sensitive Data Protection can inspect PDFs but lists no de-identification for them, and image redaction is not offered in the Doha region. An on-prem implementation is needed
+        regardless of where the data may go.
+      </p>
+    </section>
+
+    <section id="compliance">
+      <h2>Compliance: how this is done properly</h2>
+      <p>
+        Two points decide almost everything else. First, hashed and encrypted values are <strong>pseudonymised</strong>, which means they are still personal data and the privacy law still
+        applies to the protected table. NIST advises against the word "anonymised" for this reason. Second, the standards ask you to decide <em>who the output is for</em> before choosing a
+        method. A table reused inside the company, a table handed to a partner and a table published openly need different treatment.
+      </p>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>What it expects</th>
+              <th>Design response</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>NIST SP 800-188 (2023)</td>
+              <td>Pick a release model first. Set a re-identification risk threshold before transforming. Review releases through a board. Lists masking, encryption and keyed hash (HMAC-SHA-256 with a random 256-bit key). For data released outside, hashing or encrypting direct identifiers is not recommended, because one leaked key exposes everything.</td>
+              <td>Record the release scenario on every run. For internal reuse, keyed hash is appropriate. For external release, the policy should prefer removal, masking or random surrogates and withhold reversible methods.</td>
+            </tr>
+            <tr>
+              <td>EDPB Guidelines 01/2025 and ENISA (2019)</td>
+              <td>Keep the pseudonymisation secret separate from the data. HMAC is named as suitable; plain hashing of small identifier spaces is called weak. Control <em>use</em> of the secret as well as its confidentiality: anyone who can call the function can build a lookup table. Keep the set of consistently pseudonymised data as small as possible. Have a re-pseudonymisation plan. Treat quasi-identifiers.</td>
+              <td>Per-domain keys in the HSM. Only the transform Job can invoke the keyed function, and each use is logged. Re-keying applies a second keyed function to existing tokens, so originals are never reconstructed.</td>
+            </tr>
+            <tr>
+              <td>ISO/IEC 20889 and 27559</td>
+              <td>A vocabulary of technique families, and a process: assess context, data and identifiability, mitigate, then govern before, during and after release.</td>
+              <td>Each method in the catalogue is mapped to its 20889 family in the passport, so an auditor can read the output in standard terms.</td>
+            </tr>
+            <tr>
+              <td>NIST cryptography</td>
+              <td>HMAC per FIPS 198-1. AES-GCM per SP 800-38D with 96-bit nonces and at most 2<sup>32</sup> encryptions per key when nonces are random. AES-SIV (RFC 5297) is not on NIST's approved-modes list. For format-preserving encryption the current draft keeps FF1 only. Key lifecycle per SP 800-57. FIPS 140-2 certificates became historical in September 2026.</td>
+              <td>Derive a data key per table and run so no key approaches the GCM limit. If FIPS-approved modes are mandatory, replace AES-SIV with FF1 or a token vault. Specify FIPS 140-3 modules for the HSM.</td>
+            </tr>
+            <tr>
+              <td>PCI DSS v4.0.1</td>
+              <td>On display, show at most the BIN and last four digits. Stored card numbers must be unreadable; hashes must be keyed. A hashed and a truncated copy of the same card number must not be correlatable.</td>
+              <td>Card masking keeps the last four digits only. Card hashing uses the keyed hash over the whole number. A hard rule forbidding a hashed and a masked copy of the same card in one output still has to be added.</td>
+            </tr>
+            <tr>
+              <td>Qatar Law 13 of 2016 and NCSA guidelines</td>
+              <td>Precautions proportionate to the data (Art. 13). Special-nature data such as health, children and religion needs permission from the regulator (Art. 16). Impact assessments for high-risk processing; re-identification of pseudonymised data is a named harm. Pseudonymisation and encryption are listed as technical precautions.</td>
+              <td>Special-nature infoTypes are a separate class in the catalogue with stricter defaults and mandatory review. The passport and audit log are the evidence pack for an impact assessment.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>What "C3" means</h3>
+      <p>
+        Qatar's national data classification runs from C0 to C4, and C3 is the second-highest tier. Tier names differ between the documents we could read: the 2024 Cloud First Policy calls C3
+        "restricted", other sources say "confidential" or "secret". We could not retrieve the primary text of the National Data Classification Policy, so the handling rules per tier should
+        come from the customer's own security office. Google states that its Qatar NIA certification covers C1 to C3 for specific regions; we could not re-read that page to confirm scope,
+        and it describes Google Cloud regions, not an on-prem deployment.
+      </p>
+
+      <h3>What the product still needs, most important first</h3>
+      <ol>
+        <li><strong>Re-identification risk on the output.</strong> Hashing identifiers leaves quasi-identifiers: date of birth, area, tariff, device model. The output check should compute group sizes over those columns (k), the share of unique rows and small cells, against a threshold agreed before the run.</li>
+        <li><strong>Release scenario on every run.</strong> Internal reuse, external sharing or publication. The scenario limits which methods the policy engine will offer.</li>
+        <li><strong>Pseudonymisation domains as a first-class object.</strong> Named purpose, own key, access list, logged use, smallest practical scope.</li>
+        <li><strong>Key lifecycle in an HSM.</strong> Split knowledge for key ceremonies, defined cryptoperiods, a tested re-keying path, key destruction.</li>
+        <li><strong>Measured detector quality.</strong> Precision and recall per infoType on labelled Arabic and English data. No standard sets a pass mark; the customer sets it, and low-confidence hits go to a person.</li>
+        <li><strong>Usage accounting for encryption keys</strong> and an explicit position on FIPS-approved modes.</li>
+        <li><strong>Card-number rules</strong> enforced as hard rules, as in the table above.</li>
+        <li><strong>Governance records.</strong> Impact assessment reference, special-nature permission, classification label on every output, tamper-evident logs kept for a defined period, deletion of working copies.</li>
+      </ol>
+    </section>
+
+    <section id="status">
+      <h2>Built today versus target</h2>
+      <p>The working build proves the engine and the review flow. The deployment, the ADK wrapper and several controls are still design.</p>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>In the build today</th>
+              <th>Target</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Agent orchestration</td><td>A Python pipeline with a run state machine and live events. <span class="no">not on ADK yet</span></td><td>The same steps as an ADK workflow, with evaluation in CI.</td></tr>
+            <tr><td>Model</td><td>Optional. Any OpenAI-compatible endpoint; tried once with Gemma 3 1B on CPU.</td><td>Gemma 4 on vLLM on a GPU node, sized by evaluation.</td></tr>
+            <tr><td>Detection</td><td>13 infoTypes including Qatar ID, subscriber ID, IMEI and IMSI. Span-level findings inside free text.</td><td>Arabic and English name and address recognition. Measured precision and recall.</td></tr>
+            <tr><td>Policy</td><td>Versioned catalogue, metadata rules, tier map and hard rules, editable in the Policy screen.</td><td>Policy as code in Git with review. Release scenario per run. Rules readable in CEL or OPA.</td></tr>
+            <tr><td>Methods</td><td>HMAC-SHA-256 per domain, masking per infoType, AES-256-GCM, AES-SIV for join keys.</td><td>Per-run derived data keys. FF1 or a token vault where approved modes or formats are required.</td></tr>
+            <tr><td>Keys</td><td>A local key file.</td><td>Envelope encryption with an HSM.</td></tr>
+            <tr><td>Review</td><td>One reviewer. Approval is bound to a policy version; the engine refuses to write without it.</td><td>SSO, roles, two approvers for C3 and above.</td></tr>
+            <tr><td>Validation</td><td>16 checks including a re-scan of the output, row counts and join integrity. A failed check blocks the write.</td><td>Re-identification risk on quasi-identifiers against a set threshold.</td></tr>
+            <tr><td>Metadata</td><td>Passport per run. Declared tier compared with computed tier per dataset.</td><td>OpenLineage events and a catalogue integration.</td></tr>
+            <tr><td>Connectors</td><td>SQLite, Excel and CSV, PostgreSQL verified against a live server. MySQL written but unverified. BigQuery not run.</td><td>Oracle, SQL Server, partitioned streaming reads.</td></tr>
+            <tr><td>Documents</td><td>PDFs with a text layer. Output rebuilt from page images and checked: no text layer, no attachments, no original properties. A manifest lists each replacement without the original value.</td><td>OCR for scans, name recognition, searchable output.</td></tr>
+            <tr><td>Deployment</td><td>Two local processes and SQLite.</td><td>Kubernetes as drawn above.</td></tr>
+            <tr><td>Delivery</td><td>Tests run locally.</td><td>The pipeline as drawn above.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="open">
+      <h2>Open decisions</h2>
+      <div class="tw">
+        <table>
+          <thead>
+            <tr>
+              <th>Decision</th>
+              <th>Options</th>
+              <th>Recommendation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Kubernetes distribution</td>
+              <td>GDC air-gapped · GDC software-only · the customer's existing cluster</td>
+              <td>Build for plain Kubernetes. Ask Google whether GDC air-gapped and Gemini on GDC can be ordered in Qatar before proposing either.</td>
+            </tr>
+            <tr>
+              <td>Model</td>
+              <td>Gemma 4 small · Gemma 4 large · Gemini on GDC</td>
+              <td>Start with the smallest Gemma 4 that passes the evaluation set. Its job is narrow.</td>
+            </tr>
+            <tr>
+              <td>Key service</td>
+              <td>Existing enterprise HSM · HashiCorp Vault with HSM seal · GDC key service</td>
+              <td>Whatever the security team already operates. The design needs wrap and unwrap only.</td>
+            </tr>
+            <tr>
+              <td>Catalogue</td>
+              <td>On-prem catalogue · Knowledge Catalog with metadata-only sync · passport files only</td>
+              <td>Emit OpenLineage and a passport per run now. Decide the catalogue once the metadata tier question is answered.</td>
+            </tr>
+            <tr>
+              <td>Reversibility for C3</td>
+              <td>Allow encryption · allow only hash and mask</td>
+              <td>Ask the data owner. If nobody needs the original back, do not offer a method that can return it.</td>
+            </tr>
+            <tr>
+              <td>Approval</td>
+              <td>One reviewer · two for C3 and above</td>
+              <td>Two for C3 and above, with the second from a different team.</td>
+            </tr>
+            <tr>
+              <td>Documents</td>
+              <td>Text PDFs only · add OCR · add name recognition</td>
+              <td>Add OCR and name recognition before showing scanned contracts or call notes.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="sources">
+      <h2>Sources</h2>
+      <ul class="src">
+        <li><a href="https://adk.dev/deploy/">ADK: deployment options</a></li>
+        <li><a href="https://adk.dev/agents/models/vllm/">ADK: vLLM models</a></li>
+        <li><a href="https://adk.dev/tools-custom/confirmation/">ADK: tool confirmation</a></li>
+        <li><a href="https://adk.dev/agents/llm-agents/">ADK: LLM agents and output schema</a></li>
+        <li><a href="https://adk.dev/agents/models/litellm/">ADK: LiteLLM connector</a></li>
+        <li><a href="https://adk.dev/safety/">ADK: safety, callbacks and plugins</a></li>
+        <li><a href="https://pypi.org/project/google-adk/">google-adk on PyPI</a></li>
+        <li><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemma-4/">Gemma 4 announcement</a></li>
+        <li><a href="https://cloud.google.com/blog/products/ai-machine-learning/gemma-4-available-on-google-cloud">Gemma 4 on Google Cloud and GDC</a></li>
+        <li><a href="https://docs.cloud.google.com/kubernetes-engine/docs/tutorials/serve-gemma-gpu-vllm">Serving Gemma on GKE with vLLM</a></li>
+        <li><a href="https://docs.cloud.google.com/distributed-cloud/docs/overview">Google Distributed Cloud overview</a></li>
+        <li><a href="https://cloud.google.com/terms/gdcag/services">GDC air-gapped services summary</a></li>
+        <li><a href="https://docs.cloud.google.com/distributed-cloud/gemini-on-gdcc/latest/docs/order">Gemini on GDC connected: ordering</a></li>
+        <li><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-decisions-api/">Gemini Decisions API announcement</a></li>
+        <li><a href="https://docs.cloud.google.com/sensitive-data-protection/docs/concepts-hybrid-jobs">Sensitive Data Protection: hybrid jobs</a></li>
+        <li><a href="https://docs.cloud.google.com/sensitive-data-protection/docs/supported-file-types">Sensitive Data Protection: supported file types</a></li>
+        <li><a href="https://docs.cloud.google.com/sensitive-data-protection/docs/transformations-reference">Sensitive Data Protection: transformations</a></li>
+        <li><a href="https://docs.cloud.google.com/sensitive-data-protection/docs/locations">Sensitive Data Protection: locations</a></li>
+        <li><a href="https://github.com/GoogleCloudPlatform/dlp-pdf-redaction">Google sample: PDF redaction by rasterising</a></li>
+        <li><a href="https://github.com/googleapis/mcp-toolbox">MCP Toolbox for Databases</a></li>
+        <li><a href="https://docs.cloud.google.com/model-armor/locations">Model Armor locations</a></li>
+        <li><a href="https://docs.cloud.google.com/deploy/docs/anthos-targets">Cloud Deploy to GDC clusters</a></li>
+        <li><a href="https://docs.cloud.google.com/binary-authorization/docs/overview-on-prem">Binary Authorization on-prem</a></li>
+        <li><a href="https://cloud.google.com/security/compliance/nia">Google Cloud: Qatar NIA</a></li>
+        <li><a href="https://hukoomi.gov.qa/-/media/df/assets/documents/p005_cloudfirst_v100_en_0.pdf">Qatar Cloud First Policy (MCIT, 2024)</a></li>
+        <li><a href="https://cyberdatabase.unidir.org/api/files/1676833786171f3yskpqxl38.pdf">Qatar Law 13 of 2016, translation</a></li>
+        <li><a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf">NIST SP 800-188: De-identifying government datasets</a></li>
+        <li><a href="https://www.edpb.europa.eu/system/files/2025-01/edpb_guidelines_202501_pseudonymisation_en.pdf">EDPB Guidelines 01/2025 on pseudonymisation</a></li>
+        <li><a href="https://www.enisa.europa.eu/publications/pseudonymisation-techniques-and-best-practices">ENISA: Pseudonymisation techniques and best practices</a></li>
+        <li><a href="https://www.iso.org/standard/69373.html">ISO/IEC 20889:2018</a></li>
+        <li><a href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf">NIST SP 800-38D: GCM</a></li>
+        <li><a href="https://csrc.nist.gov/projects/block-cipher-techniques/bcm/current-modes">NIST: approved block cipher modes</a></li>
+        <li><a href="https://csrc.nist.gov/pubs/sp/800/38/g/r1/2pd">NIST SP 800-38G Rev. 1 draft: format-preserving encryption</a></li>
+        <li><a href="https://csrc.nist.gov/pubs/fips/198-1/final">FIPS 198-1: HMAC</a></li>
+        <li><a href="https://csrc.nist.gov/pubs/sp/800/57/pt1/r6/ipd">NIST SP 800-57 Part 1: key management</a></li>
+        <li><a href="https://csrc.nist.gov/projects/fips-140-3-transition-effort">FIPS 140-3 transition</a></li>
+        <li><a href="https://www.pcisecuritystandards.org/faqs/1091/">PCI SSC FAQ 1091: truncation</a></li>
+        <li><a href="https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/security/disclosing-documents-to-the-public-securely/how-do-we-avoid-an-accidental-breach-when-redacting-information/">ICO: avoiding a breach when redacting</a></li>
+        <li><a href="https://www.cs.columbia.edu/~smb/doc/Redaction-of-PDF-Files-Using-Adobe-Acrobat-Professional-X.pdf">NSA: redaction of PDF files</a></li>
+        <li><a href="https://petsymposium.org/popets/2023/popets-2023-0069.php">Bland et al., PETS 2023: redaction tools leak text</a></li>
+      </ul>
+    </section>
+
+    <p class="foot">
+      Draft for discussion. Product availability, regional coverage and certification scope change often and should be confirmed with Google before being put in front of a customer. Nothing
+      here is a statement of legal compliance.
+    </p>
+  </main>
+</div>
+
+</body>
+</html>

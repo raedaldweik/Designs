@@ -16,7 +16,7 @@ INFO_LABELS = {
     "CREDIT_CARD_NUMBER": "Credit card number",
     "DATE_OF_BIRTH": "Date of birth",
     "IP_ADDRESS": "IP address",
-    "CUSTOM_QATAR_ID": "Qatar ID (custom, synthetic format)",
+    "CUSTOM_QATAR_ID": "Qatar ID (custom)",
     "CUSTOM_SUBSCRIBER_ID": "Subscriber ID (custom)",
     "CUSTOM_IMEI": "IMEI (custom)",
     "CUSTOM_IMSI": "IMSI (custom)",
@@ -121,7 +121,7 @@ OBJECTIVES = {
 }
 
 DESTINATION_LABELS = {
-    "sqlite": "Protected SQLite (local demo)",
+    "sqlite": "Protected SQLite",
     "file": "Protected file export",
     "bigquery": "Google BigQuery",
 }

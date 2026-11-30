@@ -88,7 +88,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return r;
     } catch (e) {
       if (e instanceof ApiError && e.status === 404 && runIdRef.current === id) {
-        // the run no longer exists (e.g. after a demo reset)
+        // the run no longer exists (e.g. after a reset)
         try {
           window.localStorage.removeItem(RUN_KEY);
         } catch {

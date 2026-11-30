@@ -142,6 +142,17 @@ def _publish(conn: sqlite3.Connection, run_id: str) -> None:
     transaction_id = f"txn_{run['short_id'].lower()}_{run['attempt']}"
     from .passport import build_passport              # the metadata passport travels with the dataset
     passport = build_passport(conn, run, published=True, generated_at=published_at)
+    manifest_doc = dict(passport)                      # what is stored next to the tables: the passport …
+    try:                                               # … plus the tier computed for the source from this run's scan
+        from .dataset_classification import classify
+        tiering = classify(conn, get_source(run["source_id"]), run_id=run_id, tables=tables)
+        manifest_doc["source_classification"] = {
+            "declared": tiering["declared"], "computed": tiering["computed"], "basis": tiering["basis"],
+            "under_classified": tiering["under_classified"],
+            "tables": [{"name": t["name"], "computed": t["computed"]} for t in tiering["tables"]],
+        }
+    except Exception:  # noqa: BLE001 - the dataset was removed after the run: the passport still travels
+        manifest_doc["source_classification"] = None
     conn.commit()
     staged_counts: dict[str, int] = {}
     dest = sqlite3.connect(str(cfg.protected_db), timeout=60, isolation_level=None)
@@ -171,7 +182,7 @@ def _publish(conn: sqlite3.Connection, run_id: str) -> None:
             for entry in passport["tables"]:
                 entry["rows"] = staged_counts.get(entry["name"], entry["rows"])
             dest.execute("INSERT OR REPLACE INTO _ds_passport (dataset, run_id, generated_at, passport_json) VALUES (?, ?, ?, ?)",
-                         (dataset, run_id, published_at, json.dumps(passport, ensure_ascii=False)))
+                         (dataset, run_id, published_at, json.dumps(manifest_doc, ensure_ascii=False)))
             dest.execute("COMMIT")
         except BaseException:
             dest.execute("ROLLBACK")

@@ -1,4 +1,4 @@
-# Ooredoo Data Shield — backend
+# Ooredoo Data Protection: backend
 
 One on-prem agent that **reads one table and writes one table**. FastAPI + SQLite protection engine for the
 concept demo. **Synthetic data only. The on-premises boundary is simulated.** Not a production privacy,
@@ -12,6 +12,14 @@ destination table ◄── publish ◄── validation gate ◄── transfor
 
 The engine makes **no outbound calls**. The optional language model is a *local* OpenAI-compatible endpoint.
 
+**Wording.** Everything the API returns for a screen is written in plain product language (no "demo",
+"synthetic" or "simulated" in labels, descriptions, messages or audit entries). That is presentation only:
+the statements in this README still hold. The bundled data is synthetic, nothing enforces a network boundary,
+and a few machine identifiers keep their names because clients depend on them: source id `seeded`, source
+kind `sqlite_seeded`, connector id `sqlite_demo`, key source `generated_demo_file`, integration status
+`simulated`, audit type `demo.reset`, the flags `environment.simulated_on_prem` / `synthetic_only`, and the
+path `POST /api/demo/reset` (also available as `POST /api/workspace/reset`).
+
 ## Run
 
 ```bash
@@ -20,8 +28,9 @@ pip install -r requirements.txt
 python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-First start seeds the full synthetic source (52,500 rows), writes the sample spreadsheet and generates
-demo keys under `backend/data/` (git-ignored). API docs: `http://127.0.0.1:8000/docs`.
+First start seeds the full synthetic source (52,500 rows) into `data/source.sqlite`, writes the sample
+spreadsheet and generates a local key file (`data/keys/keys.json`, chmod 600) under `backend/data/`
+(git-ignored). API docs: `http://127.0.0.1:8000/docs`.
 
 ```bash
 python3 -m scripts.seed              # re-seed the full source (deterministic)
@@ -31,7 +40,9 @@ python3 -m scripts.e2e_smoke         # drives both demo scenarios against a live
 python3 -m pytest -q                 # isolated temp data dir, fixture seed
 ```
 
-Environment variables are listed in `.env.example`.
+Environment variables are listed in `.env.example`. The reviewer shown on approvals and in the audit trail is
+one identity per deployment: `DATASHIELD_REVIEWER_NAME` (default "Data Steward") and
+`DATASHIELD_REVIEWER_ROLE` (default "Privacy Office"). There is no login; see *What is real*.
 
 ## The three methods
 
@@ -58,6 +69,68 @@ Policy checks: *no sensitive value kept as-is* · *uncertain findings reviewed* 
 consistently* (changing a join key in one table changes it in every linked table; masking or removing a join
 key is allowed but reported as "joins intentionally not preserved").
 
+## Policy catalogue (`GET` / `PATCH /api/policy`)
+
+One versioned document (metadata DB) that says, per infoType, what it is, how it is recognised, how sensitive
+it is, which classification tier that maps to and which method the agent proposes. Everything in it is read
+from the running engine; four things can be changed, each change is one new catalogue version with an audit
+entry (`policy.catalog.changed`, listing what changed) and the reviewer as `updated_by`:
+
+| `PATCH` field | Effect | Rejected with 422 when |
+|---|---|---|
+| `defaults: [{info_type, method}]` | the method proposed for that infoType in every **new** proposal (and what *apply-all RECOMMENDED* restores in runs proposed afterwards). Runs already proposed keep theirs. Setting the built-in default again removes the override | the method is not allowed for every finding of the type — `POLICY_VIOLATION` (e.g. `RETAIN` for anything but unclassified digits) |
+| `tiers: [{sensitivity, tier}]` | sensitivity → classification tier (default CRITICAL→C3, HIGH→C3, MEDIUM→C2, LOW→C1; NONE is always C0) | a higher sensitivity would map to a lower tier than a lower one — `VALIDATION_ERROR` |
+| `metadata_rules: [{id, enabled}]` | switches a column-name rule. Off = that name no longer gives a hint in the schema, the classification or the context detectors that rely on it (stated in the rule's `effect`) | the id is unknown, or it is the built-in key / numeric-type rule |
+| `detectors: [{id, enabled}]` | switches a detector (the same store as `PATCH /api/settings`); `model.local` switches the local model when one is configured | the id is unknown |
+
+A patch is all-or-nothing. Objective-specific defaults (network: IMEI/IMSI/IP → HASH; revenue: payment
+reference → HASH) and "coarse region → keep + review" apply only while the catalogue default of that type is
+the built-in one. `info_types[].example` is one built-in sample value run through the real HASH / MASK /
+ENCRYPT code on every read (ENCRYPT therefore differs per call, except for the subscriber ID, which is
+encrypted deterministically). `hard_rules` lists the guarantees no setting can change.
+
+A run remembers which detectors **and** which column-name rules were on when it was scanned and uses that
+same set for the preview, the transformation and the validation gate, so switching a rule never makes a run
+in flight inconsistent.
+
+## Dataset classification (`GET /api/sources/{id}/classification`)
+
+Per column: `key` (primary / foreign, from the table definition), `name_hint` (switched-on column-name rules;
+nothing is read), `found` (infoTypes in the latest completed scan of that table, any run), then `sensitivity`
+(what was found, else what the name suggests), `tier` through the catalogue mapping and `signal`
+(`content` / `name` / `none`). A column with no finding and no hint is C0 only if it was actually scanned;
+otherwise its tier is `null` (unknown). Table = highest column tier, dataset = highest table tier, `basis` =
+`content` once a completed scan exists, else `metadata`. `under_classified` is true when the computed tier is
+higher than the tier the owner declared; the declared tier is never changed. At publish the computed tier of
+the source (from that run's own scan) is written into the manifest JSON stored next to the tables
+(`_ds_passport.passport_json.source_classification`); the `GET /api/runs/{id}/metadata` shape is unchanged.
+
+## Documents (`/api/documents`)
+
+PDF de-identification, in `app/documents/`. Libraries: pypdfium2 (text extraction, rendering, writing) and
+Pillow (drawing). No AGPL dependency.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/documents` (multipart `file`, `attestation=true`) | Parse, extract words with positions, run the same detectors as tables, return a `DocumentSummary` with one rule per infoType |
+| `GET /api/documents`, `GET /api/documents/{id}`, `DELETE /api/documents/{id}` | List, read, remove |
+| `GET /api/documents/{id}/pages/{n}` | Findings on a page, rectangles as page fractions |
+| `GET /api/documents/{id}/pages/{n}/original.png[?reveal=true]` | Page image with sensitive regions blurred; `reveal` is written to the audit log |
+| `GET /api/documents/{id}/pages/{n}/protected.png` | Exactly the page that will be written under the current policy |
+| `PATCH /api/documents/{id}/policy` `{apply_all?, changes?}` | Method per infoType (`HASH`, `MASK`, `ENCRYPT`). Keeping a value is refused |
+| `POST /api/documents/{id}/approve` | Rebuild every page as an image, write the PDF, run eight output checks |
+| `GET /api/documents/{id}/download`, `/manifest` | The protected PDF, and a list of replacements without original values |
+| `GET /api/sample-document` | A generated two-page example |
+
+How the output is made: each page is rendered at 144 DPI, the found rectangles are painted over and the
+replacement drawn in place, and the new PDF holds only those images. The checks then reopen the file and require
+the same page count, no extractable text, nothing but image objects, full coverage of every finding, no carried-over
+document properties, a complete manifest, valid tokens, and no original value in the bytes.
+
+Limits: text-layer PDFs only (no OCR; a page with content but no text blocks the document). Pictures embedded in
+a text page are not inspected. Annotations and form values are dropped, not inspected. Encrypted PDFs, more than
+40 pages or more than the upload limit are refused. Approve is synchronous.
+
 ## Flow shortcuts used by the one-screen workspace
 
 | Call | Effect |
@@ -75,9 +148,9 @@ key is allowed but reported as "joins intentionally not preserved").
 Every source connector lands a **snapshot in a local SQLite file**, so the agent always reads one kind of table
 through one code path. Credentials are used for the import and are never stored, logged, audited or returned.
 
-| Connector | Role | State in this build |
+| Connector | Role | State |
 |---|---|---|
-| SQLite demo database | source | connected · verified live |
+| SQLite (built-in database, id `sqlite_demo`) | source | connected · verified live |
 | Excel / CSV upload | source | ready · verified live |
 | PostgreSQL | source | ready when `psycopg` is installed · **verified live** against a local PostgreSQL 16 server (tables, types, primary/foreign keys, row limit, full pipeline) — `tests/test_connectors.py` starts a throw-away server and skips when none is available |
 | MySQL / MariaDB | source | same generic SQL importer; ready when `pymysql` is installed · **not verified against a live server** |
@@ -109,10 +182,11 @@ OpenAI-compatible **local** chat endpoint (Ollama, vLLM, llama.cpp server, LM St
 | HMAC-SHA256 pseudonyms, format-preserving masking, AES-256-GCM and AES-SIV encryption, staging, quarantine | real |
 | Live preview (dry run of the same transform code) | real |
 | Validation gate: independent recomputation of masks and pseudonyms, decrypt round-trip, join checks, residual rescan | real |
-| Transactional publish to `protected_demo.sqlite`, data passport, formula-safe XLSX/CSV export | real |
+| Transactional publish to `protected.sqlite`, data passport, formula-safe XLSX/CSV export | real |
+| Policy catalogue (versioned defaults, tier mapping, switchable name rules and detectors), dataset classification from metadata and content | real |
 | Run events (persisted, SSE), append-only audit | real |
 | On-premises boundary, telecom production data | **simulated** |
-| Kubernetes / CI-CD packaging, key management service, RBAC/SSO | **not part of this build** |
+| Kubernetes / CI-CD packaging, key management service, RBAC/SSO (one reviewer identity from the environment, no login) | **not part of this build** |
 
 ## Layout
 
@@ -121,9 +195,11 @@ app/main.py            routes, error shape {"detail": {"code", "message", "extra
 app/state.py           run state machine (single transition function)
 app/runs.py            run creation, serialisation, scan/transform/publish launch, cancel, retry
 app/scanner.py         chunked, cancellable scan job (chains the plan with auto_recommend)
-app/detectors/         detection engine + synthetic name dictionary
+app/detectors/         detection engine, column-name rules + synthetic name dictionary
 app/classification.py  scan aggregates → one rule per (table, column, infoType)
 app/policies.py        the hard gate, allowed actions, defaults, policy checks
+app/policy_catalog.py  versioned catalogue: infoTypes, defaults, tier mapping, name rules, hard rules
+app/dataset_classification.py  tier per column / table / dataset from keys, names and scan content
 app/policy_service.py  propose / edit / apply-all / approve
 app/recommendations/   rules provider + optional LOCAL SLM client (suggestions only)
 app/transforms/        crypto.py (HMAC, AES-GCM, AES-SIV) · masking.py · engine.py (transform job → staging)
@@ -142,6 +218,9 @@ app/assistant.py       grounded, deterministic assistant           app/analytics
   `AWAITING_APPROVAL`; with `auto_publish` it passes briefly through `READY_TO_PUBLISH` before `PUBLISHING`.
 * The preview is available as soon as a plan exists (`available: false` with empty `columns`/`rows` before).
 * `allow_email_recovery` is still accepted on run creation but no longer gates anything.
+* Upload: send the form field `attestation=true` (the uploader confirms they are authorised to process the
+  file); `synthetic_attestation` is still accepted as an older name. Without it: 422 `ATTESTATION_REQUIRED`.
+* The sample spreadsheet downloads as `sample_support_cases.xlsx`.
 * Run with `--no-access-log` so preview search terms do not end up in access logs.
 
 ## Limits and assumptions
@@ -153,5 +232,6 @@ skip binary columns and model single-column foreign keys only. Detectors are det
 unusual formats and unknown names; the local model only looks at columns with no findings at all.
 Masking keeps some characters by design (e.g. the last two digits of a phone number) and keeps length.
 Keyed-hash pseudonyms and deterministic (AES-SIV) envelopes reveal which values are equal and remain linkable
-personal data. Demo keys live in a local file; production key management and rotation, RBAC/SSO,
-tamper-evident audit and network isolation are out of scope.
+personal data. Keys live in a local file (or the environment); production key management and rotation,
+RBAC/SSO, tamper-evident audit and network isolation are out of scope. The classification is a computed
+floor from detected infoTypes and column names; it is not a legal determination of a dataset's tier.

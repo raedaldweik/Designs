@@ -709,7 +709,7 @@ def test_demo_reset_is_guarded_and_reproducible(client, tmp_path):
     before = SqliteSource(get_config().source_db).snapshot_hash(TABLES)
     run = published(client)
     data = write_sample(tmp_path / "s.xlsx").read_bytes()
-    client.post("/api/sources/upload", files={"file": ("s.xlsx", data)}, data={"synthetic_attestation": "true"})
+    client.post("/api/sources/upload", files={"file": ("s.xlsx", data)}, data={"attestation": "true"})
     assert len(client.get("/api/sources").json()["sources"]) == 2
     assert client.post("/api/demo/reset", json={"confirm": "yes"}).status_code == 422
     r = client.post("/api/demo/reset", json={"confirm": "RESET"})
@@ -788,7 +788,8 @@ def test_settings_and_health_report_real_integration_status(client):
     assert health["integrations"]["slm"]["status"] == "not_configured"
     assert health["integrations"]["on_prem"]["status"] == "simulated"
     assert "gemini" not in json.dumps(health).lower()
-    assert health["environment"] == {"label": "Cloud demo · simulated on-prem", "simulated_on_prem": True, "synthetic_only": True}
+    assert health["environment"] == {"label": "On-premises", "simulated_on_prem": True, "synthetic_only": True}
+    assert health["reviewer"] == {"name": "Data Steward", "role": "Privacy Office"}
     assert health["limits"]["allowed_extensions"] == [".xlsx", ".csv"] and health["limits"]["max_upload_mb"] == 10
     r = client.patch("/api/settings", json={"ai_mode": "slm"})
     assert r.status_code == 422 and error_code(r) == "SLM_NOT_CONFIGURED"

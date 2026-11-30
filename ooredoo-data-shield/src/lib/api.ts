@@ -6,10 +6,16 @@ import type {
   ConnectorTestResult,
   CreateRunRequest,
   DataPassport,
+  DatasetClassification,
+  DocPage,
+  DocPolicyPatch,
+  DocumentSummary,
   DestinationView,
   Health,
   Method,
   Policy,
+  PolicyCatalog,
+  PolicyCatalogPatch,
   PolicyPatchRequest,
   PreviewPage,
   Run,
@@ -77,7 +83,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       cache: 'no-store',
     });
   } catch {
-    throw new ApiError(0, 'BACKEND_UNREACHABLE', 'The Data Shield engine is not reachable. Start the backend on port 8000.');
+    throw new ApiError(0, 'BACKEND_UNREACHABLE', 'The engine is not reachable. Start the backend on port 8000.');
   }
   if (!res.ok) throw await parseError(res);
   return (await res.json()) as T;
@@ -106,6 +112,7 @@ export const api = {
   upload: (file: File) => {
     const form = new FormData();
     form.append('file', file);
+    form.append('attestation', 'true');
     form.append('synthetic_attestation', 'true');
     return request<UploadResponse>('/sources/upload', { method: 'POST', body: form });
   },
@@ -146,6 +153,29 @@ export const api = {
   audit: (p: { run_id?: string; limit?: number } = {}) =>
     request<{ events: AuditEvent[] }>(`/audit${qs(p)}`).then((r) => r.events),
   auditExportUrl: (runId?: string | null) => `${apiBase()}/api/audit/export${qs({ run_id: runId })}`,
+
+  catalog: () => request<PolicyCatalog>('/policy'),
+  patchCatalog: (body: PolicyCatalogPatch) => request<PolicyCatalog>('/policy', { method: 'PATCH', body: JSON.stringify(body) }),
+  classification: (sourceId: string) => request<DatasetClassification>(`/sources/${sourceId}/classification`),
+
+  documents: () => request<{ documents: DocumentSummary[] }>('/documents').then((r) => r.documents),
+  document: (id: string) => request<DocumentSummary>(`/documents/${id}`),
+  uploadDocument: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('attestation', 'true');
+    return request<DocumentSummary>('/documents', { method: 'POST', body: form });
+  },
+  deleteDocument: (id: string) => request<{ ok: boolean }>(`/documents/${id}`, { method: 'DELETE' }),
+  documentPage: (id: string, page: number) => request<DocPage>(`/documents/${id}/pages/${page}`),
+  documentImageUrl: (id: string, page: number, side: 'original' | 'protected', v: string | number, reveal = false) =>
+    `${apiBase()}/api/documents/${id}/pages/${page}/${side}.png${qs({ v, reveal: side === 'original' && reveal ? true : undefined })}`,
+  patchDocumentPolicy: (id: string, body: DocPolicyPatch) =>
+    request<DocumentSummary>(`/documents/${id}/policy`, { method: 'PATCH', body: JSON.stringify(body) }),
+  approveDocument: (id: string) => post<DocumentSummary>(`/documents/${id}/approve`),
+  documentDownloadUrl: (id: string) => `${apiBase()}/api/documents/${id}/download`,
+  documentManifestUrl: (id: string) => `${apiBase()}/api/documents/${id}/manifest`,
+  sampleDocumentUrl: () => `${apiBase()}/api/sample-document`,
 
   settings: () => request<Settings>('/settings'),
   patchSettings: (body: { fault_injection_enabled?: boolean; detectors?: { id: string; enabled: boolean }[] }) =>

@@ -1,4 +1,4 @@
-"""Append-only demo audit trail (metadata only — no raw values, no keys).
+"""Append-only audit trail (metadata only — no raw values, no keys).
 
 Local SQLite storage; append-only by convention, not tamper-evident."""
 from __future__ import annotations
@@ -8,7 +8,7 @@ import io
 import json
 import sqlite3
 
-from .config import REVIEWER_NAME, REVIEWER_ROLE
+from .config import reviewer_name, reviewer_role
 from .db import meta, now_iso
 
 LABELS = {
@@ -25,12 +25,14 @@ LABELS = {
     "policy.approved": "Policy approved",
     "policy.rejected": "Policy rejected",
     "policy.revised": "Policy reopened for revision",
+    "policy.catalog.changed": "Policy catalogue changed",
+    "policy.catalog.blocked": "Policy catalogue change blocked",
     "transform.started": "Transformation started",
     "transform.completed": "Transformation completed",
     "transform.cancelled": "Transformation cancelled",
     "transform.failed": "Transformation failed",
     "transform.blocked": "Transformation blocked",
-    "transform.fault_injected": "Demo fault injected",
+    "transform.fault_injected": "Validation self-test fault injected",
     "validation.passed": "Validation passed",
     "validation.failed": "Validation failed",
     "publish.authorised": "Publish authorised with approval",
@@ -38,15 +40,15 @@ LABELS = {
     "publish.failed": "Publish failed",
     "publish.blocked": "Publish blocked",
     "export.downloaded": "Protected export downloaded",
-    "preview.revealed": "Demo reveal of source preview",
-    "upload.accepted": "Upload accepted",
+    "preview.revealed": "Source values revealed",
+    "upload.accepted": "Upload authorised",
     "upload.rejected": "Upload rejected",
     "connector.tested": "Connector tested",
     "connector.imported": "Connector snapshot imported",
     "connector.rejected": "Connector import failed",
     "source.updated": "Dataset updated",
     "source.deleted": "Dataset deleted",
-    "demo.reset": "Demo reset",
+    "demo.reset": "Workspace reset",
     "settings.changed": "Settings changed",
     "run.retry": "Stage retried",
 }
@@ -54,7 +56,9 @@ LABELS = {
 
 def log(conn: sqlite3.Connection, type_: str, run_id: str | None = None, status: str = "ok",
         message: str = "", counts: dict | None = None, policy_version: int | None = None,
-        actor: str = REVIEWER_NAME, role: str = REVIEWER_ROLE) -> None:
+        actor: str | None = None, role: str | None = None) -> None:
+    actor = actor if actor is not None else reviewer_name()
+    role = role if role is not None else reviewer_role()
     conn.execute(
         "INSERT INTO audit_events (ts, run_id, actor, role, type, label, status, policy_version, message, counts) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -65,7 +69,7 @@ def log(conn: sqlite3.Connection, type_: str, run_id: str | None = None, status:
 
 def log_now(type_: str, run_id: str | None = None, status: str = "ok", message: str = "",
             counts: dict | None = None, policy_version: int | None = None,
-            actor: str = REVIEWER_NAME, role: str = REVIEWER_ROLE) -> None:
+            actor: str | None = None, role: str | None = None) -> None:
     with meta(write=True) as conn:
         log(conn, type_, run_id, status, message, counts, policy_version, actor, role)
 

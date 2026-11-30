@@ -4,6 +4,9 @@ uvicorn==0.54.0
 cryptography==50.0.1
 openpyxl==3.1.5
 python-multipart==0.0.32
+pypdfium2==5.14.0               # PDF parsing + rendering (PDFium; BSD-3-Clause / Apache-2.0)
+Pillow==13.0.0.post1            # drawing the protected page images (MIT-CMU)
+reportlab==5.0.1                # writes the sample PDF only (BSD)
 httpx==0.29.0
 pytest==9.1.1
 

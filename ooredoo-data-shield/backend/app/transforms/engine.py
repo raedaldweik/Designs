@@ -105,6 +105,15 @@ def scan_disabled(run: sqlite3.Row) -> frozenset[str]:
         return frozenset()
 
 
+def scan_rules_off(run: sqlite3.Row) -> frozenset[str]:
+    """Column-name rules that were switched off when this run was scanned (same set is reused later,
+    so the transformation and the validation gate see every cell exactly as the scan did)."""
+    try:
+        return frozenset(json.loads(run["stats_json"] or "{}").get("metadata_rules_disabled", []))
+    except ValueError:
+        return frozenset()
+
+
 def protect_token(action: str, info_type: str, raw: str, deterministic: bool) -> str:
     """One protected token for one raw value (the single place the three methods are applied)."""
     if action == "REDACT":
@@ -238,6 +247,7 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
     columns_by_table = {t: src.columns(t) for t in tables}
     plan = build_plan(rules, columns_by_table, join_key_columns(src.relationships(tables)))
     disabled = scan_disabled(run)
+    hints_off = scan_rules_off(run)
     chunk_size = max(50, min(int(get_settings()["chunk_size"]), 5000))
     rows_total = sum(r[0] for r in conn.execute("SELECT row_count FROM run_tables WHERE run_id = ?", (run_id,)))
 
@@ -268,7 +278,7 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
         for t in tables:
             columns = columns_by_table[t]
             cplans = plan[t]
-            ctxs = [ColumnContext(t, c.name, c.data_type, schema_hint(c.name)) for c in columns]
+            ctxs = [ColumnContext(t, c.name, c.data_type, schema_hint(c.name, hints_off)) for c in columns]
             ddl = ", ".join(f"{q(cp.name)} {cp.staged_type}" for cp in cplans)
             stg.execute(f"CREATE TABLE {q(t)} ({ddl})")
             insert_sql = (f"INSERT INTO {q(t)} (rowid, {', '.join(q(c.name) for c in columns)}) "
@@ -396,7 +406,7 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
 
 
 def _inject_fault(stg: sqlite3.Connection, src, rules: list[dict], tables: list[str]) -> str | None:
-    """DEMO ONLY: deliberately restore three raw values in staging so the validation gate fails."""
+    """Validation self-test: deliberately restore three raw values in staging so the validation gate fails."""
     candidates = [r for r in rules if r["scope"] == "COLUMN" and not is_whole_field(r)
                   and r["action"] != "RETAIN" and r["table"] in tables and is_text_type(r.get("col_type", "TEXT"))]
     candidates.sort(key=lambda r: (-SEVERITY_ORDER[r["severity"]], tables.index(r["table"]), r["column"]))
@@ -412,6 +422,6 @@ def _inject_fault(stg: sqlite3.Connection, src, rules: list[dict], tables: list[
             continue
         for row_id, raw in rows:
             stg.execute(f"UPDATE {q(t)} SET {q(col)} = ? WHERE rowid = ?", (raw, row_id))
-        return (f"Demo fault injection: {len(rows)} raw value(s) were deliberately restored in staging "
-                f"({t}.{col}) to demonstrate that the validation gate blocks publishing.")
+        return (f"Validation self-test: {len(rows)} raw value(s) were deliberately restored in staging "
+                f"({t}.{col}) to confirm that the validation gate blocks publishing.")
     return None

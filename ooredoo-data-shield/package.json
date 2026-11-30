@@ -2,7 +2,7 @@
   "name": "ooredoo-data-shield",
   "private": true,
   "version": "0.1.0",
-  "description": "Ooredoo Data Shield \u2014 Intelligent Data Privacy & Protection (concept presales demo, synthetic data only)",
+  "description": "Ooredoo Data Protection: hash, mask or encrypt sensitive data in tables and PDFs (concept build, synthetic data only)",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

@@ -10,7 +10,7 @@
   versioned output ``psn:v1:<domain>:<64 hex>``.
 * Redaction marker: ``[REDACTED]``.
 
-Keys come from the environment or a local demo key file. They never leave this
+Keys come from the environment or a local key file. They never leave this
 module: nothing here is returned by the API, logged, audited or written to a dataset.
 Production key management / rotation needs a dedicated design.
 """
@@ -109,7 +109,7 @@ def _load_keys() -> _Keys:
                 fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
                 with os.fdopen(fd, "w") as fh:
                     json.dump({
-                        "note": "DEMO KEYS — generated locally for synthetic data only. Never commit or reuse.",
+                        "note": "Generated locally on first start. Never commit, copy or reuse.",
                         "encryption_key_id": ENC_KEY_ID,
                         "hmac_key_id": HMAC_KEY_ID,
                         "encryption_key": base64.urlsafe_b64encode(enc).decode(),

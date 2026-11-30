@@ -185,8 +185,8 @@ def main() -> None:
 
         sample = client.get("/api/sample-spreadsheet")
         sample.raise_for_status()
-        up = client.post("/api/sources/upload", files={"file": ("novel_synthetic_sample.xlsx", sample.content)},
-                         data={"synthetic_attestation": "true"})
+        up = client.post("/api/sources/upload", files={"file": ("sample_support_cases.xlsx", sample.content)},
+                         data={"attestation": "true"})
         up.raise_for_status()
         source = up.json()["source"]
         print(f"\nupload accepted: {source['name']} · {source['table_count']} sheet(s) · {source['row_count']} rows · warnings: {up.json()['warnings']}")

@@ -3,15 +3,17 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Cpu, History, Info, LayoutGrid, Plug, Settings, Shield, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, Cpu, FileText, History, Info, LayoutGrid, Plug, Scale, Settings, X, XCircle } from 'lucide-react';
 import { useApp } from '@/lib/app-context';
 import { cx } from '@/lib/format';
+import { APP_NAME, LOGO } from '@/lib/brand';
 import { Atmosphere } from './Atmosphere';
 
-const LOGO = '/assets/ooredoo/hd/ooredoo-logo-concept-alpha.png';
 
 const NAV = [
-  { href: '/workspace', label: 'Workspace', icon: LayoutGrid },
+  { href: '/workspace', label: 'Tables', icon: LayoutGrid },
+  { href: '/documents', label: 'Documents', icon: FileText },
+  { href: '/policy', label: 'Policy', icon: Scale },
   { href: '/connectors', label: 'Connectors', icon: Plug },
   { href: '/history', label: 'History', icon: History },
 ];
@@ -20,7 +22,7 @@ function TopBar() {
   const pathname = usePathname();
   const { health } = useApp();
   const slm = health?.integrations.slm.status === 'active';
-  const reviewer = health?.reviewer ?? { name: 'Demo Analyst', role: 'Privacy Analyst' };
+  const reviewer = health?.reviewer ?? { name: 'Data Steward', role: 'Privacy Office' };
   const initials = reviewer.name
     .split(/\s+/)
     .map((p) => p[0])
@@ -31,14 +33,11 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-art" aria-hidden />
-      <Link href="/" className="brandmark" aria-label="Ooredoo Data Shield">
+      <Link href="/workspace" className="brandmark" aria-label={`Ooredoo ${APP_NAME}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="logo" src={LOGO} alt="Ooredoo (concept wordmark)" />
+        <img className="logo" src={LOGO} alt="Ooredoo" />
         <span className="divider" aria-hidden />
-        <span className="product">
-          <Shield className="shield" size={26} strokeWidth={1.7} />
-          <span className="title">Data Shield</span>
-        </span>
+        <span className="title">{APP_NAME}</span>
       </Link>
 
       <nav className="topnav" aria-label="Primary">
@@ -52,19 +51,15 @@ function TopBar() {
 
       <div className="spacer" />
 
-      <span className="demo-notice" role="note" title="Demo · synthetic data · simulated on-prem">
-        <i className="dot" aria-hidden />
-        DEMO · SYNTHETIC DATA<span className="long"> · SIMULATED ON-PREM</span>
-      </span>
       <span className="pill" title={health?.ai.detail ?? 'Local model status'}>
         <Cpu size={15} style={{ color: slm ? 'var(--success)' : 'var(--muted)' }} />
-        <span className="lbl">{slm ? `SLM · ${health?.ai.model ?? 'local'}` : 'SLM off'}</span>
+        <span className="lbl">{slm ? health?.ai.model ?? 'Local model' : 'Rules engine'}</span>
         <i className={slm ? 'on' : 'off'} aria-hidden />
       </span>
       <Link href="/settings" className={cx('icon-btn', pathname.startsWith('/settings') && 'on')} aria-label="Settings" title="Settings">
         <Settings size={18} />
       </Link>
-      <span className="avatar" title={`${reviewer.name} · ${reviewer.role} (local demo identity)`}>
+      <span className="avatar" title={`${reviewer.name} · ${reviewer.role}`}>
         {initials}
       </span>
     </header>
@@ -110,8 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="backend-banner" role="alert">
               <AlertTriangle size={18} style={{ color: 'var(--brand-hi)', flex: 'none' }} />
               <span>
-                The Data Shield engine is not reachable, so no data can be shown. Start it with <code>npm run backend</code> (port 8000) — the
-                page reconnects automatically.
+                The engine is not reachable. Start it with <code>npm run backend</code> (port 8000). This page reconnects automatically.
               </span>
             </div>
           )}

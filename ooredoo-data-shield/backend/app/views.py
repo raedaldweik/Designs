@@ -18,11 +18,17 @@ from .sources.adapter import open_readonly, q
 from .sources.registry import SourceRecord, get_source
 from .state import load_run, run_options, run_tables
 from .transforms.crypto import DOMAIN_TO_INFO, ENC_TOKEN_RE, PSN_TOKEN_RE, TOKEN_RE, shorten_token
-from .transforms.engine import cell_parts, nulls_out, plan_for, protect_token, scan_disabled, staging_path
+from .transforms.engine import (cell_parts, nulls_out, plan_for, protect_token, scan_disabled, scan_rules_off,
+                                staging_path)
 
 
 def _disabled() -> frozenset[str]:
     return frozenset(get_settings()["detectors_disabled"])
+
+
+def _hints_off() -> frozenset[str]:
+    """Column-name rules switched off in the policy catalogue (current setting)."""
+    return frozenset(get_settings().get("metadata_rules_disabled") or [])
 
 
 def detector_info(det_id: str) -> dict:
@@ -51,6 +57,7 @@ def table_schema(record: SourceRecord, table: str, run_id: str | None) -> dict:
                 for r in conn.execute("SELECT * FROM field_stats WHERE run_id = ? AND tbl = ?", (run_id, table)):
                     by_col.setdefault(r["col"], []).append(r)
     out_cols = []
+    hints_off = _hints_off()
     for c in columns:
         classification = None
         if classified:
@@ -71,7 +78,7 @@ def table_schema(record: SourceRecord, table: str, run_id: str | None) -> dict:
             "name": c.name, "display_name": src.column_display(table, c.name), "data_type": c.data_type,
             "nullable": c.nullable, "primary_key": c.primary_key,
             "foreign_key": {"table": fk["to_table"], "column": fk["to_column"]} if fk else None,
-            "schema_hint": schema_hint(c.name), "classification": classification,
+            "schema_hint": schema_hint(c.name, hints_off), "classification": classification,
         })
     rels = [r for r in src.relationships() if table in (r["from_table"], r["to_table"])]
     return {"source_id": record.id, "table": table, "display_name": src.table_display(table),
@@ -99,13 +106,14 @@ def preview_page(record: SourceRecord, table: str, page: int, page_size: int, re
     page_size = max(1, min(int(page_size), 100))
     columns = src.columns(table)
     rows, filtered, total = src.page(table, page, page_size, (search or "").strip()[:100], sort or "", order or "asc")
-    ctxs = [ColumnContext(table, c.name, c.data_type, schema_hint(c.name)) for c in columns]
+    hints_off = _hints_off()
+    ctxs = [ColumnContext(table, c.name, c.data_type, schema_hint(c.name, hints_off)) for c in columns]
     disabled = _disabled()
     out_rows = [{"row_id": r[0], "cells": [_preview_cell(v, ctxs[i], disabled, reveal) for i, v in enumerate(r[1:])]}
                 for r in rows]
     if reveal:
         audit.log_now("preview.revealed", status="info",
-                      message=f"Demo-only reveal of unmasked source preview: {record.name} · {table} · page {page} ({len(out_rows)} rows).",
+                      message=f"Unmasked source preview revealed: {record.name} · {table} · page {page} ({len(out_rows)} rows).",
                       counts={"rows": len(out_rows)})
     return {
         "table": table, "page": page, "page_size": page_size, "total_rows": total, "filtered_rows": filtered,
@@ -318,7 +326,7 @@ def _protected_cell(staged, source_value, cp, ctx: ColumnContext, disabled: froz
         tokens_text = _align(staged, parts)
         if tokens_text is not None:
             return _assemble(parts, cp, tokens_text)
-    # Not what the plan produces (e.g. the demo fault): show well-formed tokens only, claim nothing else.
+    # Not what the plan produces (e.g. the self-test fault): show well-formed tokens only, claim nothing else.
     found = list(TOKEN_RE.finditer(staged))
     if not found:
         return {"value": staged, "display": staged, "action": "RETAIN", "tokens": []}
@@ -442,7 +450,8 @@ def run_preview(run_id: str, table: str | None, page: int, page_size: int, revea
     columns = src.columns(target)
     plan = plan_for(src, rules, tables, [target])[target]
     disabled = scan_disabled(run)
-    ctxs = [ColumnContext(target, c.name, c.data_type, schema_hint(c.name)) for c in columns]
+    hints_off = scan_rules_off(run)
+    ctxs = [ColumnContext(target, c.name, c.data_type, schema_hint(c.name, hints_off)) for c in columns]
     col_sql = ", ".join(q(c.name) for c in columns)
     offset = (page - 1) * page_size
 
@@ -503,7 +512,7 @@ def run_preview(run_id: str, table: str | None, page: int, page_size: int, revea
             col["examples"] = _example(more, plan[i], ctxs[i], disabled)
     if reveal:
         audit.log_now("preview.revealed", run_id, status="info",
-                      message=f"Demo-only reveal of unmasked source values in the live preview: {target} · page {page}.",
+                      message=f"Unmasked source values revealed in the live preview: {target} · page {page}.",
                       counts={"rows": len(rows)})
     return {**base, "available": True, "columns": out_columns, "rows": rows}
 
@@ -548,8 +557,9 @@ def comparison(run_id: str, table: str | None, page: int, page_size: int, reveal
     if not available:
         return base
     disabled = scan_disabled(run)
+    hints_off = scan_rules_off(run)
     plan = plan_for(src, rules, tables, [target])[target]
-    ctxs = [ColumnContext(target, c.name, c.data_type, schema_hint(c.name)) for c in columns]
+    ctxs = [ColumnContext(target, c.name, c.data_type, schema_hint(c.name, hints_off)) for c in columns]
     sconn = open_readonly(stg)
     try:
         if not sconn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?", (target,)).fetchone():
@@ -574,7 +584,7 @@ def comparison(run_id: str, table: str | None, page: int, page_size: int, reveal
         })
     if reveal:
         audit.log_now("preview.revealed", run_id, status="info",
-                      message=f"Demo-only reveal of unmasked source values in the before/after comparison: {target} · page {page}.",
+                      message=f"Unmasked source values revealed in the before/after comparison: {target} · page {page}.",
                       counts={"rows": len(rows)})
     base["rows"] = rows
     return base

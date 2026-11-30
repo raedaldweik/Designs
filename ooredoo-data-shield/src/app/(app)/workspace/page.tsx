@@ -15,6 +15,7 @@ import {
   CircleAlert,
   Cpu,
   Database,
+  DatabaseZap,
   Download,
   Eye,
   EyeOff,
@@ -39,7 +40,7 @@ import { Chip, Drawer, MaskedText, Meter, Notice, SkeletonRows } from '@/compone
 import { api, ApiError } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
 import { cx, dateTime, num, shortHash } from '@/lib/format';
-import { ACTION_DONE, ACTION_LABEL, METHODS, METHOD_META, infoTypeLabel, infoTypeName, isActive, reached } from '@/lib/meta';
+import { ACTION_DONE, ACTION_LABEL, METHODS, METHOD_META, STATE_LABEL, infoTypeLabel, infoTypeName, isActive, reached } from '@/lib/meta';
 import type { Action, Method, Policy, PolicyRule, PreviewCell, PreviewColumn, ProtectedCell, SourceSummary } from '@/lib/types';
 
 const METHOD_ICON: Record<Method, LucideIcon> = { HASH: Hash, MASK: EyeOff, ENCRYPT: LockKeyhole };
@@ -145,7 +146,7 @@ export default function WorkspacePage() {
 
   // as many rows as the viewport comfortably holds, so the whole flow sits on one screen
   useEffect(() => {
-    const fit = () => setRows(Math.max(6, Math.min(14, Math.floor((window.innerHeight - (window.innerHeight <= 960 ? 524 : 600)) / 38))));
+    const fit = () => setRows(Math.max(6, Math.min(14, Math.floor((window.innerHeight - (window.innerHeight <= 960 ? 524 : 566)) / 38))));
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
@@ -273,30 +274,30 @@ export default function WorkspacePage() {
 
   const step = setup ? 0 : !run ? 0 : run.state === 'PUBLISHED' ? 4 : reached(run.state, 'APPROVED') ? 3 : hasPolicy ? 2 : 1;
   const agentLine = (() => {
-    if (setup) return 'I read every row, tag what is sensitive and suggest how to protect each column. You decide. Then I write.';
+    if (setup) return 'Reads every row, tags sensitive columns and proposes a method for each. Nothing is written until it is approved.';
     if (!run) return '';
     switch (run.state) {
       case 'SOURCE_READY':
-        return 'Source snapshot fixed. Starting the read…';
+        return 'Starting…';
       case 'SCANNING':
-        return `Reading ${num(stats?.records_scanned)} of ${num(stats?.records_total)} rows and tagging infoTypes.`;
+        return `Reading ${num(stats?.records_scanned)} of ${num(stats?.records_total)} rows.`;
       case 'SCANNED':
       case 'POLICY_PROPOSED':
-        return 'Read complete. Choosing a method for each sensitive column…';
+        return 'Classifying columns…';
       case 'AWAITING_APPROVAL':
-        return `I found sensitive data in ${num(stats?.fields_with_findings)} of ${num(stats?.fields_total)} columns. The right-hand table is exactly what I will write — change any column you like.`;
+        return `${num(stats?.fields_with_findings)} of ${num(stats?.fields_total)} columns contain sensitive data. The table on the right is what will be written.`;
       case 'APPROVED':
-        return 'Approved. Starting the write…';
+        return 'Starting the write…';
       case 'TRANSFORMING':
-        return `Writing ${num(stats?.transform?.rows_processed)} of ${num(stats?.transform?.rows_total)} protected rows.`;
+        return `Writing ${num(stats?.transform?.rows_processed)} of ${num(stats?.transform?.rows_total)} rows.`;
       case 'VALIDATING':
       case 'READY_TO_PUBLISH':
       case 'PUBLISHING':
-        return 'Checking my own work before anything lands in the destination.';
+        return 'Validating output.';
       case 'PUBLISHED':
-        return `Done. ${num(stats?.publish?.rows)} protected rows written and ${stats?.validation.passed}/${stats?.validation.total} checks passed.`;
+        return `${num(stats?.publish?.rows)} rows written · ${stats?.validation.passed}/${stats?.validation.total} checks passed.`;
       case 'VALIDATION_FAILED':
-        return 'My checks failed, so nothing was written to the destination.';
+        return 'Validation failed. Nothing was written to the destination.';
       case 'CANCELLED':
         return 'Stopped. Nothing was written.';
       default:
@@ -326,13 +327,28 @@ export default function WorkspacePage() {
   return (
     <>
       {/* ───── hero strip ───── */}
-      <section className="card ws-hero" aria-label="Protecting what matters">
+      <section className="card ws-hero" aria-label="Job">
         <div className="art" aria-hidden />
-        <div className="overline">OOREDOO DATA SHIELD</div>
+        <div className="overline">
+          {setup ? 'New job' : `Job ${run?.short_id ?? ''}`}
+          {source?.classification ? ` · ${source.classification}` : ''}
+        </div>
         <h1>
-          Protecting What <em className="grad-brand">Matters</em>
+          <span className="ellipsis">{source?.name ?? 'Select a dataset'}</span>
+          <span className="to" aria-hidden>
+            →
+          </span>
+          <em className="mono">{!setup && run ? run.destination.dataset : 'protected copy'}</em>
         </h1>
-        <p>An on-prem agent reads your table, protects what is sensitive, and writes a table you can use — with you in the loop.</p>
+        <p className="tnum">
+          {setup
+            ? source
+              ? `${num(source.table_count)} table${source.table_count === 1 ? '' : 's'} · ${num(source.row_count)} rows · ${source.engine_label}`
+              : ''
+            : run
+              ? `${num(run.tables.length)} table${run.tables.length === 1 ? '' : 's'} · ${num(run.stats.records_total)} rows · ${STATE_LABEL[run.state]}${run.policy_version ? ` · policy v${run.policy_version}` : ''}`
+              : ''}
+        </p>
       </section>
 
       {/* ───── read → agent → write ───── */}
@@ -358,11 +374,11 @@ export default function WorkspacePage() {
               )}
             </div>
             {source?.classification && (
-              <Chip tone="bad" title="Classification tier declared for this dataset by its owner">
-                {source.classification} · declared
+              <Chip tone="bad" title="Classification tier declared by the data owner">
+                {source.classification}
               </Chip>
             )}
-            <button className={cx('icon-btn', reveal && 'on')} onClick={() => setReveal((v) => !v)} title={reveal ? 'Mask source values' : 'Reveal synthetic source values (logged)'} aria-pressed={reveal}>
+            <button className={cx('icon-btn', reveal && 'on')} onClick={() => setReveal((v) => !v)} title={reveal ? 'Mask source values' : 'Show source values (logged)'} aria-pressed={reveal}>
               {reveal ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </header>
@@ -443,7 +459,7 @@ export default function WorkspacePage() {
         </section>
 
         {/* agent */}
-        <section className="card agent" aria-label="On-prem agent">
+        <section className="card agent" aria-label="Agent">
           <span className="port read" aria-hidden>
             <i />
             <b>READ</b>
@@ -456,12 +472,12 @@ export default function WorkspacePage() {
             <div className="orb-art" aria-hidden />
             {active && <i className="orb-ring" aria-hidden />}
           </div>
-          <h2>On-prem agent</h2>
+          <h2>Agent</h2>
           <span className="slm" title={health?.ai.detail}>
-            <Cpu size={13} /> {slmOn ? `SLM · ${health?.ai.model ?? 'local'}` : 'SLM off · rules only'}
+            <Cpu size={13} /> {slmOn ? health?.ai.model ?? 'Local model' : 'Rules engine'}
           </span>
           <ol className="steps" aria-label="Progress">
-            {['Read', 'Classify', 'Your call', 'Write'].map((s, i) => (
+            {['Read', 'Classify', 'Review', 'Write'].map((s, i) => (
               <li key={s} className={cx(step > i && 'done', step === i && !setup && 'now', failed && step === i && 'bad')}>
                 <i>{step > i ? <Check size={11} strokeWidth={3} /> : i + 1}</i>
                 {s}
@@ -473,6 +489,16 @@ export default function WorkspacePage() {
           </p>
           {!setup && run?.state === 'SCANNING' && <Meter value={scanPct} tone="info" live label="Rows read" />}
           {!setup && run?.state === 'TRANSFORMING' && <Meter value={writePct} tone="ok" live label="Rows written" />}
+          {written && stats?.transform && (
+            <dl className="tally" aria-label="Values protected">
+              {METHODS.map((m) => (
+                <div key={m} className={m}>
+                  <dt>{ACTION_DONE[m]}</dt>
+                  <dd className="tnum">{num(stats.transform?.action_counts[m] ?? 0)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
 
           {hasPolicy && !written && !reached(run?.state, 'APPROVED') && (
             <div className="methods" role="radiogroup" aria-label="Protection method for every sensitive column">
@@ -480,8 +506,8 @@ export default function WorkspacePage() {
               <button role="radio" aria-checked={preset === 'RECOMMENDED'} className={cx('method REC', preset === 'RECOMMENDED' && 'on')} disabled={!editable || !!busy} onClick={() => applyAll('RECOMMENDED')}>
                 <Sparkles size={16} />
                 <span>
-                  <b>Agent&apos;s pick</b>
-                  <small>Best method per column</small>
+                  <b>Recommended</b>
+                  <small>Policy default per column</small>
                 </span>
               </button>
               {METHODS.map((m) => {
@@ -515,8 +541,8 @@ export default function WorkspacePage() {
         {/* destination */}
         <section className={cx('card solid pane dest', written && 'written')} aria-label="Destination table">
           <header className="pane-head">
-            <span className="pane-ico ok">
-              <ShieldCheck size={18} strokeWidth={1.7} />
+            <span className="pane-ico">
+              <DatabaseZap size={18} strokeWidth={1.7} />
             </span>
             <div className="grow">
               <div className="pane-k">Destination · {written ? 'written' : hasPolicy ? 'preview' : 'empty'}</div>
@@ -616,8 +642,8 @@ export default function WorkspacePage() {
               {!hasPolicy ? (
                 <div className="dest-empty">
                   <div className="ghost" aria-hidden />
-                  <b>{setup ? 'Nothing written yet' : active ? 'The agent is reading…' : failed ? 'Nothing was written' : 'Waiting for the agent'}</b>
-                  <span>Scan the source and the agent proposes a protected version of this table for you to approve.</span>
+                  <b>{setup ? 'Nothing written yet' : active ? 'Reading source…' : failed ? 'Nothing was written' : 'Waiting for scan'}</b>
+                  <span>Run a scan to generate the protected version of this table.</span>
                 </div>
               ) : !preview ? (
                 <SkeletonRows rows={rows} />
@@ -692,7 +718,7 @@ export default function WorkspacePage() {
             ) : hasPolicy ? (
               <>
                 <span>
-                  {preview?.mode === 'written' ? 'Rows read back from staging' : 'Live preview · nothing written yet'} · {num(sensitiveCols)} protected column
+                  {preview?.mode === 'written' ? 'Staged output' : 'Preview · not written'} · {num(sensitiveCols)} protected column
                   {sensitiveCols === 1 ? '' : 's'} in this table
                 </span>
                 {validation && validation.status === 'failed' && (
@@ -702,28 +728,28 @@ export default function WorkspacePage() {
                 )}
               </>
             ) : (
-              <span className="faint">{run && !setup ? `${run.destination.label}` : 'Protected SQLite (local) — more destinations under Connectors'}</span>
+              <span className="faint">{run && !setup ? run.destination.label : 'Protected SQLite'}</span>
             )}
           </footer>
         </section>
       </div>
 
-      {/* ───── human in the loop ───── */}
-      <section className={cx('card hitl', hasPolicy && !written && pending.length > 0 && 'ask', written && 'done', failed && 'bad')} aria-label="Human in the loop">
+      {/* ───── review bar ───── */}
+      <section className={cx('card hitl', hasPolicy && !written && pending.length > 0 && 'ask', written && 'done', failed && 'bad')} aria-label="Review">
         <span className="hitl-ico">
           <UserCheck size={20} strokeWidth={1.7} />
         </span>
         <div className="hitl-k">
-          <b>Human in the loop</b>
-          <span>{health?.reviewer.name ?? 'Demo Analyst'}</span>
+          <b>{health?.reviewer.name ?? 'Data Steward'}</b>
+          <span>{health?.reviewer.role ?? 'Privacy Office'}</span>
         </div>
 
         <div className="hitl-mid">
           {setup || (!hasPolicy && !failed) ? (
-            <p>Nothing is written without your approval. The agent proposes; you choose Hash, Mask or Encrypt and sign off.</p>
+            <p>No pending decisions. Writes require approval.</p>
           ) : failed ? (
             <p>
-              <b>{run?.state === 'VALIDATION_FAILED' ? 'Checks failed — nothing reached the destination.' : run?.state === 'CANCELLED' ? 'Run stopped.' : 'Something went wrong.'}</b>{' '}
+              <b>{run?.state === 'VALIDATION_FAILED' ? 'Validation failed. Nothing was written.' : run?.state === 'CANCELLED' ? 'Run stopped.' : 'Run failed.'}</b>{' '}
               {run?.error?.message ?? ''}
             </p>
           ) : written ? (
@@ -731,8 +757,7 @@ export default function WorkspacePage() {
               <b>
                 Approved by {run?.approval?.reviewer} · {dateTime(run?.approval?.approved_at)}.
               </b>{' '}
-              {num(stats?.publish?.rows)} rows in {num(stats?.publish?.tables)} table{stats?.publish?.tables === 1 ? '' : 's'} written as policy v{run?.approval?.policy_version} —{' '}
-              {num(stats?.transform?.action_counts.HASH)} hashed, {num(stats?.transform?.action_counts.MASK)} masked, {num(stats?.transform?.action_counts.ENCRYPT)} encrypted.
+              {num(stats?.publish?.rows)} rows in {num(stats?.publish?.tables)} table{stats?.publish?.tables === 1 ? '' : 's'} written to <span className="mono">{run?.destination.dataset}</span> under policy v{run?.approval?.policy_version}.
             </p>
           ) : pending.length > 0 ? (
             <div className="asks">
@@ -742,7 +767,7 @@ export default function WorkspacePage() {
                     <span className="mono">
                       {r.table}.{r.column}
                     </span>
-                    <span>{infoTypeName(r.info_type)} · {num(r.findings)} values · not sure</span>
+                    <span>{infoTypeName(r.info_type)} · {num(r.findings)} values · needs decision</span>
                   </div>
                   <div className="ask-b">
                     {r.allowed
@@ -758,7 +783,7 @@ export default function WorkspacePage() {
             </div>
           ) : (
             <p>
-              <b>Every decision is made.</b> {num(sensitiveRules.length)} sensitive fields across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected
+              <b>No open decisions.</b> {num(sensitiveRules.length)} sensitive fields across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected
               {warnings.length > 0 && (
                 <span className="warn">
                   {' '}
@@ -772,7 +797,7 @@ export default function WorkspacePage() {
         <div className="hitl-cta">
           {setup || (!hasPolicy && !failed) ? (
             <span className="faint" style={{ fontSize: 12.5 }}>
-              {runLoading ? '' : 'Waiting for a scan'}
+              {runLoading ? '' : ''}
             </span>
           ) : failed ? (
             <>
@@ -792,7 +817,7 @@ export default function WorkspacePage() {
           ) : (
             <>
               {pending.length > 0 && (
-                <button className="btn btn-ghost" onClick={acceptAll} disabled={!!busy} aria-label={`Accept the agent's pick for all ${pending.length}`} title="Keep the agent's suggestion for every open decision">
+                <button className="btn btn-ghost" onClick={acceptAll} disabled={!!busy} aria-label={`Accept recommended for all ${pending.length}`} title="Keep the recommended method for every open decision">
                   {busy === 'accept' ? <LoaderCircle size={15} className="spin" /> : <Check size={15} />} Accept all {pending.length}
                 </button>
               )}
@@ -816,8 +841,8 @@ export default function WorkspacePage() {
       {/* ───── checks drawer ───── */}
       {checksOpen && validation && (
         <Drawer
-          title="The agent's checks"
-          sub={`${validation.checks.filter((c) => c.status === 'pass').length} of ${validation.checks.length} passed — run before anything is written to the destination`}
+          title="Validation"
+          sub={`${validation.checks.filter((c) => c.status === 'pass').length} of ${validation.checks.length} passed. Run before anything is written to the destination`}
           icon={<ShieldCheck size={20} style={{ color: validation.status === 'passed' ? 'var(--success)' : 'var(--brand-hi)', marginTop: 2 }} />}
           onClose={() => setChecksOpen(false)}
         >
@@ -835,12 +860,14 @@ export default function WorkspacePage() {
           <Notice tone={validation.residual.unprotected_findings ? 'bad' : 'ok'}>{validation.residual.statement}</Notice>
           <div className="inset" style={{ padding: 14 }}>
             <div className="label" style={{ marginBottom: 8 }}>
-              Honest limits
+              Limitations
             </div>
             <ul className="limits">
-              {validation.limitations.map((l, i) => (
-                <li key={i}>{l}</li>
-              ))}
+              {validation.limitations
+                .filter((l) => !/demo|synthetic|simulated/i.test(l))
+                .map((l, i) => (
+                  <li key={i}>{l}</li>
+                ))}
             </ul>
           </div>
         </Drawer>
@@ -893,7 +920,7 @@ function ColumnMethods({
                 <span className="opt-h">
                   <Icon size={15} />
                   <b>{a === 'RETAIN' ? 'Keep as is' : METHOD_META[m].label}</b>
-                  {single.recommended_action === a && <i>agent&apos;s pick</i>}
+                  {single.recommended_action === a && <i>recommended</i>}
                   {single.action === a && <Check size={14} className="tick" />}
                 </span>
                 {example && <code>{example}</code>}
@@ -903,7 +930,7 @@ function ColumnMethods({
                     : column.join_key && a === 'MASK'
                       ? 'Readable shape, but joins on this key will no longer work.'
                       : column.join_key && a === 'ENCRYPT'
-                        ? 'Deterministic encryption so joins still work — reversible with the key.'
+                        ? 'Deterministic encryption so joins still work. Reversible with the key.'
                         : METHOD_META[m].blurb}
                 </small>
               </button>
@@ -921,14 +948,14 @@ function ColumnMethods({
         <span className="mono">{column.name}</span>
         <span className="it">{column.rules.length} types found inside text</span>
       </header>
-      <p className="mix-hint">Only the sensitive pieces inside each note are replaced — the rest of the text stays readable.</p>
+      <p className="mix-hint">Only the sensitive pieces inside each note are replaced. The rest of the text stays readable.</p>
       <div className="mix">
         {column.rules.map((r) => (
           <div key={r.id} className="mix-row">
             <div>
               <b>{infoTypeName(r.info_type)}</b>
               <span>
-                {num(r.findings)} found{r.needs_review && r.review_status === 'pending' ? ' · not sure' : ''}
+                {num(r.findings)} found{r.needs_review && r.review_status === 'pending' ? ' · needs decision' : ''}
               </span>
             </div>
             <div className="mini" role="radiogroup" aria-label={`Method for ${infoTypeName(r.info_type)}`}>

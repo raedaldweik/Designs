@@ -51,7 +51,7 @@ SPECS: tuple[DetectorSpec, ...] = (
     DetectorSpec("email.pattern", "pattern", "E-mail pattern", "EMAIL_ADDRESS", False,
                  "RFC-style local@domain.tld pattern match on the value."),
     DetectorSpec("phone.international", "pattern", "International phone format", "PHONE_NUMBER", False,
-                 "+/00 country-code or 974-prefixed number. Format match only — does not verify that a number is in service; all-zero numbers are flagged as synthetic-format fixtures."),
+                 "+/00 country-code or 974-prefixed number. Format match only — does not verify that a number is in service; all-zero numbers are flagged as placeholders."),
     DetectorSpec("phone.local_context", "context", "Local phone number with context", "PHONE_NUMBER", False,
                  "Bare 8-digit local number accepted only with a phone-like column name or a nearby keyword (call, mobile, callback …)."),
     DetectorSpec("card.luhn", "checksum", "Payment card (IIN + Luhn)", "CREDIT_CARD_NUMBER", False,
@@ -59,19 +59,19 @@ SPECS: tuple[DetectorSpec, ...] = (
     DetectorSpec("ip.v4", "pattern", "IPv4 address", "IP_ADDRESS", False,
                  "Dotted-quad pattern with every octet validated to 0–255."),
     DetectorSpec("subscriber.pattern", "pattern", "Subscriber ID pattern", "CUSTOM_SUBSCRIBER_ID", True,
-                 "Custom demo infoType: SUB- followed by 5–8 digits."),
+                 "Custom infoType: SUB- followed by 5–8 digits."),
     DetectorSpec("payref.pattern", "pattern", "Payment reference pattern", "CUSTOM_PAYMENT_REFERENCE", True,
-                 "Custom demo infoType: PAY- followed by 8–16 upper-case alphanumerics."),
+                 "Custom infoType: PAY- followed by 8–16 upper-case alphanumerics."),
     DetectorSpec("qid.pattern", "pattern", "Qatar-ID-shaped number", "CUSTOM_QATAR_ID", True,
-                 "Custom demo infoType: 11 digits starting with 2 or 3. Pattern only — it does not validate a real government ID."),
+                 "Custom infoType: 11 digits starting with 2 or 3. Pattern only — it does not validate a real government ID."),
     DetectorSpec("imsi.pattern", "pattern", "IMSI (MCC 427)", "CUSTOM_IMSI", True,
-                 "Custom demo infoType: 15 digits starting with mobile country code 427."),
+                 "Custom infoType: 15 digits starting with mobile country code 427."),
     DetectorSpec("imei.luhn", "checksum", "IMEI (Luhn)", "CUSTOM_IMEI", True,
-                 "Custom demo infoType: 15 digits with a valid Luhn check digit."),
+                 "Custom infoType: 15 digits with a valid Luhn check digit."),
     DetectorSpec("dob.context", "context", "Date of birth (context)", "DATE_OF_BIRTH", False,
                  "A valid calendar date in a birth-date column, or next to a DOB / born keyword in text. Other dates are not treated as sensitive."),
     DetectorSpec("name.dictionary", "dictionary", "Person name (dictionary)", "PERSON_NAME", False,
-                 "Given name + family name pair found in the synthetic name dictionary."),
+                 "Given name + family name pair found in the built-in name dictionary."),
     DetectorSpec("name.heuristic", "schema_heuristic", "Person name (heuristic)", "PERSON_NAME", False,
                  "Name-like value in a name column, or a capitalised name after an honorific / 'spoke with'. Always flagged for analyst review."),
     DetectorSpec("location.address", "pattern", "Street address pattern", "LOCATION", False,
@@ -85,27 +85,58 @@ SPEC_BY_ID = {s.id: s for s in SPECS}
 
 # ───────────────────────── schema hints (hypotheses only) ─────────────────────────
 
-_HINTS: tuple[tuple[re.Pattern, str], ...] = (
-    (re.compile(r"e_?mail"), "EMAIL_ADDRESS"),
-    (re.compile(r"(^|_)(full|first|last|customer|contact|sur|subscriber|owner|person)_?name$|^name$"), "PERSON_NAME"),
-    (re.compile(r"phone|mobile|msisdn|whatsapp|(^|_)tel(_|$)|contact_?(no|num|number)|^contact$"), "PHONE_NUMBER"),
-    (re.compile(r"national_?id|qatar_?id|(^|_)qid(_|$)|id_?number|passport"), "CUSTOM_QATAR_ID"),
-    (re.compile(r"(^|_)dob(_|$)|birth"), "DATE_OF_BIRTH"),
-    (re.compile(r"card|(^|_)pan(_|$)|cc_?num"), "CREDIT_CARD_NUMBER"),
-    (re.compile(r"imei"), "CUSTOM_IMEI"),
-    (re.compile(r"imsi"), "CUSTOM_IMSI"),
-    (re.compile(r"subscriber|(^|_)sub_?id|customer_?id|account_?(id|no|number)"), "CUSTOM_SUBSCRIBER_ID"),
-    (re.compile(r"payment_?ref|pay_?ref"), "CUSTOM_PAYMENT_REFERENCE"),
-    (re.compile(r"(^|_)ip(_|$)|ip_?addr"), "IP_ADDRESS"),
-    (re.compile(r"(^|_)(region|city|area|municipality|zone|district|location|address)(_|$)"), "LOCATION"),
+@dataclass(frozen=True, slots=True)
+class NameRule:
+    """One column-name family. A match is only a hint; `detectors` lists the context detectors that use it."""
+    id: str
+    label: str
+    pattern: re.Pattern
+    keywords: str                      # the pattern in plain words (shown in the policy catalogue)
+    info_type: str
+    detectors: tuple[str, ...] = ()
+
+
+NAME_RULES: tuple[NameRule, ...] = (
+    NameRule("column.email", "E-mail columns", re.compile(r"e_?mail"), "email, e_mail", "EMAIL_ADDRESS"),
+    NameRule("column.person_name", "Person-name columns",
+             re.compile(r"(^|_)(full|first|last|customer|contact|sur|subscriber|owner|person)_?name$|^name$"),
+             "name, full_name, first_name, last_name, surname, customer_name, contact_name, subscriber_name, "
+             "owner_name, person_name", "PERSON_NAME", ("name.heuristic",)),
+    NameRule("column.phone", "Phone columns",
+             re.compile(r"phone|mobile|msisdn|whatsapp|(^|_)tel(_|$)|contact_?(no|num|number)|^contact$"),
+             "phone, mobile, msisdn, whatsapp, tel, contact, contact_no, contact_number", "PHONE_NUMBER",
+             ("phone.local_context",)),
+    NameRule("column.national_id", "National-ID columns",
+             re.compile(r"national_?id|qatar_?id|(^|_)qid(_|$)|id_?number|passport"),
+             "national_id, qatar_id, qid, id_number, passport", "CUSTOM_QATAR_ID"),
+    NameRule("column.birth_date", "Birth-date columns", re.compile(r"(^|_)dob(_|$)|birth"), "dob, birth",
+             "DATE_OF_BIRTH", ("dob.context",)),
+    NameRule("column.card", "Payment-card columns", re.compile(r"card|(^|_)pan(_|$)|cc_?num"), "card, pan, cc_num",
+             "CREDIT_CARD_NUMBER"),
+    NameRule("column.imei", "IMEI columns", re.compile(r"imei"), "imei", "CUSTOM_IMEI"),
+    NameRule("column.imsi", "IMSI columns", re.compile(r"imsi"), "imsi", "CUSTOM_IMSI"),
+    NameRule("column.subscriber", "Subscriber-ID columns",
+             re.compile(r"subscriber|(^|_)sub_?id|customer_?id|account_?(id|no|number)"),
+             "subscriber, sub_id, customer_id, account_id, account_no, account_number", "CUSTOM_SUBSCRIBER_ID"),
+    NameRule("column.payment_ref", "Payment-reference columns", re.compile(r"payment_?ref|pay_?ref"),
+             "payment_ref, pay_ref", "CUSTOM_PAYMENT_REFERENCE"),
+    NameRule("column.ip", "IP-address columns", re.compile(r"(^|_)ip(_|$)|ip_?addr"), "ip, ip_addr", "IP_ADDRESS"),
+    NameRule("column.location", "Location columns",
+             re.compile(r"(^|_)(region|city|area|municipality|zone|district|location|address)(_|$)"),
+             "region, city, area, municipality, zone, district, location, address", "LOCATION", ("location.coarse",)),
 )
+NAME_RULE_BY_ID = {r.id: r for r in NAME_RULES}
+
+# Detectors whose findings always wait for a reviewer.
+REVIEW_DETECTORS = frozenset({"name.heuristic", "location.coarse", "unknown.digits"})
 
 
-def schema_hint(column_name: str) -> str | None:
+def schema_hint(column_name: str, off: frozenset[str] = frozenset()) -> str | None:
+    """infoType suggested by the column name (first matching family wins). ``off`` = switched-off rule ids."""
     name = column_name.strip().lower()
-    for pattern, info_type in _HINTS:
-        if pattern.search(name):
-            return info_type
+    for rule in NAME_RULES:
+        if rule.id not in off and rule.pattern.search(name):
+            return rule.info_type
     return None
 
 
@@ -198,6 +229,9 @@ def _d_email(s, ctx, out):
         out.append(Match(m.start(), m.end(), "EMAIL_ADDRESS", "email.pattern", "deterministic", "HIGH", priority=88))
 
 
+_PLACEHOLDER_NOTE = "Placeholder number (all-zero subscriber part) — format match, not a number in service."
+
+
 def _d_phone_intl(s, ctx, out):
     for m in _PHONE_INTL.finditer(s):
         digits = re.sub(r"\D", "", m.group())
@@ -209,14 +243,14 @@ def _d_phone_intl(s, ctx, out):
             continue
         note = None
         if set(digits[-8:]) == {"0"}:
-            note = "Synthetic-format fixture (all-zero subscriber number) — format match, not a verified real number."
+            note = _PLACEHOLDER_NOTE
         out.append(Match(m.start(), m.end(), "PHONE_NUMBER", "phone.international", "deterministic", "HIGH",
                          note=note, priority=80))
     for m in _PHONE_974.finditer(s):
         digits = re.sub(r"\D", "", m.group())
         note = None
         if set(digits[-8:]) == {"0"}:
-            note = "Synthetic-format fixture (all-zero subscriber number) — format match, not a verified real number."
+            note = _PLACEHOLDER_NOTE
         out.append(Match(m.start(), m.end(), "PHONE_NUMBER", "phone.international", "deterministic", "HIGH",
                          note=note, priority=79))
 

@@ -40,7 +40,7 @@ export function UploadDropzone({
     }
     if (f.size > limits.max_upload_mb * 1024 * 1024) {
       setFile(null);
-      setError(`File is ${bytes(f.size)} — the demo limit is ${limits.max_upload_mb} MB.`);
+      setError(`File is ${bytes(f.size)}. The limit is ${limits.max_upload_mb} MB.`);
       return;
     }
     setFile(f);
@@ -99,7 +99,7 @@ export function UploadDropzone({
             </span>
             <label className="check" style={{ textAlign: 'left', fontSize: 12.5, marginTop: 4 }}>
               <input type="checkbox" checked={attested} onChange={(e) => setAttested(e.target.checked)} />
-              <span>I confirm this file contains synthetic data only — no real customer information.</span>
+              <span>I am authorised to process this file.</span>
             </label>
             <button className="btn btn-primary btn-sm" disabled={!attested || busy} onClick={upload} style={{ marginTop: 4 }}>
               {busy ? <LoaderCircle size={14} className="spin" /> : <CloudUpload size={14} />}

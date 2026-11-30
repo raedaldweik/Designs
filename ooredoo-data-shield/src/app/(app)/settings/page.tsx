@@ -2,12 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Cpu, LoaderCircle, RotateCcw, ScanSearch, Trash2, Wrench } from 'lucide-react';
+import { Cpu, LoaderCircle, RotateCcw, Trash2, Wrench } from 'lucide-react';
 import { Card, CardHead, Chip, Modal, SkeletonRows, Switch } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
-import { cx, num } from '@/lib/format';
-import { infoTypeLabel } from '@/lib/meta';
+import { num } from '@/lib/format';
 import type { Settings } from '@/lib/types';
 
 export default function SettingsPage() {
@@ -36,7 +35,7 @@ export default function SettingsPage() {
       selectRun(null);
       setResetOpen(false);
       setTyped('');
-      toast('ok', 'Demo reset', `${num(r.seeded.rows)} synthetic rows re-seeded`);
+      toast('ok', 'Workspace reset', `${num(r.seeded.rows)} source rows restored`);
       router.push('/workspace');
     } catch (e) {
       fail(e);
@@ -52,7 +51,7 @@ export default function SettingsPage() {
       <div className="ph">
         <div>
           <h1>Settings</h1>
-          <p>The local model, what the agent looks for, and demo controls. Keys and credentials are never shown here.</p>
+          <p>Local model and maintenance. Detection rules and defaults live under Policy.</p>
         </div>
       </div>
 
@@ -62,27 +61,7 @@ export default function SettingsPage() {
         </Card>
       ) : (
         <div className="two">
-          <Card solid>
-            <CardHead icon={ScanSearch} title="What the agent looks for" sub="Deterministic detectors. Custom types are demo definitions and recognise formats only." right={<Chip>{settings.detectors.filter((d) => d.enabled).length} on</Chip>} />
-            <div className="card-body">
-              <div className="det-list">
-                {settings.detectors.map((d) => (
-                  <div key={d.id} className={cx('det', !d.enabled && 'off')}>
-                    <div>
-                      <b>{d.label}</b>
-                      <small>{d.description}</small>
-                    </div>
-                    <span className="mono faint" style={{ fontSize: 10.5 }}>
-                      {infoTypeLabel(d.info_type)}
-                    </span>
-                    <Switch checked={d.enabled} disabled={saving === d.id} label={`Enable ${d.label}`} onChange={(v) => save(d.id, { detectors: [{ id: d.id, enabled: v }] })} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Card>
-
-          <div className="col" style={{ gap: 'var(--gap)' }}>
+          <>
             <Card solid>
               <CardHead icon={Cpu} iconTone="plain" title="Local model (SLM)" right={<Chip tone={slmOn ? 'ok' : 'muted'}>{slmOn ? 'Connected' : 'Off'}</Chip>} />
               <div className="card-body">
@@ -94,11 +73,11 @@ export default function SettingsPage() {
                 </div>
                 <div className="set-row">
                   <div className="grow">
-                    <b>How to connect one</b>
+                    <b>Connection</b>
                     <small>
-                      Run any OpenAI-compatible server on this machine (Ollama, vLLM, llama.cpp) and start the engine with{' '}
-                      <span className="kbd">DATASHIELD_SLM_URL</span> and <span className="kbd">DATASHIELD_SLM_MODEL</span>. The model only suggests infoTypes for
-                      columns the detectors could not classify; it can never approve or write.
+                      Any OpenAI-compatible endpoint inside the network (vLLM, Ollama, llama.cpp), set with <span className="kbd">DATASHIELD_SLM_URL</span> and{' '}
+                      <span className="kbd">DATASHIELD_SLM_MODEL</span>. The model only suggests infoTypes for columns the rules could not classify; it cannot approve or
+                      write.
                     </small>
                   </div>
                 </div>
@@ -106,19 +85,19 @@ export default function SettingsPage() {
             </Card>
 
             <Card solid>
-              <CardHead icon={Wrench} iconTone="plain" title="Demo controls" />
+              <CardHead icon={Wrench} iconTone="plain" title="Maintenance" />
               <div className="card-body">
                 <div className="set-row">
                   <div className="grow">
-                    <b>Show a failed check</b>
-                    <small>The next write deliberately leaves three raw values in staging, so you can show the agent&apos;s checks stopping it.</small>
+                    <b>Validation self-test</b>
+                    <small>The next write leaves three raw values in staging on purpose, to confirm validation blocks it.</small>
                   </div>
                   <Switch checked={settings.fault_injection_enabled} disabled={saving === 'fault'} label="Inject a validation fault on the next write" onChange={(v) => save('fault', { fault_injection_enabled: v })} />
                 </div>
                 <div className="set-row">
                   <div className="grow">
-                    <b>Reset demo</b>
-                    <small>Deletes every run, uploaded dataset and written table, then re-seeds the synthetic source.</small>
+                    <b>Reset workspace</b>
+                    <small>Deletes every run, imported dataset, document and written table.</small>
                   </div>
                   <button className="btn btn-danger-ghost" onClick={() => setResetOpen(true)}>
                     <RotateCcw size={15} /> Reset…
@@ -126,13 +105,13 @@ export default function SettingsPage() {
                 </div>
               </div>
             </Card>
-          </div>
+          </>
         </div>
       )}
 
       {resetOpen && (
         <Modal
-          title="Reset the demo?"
+          title="Reset the workspace?"
           sub="This cannot be undone."
           icon={<Trash2 size={22} style={{ color: 'var(--brand-hi)', marginTop: 3 }} />}
           onClose={() => setResetOpen(false)}
@@ -142,7 +121,7 @@ export default function SettingsPage() {
                 Cancel
               </button>
               <button className="btn btn-primary" disabled={typed !== 'RESET' || saving === 'reset'} onClick={reset}>
-                {saving === 'reset' && <LoaderCircle size={15} className="spin" />} Reset demo
+                {saving === 'reset' && <LoaderCircle size={15} className="spin" />} Reset
               </button>
             </>
           }

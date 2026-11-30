@@ -7,7 +7,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from . import audit, jobs, policy_service, validation
-from .config import REVIEWER_NAME
+from .config import get_config, reviewer_name
 from .db import meta, now_iso
 from .destinations import publish_job, sanitize_dataset
 from .enums import ACTIONS, ACTIVE_STATES, OBJECTIVES, STAGES
@@ -25,15 +25,15 @@ MAX_CUSTOM_OBJECTIVE = 280
 def destination_options() -> list[dict]:
     return [
         {"type": "sqlite", "label": destination_label("sqlite"),
-         "description": "Transactional write to a separate protected SQLite database (protected_demo.sqlite).",
-         "status": "active", "detail": "Real local destination used by the demo."},
+         "description": f"Transactional write to a separate protected SQLite database ({get_config().protected_db.name}).",
+         "status": "active", "detail": "Written in one transaction after validation passes."},
         {"type": "file", "label": destination_label("file"),
          "description": "Protected XLSX / CSV download. The validated data is also written to the protected SQLite database.",
          "status": "active", "detail": "Formula-safe export generated from the published tables."},
         {"type": "bigquery", "label": destination_label("bigquery"),
          "description": "Optional cloud warehouse destination for protected data only.",
          "status": "not_configured",
-         "detail": "Not configured in this build: no project, dataset or service identity. Nothing is sent to BigQuery."},
+         "detail": "Not configured: no project, dataset or service identity. Nothing is sent to BigQuery."},
     ]
 
 
@@ -43,7 +43,7 @@ def create_run(body: dict) -> str:
     source = get_source(body["source_id"])
     src = source.adapter()
     if not src.exists():
-        raise ApiError(409, "SOURCE_MISSING", "The source database file is missing. Reset the demo to re-seed it.")
+        raise ApiError(409, "SOURCE_MISSING", "The source database file is missing. Reset the workspace to restore it.")
     available = src.tables()
     tables = body.get("tables") or available
     unknown = [t for t in tables if t not in available]
@@ -71,7 +71,7 @@ def create_run(body: dict) -> str:
         raise ApiError(422, "VALIDATION_ERROR", "Unknown destination type.")
     if option["status"] != "active":
         raise ApiError(422, "DESTINATION_NOT_CONFIGURED",
-                       f"{option['label']} is not configured in this demo. Choose the protected SQLite or file destination.")
+                       f"{option['label']} is not configured. Choose the protected SQLite or file destination.")
     short_hex = secrets.token_hex(3)
     default_dataset = (OBJECTIVES[objective]["default_dataset"] if source.kind == "sqlite_seeded"
                        else f"{'upload' if source.connector_id == 'file' else source.connector_id}_{source.id.split('_')[-1]}")
@@ -106,7 +106,7 @@ def create_run(body: dict) -> str:
             "custom_text, dest_type, dest_dataset, options_json, state, created_at, updated_at, actor) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?, ?, ?)",
             (run_id, short_id, source.id, source.name, source.kind, source.engine_label, json.dumps(tables),
-             objective, custom_text, dest_type, dataset, json.dumps(options), now, now, REVIEWER_NAME))
+             objective, custom_text, dest_type, dataset, json.dumps(options), now, now, reviewer_name()))
         for i, t in enumerate(tables):
             conn.execute(
                 "INSERT INTO run_tables (run_id, name, display_name, ord, row_count) VALUES (?, ?, ?, ?, ?)",
@@ -355,7 +355,7 @@ def start_transform(run_id: str, inject_fault: bool = False, auto_publish: bool 
     """``auto_publish``: the analyst pressed "Approve & write" — publish as soon as validation passes."""
     if inject_fault and not get_settings()["fault_injection_enabled"]:
         raise ApiError(409, "FAULT_INJECTION_DISABLED",
-                       "Demo fault injection is disabled. Enable it in Settings before using it.")
+                       "The validation self-test is switched off. Enable it in Settings before using it.")
     with meta(write=True) as conn:
         run = load_run(conn, run_id)
         if run["state"] not in ("APPROVED", "VALIDATION_FAILED"):

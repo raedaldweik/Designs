@@ -1,6 +1,6 @@
 """Read-only SQLite source adapter.
 
-The seeded demo database and every uploaded file (which is ingested into its own
+The built-in database and every uploaded file (which is ingested into its own
 SQLite file) are read through this single adapter, so scanning, policy, transform,
 validation, publish and export run on identical code paths.
 """
@@ -57,7 +57,7 @@ class SqliteSource:
 
     def connect(self) -> sqlite3.Connection:
         if not self.path.exists():
-            raise ApiError(409, "SOURCE_MISSING", "The source database file is missing. Reset the demo to re-seed it.")
+            raise ApiError(409, "SOURCE_MISSING", "The source database file is missing. Reset the workspace to restore it.")
         return open_readonly(self.path)
 
     def tables(self) -> list[str]:

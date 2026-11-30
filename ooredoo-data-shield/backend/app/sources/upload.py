@@ -229,7 +229,7 @@ def ingest_upload(filename: str, data: bytes, attested: bool) -> tuple[dict, lis
     display = safe_display_name(filename)
     if not attested:
         raise _reject(422, "ATTESTATION_REQUIRED",
-                      "Confirm that the file contains synthetic data only before uploading.")
+                      "Confirm you are authorised to process this file.")
     ext = os.path.splitext(display)[1].lower()
     if ext not in ALLOWED_EXTENSIONS:
         if ext in (".xlsm", ".xltm", ".xlsb"):
@@ -336,7 +336,7 @@ def ingest_upload(filename: str, data: bytes, attested: bool) -> tuple[dict, lis
 
     record = SourceRecord(
         id=source_id, kind="upload", name=display,
-        description=f"Uploaded synthetic {fmt.upper()} file ({total_rows:,} rows in {len(prepared)} "
+        description=f"Uploaded {fmt.upper()} file ({total_rows:,} rows in {len(prepared)} "
                     f"{'sheet' if len(prepared) == 1 else 'sheets'}).",
         engine_label=f"{fmt.upper()} upload", path=db_path, created_at=now_iso(),
         file={"original_name": display, "size_bytes": len(data), "format": fmt, "sheets": len(prepared)},

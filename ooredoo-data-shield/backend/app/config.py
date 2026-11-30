@@ -8,14 +8,37 @@ from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 VERSION = "0.1.0"
-REVIEWER_NAME = "Demo Analyst"
-REVIEWER_ROLE = "Privacy Analyst"
-ENVIRONMENT_LABEL = "Cloud demo · simulated on-prem"
+DEFAULT_REVIEWER_NAME = "Data Steward"
+DEFAULT_REVIEWER_ROLE = "Privacy Office"
+ENVIRONMENT_LABEL = "On-premises"
 SEEDED_SOURCE_ID = "seeded"
 SEEDED_SOURCE_NAME = "Ooredoo Customer Database"
 ALLOWED_EXTENSIONS = [".xlsx", ".csv"]
 MAX_CELL_CHARS = 32_767
-SAMPLE_FILENAME = "novel_synthetic_sample.xlsx"
+SAMPLE_FILENAME = "sample_support_cases.xlsx"
+
+
+def _identity_env(name: str, default: str) -> str:
+    text = " ".join("".join(ch for ch in (os.environ.get(name) or "") if ch.isprintable()).split())[:80]
+    return text or default
+
+
+def reviewer_name() -> str:
+    """Who reviews and approves. One identity per deployment (DATASHIELD_REVIEWER_NAME)."""
+    return _identity_env("DATASHIELD_REVIEWER_NAME", DEFAULT_REVIEWER_NAME)
+
+
+def reviewer_role() -> str:
+    return _identity_env("DATASHIELD_REVIEWER_ROLE", DEFAULT_REVIEWER_ROLE)
+
+
+def __getattr__(name: str):
+    # Older call sites imported these as constants; they are read from the environment now.
+    if name == "REVIEWER_NAME":
+        return reviewer_name()
+    if name == "REVIEWER_ROLE":
+        return reviewer_role()
+    raise AttributeError(name)
 
 
 def _int_env(name: str, default: int) -> int:
@@ -39,11 +62,11 @@ class Config:
 
     @property
     def source_db(self) -> Path:
-        return self.data_dir / "source_demo.sqlite"
+        return self.data_dir / "source.sqlite"
 
     @property
     def protected_db(self) -> Path:
-        return self.data_dir / "protected_demo.sqlite"
+        return self.data_dir / "protected.sqlite"
 
     @property
     def meta_db(self) -> Path:
@@ -63,7 +86,7 @@ class Config:
 
     @property
     def keys_file(self) -> Path:
-        return self.data_dir / "keys" / "demo_keys.json"
+        return self.data_dir / "keys" / "keys.json"
 
     @property
     def sample_file(self) -> Path:

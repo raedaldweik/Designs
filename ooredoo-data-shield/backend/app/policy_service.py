@@ -6,9 +6,9 @@ import json
 import os
 import sqlite3
 
-from . import audit, recommendations
+from . import audit, recommendations, settings_store
 from .classification import build_rules
-from .config import REVIEWER_NAME, REVIEWER_ROLE
+from .config import reviewer_name, reviewer_role
 from .db import meta, now_iso
 from .enums import ACTIONS, METHODS, OBJECTIVES
 from .errors import ApiError, invalid_state
@@ -111,6 +111,9 @@ def propose(run_id: str, should_stop=None) -> None:
         if run["state"] != "SCANNED":
             raise invalid_state("Recommendations can only be generated after a completed scan.", run["state"])
         ctx = context_for(run)
+        # Defaults a reviewer set in the policy catalogue apply to every proposal made from now on.
+        from .policy_catalog import default_overrides
+        ctx.defaults = default_overrides(settings_store.read(conn))
         options = run_options(run)
         sample_note = ""
         if options.get("scan_mode") == "sample":
@@ -281,7 +284,7 @@ def _commit_edit(conn: sqlite3.Connection, run: sqlite3.Row, state: str, rules: 
             "INSERT INTO review_decisions (run_id, rule_id, policy_version, action, review_status, has_rationale, actor, ts) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             (run_id, rid, new_version, r["action"], r["review_status"], 1 if r["rationale"] else 0,
-             REVIEWER_NAME, now_iso()))
+             reviewer_name(), now_iso()))
     conn.execute("UPDATE approvals SET valid = 0 WHERE run_id = ?", (run_id,))
     if state in REOPEN_STATES:
         transition(conn, run_id, "AWAITING_APPROVAL", action="Editing the policy",
@@ -298,7 +301,7 @@ def _commit_edit(conn: sqlite3.Connection, run: sqlite3.Row, state: str, rules: 
     conn.execute(
         "INSERT OR REPLACE INTO policy_versions (run_id, version, created_at, actor, digest, change_summary) "
         "VALUES (?, ?, ?, ?, ?, ?)",
-        (run_id, new_version, now_iso(), REVIEWER_NAME, policy_digest(run2, stored), summary))
+        (run_id, new_version, now_iso(), reviewer_name(), policy_digest(run2, stored), summary))
     msg = f"Policy edited → v{new_version}: {summary}."
     if state in REOPEN_STATES:
         msg += " Any earlier approval was invalidated and staged output discarded; re-approval is required."
@@ -457,12 +460,12 @@ def approve(run_id: str, policy_version: int, note: str | None) -> None:
             "INSERT INTO approvals (run_id, policy_version, policy_digest, snapshot_hash, objective, destination, "
             "reviewer, role, approved_at, note, valid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)",
             (run_id, run["policy_version"], digest, run["snapshot_hash"], run["objective"], destination_string(run),
-             REVIEWER_NAME, REVIEWER_ROLE, now_iso(), note))
+             reviewer_name(), reviewer_role(), now_iso(), note))
         transition(conn, run_id, "APPROVED", expect={"AWAITING_APPROVAL"}, action="Approval", rejected_json=None)
         sensitive = [r for r in rules if is_sensitive(r["info_type"])]
         counts = {a.lower(): sum(1 for r in sensitive if r["action"] == a) for a in ACTIONS}
         emit(conn, run_id, "policy.approved", "review",
-             f"Policy v{run['policy_version']} approved by {REVIEWER_NAME} for {destination_string(run)}.",
+             f"Policy v{run['policy_version']} approved by {reviewer_name()} for {destination_string(run)}.",
              level="success", counts={"version": run["policy_version"], **counts})
         audit.log(conn, "policy.approved", run_id, policy_version=run["policy_version"],
                   message=f"Approved policy v{run['policy_version']} (digest {digest[:12]}…) for snapshot "
@@ -479,9 +482,9 @@ def reject(run_id: str, reason: str) -> None:
     with meta(write=True) as conn:
         run = load_run(conn, run_id)
         transition(conn, run_id, "REJECTED", expect={"AWAITING_APPROVAL"}, action="Rejecting the plan",
-                   rejected_json=json.dumps({"reason": reason, "at": now_iso(), "reviewer": REVIEWER_NAME}))
+                   rejected_json=json.dumps({"reason": reason, "at": now_iso(), "reviewer": reviewer_name()}))
         emit(conn, run_id, "policy.rejected", "review",
-             f"Policy v{run['policy_version']} rejected by {REVIEWER_NAME}; revision required.", level="warning",
+             f"Policy v{run['policy_version']} rejected by {reviewer_name()}; revision required.", level="warning",
              counts={"version": run["policy_version"]})
         audit.log(conn, "policy.rejected", run_id, status="info", policy_version=run["policy_version"],
                   message=f"Policy v{run['policy_version']} rejected. Reviewer note recorded ({len(reason)} chars).")

@@ -1,7 +1,8 @@
-"""Ooredoo Data Shield — FastAPI application (concept demo, synthetic data only).
+"""Ooredoo Data Protection: FastAPI application.
 
-All pipeline behaviour is real: detection, policy gates, cryptographic transforms,
-validation, transactional publish and export. The on-premises boundary is simulated.
+Detection, policy gates, cryptographic transforms, validation, transactional
+publish and export. The engine makes no outbound calls; the network boundary
+around it is the job of the environment it is deployed in.
 """
 from __future__ import annotations
 
@@ -20,11 +21,14 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import (analytics, assistant, audit, connectors, destinations, jobs, passport, policy_service, recommendations,
-               runs, sample_sheet, seeding, settings_store, validation, views)
-from .config import (ALLOWED_EXTENSIONS, ENVIRONMENT_LABEL, REVIEWER_NAME, REVIEWER_ROLE, SAMPLE_FILENAME, VERSION,
-                     get_config)
+from . import (analytics, assistant, audit, connectors, dataset_classification, destinations, jobs, passport,
+               policy_catalog, policy_service, recommendations, runs, sample_sheet, seeding, settings_store, validation,
+               views)
+from .config import (ALLOWED_EXTENSIONS, ENVIRONMENT_LABEL, SAMPLE_FILENAME, VERSION, get_config, reviewer_name,
+                     reviewer_role)
 from .db import init_meta, meta, wipe_meta
+from .documents import service as documents
+from .documents.router import router as documents_router
 from .detectors.engine import SPEC_BY_ID, SPECS
 from .enums import OBJECTIVES
 from .errors import ApiError
@@ -38,13 +42,15 @@ log = logging.getLogger("datashield")
 
 
 def bootstrap() -> None:
-    """Idempotent start-up: directories, metadata schema, seed data, sample file, demo keys, crash recovery."""
+    """Idempotent start-up: directories, metadata schema, source data, sample file, keys, crash recovery."""
     cfg = get_config()
     cfg.ensure_dirs()
     init_meta()
     seeding.ensure_seeded()
     sample_sheet.ensure_sample()
-    crypto.key_info()            # creates demo keys on first run (never logged or returned)
+    documents.ensure_sample()
+    crypto.key_info()           # creates the key file on first run (never logged or returned)
+    policy_catalog.ensure_initialised()
     runs.recover_interrupted()
 
 
@@ -54,8 +60,8 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Ooredoo Data Shield API", version=VERSION, lifespan=lifespan,
-              description="Concept presales demo. Synthetic data only. Simulated on-premises boundary.")
+app = FastAPI(title="Ooredoo Data Protection API", version=VERSION, lifespan=lifespan,
+              description="Detection, policy, protection, validation and publish engine.")
 class UploadSizeGuard:
     """Pure ASGI middleware: reject oversized uploads from Content-Length before the body is read.
 
@@ -66,7 +72,8 @@ class UploadSizeGuard:
         self.inner = inner
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] == "/api/sources/upload":
+        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] in (
+                "/api/sources/upload", "/api/documents"):
             limit_mb = get_config().max_upload_mb
             declared = 0
             for name, value in scope.get("headers", []):
@@ -85,6 +92,7 @@ class UploadSizeGuard:
         await self.inner(scope, receive, send)
 
 
+app.include_router(documents_router)
 app.add_middleware(UploadSizeGuard)
 app.add_middleware(  # added last ⇒ outermost, so every response (including early rejections) carries CORS headers
     CORSMiddleware, allow_origins=list(get_config().cors_origins), allow_methods=["*"], allow_headers=["*"],
@@ -222,6 +230,28 @@ class ResetIn(BaseModel):
     confirm: str
 
 
+class CatalogDefaultIn(BaseModel):
+    info_type: str
+    method: str
+
+
+class CatalogTierIn(BaseModel):
+    sensitivity: str
+    tier: str
+
+
+class CatalogToggleIn(BaseModel):
+    id: str
+    enabled: bool
+
+
+class PolicyCatalogPatchIn(BaseModel):
+    defaults: list[CatalogDefaultIn] | None = None
+    tiers: list[CatalogTierIn] | None = None
+    metadata_rules: list[CatalogToggleIn] | None = None
+    detectors: list[CatalogToggleIn] | None = None
+
+
 # ───────────────────────── health / config ─────────────────────────
 
 def _limits() -> dict:
@@ -258,13 +288,13 @@ def health():
     return {
         "status": "ok", "version": VERSION,
         "environment": {"label": ENVIRONMENT_LABEL, "simulated_on_prem": True, "synthetic_only": True},
-        "ai": ai, "limits": _limits(), "reviewer": {"name": REVIEWER_NAME, "role": REVIEWER_ROLE},
+        "ai": ai, "limits": _limits(), "reviewer": {"name": reviewer_name(), "role": reviewer_role()},
         "integrations": {
             "sqlite": {"status": "active" if cfg.source_db.exists() else "error", "label": "SQLite source & protected destination",
-                       "detail": "Real local databases: source_demo.sqlite (read-only source), isolated staging, protected_demo.sqlite."},
+                       "detail": f"Local databases: {cfg.source_db.name} (read-only source), isolated staging, {cfg.protected_db.name}."},
             "slm": _slm_integration(ai),
             "on_prem": {"status": "simulated", "label": "On-premises boundary",
-                        "detail": "Simulated. The engine makes no outbound calls (the optional model is a local endpoint), but this demo runs on local or cloud compute with synthetic data; no physical boundary is enforced."},
+                        "detail": "The engine makes no outbound calls; the optional model is a local endpoint. Network isolation is the job of the environment the engine is deployed in; the engine does not enforce it."},
             "bigquery": {"status": "not_configured", "label": "Google BigQuery",
                          "detail": next(c["status_detail"] for c in connectors.catalog() if c["id"] == "bigquery")},
         },
@@ -302,14 +332,17 @@ def sources_list():
 
 
 @app.post("/api/sources/upload")
-async def sources_upload(file: UploadFile = File(...), synthetic_attestation: str = Form("")):
+async def sources_upload(file: UploadFile = File(...), attestation: str = Form(""),
+                         synthetic_attestation: str = Form("")):
+    """``attestation=true`` confirms the caller is authorised to process the file
+    (``synthetic_attestation`` is accepted as an older name for the same field)."""
     cfg = get_config()
     limit = cfg.max_upload_mb * 1024 * 1024
     try:
         data = await file.read(limit + 1)
     finally:
         await file.close()
-    attested = synthetic_attestation.strip().lower() in ("true", "1", "yes", "on")
+    attested = any(v.strip().lower() in ("true", "1", "yes", "on") for v in (attestation, synthetic_attestation))
     filename = file.filename or "upload"
     try:
         summary, warnings = await run_in_threadpool(ingest_upload, filename, data, attested)
@@ -323,8 +356,8 @@ async def sources_upload(file: UploadFile = File(...), synthetic_attestation: st
         raise ApiError(422, "PARSE_ERROR", "The file could not be parsed.") from None
     await run_in_threadpool(
         audit.log_now, "upload.accepted", None, "ok",
-        f"Synthetic {summary['file']['format'].upper()} upload accepted: {summary['table_count']} table(s), "
-        f"{summary['row_count']:,} row(s). Synthetic-only attestation recorded.",
+        f"{summary['file']['format'].upper()} upload accepted: {summary['table_count']} table(s), "
+        f"{summary['row_count']:,} row(s). Authorisation to process the file was confirmed by the uploader.",
         {"tables": summary["table_count"], "rows": summary["row_count"], "size_bytes": len(data),
          "warnings": len(warnings)})
     return {"source": summary, "warnings": warnings}
@@ -348,12 +381,30 @@ def source_patch(source_id: str, body: SourcePatchIn):
     return registry.source_summary(record)
 
 
+@app.get("/api/sources/{source_id}/classification")
+def source_classification(source_id: str):
+    """Tier computed from the dataset's metadata (keys, column names) and, once scanned, its content."""
+    return dataset_classification.dataset_classification(registry.get_source(source_id))
+
+
 @app.delete("/api/sources/{source_id}")
 def source_delete(source_id: str):
     record = registry.delete_source(source_id)
     audit.log_now("source.deleted", status="info",
                   message=f"Dataset “{record.name}” ({record.engine_label}) and its local snapshot were deleted.")
     return {"ok": True}
+
+
+# ───────────────────────── policy catalogue ─────────────────────────
+
+@app.get("/api/policy")
+def policy_catalog_get():
+    return policy_catalog.get_catalog()
+
+
+@app.patch("/api/policy")
+def policy_catalog_patch(body: PolicyCatalogPatchIn):
+    return policy_catalog.patch_catalog(body.model_dump(exclude_none=True))
 
 
 # ───────────────────────── connectors ─────────────────────────
@@ -667,13 +718,22 @@ def settings_patch(body: SettingsPatchIn):
         changes["chunk_size"] = body.chunk_size
     if body.fault_injection_enabled is not None:
         changes["fault_injection_enabled"] = body.fault_injection_enabled
+    toggled: list[str] = []
     if body.detectors is not None:
         disabled = set(settings_store.get_raw()["detectors_disabled"])
         for d in body.detectors:
             if d.id not in SPEC_BY_ID:
                 raise ApiError(422, "VALIDATION_ERROR", "Unknown detector id.")
+            if d.enabled == (d.id not in disabled):
+                continue
             (disabled.discard if d.enabled else disabled.add)(d.id)
+            toggled.append(f"detector “{SPEC_BY_ID[d.id].label}” switched {'on' if d.enabled else 'off'}")
         changes["detectors_disabled"] = sorted(disabled)
+    if toggled:
+        # detectors are part of the policy catalogue: the same store, one new catalogue version
+        with meta(write=True) as conn:
+            policy_catalog.record_change(conn, settings_store.read(conn),
+                                         {"detectors_disabled": changes["detectors_disabled"]}, toggled)
     if changes:
         settings_store.set_values(changes)
         audit.log_now("settings.changed", status="info",
@@ -683,10 +743,11 @@ def settings_patch(body: SettingsPatchIn):
     return _settings_payload()
 
 
-@app.post("/api/demo/reset")
+@app.post("/api/workspace/reset")
+@app.post("/api/demo/reset")          # older path, kept for existing clients
 def demo_reset(body: ResetIn):
     if body.confirm != "RESET":
-        raise ApiError(422, "CONFIRMATION_REQUIRED", 'Send {"confirm": "RESET"} to reset the demo.')
+        raise ApiError(422, "CONFIRMATION_REQUIRED", 'Send {"confirm": "RESET"} to reset the workspace.')
     cfg = get_config()
     jobs.cancel_all()
     jobs.wait_idle(60)
@@ -701,9 +762,11 @@ def demo_reset(body: ResetIn):
     cfg.ensure_dirs()
     result = seeding.seed_source()
     sample_sheet.write_sample()
+    documents.wipe()
     recommendations.reset_ai_state()
+    policy_catalog.ensure_initialised()
     audit.log_now("demo.reset", status="info",
-                  message=f"Demo reset: metadata, staging, uploads, exports and protected destination cleared; "
-                          f"source re-seeded deterministically ({result['rows']:,} rows in {result['tables']} tables).",
+                  message=f"Workspace reset: runs, staging, uploads, exports, written tables and settings cleared; "
+                          f"source database restored ({result['rows']:,} rows in {result['tables']} tables).",
                   counts={"tables": result["tables"], "rows": result["rows"]})
     return {"ok": True, "seeded": {"tables": result["tables"], "rows": result["rows"]}}

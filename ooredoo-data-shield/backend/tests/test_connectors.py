@@ -226,7 +226,7 @@ def test_postgres_live_snapshot_runs_through_the_same_engine(client, postgres, m
         "orders": ("Orders", 90, 5), "customers": ("customers", 40, 8)}
     assert src["relationships"] == [{"from_table": "orders", "from_column": "customer_id",
                                      "to_table": "customers", "to_column": "customer_id"}]      # FK read from the catalog
-    assert warnings[0].startswith("Demo build") and "customers.avatar: binary column was not imported." in warnings
+    assert warnings == ["customers.avatar: binary column was not imported."]
 
     # the snapshot is a normal local table: real types, primary key, values identical to the server
     snap = sqlite3.connect(str(get_config().uploads_dir / f"{sid}.sqlite"))

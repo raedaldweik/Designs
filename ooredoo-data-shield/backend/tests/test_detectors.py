@@ -16,12 +16,12 @@ def test_multiple_spans_inside_free_text_with_exact_offsets():
     assert [m.start for m in matches] == [text.index("demo@"), text.index("+974"), text.index("SUB-")]
 
 
-def test_brief_examples_are_detected_and_fixture_number_is_flagged_as_synthetic_format():
+def test_brief_examples_are_detected_and_all_zero_number_is_flagged_as_placeholder():
     assert found("Send invoice to demo@example.com") == [("EMAIL_ADDRESS", "demo@example.com")]
     assert found("Subscriber SUB-00821 requested cancellation") == [("CUSTOM_SUBSCRIBER_ID", "SUB-00821")]
     m = detect("Callback requested on +974 0000 0000", NOTES)
     assert len(m) == 1 and m[0].info_type == "PHONE_NUMBER"
-    assert "synthetic-format fixture" in m[0].note.lower()
+    assert "placeholder number" in m[0].note.lower()
 
 
 def test_luhn_and_card_detection():

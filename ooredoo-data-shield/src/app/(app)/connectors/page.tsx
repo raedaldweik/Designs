@@ -14,14 +14,9 @@ import type { Classification, Connector, ConnectorTestResult } from '@/lib/types
 const ICON: Record<Connector['category'], LucideIcon> = { database: Database, warehouse: Cloud, file: FileSpreadsheet };
 const STATUS: Record<Connector['status'], { tone: 'ok' | 'info' | 'warn' | 'muted'; label: string }> = {
   connected: { tone: 'ok', label: 'Connected' },
-  ready: { tone: 'info', label: 'Ready' },
-  needs_setup: { tone: 'warn', label: 'Needs setup' },
-  planned: { tone: 'muted', label: 'Planned' },
-};
-const VERIFIED: Record<Connector['verified'], string> = {
-  live: 'Verified against a live system',
-  tested: 'Automated test only',
-  unverified: 'Not verified in this build',
+  ready: { tone: 'info', label: 'Available' },
+  needs_setup: { tone: 'warn', label: 'Requires setup' },
+  planned: { tone: 'muted', label: 'Coming soon' },
 };
 
 export default function ConnectorsPage() {
@@ -122,7 +117,6 @@ export default function ConnectorsPage() {
         <span className="cx-desc">{c.description}</span>
         <span className="cx-foot">
           <Chip tone={st.tone}>{st.label}</Chip>
-          {c.status !== 'planned' && c.status !== 'connected' && <Chip tone="muted">{VERIFIED[c.verified]}</Chip>}
         </span>
       </button>
     );
@@ -136,14 +130,11 @@ export default function ConnectorsPage() {
       <div className="ph">
         <div>
           <h1>Connectors</h1>
-          <p>
-            Bring a dataset to the agent. Every connector lands a snapshot on this machine, so one engine protects everything and credentials are
-            never kept.
-          </p>
+          <p>Datasets the agent can read and the places it can write to. Imports are snapshots; credentials are never stored.</p>
         </div>
         <div className="actions">
           <a className="btn btn-ghost" href={api.sampleSpreadsheetUrl()} download>
-            <Download size={15} /> Sample spreadsheet
+            <Download size={15} /> Spreadsheet template
           </a>
         </div>
       </div>
@@ -241,7 +232,7 @@ export default function ConnectorsPage() {
                   />
                 </div>
               ))}
-              <p className="hint">Connection details are used for this snapshot only. Nothing secret is stored, logged or sent to the browser again.</p>
+              <p className="hint">Connection details are used for this import only and are not stored.</p>
               <button className="btn btn-ghost" onClick={runTest} disabled={!!busy}>
                 {busy === 'test' && <LoaderCircle size={15} className="spin" />} Test connection
               </button>
@@ -274,7 +265,6 @@ export default function ConnectorsPage() {
             </div>
           )}
           {error && <Notice tone="bad">{error}</Notice>}
-          <p className="hint">{VERIFIED[open.verified]}.</p>
         </Drawer>
       )}
     </>

@@ -1,4 +1,4 @@
-"""Source registry: the seeded demo database plus uploaded files and connector snapshots.
+"""Source registry: the built-in database plus uploaded files and connector snapshots.
 
 Every source — whatever connector it came through — is a local SQLite file read by the same adapter."""
 from __future__ import annotations
@@ -51,8 +51,8 @@ def _seeded() -> SourceRecord:
         created = datetime.fromtimestamp(cfg.source_db.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     return SourceRecord(
         id=SEEDED_SOURCE_ID, kind="sqlite_seeded", name=SEEDED_SOURCE_NAME,
-        description="Seeded synthetic telecom database standing in for an on-premises source (simulated).",
-        engine_label="SQLite (Demo)", path=cfg.source_db, created_at=created, file=None, meta=SEEDED_META,
+        description="Customer, billing, usage, support and device tables.",
+        engine_label="SQLite", path=cfg.source_db, created_at=created, file=None, meta=SEEDED_META,
         connector_id="sqlite_demo", classification=get_raw()["seeded_classification"],
     )
 
@@ -111,7 +111,7 @@ def update_source(source_id: str, name: str | None = None, classification: str |
         raise ApiError(422, "VALIDATION_ERROR", "classification must be one of C0, C1, C2, C3, C4.")
     if source_id == SEEDED_SOURCE_ID:
         if name is not None:
-            raise ApiError(409, "SOURCE_READ_ONLY", "The built-in demo database cannot be renamed.")
+            raise ApiError(409, "SOURCE_READ_ONLY", "The built-in database cannot be renamed.")
         if set_classification:
             set_values({"seeded_classification": classification})
         return get_source(source_id)
@@ -126,7 +126,7 @@ def update_source(source_id: str, name: str | None = None, classification: str |
 def delete_source(source_id: str) -> SourceRecord:
     """Remove an uploaded / imported dataset and its local snapshot file."""
     if source_id == SEEDED_SOURCE_ID:
-        raise ApiError(409, "SOURCE_READ_ONLY", "The built-in demo database cannot be deleted. Reset the demo to re-seed it.")
+        raise ApiError(409, "SOURCE_READ_ONLY", "The built-in database cannot be deleted. Reset the workspace to restore it.")
     record = get_source(source_id)
     with meta(write=True) as conn:
         busy = conn.execute(

@@ -29,7 +29,7 @@ async function scan(page: Page, request: APIRequestContext) {
   await expect.poll(async () => (await latestRun(request))?.id ?? null, { timeout: 60_000 }).not.toBe(before);
   const run = await latestRun(request);
   await waitForState(request, run.id, ['AWAITING_APPROVAL']);
-  await expect(page.getByRole('radio', { name: /agent.s pick/i })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /recommended/i })).toBeVisible();
   return run;
 }
 
@@ -37,16 +37,17 @@ const destination = (page: Page) => page.getByRole('region', { name: 'Destinatio
 
 test.describe.configure({ mode: 'serial' });
 
-test('landing leads into the single workspace with the persistent demo notice', async ({ page }) => {
+test('landing leads into the single workspace', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /your data,\s*protected\./i })).toBeVisible();
-  await expect(page.getByText(/DEMO · SYNTHETIC DATA/).first()).toBeVisible();
-  await page.getByRole('link', { name: /get started/i }).click();
+  await expect(page.getByRole('heading', { name: /data\s*protection/i, level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: /open workspace/i }).click();
   await page.waitForURL('**/workspace');
   await expect(page.getByRole('region', { name: 'Source table' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'On-prem agent' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Agent' })).toBeVisible();
   await expect(destination(page)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Human in the loop' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Review' })).toBeVisible();
+  // the interface reads as a product: no demo or sample labelling anywhere on screen
+  await expect(page.getByText(/\b(demo|synthetic|simulated)\b/i)).toHaveCount(0);
 });
 
 test('the engine refuses to write without a human approval when called directly', async ({ request }) => {
@@ -71,8 +72,8 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   const run = await scan(page, request);
   expect(run.source.id).toBe('seeded');
 
-  // the destination is a live preview of what would be written — nothing exists yet
-  await expect(destination(page).getByText(/live preview/i)).toBeVisible();
+  // the destination is a preview of what would be written — nothing exists yet
+  await expect(destination(page).getByText(/preview · not written/i)).toBeVisible();
 
   // the three choices change the very same rows
   await page.getByRole('radio', { name: /^mask/i }).click();
@@ -81,8 +82,8 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   await expect(destination(page).locator('.pv.HASH').first()).toContainText('psn:v1:');
   await page.getByRole('radio', { name: /^encrypt/i }).click();
   await expect(destination(page).locator('.pv.ENCRYPT').first()).toContainText('enc:v1');
-  await page.getByRole('radio', { name: /agent.s pick/i }).click();
-  await expect(page.getByRole('radio', { name: /agent.s pick/i })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: /recommended/i }).click();
+  await expect(page.getByRole('radio', { name: /recommended/i })).toHaveAttribute('aria-checked', 'true');
 
   // one column can be changed on its own, with a real example of each method
   await destination(page).getByRole('button', { name: /^full_name:/ }).click();
@@ -103,10 +104,10 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   const keep = await request.patch(`${API}/api/runs/${run.id}/policy`, { data: { changes: [{ rule_id: nameRule.id, action: 'RETAIN' }] } });
   expect(keep.status()).toBe(422);
 
-  // human in the loop: undecided items block the write until resolved
+  // review: undecided items block the write until resolved
   const approve = page.getByRole('button', { name: /approve & write/i });
   await expect(approve).toBeDisabled();
-  await page.getByRole('button', { name: /accept the agent.s pick for all/i }).click();
+  await page.getByRole('button', { name: /accept recommended for all/i }).click();
   await expect(approve).toBeEnabled();
   await approve.click();
 
@@ -115,7 +116,7 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   expect(done.stats.publish.rows).toBe(52500);
   expect(done.stats.validation.failed).toBe(0);
   await expect(destination(page).getByText(/checks passed/i)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Human in the loop' })).toContainText(/approved by/i);
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved by/i);
 
   // the metadata passport describes what was done to every column
   await destination(page).getByRole('button', { name: /passport/i }).click();
@@ -136,8 +137,8 @@ test('a new spreadsheet goes through the same agent and can be downloaded protec
   await page.getByRole('button', { name: /spreadsheet|csv|excel/i }).first().click();
   await page.setInputFiles('input[type=file]', file);
   const upload = page.getByRole('button', { name: /upload & inspect/i });
-  await expect(upload).toBeDisabled(); // synthetic-only attestation is required
-  await page.getByRole('checkbox', { name: /synthetic data only/i }).check();
+  await expect(upload).toBeDisabled(); // the uploader has to confirm they may process the file
+  await page.getByRole('checkbox', { name: /authorised to process/i }).check();
   await upload.click();
   await page.waitForURL('**/workspace?source=**');
 
@@ -149,7 +150,7 @@ test('a new spreadsheet goes through the same agent and can be downloaded protec
   expect(notes.scope).toBe('SPAN');
   expect(notes.info_types).toEqual(expect.arrayContaining(['EMAIL_ADDRESS', 'PHONE_NUMBER']));
 
-  const acceptAll = page.getByRole('button', { name: /accept the agent.s pick for all/i });
+  const acceptAll = page.getByRole('button', { name: /accept recommended for all/i });
   if (await acceptAll.count()) await acceptAll.click();
   await expect(page.getByRole('button', { name: /approve & write/i })).toBeEnabled();
   await page.getByRole('button', { name: /approve & write/i }).click();
@@ -168,7 +169,75 @@ test('an unsafe upload is rejected with a clear error', async ({ page }) => {
   await page.goto('/connectors');
   await page.getByRole('button', { name: /spreadsheet|csv|excel/i }).first().click();
   await page.setInputFiles('input[type=file]', fake);
-  await page.getByRole('checkbox', { name: /synthetic data only/i }).check();
+  await page.getByRole('checkbox', { name: /authorised to process/i }).check();
   await page.getByRole('button', { name: /upload & inspect/i }).click();
   await expect(page.getByRole('alert').filter({ hasText: /workbook|xlsx|file|zip/i }).first()).toBeVisible();
+});
+
+test('policy shows how infoTypes are recognised and lets the default method be changed', async ({ page, request }) => {
+  await page.goto('/policy');
+  const row = page.locator('.pol-row', { hasText: 'E-mail address' }).first();
+  await expect(row).toBeVisible();
+  await expect(row.locator('.det-chip').first()).toBeVisible();
+
+  // changing a default is a real, versioned policy change
+  const before = await (await request.get(`${API}/api/policy`)).json();
+  const email = before.info_types.find((t: { info_type: string }) => t.info_type === 'EMAIL_ADDRESS');
+  const next = email.default_method === 'MASK' ? 'Hash' : 'Mask';
+  await row.getByRole('radio', { name: next }).click();
+  await expect
+    .poll(async () => {
+      const now = await (await request.get(`${API}/api/policy`)).json();
+      return [now.version > before.version, now.info_types.find((t: { info_type: string }) => t.info_type === 'EMAIL_ADDRESS').default_method].join();
+    })
+    .toBe(`true,${next.toUpperCase()}`);
+  // …and it can never be set to keep the raw value
+  const keep = await request.patch(`${API}/api/policy`, { data: { defaults: [{ info_type: 'EMAIL_ADDRESS', method: 'RETAIN' }] } });
+  expect(keep.status()).toBe(422);
+  await request.patch(`${API}/api/policy`, { data: { defaults: [{ info_type: 'EMAIL_ADDRESS', method: email.default_method }] } });
+
+  // metadata is classified too: names, types and keys, before any value is read
+  await page.getByRole('tab', { name: /metadata rules/i }).click();
+  await expect(page.getByText(/always enforced/i)).toBeVisible();
+  await page.getByRole('tab', { name: /classification/i }).click();
+  await expect(page.getByText('customer_profiles').first()).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Found in values' }).first()).toBeVisible();
+});
+
+test('a PDF is scanned, approved and written with the sensitive text actually removed', async ({ page, request }) => {
+  const sample = await request.get(`${API}/api/sample-document`);
+  expect(sample.ok()).toBeTruthy();
+  const file = join(tmpdir(), 'customer_letter.pdf');
+  writeFileSync(file, await sample.body());
+
+  await page.goto('/documents');
+  await page.setInputFiles('input[type=file]', file);
+  const upload = page.getByRole('button', { name: /^upload$/i });
+  await expect(upload).toBeDisabled();
+  await page.getByRole('checkbox', { name: /authorised to process/i }).check();
+  await upload.click();
+
+  const original = page.getByRole('region', { name: 'Original document' });
+  const output = page.getByRole('region', { name: 'Protected document' });
+  await expect(original.getByRole('img')).toBeVisible();
+  await expect(output.getByRole('img')).toBeVisible();
+  const docs = await (await request.get(`${API}/api/documents`)).json();
+  const doc = (docs.documents ?? docs)[0];
+  expect(doc.findings_total).toBeGreaterThan(5);
+
+  // the method can be switched for the whole document before anything is written
+  await page.getByRole('radio', { name: /^mask/i }).click();
+  await expect(page.getByRole('radio', { name: /^mask/i })).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('radio', { name: /recommended/i }).click();
+
+  await page.getByRole('button', { name: /approve & write/i }).click();
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved by/i, { timeout: 60_000 });
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /download pdf/i }).click()]);
+  const out = join(tmpdir(), 'customer_letter.protected.pdf');
+  await download.saveAs(out);
+  expect(statSync(out).size).toBeGreaterThan(2000);
+
+  const written = await (await request.get(`${API}/api/documents/${doc.id}`)).json();
+  expect(written.state).toBe('WRITTEN');
+  expect(written.output.checks.every((c: { status: string }) => c.status === 'pass')).toBeTruthy();
 });

@@ -2,7 +2,7 @@
 
 Every source connector lands a **snapshot** in a local SQLite file, so the agent
 always reads one kind of table through one code path (the same one used for the
-demo database and for uploaded files). Connection details are used for the import
+built-in database and for uploaded files). Connection details are used for the import
 only: credentials are never stored, logged, audited or returned.
 """
 from __future__ import annotations
@@ -26,9 +26,7 @@ from .sources.upload import _identifier
 
 MAX_TABLES = 40
 CONNECT_TIMEOUT = 8          # seconds
-DEMO_WARNING = "Demo build: import synthetic or test data only."
-
-# How each connector was verified in this build (see backend/README.md → Connectors).
+# How each connector was verified (see backend/README.md → Connectors).
 #   live       = exercised against a real system
 #   tested     = automated tests only
 #   unverified = implemented, never run against the real system
@@ -71,11 +69,11 @@ def catalog() -> list[dict]:
     pg, my = _has("psycopg"), _has("pymysql")
     bq_pkg, bq_cred = _has("google.cloud.bigquery"), _bigquery_credentials()
     out = [
-        {"id": "sqlite_demo", "name": "SQLite · demo database", "category": "database", "roles": ["source"],
+        {"id": "sqlite_demo", "name": "SQLite", "category": "database", "roles": ["source"],
          "status": "connected" if cfg.source_db.exists() else "needs_setup",
-         "status_detail": "Seeded synthetic telecom database with five linked tables. Read-only."
-         if cfg.source_db.exists() else "The demo database file is missing. Reset the demo to re-seed it.",
-         "on_prem": True, "description": "The built-in source table the agent reads from.", "fields": []},
+         "status_detail": "Customer database with five linked tables. Read-only."
+         if cfg.source_db.exists() else "The database file is missing. Reset the workspace to restore it.",
+         "on_prem": True, "description": "The built-in source database the agent reads from.", "fields": []},
         {"id": "file", "name": "Excel / CSV file", "category": "file", "roles": ["source"], "status": "ready",
          "status_detail": f"Upload .xlsx or .csv, up to {cfg.max_upload_mb} MB and {cfg.max_rows:,} rows.",
          "on_prem": True, "description": "A spreadsheet is parsed once into a local table and scanned in full.",
@@ -83,34 +81,34 @@ def catalog() -> list[dict]:
         {"id": "postgres", "name": "PostgreSQL", "category": "database", "roles": ["source"],
          "status": "ready" if pg else "needs_setup",
          "status_detail": ("Reads a snapshot of the tables you choose (read-only session). Credentials are used once and not stored."
-                           if pg else "Driver missing on this machine: pip install \"psycopg[binary]\"."),
+                           if pg else "Install the PostgreSQL driver: pip install \"psycopg[binary]\"."),
          "on_prem": True, "description": "Snapshot import over the network inside your perimeter, including primary and foreign keys.",
          "fields": [*_SQL_FIELDS[:1], _field("port", "Port", "number", False, "5432"), *_SQL_FIELDS[2:],
                     _field("schema", "Schema", required=False, placeholder="public")]},
         {"id": "mysql", "name": "MySQL / MariaDB", "category": "database", "roles": ["source"],
          "status": "ready" if my else "needs_setup",
          "status_detail": ("Reads a snapshot of the tables you choose. Credentials are used once and not stored. "
-                           "Not yet verified against a live server in this build."
-                           if my else "Driver missing on this machine: pip install pymysql."),
+                           "Not yet verified against a live server."
+                           if my else "Install the MySQL driver: pip install pymysql."),
          "on_prem": True, "description": "Snapshot import, including primary and foreign keys.",
          "fields": [*_SQL_FIELDS[:1], _field("port", "Port", "number", False, "3306"), *_SQL_FIELDS[2:]]},
         {"id": "bigquery", "name": "Google BigQuery", "category": "warehouse", "roles": ["source", "destination"],
          "status": "ready" if (bq_pkg and bq_cred) else "needs_setup",
          "status_detail": ("Cloud service, so not part of a fully on-prem deployment. "
-                           + ("Reading a table snapshot is implemented but unverified in this build; "
-                              "writing protected tables to BigQuery is not implemented."
+                           + ("Reading a table snapshot is implemented but not yet verified against a live project; "
+                              "writing protected tables to BigQuery is not available yet."
                               if (bq_pkg and bq_cred) else
-                              "Needs " + " and ".join(
-                                  ([] if bq_pkg else ["pip install google-cloud-bigquery"])
-                                  + ([] if bq_cred else ["a service-account key in GOOGLE_APPLICATION_CREDENTIALS"]))
-                              + ". Nothing is sent to BigQuery.")),
+                              " ".join(
+                                  ([] if bq_pkg else ["Install the BigQuery client: pip install google-cloud-bigquery."])
+                                  + ([] if bq_cred else ["No BigQuery credentials configured (GOOGLE_APPLICATION_CREDENTIALS)."]))
+                              + " Nothing is sent to BigQuery.")),
          "on_prem": False, "description": "Optional cloud warehouse. Only ever for data that is allowed to leave the network.",
          "fields": [_field("project", "Project ID"), _field("dataset", "Dataset")]},
         {"id": "oracle", "name": "Oracle Database", "category": "database", "roles": ["source"], "status": "planned",
-         "status_detail": "On the roadmap. Not implemented in this build.", "on_prem": True,
+         "status_detail": "Not available yet.", "on_prem": True,
          "description": "Snapshot import through the same generic SQL importer.", "fields": []},
         {"id": "sqlserver", "name": "Microsoft SQL Server", "category": "database", "roles": ["source"],
-         "status": "planned", "status_detail": "On the roadmap. Not implemented in this build.", "on_prem": True,
+         "status": "planned", "status_detail": "Not available yet.", "on_prem": True,
          "description": "Snapshot import through the same generic SQL importer.", "fields": []},
         {"id": "protected_sqlite", "name": "Protected SQLite database", "category": "database",
          "roles": ["destination"], "status": "connected",
@@ -174,7 +172,7 @@ def _safe_message(exc: BaseException, params: dict) -> str:
 def _require_importer(connector: dict) -> None:
     if connector["id"] not in _IMPORTERS:
         if connector["status"] == "planned":
-            raise ApiError(409, "CONNECTOR_NOT_READY", f"{connector['name']} is planned and not implemented in this build.")
+            raise ApiError(409, "CONNECTOR_NOT_READY", f"{connector['name']} is not available yet.")
         raise ApiError(409, "CONNECTOR_NOT_IMPORTABLE",
                        f"{connector['name']} has nothing to import here"
                        + (": use the file upload instead." if connector["id"] == "file" else "."))
@@ -534,7 +532,7 @@ def import_snapshot(connector_id: str, raw_params: dict | None, tables: list[str
     cfg.ensure_dirs()
     source_id = "imp_" + secrets.token_hex(4)
     db_path = cfg.uploads_dir / f"{source_id}.sqlite"
-    warnings: list[str] = [DEMO_WARNING]
+    warnings: list[str] = []
     importer = _IMPORTERS[connector_id]
     try:
         if hasattr(importer, "snapshot"):
@@ -567,5 +565,5 @@ def import_snapshot(connector_id: str, raw_params: dict | None, tables: list[str
     audit.log_now("connector.imported", status="ok",
                   message=f"{connector['name']} snapshot imported as “{record.name}”: {len(tables_meta)} table(s), "
                           f"{total:,} row(s). Credentials were used for the import only and were not stored.",
-                  counts={"tables": len(tables_meta), "rows": total, "warnings": len(warnings) - 1})
+                  counts={"tables": len(tables_meta), "rows": total, "warnings": len(warnings)})
     return source_summary(record), warnings

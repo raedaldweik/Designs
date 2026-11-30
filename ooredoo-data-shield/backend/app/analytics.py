@@ -10,9 +10,9 @@ from .destinations import _manifest, dest_table
 from .sources.adapter import open_readonly, q
 from .state import run_tables
 
-METHOD_NOTE = ("Descriptive statistics on synthetic data read from the protected destination tables only. "
+METHOD_NOTE = ("Descriptive statistics read from the protected destination tables only. "
                "Driver comparisons are group churn-rate differences (correlation), not model feature importance; "
-               "no predictive model is trained in this demo.")
+               "no predictive model is trained.")
 
 
 def _unavailable(reason: str, run_id: str | None = None, dataset: str | None = None) -> dict:
@@ -59,12 +59,12 @@ def churn_analytics(run_id: str | None) -> dict:
                 "SELECT * FROM runs WHERE state = 'PUBLISHED' AND source_kind = 'sqlite_seeded' "
                 "ORDER BY finished_at DESC, created_at DESC LIMIT 1").fetchone()
             if not run:
-                return _unavailable("No published run on the seeded customer database yet. Publish a protected dataset first.")
+                return _unavailable("No published run on the customer database yet. Publish a protected dataset first.")
     run_id, dataset = run["id"], run["dest_dataset"]
     if run["state"] != "PUBLISHED":
         return _unavailable("This run is not published. Analytics read only from approved, published destination tables.", run_id, dataset)
     if run["source_kind"] != "sqlite_seeded":
-        return _unavailable("Churn analytics is defined for the seeded customer database only.", run_id, dataset)
+        return _unavailable("Churn analytics is defined for the built-in customer database only.", run_id, dataset)
     tables = run_tables(run)
     manifest = _manifest(dataset)
     if "customer_profiles" not in tables or any(manifest.get(t, {}).get("run_id") != run_id for t in tables):

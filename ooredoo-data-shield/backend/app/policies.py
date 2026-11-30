@@ -44,6 +44,8 @@ class PolicyContext:
     allow_email_recovery: bool = False        # accepted for compatibility; no longer gates anything
     relationships: list[dict] = field(default_factory=list)
     table_count: int = 1
+    # infoType → method set in the policy catalogue where it differs from the built-in default (new proposals only)
+    defaults: dict[str, str] = field(default_factory=dict)
 
     @property
     def objective_label(self) -> str:
@@ -135,8 +137,8 @@ def _spec(rule: dict, ctx: PolicyContext) -> dict[str, tuple[bool, str]]:
     return r
 
 
-def default_action(rule: dict, ctx: PolicyContext) -> str:
-    """The agent's pick. Deliberately shows all three methods on a typical customer table."""
+def builtin_action(rule: dict, ctx: PolicyContext) -> str:
+    """The built-in pick for a rule, before any default set in the policy catalogue."""
     it = rule["info_type"]
     if it in NON_SENSITIVE_TYPES:
         return "RETAIN"
@@ -153,11 +155,42 @@ def default_action(rule: dict, ctx: PolicyContext) -> str:
     return "MASK"
 
 
+def default_action(rule: dict, ctx: PolicyContext) -> str:
+    """The agent's pick: the catalogue default for the infoType where one was set, else the built-in pick
+    (which also knows the objective and coarse locations)."""
+    it = rule["info_type"]
+    if it in NON_SENSITIVE_TYPES:
+        return "RETAIN"
+    chosen = ctx.defaults.get(it)
+    if chosen and is_allowed(rule, chosen, ctx)[0]:
+        return chosen
+    return builtin_action(rule, ctx)
+
+
+def _catalogue_explanation(rule: dict, action: str, where: str) -> str:
+    it = rule["info_type"]
+    noun = "Region values" if (it == "LOCATION" and rule.get("coarse")) else _NOUN.get(it, "These values")
+    if action == "HASH":
+        return (f"{noun}{where} are hashed with a secret key, the default set for this type in the policy catalogue: "
+                "equal values stay linkable without exposing the real value.")
+    if action == "ENCRYPT":
+        return (f"{noun}{where} are encrypted, the default set for this type in the policy catalogue: "
+                "an authorised key holder can recover them.")
+    if action == "MASK":
+        return f"{noun}{where} are masked ({mask_rule(it)}), the default set for this type in the policy catalogue."
+    if action == "REDACT":
+        return f"{noun}{where} are removed, the default set for this type in the policy catalogue."
+    return (f"{noun}{where} are kept, the default set for this type in the policy catalogue; "
+            "they stay as-is only once you confirm they are not sensitive.")
+
+
 def default_explanation(rule: dict, ctx: PolicyContext) -> str:
     """One short, plain sentence per recommendation."""
     it = rule["info_type"]
     action = default_action(rule, ctx)
     where = " inside the text" if rule.get("scope") == "SPAN" else ""
+    if is_sensitive(it) and action != builtin_action(rule, ctx):
+        return _catalogue_explanation(rule, action, where)
     if it == "FREE_TEXT":
         return "The rest of the text is kept so the context stays useful; sensitive spans are protected in place."
     if it == "NON_SENSITIVE":

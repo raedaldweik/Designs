@@ -13,7 +13,7 @@ from app.seeding import seed_source
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Seed the synthetic Data Shield source database")
+    parser = argparse.ArgumentParser(description="Seed the synthetic source database")
     parser.add_argument("--fixture", action="store_true", help="seed the small fast-test fixture")
     args = parser.parse_args()
     started = time.time()

@@ -23,7 +23,7 @@ export default function HistoryPage() {
       <div className="ph">
         <div>
           <h1>History</h1>
-          <p>Every run and who approved it. The log holds metadata only — never values, never keys.</p>
+          <p>Every run and who approved it. The log holds metadata only. No values, no keys.</p>
         </div>
         <div className="actions">
           <a className="btn btn-ghost" href={api.auditExportUrl(shown)} download>

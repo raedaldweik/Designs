@@ -34,4 +34,4 @@ process.on('SIGTERM', stop);
 
 start('engine', 'python3', ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '8000', '--no-access-log'], join(root, 'backend'), 35);
 start('web', 'npx', ['next', 'dev', '-p', '3000'], root, 36);
-console.log('Ooredoo Data Shield → http://localhost:3000  (engine: http://localhost:8000/api/health)');
+console.log('Ooredoo Data Protection → http://localhost:3000  (engine: http://localhost:8000/api/health)');

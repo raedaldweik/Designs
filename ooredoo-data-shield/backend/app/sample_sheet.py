@@ -1,4 +1,4 @@
-"""Synthetic "novel file" generator for the upload act of the demo.
+"""Sample spreadsheet generator (a file with unfamiliar headers, for trying the upload path).
 
 Generic headers (reference / notes / amount_qar / category) hide sensitive
 content inside free text, so detection has to come from the values. Everything
@@ -42,7 +42,7 @@ def _email(rng: random.Random) -> str:
 def build_rows(seed: int = SEED) -> tuple[list[list], list[list]]:
     rng = random.Random(seed)
     requests: list[list] = [
-        ["REF-001", "Send invoice to demo@example.com", 350, "Billing"],
+        ["REF-001", "Send invoice to accounts@example.com", 350, "Billing"],
         ["REF-002", "Subscriber SUB-00821 requested cancellation", 250, "Retention"],
         ["REF-003", "Callback requested on +974 0000 0000", 480, "Service"],
     ]
