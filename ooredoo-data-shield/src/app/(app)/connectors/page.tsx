@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowRight, Cloud, Database, Download, FileSpreadsheet, LoaderCircle, PlugZap, Trash2, type LucideIcon } from 'lucide-react';
 import { UploadDropzone } from '@/components/UploadDropzone';
-import { Card, Chip, Drawer, Notice, SkeletonRows } from '@/components/ui';
+import { Card, Chip, Drawer, Notice, Select, SkeletonRows } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
 import { cx, num } from '@/lib/format';
@@ -156,14 +156,13 @@ export default function ConnectorsPage() {
                 <small className="tnum">
                   {s.engine_label} · {num(s.table_count)} table{s.table_count === 1 ? '' : 's'} · {num(s.row_count)} rows
                 </small>
-                <select className="select sm" value={s.classification ?? ''} onChange={(e) => classify(s.id, e.target.value)} aria-label={`Classification of ${s.name}`}>
-                  <option value="">Not classified</option>
-                  {CLASSIFICATIONS.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  className="select sm"
+                  label={`Classification of ${s.name}`}
+                  value={(s.classification ?? '') as string}
+                  onChange={(v) => classify(s.id, v)}
+                  options={[{ value: '', label: 'Not classified' }, ...CLASSIFICATIONS.map((c) => ({ value: c.id as string, label: c.label }))]}
+                />
                 <span className="row" style={{ gap: 6, justifyContent: 'flex-end' }}>
                   {s.kind !== 'sqlite_seeded' && (
                     <button className="icon-btn" onClick={() => remove(s.id)} aria-label={`Remove ${s.name}`} title="Remove dataset">

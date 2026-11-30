@@ -37,10 +37,8 @@ const destination = (page: Page) => page.getByRole('region', { name: 'Destinatio
 
 test.describe.configure({ mode: 'serial' });
 
-test('landing leads into the workspace', async ({ page }) => {
+test('the app opens on the workspace', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /data\s*protection/i, level: 1 })).toBeVisible();
-  await page.getByRole('link', { name: /open workspace/i }).click();
   await page.waitForURL('**/workspace');
   // one screen: the pipeline (source → agent → protected copy), the table, the review panel
   await expect(page.getByRole('region', { name: 'Agent' })).toBeVisible();

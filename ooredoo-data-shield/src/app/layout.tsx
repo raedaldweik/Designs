@@ -15,11 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" dir="ltr" data-theme="light" suppressHydrationWarning>
-      <head>
-        {/* apply a remembered theme before first paint */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('ds.theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}" }} />
-      </head>
+    <html lang="en" dir="ltr" data-theme="light">
       <body>
         <AppProvider>{children}</AppProvider>
       </body>

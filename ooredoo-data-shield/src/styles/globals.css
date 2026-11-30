@@ -320,7 +320,6 @@ img {
   z-index: -2;
   background: linear-gradient(180deg, rgba(var(--well), 0.88) 0%, rgba(var(--well), 0.62) 100%);
   backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
   border-bottom: 1px solid rgba(var(--ov), 0.06);
 }
 .topbar-art {
@@ -389,7 +388,6 @@ img {
   background: rgba(var(--well), 0.5);
   border: 1px solid var(--hair);
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 .topnav a {
   display: inline-flex;
@@ -450,7 +448,6 @@ img {
   background: rgba(var(--well), 0.55);
   border: 1px solid rgba(var(--ov), 0.13);
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   white-space: nowrap;
 }
 .pill .on {

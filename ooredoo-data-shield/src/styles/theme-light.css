@@ -1,14 +1,21 @@
-/* ───────────────────────────── light theme: liquid glass ─────────────────────────────
-   Its own design, not an inversion of the dark one.
+/* ───────────────────────────── the design: glass ─────────────────────────────
+   The only theme the product has.
 
-   - A soft luminous wallpaper (coral, peach, lavender, sky) is the only decoration.
-   - Everything else is frosted glass floating over it: translucent white, heavy blur,
-     a bright specular edge, one soft shadow. Radii are large and concentric.
-   - Navigation and actions float as capsules. Nothing is a bar bolted to an edge.
+   - The app is one clear glass window on a quiet silver ground; the navigation is the
+     window's top edge. The ground has soft light and shade so the pane reads as clear.
+   - Panels inside are frosted glass: translucent white, blur, a bright rim that catches
+     light at the top-left and bottom-right, one soft shadow. Popovers, menus, drawers,
+     dialogs and toasts are the same material, a little denser.
+   - The only colour in the background is one very faint glow where the agent sits.
    - Type does the hierarchy: large tight titles, quiet secondary text.
    - Red is the brand, the primary action and "sensitive". Methods have system colours:
      blue hash, purple mask, orange encrypt.
-   - The agent is a living glass orb.
+
+   This file was written in passes: later blocks refine earlier ones and win by source
+   order, so the final word on a component is the last rule for it.
+
+   Write `backdrop-filter` only. The build adds `-webkit-backdrop-filter` itself; with
+   both written by hand it drops the standard property and Chrome renders no blur.
 
    Tokens first; the rules below restyle components for this language. */
 :root[data-theme='light'] {
@@ -167,7 +174,6 @@
 [data-theme='light'] .topbar::before {
   background: linear-gradient(180deg, rgba(250, 244, 246, 0.7), rgba(250, 244, 246, 0));
   backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-bottom: 0;
   -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 45%, transparent 100%);
@@ -199,7 +205,6 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.5);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--shadow-float);
 }
 [data-theme='light'] .topnav a {
@@ -227,7 +232,6 @@
   color: var(--text-2);
   background: rgba(255, 255, 255, 0.5);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--shadow-float);
   flex-direction: row-reverse;
 }
@@ -249,7 +253,6 @@
   color: var(--text-2);
   background: rgba(255, 255, 255, 0.5);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--shadow-float);
 }
 [data-theme='light'] .topbar .icon-btn:hover,
@@ -276,7 +279,6 @@
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--shadow-pop);
 }
 [data-theme='light'] .backend-banner {
@@ -322,7 +324,6 @@
 [data-theme='light'] .card,
 [data-theme='light'] .card.solid {
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
 }
 [data-theme='light'] .card.lift:hover {
   transform: translateY(-2px);
@@ -378,7 +379,6 @@
   background: rgba(255, 255, 255, 0.72);
   box-shadow: var(--edge), 0 0 0 0.5px rgba(40, 20, 60, 0.08), 0 6px 16px -8px rgba(40, 20, 60, 0.25);
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 [data-theme='light'] .btn-ghost:hover:not(:disabled) {
   background: #fff;
@@ -532,7 +532,6 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.5);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--shadow-float);
 }
 [data-theme='light'] .tab {
@@ -634,19 +633,16 @@
 [data-theme='light'] .overlay {
   background: rgba(40, 30, 55, 0.25);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 [data-theme='light'] .drawer-overlay {
   background: rgba(40, 30, 55, 0.16);
   backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 }
 [data-theme='light'] .modal {
   border: 0;
   border-radius: 30px;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--shadow-pop);
 }
 [data-theme='light'] .drawer {
@@ -658,7 +654,6 @@
   border-radius: 30px;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--shadow-pop);
 }
 [data-theme='light'] .empty .orb {
@@ -684,7 +679,6 @@
   background: none;
   box-shadow: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 [data-theme='light'] .ws-hero .art,
 [data-theme='light'] .ws-hero::after {
@@ -1210,7 +1204,6 @@
   border-radius: 28px;
   background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(40px) saturate(180%);
-  -webkit-backdrop-filter: blur(40px) saturate(180%);
   box-shadow: var(--shadow-pop);
 }
 [data-theme='light'] .mpop header .it {
@@ -1528,7 +1521,6 @@
   border-radius: 36px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.56));
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--edge), 0 0 0 0.5px rgba(40, 20, 60, 0.07), 0 50px 100px -50px rgba(40, 20, 60, 0.5);
   text-align: left;
 }
@@ -1640,7 +1632,6 @@
   background: none;
   box-shadow: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   font-size: 14px;
   font-weight: 600;
 }
@@ -1721,7 +1712,6 @@
 [data-theme='light'] .hitl.bad {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.32) 46%, rgba(255, 255, 255, 0.44) 100%);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--edge), 0 0 0 0.5px rgba(50, 30, 60, 0.09), 0 24px 54px -28px rgba(50, 30, 60, 0.4);
 }
 /* recessed areas are a lighter veil, not a white sheet */
@@ -1778,7 +1768,6 @@
   background: rgba(255, 255, 255, 0.5);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 8px 18px -10px rgba(50, 30, 60, 0.4);
   backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
 }
 [data-theme='light'] .btn-ghost:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.78);
@@ -1869,7 +1858,6 @@
   border-radius: 22px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.3));
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--edge), 0 0 0 0.5px rgba(50, 30, 60, 0.08), 0 18px 36px -22px rgba(50, 30, 60, 0.45);
 }
 [data-theme='light'] .kpi i {
@@ -2079,7 +2067,6 @@
   background: none;
   box-shadow: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 /* while decisions are open the queue needs the room, so the agent panel tightens:
@@ -2138,7 +2125,6 @@
   border-radius: 24px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.32) 100%);
   backdrop-filter: var(--blur);
-  -webkit-backdrop-filter: var(--blur);
   box-shadow: var(--edge), 0 0 0 0.5px rgba(50, 30, 60, 0.09), 0 20px 44px -26px rgba(50, 30, 60, 0.4);
   -webkit-mask-image: none;
   mask-image: none;
@@ -2167,7 +2153,6 @@
   background: none;
   box-shadow: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 [data-theme='light'] .topnav a {
   height: 40px;
@@ -2200,7 +2185,6 @@
   background: none;
   box-shadow: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 [data-theme='light'] .topbar .icon-btn {
   width: 40px;
@@ -2210,7 +2194,6 @@
   background: rgba(255, 255, 255, 0.5);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 6px 14px -8px rgba(50, 30, 60, 0.35);
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 [data-theme='light'] .topbar .icon-btn:hover,
 [data-theme='light'] .topbar .icon-btn.on {
@@ -2937,4 +2920,899 @@
 }
 [data-theme='light'] .doc-stage {
   height: clamp(340px, calc(100vh - 306px), 1000px);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   One glass frame
+   The whole app is a single frosted window over a bold red mesh. The
+   navigation is its top edge, the page is inside it. Panels within are a
+   lighter layer of the same glass, so there are two depths and no more.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme='light'] .atmo {
+  background:
+    radial-gradient(58% 54% at 52% 44%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(36% 52% at -4% 62%, #f0143c 0%, rgba(240, 20, 60, 0) 72%),
+    radial-gradient(36% 46% at 104% 20%, #ee1a40 0%, rgba(238, 26, 64, 0) 72%),
+    radial-gradient(46% 44% at 74% 112%, #b40d30 0%, rgba(180, 13, 48, 0) 70%),
+    radial-gradient(40% 40% at 8% -8%, #2b0913 0%, rgba(43, 9, 19, 0) 72%),
+    radial-gradient(34% 34% at 106% 100%, #230710 0%, rgba(35, 7, 16, 0) 70%),
+    linear-gradient(160deg, #ecebf0 0%, #dcdae1 100%);
+}
+[data-theme='light'] .atmo-orb.a {
+  left: -220px;
+  top: 34%;
+  width: 620px;
+  height: 620px;
+  background: radial-gradient(circle, rgba(255, 40, 80, 0.55), transparent 66%);
+}
+[data-theme='light'] .atmo-orb.b {
+  right: -200px;
+  top: -200px;
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, rgba(255, 60, 96, 0.5), transparent 64%);
+}
+[data-theme='light'] .atmo-orb.c,
+[data-theme='light'] .atmo-orb.d,
+[data-theme='light'] .atmo-ribbons {
+  display: none;
+}
+
+[data-theme='light'] .shell {
+  position: relative;
+  height: calc(100vh - 40px);
+  min-height: 0;
+  margin: 20px;
+  overflow: hidden;
+  border-radius: 38px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.5) 52%, rgba(255, 255, 255, 0.62) 100%);
+  backdrop-filter: blur(48px) saturate(150%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.72), inset 0 2px 0 rgba(255, 255, 255, 0.92), 0 0 0 1px rgba(80, 0, 24, 0.14),
+    0 50px 120px -50px rgba(70, 0, 24, 0.7);
+  animation: glass-in 0.6s var(--ease) both;
+}
+/* the top edge of the frame is the navigation */
+[data-theme='light'] .topbar {
+  height: 72px;
+  margin: 0;
+  padding: 0 22px 0 30px;
+  box-shadow: inset 0 -1px 0 rgba(40, 20, 60, 0.07);
+  animation: none;
+}
+[data-theme='light'] .topbar::before {
+  display: none;
+}
+[data-theme='light'] .content {
+  padding: 18px 22px 22px;
+}
+[data-theme='light'] .toasts {
+  top: 104px;
+}
+
+/* inside the frame: a second, lighter layer */
+[data-theme='light'] .card,
+[data-theme='light'] .card.solid,
+[data-theme='light'] .agent {
+  border-radius: 26px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.5) 100%);
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.88), 0 16px 36px -24px rgba(70, 20, 50, 0.4);
+}
+/* the pipeline sits directly on the frame: only its two nodes are surfaces */
+[data-theme='light'] .card.pipe {
+  padding: 4px 4px 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme='light'] .pipe-node {
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.52) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 16px 36px -24px rgba(70, 20, 50, 0.4);
+}
+/* the table lies on its panel, not in a well */
+[data-theme='light'] .grid-wrap,
+[data-theme='light'] .table-wrap {
+  background: none;
+  box-shadow: none;
+}
+[data-theme='light'] .wsx-grid {
+  margin: 0 8px;
+}
+[data-theme='light'] .qgroup,
+[data-theme='light'] .tally,
+[data-theme='light'] .doc-stage,
+[data-theme='light'] .method-list,
+[data-theme='light'] .pol-cols > div,
+[data-theme='light'] .inset {
+  background: rgba(255, 255, 255, 0.46);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+[data-theme='light'] .topnav a.active,
+[data-theme='light'] .tab.active {
+  background: rgba(255, 255, 255, 0.92);
+}
+[data-theme='light'] .tabs {
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+[data-theme='light'] .cx,
+[data-theme='light'] .wsx-data,
+[data-theme='light'] .wsx-side,
+[data-theme='light'] .doc-flow > .card,
+[data-theme='light'] .content > .card,
+[data-theme='light'] .content > .two > .card {
+  animation: none;
+}
+[data-theme='light'] .doc-stage {
+  height: clamp(320px, calc(100vh - 348px), 1000px);
+}
+
+/* frame pass, tuning: keep the dark corners outside the window, give quiet controls an edge */
+[data-theme='light'] .atmo {
+  background:
+    radial-gradient(60% 56% at 52% 44%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 72%),
+    radial-gradient(34% 50% at -5% 62%, #f0143c 0%, rgba(240, 20, 60, 0) 72%),
+    radial-gradient(34% 44% at 105% 20%, #ee1a40 0%, rgba(238, 26, 64, 0) 72%),
+    radial-gradient(44% 42% at 72% 114%, #b40d30 0%, rgba(180, 13, 48, 0) 70%),
+    radial-gradient(26% 28% at -6% -12%, #2b0913 0%, rgba(43, 9, 19, 0) 74%),
+    radial-gradient(24% 26% at 108% 108%, #230710 0%, rgba(35, 7, 16, 0) 72%),
+    linear-gradient(160deg, #eeedf2 0%, #dedce3 100%);
+}
+[data-theme='light'] .mbtn {
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(40, 20, 60, 0.08);
+}
+[data-theme='light'] .mini {
+  background: rgba(40, 20, 60, 0.05);
+  box-shadow: none;
+}
+[data-theme='light'] .seg {
+  background: rgba(40, 20, 60, 0.055);
+  box-shadow: none;
+}
+[data-theme='light'] .btn-primary:disabled {
+  color: rgba(40, 20, 60, 0.38);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(40, 20, 60, 0.08);
+}
+[data-theme='light'] .btn-ghost {
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(40, 20, 60, 0.06), 0 8px 18px -12px rgba(60, 20, 50, 0.4);
+  backdrop-filter: none;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   Real glass inside the frame
+   The frame is a clear pane, so the mesh is visible through it; panels are
+   frosted glass on top: translucent, a bright rim, light catching the
+   top-left corner, a soft shadow for depth. Nothing is a white slab.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme='light'] {
+  --muted: #5c596a;
+  --faint: #8f8c9c;
+  --pane: linear-gradient(135deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.24) 46%, rgba(255, 255, 255, 0.38) 100%);
+  --pane-light: radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 52%);
+  --pane-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.62), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 1.5px 0 0 rgba(255, 255, 255, 0.5),
+    inset 0 -22px 34px -28px rgba(255, 255, 255, 0.6);
+  --pane-shadow: 0 22px 46px -26px rgba(60, 8, 36, 0.5), 0 3px 8px -3px rgba(60, 8, 36, 0.12);
+  --pane-blur: blur(22px) saturate(165%);
+}
+/* a mesh with something to see through: red at the rim, blush and cool silver in the middle */
+[data-theme='light'] .atmo {
+  background:
+    radial-gradient(30% 46% at -9% 58%, #f0143c 0%, rgba(240, 20, 60, 0.55) 45%, rgba(240, 20, 60, 0) 80%),
+    radial-gradient(30% 40% at 109% 16%, #ee1a40 0%, rgba(238, 26, 64, 0.5) 45%, rgba(238, 26, 64, 0) 80%),
+    radial-gradient(40% 36% at 70% 118%, #b40d30 0%, rgba(180, 13, 48, 0) 72%),
+    radial-gradient(24% 26% at -8% -14%, #2b0913 0%, rgba(43, 9, 19, 0) 74%),
+    radial-gradient(22% 24% at 110% 110%, #230710 0%, rgba(35, 7, 16, 0) 72%),
+    radial-gradient(40% 44% at 30% 28%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(36% 40% at 70% 60%, rgba(255, 206, 216, 0.85) 0%, rgba(255, 206, 216, 0) 70%),
+    radial-gradient(34% 38% at 34% 88%, rgba(206, 202, 230, 0.9) 0%, rgba(206, 202, 230, 0) 70%),
+    linear-gradient(160deg, #e9e7ee 0%, #d8d5df 100%);
+}
+[data-theme='light'] .atmo-orb.a {
+  background: radial-gradient(circle, rgba(255, 40, 80, 0.4), transparent 66%);
+}
+[data-theme='light'] .atmo-orb.b {
+  background: radial-gradient(circle, rgba(255, 60, 96, 0.38), transparent 64%);
+}
+/* the frame: a clear pane with a bright rim */
+[data-theme='light'] .shell {
+  background: linear-gradient(140deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.12) 50%, rgba(255, 255, 255, 0.22) 100%);
+  backdrop-filter: blur(26px) saturate(140%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6), inset 0 2px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1px rgba(80, 0, 24, 0.16),
+    0 50px 120px -50px rgba(70, 0, 24, 0.75);
+}
+[data-theme='light'] .topbar {
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+}
+/* panels */
+[data-theme='light'] .card,
+[data-theme='light'] .card.solid,
+[data-theme='light'] .agent,
+[data-theme='light'] .pipe-node {
+  background: var(--pane-light), var(--pane);
+  backdrop-filter: var(--pane-blur);
+  box-shadow: var(--pane-edge), var(--pane-shadow);
+}
+[data-theme='light'] .card.pipe {
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+/* glass on glass: groups, pickers, stages */
+[data-theme='light'] .qgroup,
+[data-theme='light'] .tally,
+[data-theme='light'] .doc-stage,
+[data-theme='light'] .method-list,
+[data-theme='light'] .pol-cols > div,
+[data-theme='light'] .inset,
+[data-theme='light'] .tabs {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.16) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), 0 10px 22px -18px rgba(60, 8, 36, 0.4);
+}
+[data-theme='light'] .mbtn {
+  background: rgba(255, 255, 255, 0.34);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+[data-theme='light'] .mbtn:hover:not(:disabled),
+[data-theme='light'] .mbtn.rec,
+[data-theme='light'] .seg button.active,
+[data-theme='light'] .mini button.on,
+[data-theme='light'] .mbtn-i.on,
+[data-theme='light'] .pane-tabs button.on,
+[data-theme='light'] .method.on,
+[data-theme='light'] .topnav a.active,
+[data-theme='light'] .tab.active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.78));
+  box-shadow: inset 0 0 0 1px #fff, 0 8px 18px -10px rgba(60, 8, 36, 0.5), 0 1px 2px rgba(60, 8, 36, 0.08);
+}
+[data-theme='light'] .seg,
+[data-theme='light'] .mini {
+  background: rgba(255, 255, 255, 0.26);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 1px 4px rgba(60, 8, 36, 0.1);
+}
+[data-theme='light'] .btn-ghost {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.4));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), inset 0 1.5px 0 #fff, 0 10px 20px -12px rgba(60, 8, 36, 0.45);
+  backdrop-filter: blur(14px);
+}
+[data-theme='light'] .btn-ghost:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.66));
+}
+[data-theme='light'] .btn-primary:disabled {
+  color: rgba(40, 10, 40, 0.4);
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+[data-theme='light'] .chip,
+[data-theme='light'] .tag,
+[data-theme='light'] .tier,
+[data-theme='light'] .det-chip {
+  background: rgba(255, 255, 255, 0.46);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+}
+[data-theme='light'] .chip.ok {
+  background: rgba(52, 199, 89, 0.2);
+}
+[data-theme='light'] .chip.warn {
+  background: rgba(255, 149, 0, 0.22);
+}
+[data-theme='light'] .chip.bad {
+  background: rgba(227, 18, 59, 0.14);
+}
+[data-theme='light'] .chip.info {
+  background: rgba(0, 122, 255, 0.16);
+}
+[data-theme='light'] .pipe-ico,
+[data-theme='light'] .qg-ico,
+[data-theme='light'] .pane-ico,
+[data-theme='light'] .mr-ico {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.5));
+  box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(227, 18, 59, 0.6);
+}
+[data-theme='light'] .grid th {
+  border-bottom-color: rgba(40, 10, 40, 0.12);
+}
+[data-theme='light'] .grid td {
+  border-bottom-color: rgba(40, 10, 40, 0.075);
+}
+[data-theme='light'] .wsx-grid .grid tbody tr:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+[data-theme='light'] .input,
+[data-theme='light'] .select,
+[data-theme='light'] .textarea {
+  background-color: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), inset 0 1px 3px rgba(60, 8, 36, 0.1);
+}
+[data-theme='light'] .topbar .icon-btn {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.35));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 8px 16px -10px rgba(60, 8, 36, 0.45);
+}
+
+/* ── review panel: three glass tiles for the split, and the dataset's tables ── */
+[data-theme='light'] .wsx-side .tally {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme='light'] .wsx-side .tally > div {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 12px 12px 11px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.18) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.9), 0 10px 20px -16px rgba(60, 8, 36, 0.45);
+}
+[data-theme='light'] .wsx-side .tally dt {
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+[data-theme='light'] .wsx-side .tally dt::before {
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent);
+}
+[data-theme='light'] .wsx-side .tally dd {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+[data-theme='light'] .wsx-tables {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  overflow-y: auto;
+  border-radius: 20px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.4) 0%, rgba(255, 255, 255, 0.14) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 1.5px 0 rgba(255, 255, 255, 0.85), 0 10px 22px -18px rgba(60, 8, 36, 0.4);
+}
+[data-theme='light'] .wsx-tables li + li {
+  margin-top: 1px;
+}
+[data-theme='light'] .wt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px 8px 12px;
+  border: 0;
+  border-radius: 15px;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+[data-theme='light'] .wt:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+[data-theme='light'] .wt.on {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.7));
+  box-shadow: inset 0 0 0 1px #fff, 0 8px 16px -10px rgba(60, 8, 36, 0.45);
+}
+[data-theme='light'] .wt-n {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+[data-theme='light'] .wt-n b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+[data-theme='light'] .wt-n span {
+  font-size: 12px;
+  color: var(--muted);
+}
+[data-theme='light'] .wt-v {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='light'] .wt-v.dim {
+  font-weight: 500;
+  color: var(--faint);
+}
+[data-theme='light'] .wt-v.ok {
+  width: 22px;
+  height: 22px;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(180deg, #4cd964, #2fb350);
+  box-shadow: 0 6px 12px -6px rgba(47, 179, 80, 0.8);
+}
+[data-theme='light'] .wt-v.ok svg {
+  width: 13px;
+  height: 13px;
+}
+[data-theme='light'] .wt-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+[data-theme='light'] .wt-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--m-keep);
+}
+[data-theme='light'] .wt-dots i.HASH {
+  background: var(--m-hash);
+}
+[data-theme='light'] .wt-dots i.MASK {
+  background: var(--m-mask);
+}
+[data-theme='light'] .wt-dots i.ENCRYPT {
+  background: var(--m-encrypt);
+}
+
+/* ── glass edge: the rim catches light at the top-left and again at the bottom-right ── */
+[data-theme='light'] {
+  --pane-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.3), inset 0 1.5px 0 rgba(255, 255, 255, 0.9), inset 0 -22px 34px -28px rgba(255, 255, 255, 0.6);
+}
+[data-theme='light'] .pipe-node {
+  position: relative;
+}
+[data-theme='light'] .card:not(.pipe)::after,
+[data-theme='light'] .pipe-node::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, 0.55) 18%, rgba(255, 255, 255, 0.08) 42%, rgba(255, 255, 255, 0.08) 62%, rgba(255, 255, 255, 0.85) 100%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* ── loose ends on the other pages ── */
+[data-theme='light'] .ph .actions .faint {
+  color: var(--muted);
+}
+[data-theme='light'] .doc-stage {
+  height: clamp(320px, calc(100vh - 327px), 1000px);
+}
+[data-theme='light'] .agent-cta {
+  margin-top: auto;
+}
+[data-theme='light'] .audit {
+  max-height: calc(100vh - 330px);
+  padding-bottom: 18px;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 34px), transparent);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   A smaller window on a quiet ground
+   The frame sits well inside the screen. Outside it is a calm silver with
+   no red; the colour is a soft glow inside the glass, away from its edges.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme='light'] {
+  --frame-y: clamp(28px, 4.6vh, 56px);
+  --frame-x: clamp(40px, 5.2vw, 120px);
+}
+[data-theme='light'] body {
+  display: flow-root;
+  background: #e9e8ee;
+}
+[data-theme='light'] .atmo {
+  background:
+    radial-gradient(46% 52% at 24% 18%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(44% 50% at 86% 84%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(50% 54% at 84% 8%, rgba(214, 212, 228, 0.7) 0%, rgba(214, 212, 228, 0) 72%),
+    radial-gradient(50% 56% at 10% 96%, rgba(210, 208, 224, 0.75) 0%, rgba(210, 208, 224, 0) 72%),
+    linear-gradient(160deg, #efeef3 0%, #e1dfe8 100%);
+}
+[data-theme='light'] .atmo-orb {
+  display: none;
+}
+[data-theme='light'] .shell {
+  width: min(calc(100vw - 2 * var(--frame-x)), 1680px);
+  height: calc(100vh - 2 * var(--frame-y));
+  margin: var(--frame-y) auto;
+  border-radius: 36px;
+  background:
+    radial-gradient(38% 46% at 20% 40%, rgba(255, 184, 200, 0.5) 0%, rgba(255, 184, 200, 0) 72%),
+    radial-gradient(36% 44% at 82% 26%, rgba(255, 176, 196, 0.46) 0%, rgba(255, 176, 196, 0) 72%),
+    radial-gradient(44% 50% at 58% 96%, rgba(204, 198, 238, 0.6) 0%, rgba(204, 198, 238, 0) 72%),
+    radial-gradient(40% 44% at 44% 12%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(140deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.4) 50%, rgba(255, 255, 255, 0.52) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75), inset 0 2px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.4), 0 0 0 1px rgba(40, 30, 70, 0.05),
+    0 44px 90px -44px rgba(40, 30, 70, 0.4), 0 12px 30px -18px rgba(40, 30, 70, 0.18);
+}
+[data-theme='light'] .toasts {
+  top: calc(var(--frame-y) + 84px);
+  right: calc(var(--frame-x) + 22px);
+}
+[data-theme='light'] .doc-stage {
+  height: clamp(300px, calc(100vh - 287px - 2 * var(--frame-y)), 1000px);
+}
+[data-theme='light'] .audit {
+  max-height: calc(100vh - 290px - 2 * var(--frame-y));
+}
+/* panel shadows lose the wine tint now that the ground is neutral */
+[data-theme='light'] {
+  --pane-shadow: 0 22px 44px -26px rgba(50, 30, 70, 0.42), 0 3px 8px -3px rgba(50, 30, 70, 0.1);
+}
+
+/* colour inside the glass: soft rose, peach and lavender, fading out before the frame's edge */
+[data-theme='light'] .shell {
+  background:
+    radial-gradient(34% 44% at 25% 42%, rgba(255, 146, 174, 0.5) 0%, rgba(255, 146, 174, 0) 74%),
+    radial-gradient(30% 40% at 76% 24%, rgba(255, 168, 150, 0.36) 0%, rgba(255, 168, 150, 0) 74%),
+    radial-gradient(42% 46% at 56% 92%, rgba(184, 176, 240, 0.58) 0%, rgba(184, 176, 240, 0) 74%),
+    radial-gradient(28% 36% at 84% 72%, rgba(255, 162, 190, 0.4) 0%, rgba(255, 162, 190, 0) 74%),
+    radial-gradient(36% 40% at 46% 8%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(140deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.3) 50%, rgba(255, 255, 255, 0.44) 100%);
+}
+/* short screens: one line per table, so all of them stay in view */
+@media (max-height: 960px) {
+  [data-theme='light'] .wt {
+    padding: 7px 10px 7px 12px;
+  }
+  [data-theme='light'] .wt-n {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+  [data-theme='light'] .wt-n b {
+    flex: 0 1 auto;
+  }
+  [data-theme='light'] .wt-n span {
+    flex: none;
+  }
+}
+
+/* rows share the height that is left, so the table ends where its panel does */
+[data-theme='light'] .wsx-grid .grid td,
+[data-theme='light'] .wsx-grid.cmp .grid td {
+  height: var(--row-h, 42px);
+}
+[data-theme='light'] .wsx-grid.passport .grid td {
+  height: 42px;
+}
+/* a little more depth in the glow: cool silver-blue top left, richer lavender below */
+[data-theme='light'] .shell {
+  background:
+    radial-gradient(34% 44% at 25% 44%, rgba(255, 146, 174, 0.5) 0%, rgba(255, 146, 174, 0) 74%),
+    radial-gradient(30% 40% at 76% 24%, rgba(255, 170, 150, 0.4) 0%, rgba(255, 170, 150, 0) 74%),
+    radial-gradient(42% 46% at 56% 92%, rgba(180, 172, 242, 0.66) 0%, rgba(180, 172, 242, 0) 74%),
+    radial-gradient(28% 36% at 84% 72%, rgba(255, 162, 190, 0.42) 0%, rgba(255, 162, 190, 0) 74%),
+    radial-gradient(30% 34% at 12% 6%, rgba(196, 208, 244, 0.5) 0%, rgba(196, 208, 244, 0) 72%),
+    radial-gradient(36% 40% at 48% 8%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(140deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.42) 100%);
+}
+
+/* wider window: side margins about equal to the top and bottom ones */
+[data-theme='light'] {
+  --frame-x: clamp(32px, 3.1vw, 84px);
+}
+[data-theme='light'] .shell {
+  width: min(calc(100vw - 2 * var(--frame-x)), 1800px);
+}
+
+/* documents: the three panels take whatever height the window has, like Tables, instead of a computed one */
+[data-theme='light'] .doc-flow {
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 420px;
+}
+[data-theme='light'] .doc-flow > .card {
+  min-height: 0;
+}
+[data-theme='light'] .doc-stage {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   One light, one glass
+   The colour in the window is a single soft glow from the top centre,
+   where the agent sits. Nothing else is tinted, and the ground outside is
+   a neutral silver. Everything that opens on top of the page (column
+   popover, menus, drawers, dialogs, toasts) is the same frosted glass as
+   the panels, a little denser so text over busy content stays readable.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme='light'] {
+  --frame-side: max(var(--frame-x), calc((100vw - 1800px) / 2));
+  --sheet: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(255, 255, 255, 0.66) 48%, rgba(255, 255, 255, 0.76) 100%);
+  --sheet-blur: blur(34px) saturate(180%);
+  --sheet-shadow: 0 44px 90px -34px rgba(50, 30, 70, 0.5), 0 14px 30px -16px rgba(50, 30, 70, 0.22);
+}
+[data-theme='light'] body {
+  background: #ebe9ea;
+}
+[data-theme='light'] .atmo {
+  background:
+    radial-gradient(50% 56% at 22% 14%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(46% 52% at 88% 90%, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(160deg, #f2f0f1 0%, #e5e2e4 100%);
+}
+[data-theme='light'] .shell {
+  background:
+    radial-gradient(58% 60% at 50% 13%, rgba(255, 138, 166, 0.42) 0%, rgba(255, 160, 184, 0.2) 38%, rgba(255, 190, 205, 0) 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.46) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.75), inset 0 2px 1px rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.4), 0 0 0 1px rgba(50, 40, 60, 0.05),
+    0 44px 90px -44px rgba(50, 40, 60, 0.4), 0 12px 30px -18px rgba(50, 40, 60, 0.18);
+}
+[data-theme='light'] {
+  --pane-shadow: 0 22px 44px -26px rgba(60, 40, 60, 0.4), 0 3px 8px -3px rgba(60, 40, 60, 0.1);
+}
+
+/* documents fill the window */
+[data-theme='light'] .doc-flow {
+  flex: 1 1 0;
+}
+
+/* ── the sheet: one recipe for everything that floats ── */
+[data-theme='light'] .mpop,
+[data-theme='light'] .menu,
+[data-theme='light'] .modal,
+[data-theme='light'] .drawer,
+[data-theme='light'] .toast,
+[data-theme='light'] .viz-tip {
+  border: 0;
+  background: var(--pane-light), var(--sheet);
+  backdrop-filter: var(--sheet-blur);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), var(--sheet-shadow);
+}
+[data-theme='light'] .mpop::after,
+[data-theme='light'] .menu::after,
+[data-theme='light'] .modal::after,
+[data-theme='light'] .drawer::after,
+[data-theme='light'] .toast::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, 0.55) 18%, rgba(255, 255, 255, 0.08) 42%, rgba(255, 255, 255, 0.08) 62%, rgba(255, 255, 255, 0.85) 100%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+[data-theme='light'] .toast {
+  position: relative;
+  border-radius: 22px;
+}
+[data-theme='light'] .toasts {
+  top: calc(var(--frame-y) + 84px);
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* dimming stays inside the window, and does not blur: the sheet does that itself */
+[data-theme='light'] .overlay,
+[data-theme='light'] .drawer-overlay {
+  inset: var(--frame-y) var(--frame-side);
+  border-radius: 36px;
+  background: rgba(70, 50, 70, 0.16);
+  backdrop-filter: none;
+}
+[data-theme='light'] .modal {
+  border-radius: 30px;
+}
+[data-theme='light'] .drawer {
+  top: calc(var(--frame-y) + 12px);
+  right: calc(var(--frame-side) + 12px);
+  bottom: calc(var(--frame-y) + 12px);
+  height: auto;
+  border-radius: 26px;
+}
+[data-theme='light'] .modal-head,
+[data-theme='light'] .modal-foot,
+[data-theme='light'] .drawer-head {
+  border-color: rgba(60, 40, 60, 0.08);
+  background: none;
+}
+
+/* column popover: glass, with the methods as glass on glass */
+[data-theme='light'] .mpop {
+  border-radius: 28px;
+}
+[data-theme='light'] .mpop .from,
+[data-theme='light'] .opt {
+  border: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.2) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.85);
+}
+[data-theme='light'] .opt code {
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+[data-theme='light'] .opt:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.4) 100%);
+}
+[data-theme='light'] .opt.on {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.78));
+  box-shadow: inset 0 0 0 1px #fff, 0 0 0 2px var(--c), 0 12px 24px -14px rgba(60, 40, 60, 0.45);
+}
+[data-theme='light'] .mpop header .it {
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+[data-theme='light'] .mpop footer {
+  border-top-color: rgba(60, 40, 60, 0.08);
+}
+
+/* menus: the list of a select */
+.sel {
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.sel:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.menu {
+  position: fixed;
+  z-index: 130;
+  max-width: 420px;
+  max-height: min(360px, 60vh);
+  padding: 6px;
+  overflow-y: auto;
+  border-radius: 20px;
+  transition: opacity 0.12s;
+  animation: menu-in 0.16s var(--ease);
+}
+@keyframes menu-in {
+  from {
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+.menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 36px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+.menu-item + .menu-item {
+  margin-top: 1px;
+}
+.menu-item:hover,
+.menu-item:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+.menu-item.on {
+  font-weight: 600;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.78));
+  box-shadow: inset 0 0 0 1px #fff, 0 8px 16px -10px rgba(60, 40, 60, 0.45);
+}
+.menu-item svg {
+  flex: none;
+  color: var(--brand);
+}
+[data-theme='light'] .select.sel.open,
+[data-theme='light'] .pane-select.sel.open {
+  background-color: rgba(255, 255, 255, 0.7);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   The frame is a clear pane
+   It was a white fill on a near-white ground, which reads as solid. Now
+   the ground is a silver with soft light and shade in it, and the frame
+   is mostly clear: you see the ground through it, brighter at the edges
+   the way thick glass is. The white, frosted layer is the panels.
+   Pink is one very faint glow at the top centre, where the agent sits.
+   ══════════════════════════════════════════════════════════════════ */
+[data-theme='light'] body {
+  background: #e4e2e5;
+}
+[data-theme='light'] .atmo {
+  background:
+    radial-gradient(34% 42% at 4% 2%, rgba(190, 188, 196, 0.75) 0%, rgba(190, 188, 196, 0) 72%),
+    radial-gradient(40% 46% at 58% 34%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 70%),
+    radial-gradient(36% 44% at 100% 62%, rgba(192, 190, 198, 0.7) 0%, rgba(192, 190, 198, 0) 72%),
+    radial-gradient(40% 46% at 22% 100%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(150deg, #e9e7ea 0%, #dbd9dd 100%);
+}
+[data-theme='light'] .shell {
+  background:
+    radial-gradient(30% 34% at 50% 15%, rgba(255, 120, 152, 0.13) 0%, rgba(255, 150, 176, 0.05) 50%, rgba(255, 170, 190, 0) 76%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0.18) 100%);
+  backdrop-filter: blur(28px) saturate(150%);
+  /* a hairline rim, a bright top edge, and light gathering just inside the edge */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 0 34px rgba(255, 255, 255, 0.42), inset 0 0 6px rgba(255, 255, 255, 0.5),
+    0 0 0 1px rgba(50, 40, 60, 0.06), 0 50px 100px -46px rgba(50, 40, 60, 0.5), 0 14px 34px -20px rgba(50, 40, 60, 0.22);
+}
+[data-theme='light'] .shell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, 0.6) 14%, rgba(255, 255, 255, 0.1) 40%, rgba(255, 255, 255, 0.1) 62%, rgba(255, 255, 255, 0.9) 100%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+[data-theme='light'] .topbar {
+  background: none;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.5), 0 1px 0 rgba(60, 40, 60, 0.04);
+}
+/* documents: the same faint light, behind its agent */
+[data-theme='light'] .doc-flow .agent {
+  background: radial-gradient(70% 26% at 50% 11%, rgba(255, 120, 152, 0.12) 0%, rgba(255, 150, 176, 0) 74%), var(--pane-light), var(--pane);
+}
+
+/* dimming behind a dialog or drawer is neutral, like the ground */
+[data-theme='light'] .overlay,
+[data-theme='light'] .drawer-overlay {
+  background: rgba(44, 42, 50, 0.16);
+}
+/* the dataset picker is as tall as the title it stands in for, so both ends of the pipeline match */
+[data-theme='light'] .pipe .pane-select {
+  display: block;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1.25;
 }

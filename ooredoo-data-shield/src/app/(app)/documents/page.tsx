@@ -20,14 +20,13 @@ import {
   Sparkles,
   Trash2,
   Upload,
-  UserCheck,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
-import { Chip, Drawer, Notice } from '@/components/ui';
+import { Drawer, Notice, Select } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
-import { bytes, cx, dateTime, num } from '@/lib/format';
+import { bytes, cx, num } from '@/lib/format';
 import { METHODS, METHOD_META, infoTypeName } from '@/lib/meta';
 import type { DocumentSummary, Method } from '@/lib/types';
 
@@ -162,13 +161,7 @@ export default function DocumentsPage() {
             <div className="grow">
               <div className="pane-k">Original · read only</div>
               {docs && docs.length > 0 ? (
-                <select className="pane-select" value={doc?.id ?? ''} onChange={(e) => setDocId(e.target.value)} aria-label="Document">
-                  {docs.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
+                <Select className="pane-select" label="Document" value={doc?.id ?? ''} onChange={setDocId} options={docs.map((d) => ({ value: d.id, label: d.name }))} />
               ) : (
                 <div className="pane-title">No document</div>
               )}
@@ -407,53 +400,6 @@ export default function DocumentsPage() {
           <b>No text layer.</b> {doc.error?.message ?? 'This looks like a scanned document. OCR is not available yet, so nothing was detected and nothing can be written.'}
         </Notice>
       )}
-
-      {/* review bar */}
-      <section className={cx('card hitl', written && 'done', doc?.state === 'FAILED' && doc.has_text_layer && 'bad')} aria-label="Review">
-        <span className="hitl-ico">
-          <UserCheck size={20} strokeWidth={1.7} />
-        </span>
-        <div className="hitl-mid">
-          {!doc ? (
-            <p>No document selected.</p>
-          ) : written && doc.output ? (
-            <p>
-              <b>
-                Approved {dateTime(doc.approval?.approved_at)}.
-              </b>{' '}
-              {num(doc.findings_total)} values removed from {doc.output.pages} page{doc.output.pages === 1 ? '' : 's'}. The output has no text layer, attachments or document properties.
-            </p>
-          ) : doc.state === 'FAILED' ? (
-            <p>
-              <b>Not written.</b> {doc.error?.message}
-            </p>
-          ) : (
-            <p>
-              <b>{num(doc.findings_total)} sensitive values</b> across {doc.pages} page{doc.pages === 1 ? '' : 's'} will be removed from the page image and replaced as shown on the right.
-            </p>
-          )}
-        </div>
-        <div className="hitl-cta">
-          {written && doc ? (
-            <>
-              <button className="btn btn-ghost" onClick={() => setChecksOpen(true)}>
-                <ListChecks size={15} /> Checks
-              </button>
-              <a className="btn btn-ghost" href={api.documentManifestUrl(doc.id)} download title="What was replaced, without the original values">
-                <FileJson size={15} /> Manifest
-              </a>
-              <a className="btn btn-primary btn-lg" href={api.documentDownloadUrl(doc.id)} download>
-                <Download size={16} /> Download PDF
-              </a>
-            </>
-          ) : (
-            <button className="btn btn-primary btn-lg" disabled={!editable || !doc?.findings_total || !!busy} onClick={() => doc && act('approve', () => api.approveDocument(doc.id))}>
-              {busy === 'approve' && <LoaderCircle size={16} className="spin" />}
-              Approve &amp; write <ArrowRight size={17} />
-            </button>
-          )}
-        </div>
-      </section>
 
       {checksOpen && doc?.output && (
         <Drawer title="Output checks" sub={`${doc.name.replace(/\.pdf$/i, '')}.protected.pdf · ${bytes(doc.output.size_bytes)}`} icon={<ListChecks size={20} style={{ color: 'var(--success)', marginTop: 3 }} />} onClose={() => setChecksOpen(false)}>

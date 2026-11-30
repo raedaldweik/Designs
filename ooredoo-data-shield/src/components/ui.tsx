@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -311,6 +312,152 @@ function Portal({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   return ready ? createPortal(children, document.body) : null;
+}
+
+/**
+ * A select whose list is drawn by the app, so it is the same glass as every other surface.
+ * The trigger keeps the classes of the field it replaces (`select`, `pane-select`).
+ */
+export function Select<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  className = 'select',
+  style,
+  disabled,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+  /** accessible name of the field */
+  label: string;
+  className?: string;
+  style?: React.CSSProperties;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const current = options.find((o) => o.value === value);
+
+  const close = (refocus = true) => {
+    setOpen(false);
+    setPos(null);
+    if (refocus) trigger.current?.focus();
+  };
+
+  // place the list under the field, inside the app window; above it when there is no room below
+  useLayoutEffect(() => {
+    if (!open || !trigger.current || !list.current) return;
+    const r = trigger.current.getBoundingClientRect();
+    const frame = document.querySelector('.shell')?.getBoundingClientRect();
+    const minX = (frame?.left ?? 0) + 12;
+    const maxX = (frame?.right ?? window.innerWidth) - 12;
+    const minY = (frame?.top ?? 0) + 12;
+    const maxY = (frame?.bottom ?? window.innerHeight) - 12;
+    const width = Math.max(r.width, list.current.offsetWidth);
+    const h = list.current.offsetHeight;
+    const below = r.bottom + 6;
+    const above = r.top - h - 6;
+    setPos({
+      left: Math.max(minX, Math.min(maxX - width, r.left)),
+      top: below + h <= maxY ? below : above >= minY ? above : Math.max(minY, maxY - h),
+      width,
+    });
+    (list.current.querySelector<HTMLElement>('[aria-selected="true"]') ?? list.current.querySelector<HTMLElement>('[role="option"]'))?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!list.current?.contains(t) && !trigger.current?.contains(t)) close(false);
+    };
+    const away = () => close(false);
+    window.addEventListener('mousedown', down);
+    window.addEventListener('resize', away);
+    return () => {
+      window.removeEventListener('mousedown', down);
+      window.removeEventListener('resize', away);
+    };
+  }, [open]);
+
+  const onListKey = (e: React.KeyboardEvent) => {
+    const items = Array.from(list.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'Escape' || e.key === 'Tab') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items[Math.min(items.length - 1, i + 1)]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[Math.max(0, i - 1)]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      items[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={label}
+        className={cx(className, 'sel', open && 'open')}
+        style={style}
+        disabled={disabled}
+        onClick={() => (open ? close() : setOpen(true))}
+        onKeyDown={(e) => {
+          if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        {current?.label ?? ''}
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={list}
+            className="menu"
+            role="listbox"
+            aria-label={label}
+            onKeyDown={onListKey}
+            style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, minWidth: pos?.width, opacity: pos ? 1 : 0 }}
+          >
+            {options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="option"
+                aria-selected={o.value === value}
+                className={cx('menu-item', o.value === value && 'on')}
+                onClick={() => {
+                  close();
+                  if (o.value !== value) onChange(o.value);
+                }}
+              >
+                <span className="ellipsis">{o.label}</span>
+                {o.value === value && <Check size={15} strokeWidth={2.4} />}
+              </button>
+            ))}
+          </div>,
+          document.body,
+        )}
+    </>
+  );
 }
 
 export function Modal({

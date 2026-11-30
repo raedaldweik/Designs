@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ChevronDown, Columns3, KeyRound, Link2, Lock, ScanSearch, Table2, Tags, Type } from 'lucide-react';
-import { Card, CardHead, Chip, InfoTag, Notice, SeverityBadge, SkeletonRows, Switch, Tabs } from '@/components/ui';
+import { Card, CardHead, Chip, InfoTag, Notice, Select, SeverityBadge, SkeletonRows, Switch, Tabs } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
 import { cx, dateTime, num } from '@/lib/format';
@@ -232,26 +232,21 @@ export default function PolicyPage() {
                 {catalog.tiers.map((row) => (
                   <div key={row.sensitivity} className="set-row" style={{ alignItems: 'center' }}>
                     <div className="grow">{row.sensitivity === 'NONE' ? <span className="muted" style={{ fontSize: 12.5 }}>Not sensitive</span> : <SeverityBadge severity={row.sensitivity} />}</div>
-                    <select
+                    <Select
                       className="select sm"
                       style={{ width: 150 }}
                       value={row.tier}
                       disabled={saving === 'tiers' || row.sensitivity === 'NONE'}
-                      aria-label={`Tier for ${SEVERITY_LABEL[row.sensitivity]} sensitivity`}
-                      onChange={(e) =>
+                      label={`Tier for ${SEVERITY_LABEL[row.sensitivity]} sensitivity`}
+                      options={CLASSIFICATIONS.map((c) => ({ value: c.id, label: c.label }))}
+                      onChange={(tier) =>
                         save(
                           'tiers',
-                          { tiers: catalog.tiers.map((x) => (x.sensitivity === row.sensitivity ? { sensitivity: x.sensitivity as Severity, tier: e.target.value as Classification } : x)) },
-                          `${SEVERITY_LABEL[row.sensitivity]} → ${e.target.value}`,
+                          { tiers: catalog.tiers.map((x) => (x.sensitivity === row.sensitivity ? { sensitivity: x.sensitivity as Severity, tier } : x)) },
+                          `${SEVERITY_LABEL[row.sensitivity]} → ${tier}`,
                         )
                       }
-                    >
-                      {CLASSIFICATIONS.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.label}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
                 ))}
               </div>
@@ -277,13 +272,7 @@ export default function PolicyPage() {
         <>
           <Card solid>
             <div className="cls-top">
-              <select className="select" style={{ width: 300 }} value={sourceId ?? ''} onChange={(e) => setSourceId(e.target.value)} aria-label="Dataset">
-                {(sources ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              <Select className="select" style={{ width: 300 }} label="Dataset" value={sourceId ?? ''} onChange={setSourceId} options={(sources ?? []).map((s) => ({ value: s.id, label: s.name }))} />
               {cls && (
                 <>
                   <div className="cls-fact">

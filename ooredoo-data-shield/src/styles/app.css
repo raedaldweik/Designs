@@ -1615,7 +1615,6 @@ button.cx:hover:not(:disabled) {
   background: linear-gradient(180deg, rgba(var(--pop-hi), 0.5), rgba(12, 11, 19, 0.56));
   border: 1px solid rgba(var(--ov), 0.09);
   backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   font-size: 13px;
   line-height: 1.3;
 }

@@ -15,7 +15,6 @@ import {
   ChevronRight,
   CircleAlert,
   CircleHelp,
-  Cpu,
   CreditCard,
   Database,
   DatabaseZap,
@@ -42,19 +41,16 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
-  Table2,
   User,
-  UserCheck,
   Wifi,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
-import { Chip, Drawer, MaskedText, Meter, Notice, SkeletonRows } from '@/components/ui';
-import { useTheme } from '@/components/shell';
+import { Chip, Drawer, MaskedText, Meter, Notice, Select, SkeletonRows } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
 import { cx, dateTime, num, shortHash } from '@/lib/format';
-import { ACTION_DONE, ACTION_LABEL, METHODS, METHOD_META, STATE_LABEL, infoTypeLabel, infoTypeName, isActive, reached } from '@/lib/meta';
+import { ACTION_DONE, ACTION_LABEL, METHODS, METHOD_META, infoTypeLabel, infoTypeName, isActive, reached } from '@/lib/meta';
 import type { Action, Method, Policy, PolicyRule, PreviewCell, PreviewColumn, ProtectedCell, SourceSummary } from '@/lib/types';
 
 const METHOD_ICON: Record<Method, LucideIcon> = { HASH: Hash, MASK: EyeOff, ENCRYPT: LockKeyhole };
@@ -133,9 +129,16 @@ function Popover({ anchor, onClose, children }: { anchor: HTMLElement; onClose: 
     const r = anchor.getBoundingClientRect();
     const w = 372;
     const h = ref.current?.offsetHeight ?? 320;
-    const left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
+    // stay inside the app window, not just the screen
+    const frame = document.querySelector('.shell')?.getBoundingClientRect();
+    const minX = (frame?.left ?? 0) + 14;
+    const maxX = (frame?.right ?? window.innerWidth) - 14;
+    const minY = (frame?.top ?? 0) + 14;
+    const maxY = (frame?.bottom ?? window.innerHeight) - 14;
+    const left = Math.max(minX, Math.min(maxX - w, r.left + r.width / 2 - w / 2));
     const below = r.bottom + 10;
-    const top = below + h > window.innerHeight - 12 ? Math.max(12, r.top - h - 10) : below;
+    const above = r.top - h - 10;
+    const top = below + h <= maxY ? below : above >= minY ? above : Math.max(minY, maxY - h);
     setPos({ left, top });
   }, [anchor, children]);
   useEffect(() => {
@@ -163,7 +166,7 @@ function Popover({ anchor, onClose, children }: { anchor: HTMLElement; onClose: 
 /* ───────────────────────────── page ───────────────────────────── */
 
 export default function WorkspacePage() {
-  const { run, runLoading, backend, health, adoptRun, refreshRun, fail, toast } = useApp();
+  const { run, backend, health, adoptRun, refreshRun, fail, toast } = useApp();
   const { data: sources } = useAsync(() => api.sources(), [run?.id], backend === 'up');
 
   const [draft, setDraft] = useState(false);
@@ -173,19 +176,15 @@ export default function WorkspacePage() {
   const [reveal, setReveal] = useState(false);
   const [rows, setRows] = useState(10);
   const [compare, setCompare] = useState(false);
-  const barRef = useRef<HTMLElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const theme = useTheme();
   const [busy, setBusy] = useState<string | null>(null);
-  const [hover, setHover] = useState<number | null>(null);
   const [openCol, setOpenCol] = useState<{ name: string; el: HTMLElement } | null>(null);
   const [destView, setDestView] = useState<'rows' | 'passport'>('rows');
   const [checksOpen, setChecksOpen] = useState(false);
-  const [sensFirst, setSensFirst] = useState(true);
-  // light layout: the original value is shown above the protected one (needs a policy, see below)
+  // protected columns come first so they are visible without scrolling
+  const sensFirst = true;
+  // the original value can be shown above the protected one (needs a policy, see below)
   const [compareOn, setCompareOn] = useState(false);
-  const left = useRef<HTMLDivElement>(null);
-  const right = useRef<HTMLDivElement>(null);
 
   // arriving from Connectors with a dataset picked → start a fresh run on it
   const router = useRouter();
@@ -197,30 +196,23 @@ export default function WorkspacePage() {
     }
   }, [wanted]);
 
-  // as many rows as fit, so the whole page sits on one screen
+  // as many rows as fit: the table area is a flexible box, so measure it
   useEffect(() => {
-    if (theme === 'light') {
-      // the table area is a flexible box: measure it
-      const el = wrapRef.current;
-      if (!el) return;
-      const rowH = compare ? 58 : 42;
-      const fit = () => setRows(Math.max(4, Math.min(16, Math.floor((el.clientHeight - 58) / rowH))));
-      fit();
-      const ro = new ResizeObserver(fit);
-      ro.observe(el);
-      return () => ro.disconnect();
-    }
-    // each theme states how much vertical room everything except the rows takes (--ws-chrome)
+    const el = wrapRef.current;
+    if (!el) return;
+    const rowH = compare ? 58 : 42;
     const fit = () => {
-      const css = getComputedStyle(document.documentElement);
-      const short = window.innerHeight <= 960;
-      const chrome = parseFloat(css.getPropertyValue(short ? '--ws-chrome-short' : '--ws-chrome')) || (short ? 524 : 566);
-      setRows(Math.max(6, Math.min(14, Math.floor((window.innerHeight - chrome) / 38))));
+      const room = el.clientHeight - 58;
+      const n = Math.max(4, Math.min(16, Math.floor(room / rowH)));
+      setRows(n);
+      // share what is left over between the rows, so the table ends where the panel does
+      el.style.setProperty('--row-h', `${Math.max(rowH, Math.min(rowH + 12, Math.floor((room / n) * 10) / 10))}px`);
     };
     fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, [theme, compare]);
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [compare]);
 
   const setup = !run || draft;
   const source: SourceSummary | null = useMemo(() => {
@@ -257,12 +249,6 @@ export default function WorkspacePage() {
   const { data: policy, setData: setPolicy } = useAsync<Policy>(() => api.policy(run!.id), [run?.id, run?.policy_version, run?.state], hasPolicy);
   const { data: validation } = useAsync(() => api.validation(run!.id), [run?.id, run?.state], !setup && reached(run?.state, 'VALIDATING'));
   const { data: passport } = useAsync(() => api.passport(run!.id), [run?.id, run?.policy_version, run?.state], hasPolicy && destView === 'passport');
-
-  const sync = (from: 'l' | 'r') => () => {
-    const a = from === 'l' ? left.current : right.current;
-    const b = from === 'l' ? right.current : left.current;
-    if (a && b && Math.abs(b.scrollLeft - a.scrollLeft) > 1) b.scrollLeft = a.scrollLeft;
-  };
 
   /* ───── actions ───── */
   const guard = useCallback(
@@ -356,14 +342,14 @@ export default function WorkspacePage() {
   const [toggled, setToggled] = useState<Set<string>>(new Set());
   const warnings = policy?.checks.filter((c) => c.status === 'warn') ?? [];
   const editable = !!policy?.editable && run?.state !== 'PUBLISHED' && !active;
-  const sensitiveCols = preview?.columns.filter((c) => c.scope !== 'NONE').length ?? 0;
+  // a sensitive column that is kept as it is does not count as protected
+  const sensitiveCols = preview?.columns.filter((c) => c.scope !== 'NONE' && c.action !== 'RETAIN').length ?? 0;
 
   const stats = run?.stats;
   const scanPct = stats && stats.records_total ? stats.records_scanned / stats.records_total : 0;
   const writePct = stats?.transform && stats.transform.rows_total ? stats.transform.rows_processed / stats.transform.rows_total : 0;
   const failed = !setup && (run?.state === 'FAILED' || run?.state === 'VALIDATION_FAILED' || run?.state === 'CANCELLED');
 
-  const step = setup ? 0 : !run ? 0 : run.state === 'PUBLISHED' ? 4 : reached(run.state, 'APPROVED') ? 3 : hasPolicy ? 2 : 1;
   const agentLine = (() => {
     if (setup) return 'Reads every row, tags sensitive columns and proposes a method for each. Nothing is written until it is approved.';
     if (!run) return '';
@@ -411,8 +397,6 @@ export default function WorkspacePage() {
     return [...idx.filter((i) => cols[i]?.scope !== 'NONE'), ...idx.filter((i) => cols[i]?.scope === 'NONE')];
   }, [srcCols, cols, hasPolicy, sensFirst]);
   const wide = (i: number) => cols[i]?.scope === 'SPAN';
-  // both tables keep the same fixed height (header + rows) so the three panes and the HITL bar stay on one screen
-  const gridH = 54 + rows * 38;
   const slmOn = health?.integrations.slm.status === 'active';
 
   /* ───────────────────────────── shared pieces ───────────────────────────── */
@@ -559,10 +543,65 @@ export default function WorkspacePage() {
      a pipeline strip (source → agent → protected copy), then the table that will be
      written with a switch to see the original above each value, and a review panel
      that holds the open decisions and the action that depends on them. */
-  if (theme === 'light') {
     const reading = !setup && run?.state === 'SCANNING';
     const writing = !setup && (run?.state === 'TRANSFORMING' || run?.state === 'VALIDATING' || run?.state === 'PUBLISHING' || run?.state === 'APPROVED');
     const byAction = (a: Action) => sensitiveRules.filter((r) => r.action === a).length;
+    const keptFields = byAction('RETAIN');
+    const protectedFields = sensitiveRules.length - keptFields;
+
+    // every table of the dataset, with what matters about it at this step; a row also switches the table shown
+    const sideTables = (mode: 'setup' | 'scan' | 'ready' | 'write' | 'done') => {
+      const list: { name: string; rows: number; cols?: number; scanned?: number; written?: number; scan?: string; tx?: string }[] = setup
+        ? (source?.tables ?? []).map((t) => ({ name: t.name, rows: t.row_count, cols: t.column_count }))
+        : (run?.tables ?? []).map((t) => ({ name: t.name, rows: t.row_count, scanned: t.scanned_rows, written: t.transformed_rows, scan: t.scan_status, tx: t.transform_status }));
+      if (!list.length) return null;
+      return (
+        <ul className="wsx-tables" aria-label="Tables in this dataset">
+          {list.map((t) => {
+            const fields = sensitiveRules.filter((r) => r.table === t.name && r.action !== 'RETAIN');
+            const status = mode === 'scan' ? t.scan : t.tx;
+            return (
+              <li key={t.name}>
+                <button className={cx('wt', t.name === table && 'on')} onClick={() => setTable(t.name)} title={`Show ${t.name}`}>
+                  <span className="wt-n">
+                    <b>{t.name}</b>
+                    <span className="tnum">
+                      {mode === 'scan'
+                        ? `${num(t.scanned ?? 0)} of ${num(t.rows)} rows`
+                        : mode === 'write'
+                          ? `${num(t.written ?? 0)} of ${num(t.rows)} rows`
+                          : `${num(t.rows)} rows`}
+                    </span>
+                  </span>
+                  {mode === 'setup' ? (
+                    <span className="wt-v">{t.cols} columns</span>
+                  ) : mode === 'ready' ? (
+                    <span className="wt-v">
+                      <span className="wt-dots" aria-hidden>
+                        {fields.slice(0, 10).map((r) => (
+                          <i key={r.id} className={r.action} />
+                        ))}
+                      </span>
+                      {fields.length}
+                    </span>
+                  ) : mode === 'done' || status === 'done' ? (
+                    <span className="wt-v ok">
+                      <Check size={15} strokeWidth={2.4} />
+                    </span>
+                  ) : status === 'running' ? (
+                    <span className="wt-v">
+                      <LoaderCircle size={15} className="spin" />
+                    </span>
+                  ) : (
+                    <span className="wt-v dim">Waiting</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      );
+    };
     const agentShort = setup
       ? 'Ready to scan'
       : !run
@@ -594,13 +633,7 @@ export default function WorkspacePage() {
             <div className="grow">
               <div className="pipe-k">Source</div>
               {setup ? (
-                <select className="pane-select" value={source?.id ?? ''} onChange={(e) => setSourceId(e.target.value)} aria-label="Dataset">
-                  {(sources ?? []).map((sr) => (
-                    <option key={sr.id} value={sr.id}>
-                      {sr.name}
-                    </option>
-                  ))}
-                </select>
+                <Select className="pane-select" label="Dataset" value={source?.id ?? ''} onChange={setSourceId} options={(sources ?? []).map((sr) => ({ value: sr.id, label: sr.name }))} />
               ) : (
                 <div className="pipe-t ellipsis">{run?.source.name}</div>
               )}
@@ -823,6 +856,7 @@ export default function WorkspacePage() {
               <>
                 <h2>Scan this dataset</h2>
                 <p className="wsx-p">The agent reads every row, tags the sensitive columns and proposes a method for each. Nothing is written until you approve.</p>
+                {sideTables('setup')}
                 <div className="grow" />
                 <button className="btn btn-primary btn-lg btn-block" onClick={scan} disabled={!source || !!busy || backend !== 'up'}>
                   {busy === 'scan' ? <LoaderCircle size={16} className="spin" /> : <ScanSearch size={17} />}
@@ -859,6 +893,7 @@ export default function WorkspacePage() {
                     ))}
                   </dl>
                 )}
+                {sideTables('done')}
                 <div className="grow" />
                 <div className="wsx-dl">
                   <a className="btn btn-ghost btn-sm" href={api.exportUrl(run!.id, 'xlsx')} download>
@@ -880,6 +915,7 @@ export default function WorkspacePage() {
                 <h2>{reading ? 'Reading' : 'Classifying'}</h2>
                 <p className="wsx-p">{agentLine}</p>
                 {reading && <Meter value={scanPct} tone="info" live label="Rows read" />}
+                {sideTables('scan')}
                 <div className="grow" />
                 {active && (
                   <button className="btn btn-ghost btn-block" onClick={cancel} disabled={!!busy}>
@@ -892,6 +928,7 @@ export default function WorkspacePage() {
                 <h2>Writing</h2>
                 <p className="wsx-p">{agentLine}</p>
                 <Meter value={writePct} tone="ok" live label="Rows written" />
+                {sideTables('write')}
                 <div className="grow" />
               </>
             ) : pending.length > 0 ? (
@@ -980,7 +1017,7 @@ export default function WorkspacePage() {
               <>
                 <h2>Ready to write</h2>
                 <p className="wsx-p">
-                  {num(sensitiveRules.length)} sensitive field{sensitiveRules.length === 1 ? '' : 's'} across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected. Nothing is written until you approve.
+                  {num(protectedFields)} field{protectedFields === 1 ? '' : 's'} across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected{keptFields > 0 ? `, ${num(keptFields)} kept as ${keptFields === 1 ? 'it is' : 'they are'}` : ''}. Nothing is written until you approve.
                 </p>
                 <dl className="tally" aria-label="Fields by method">
                   {METHODS.map((m) => (
@@ -995,6 +1032,7 @@ export default function WorkspacePage() {
                     <CircleAlert size={14} /> {warnings[0].detail || warnings[0].label}
                   </p>
                 )}
+                {sideTables('ready')}
                 <div className="grow" />
                 <button className="btn btn-primary btn-lg btn-block" onClick={approveAndWrite} disabled={!policy?.can_approve || !!busy || active || run?.state !== 'AWAITING_APPROVAL'} title={policy?.blocking.join(' · ') || undefined}>
                   {busy === 'write' ? <LoaderCircle size={16} className="spin" /> : null}
@@ -1007,464 +1045,7 @@ export default function WorkspacePage() {
         {overlays}
       </>
     );
-  }
 
-  return (
-    <>
-      {/* ───── hero strip ───── */}
-      <section className="card ws-hero" aria-label="Job">
-        <div className="art" aria-hidden />
-        <div className="overline">
-          {setup ? 'New job' : `Job ${run?.short_id ?? ''}`}
-          {source?.classification ? ` · ${source.classification}` : ''}
-        </div>
-        <h1>
-          <span className="ellipsis">{source?.name ?? 'Select a dataset'}</span>
-        </h1>
-        <p className="tnum">
-          {setup
-            ? source
-              ? `${num(source.table_count)} table${source.table_count === 1 ? '' : 's'} · ${num(source.row_count)} rows · ${source.engine_label}`
-              : ''
-            : run
-              ? `${num(run.tables.length)} table${run.tables.length === 1 ? '' : 's'} · ${num(run.stats.records_total)} rows · ${STATE_LABEL[run.state]}${run.policy_version ? ` · policy v${run.policy_version}` : ''}`
-              : ''}
-        </p>
-        <div className="kpis">
-          <div className="kpi">
-            <i>
-              <Database size={19} strokeWidth={1.8} />
-            </i>
-            <div>
-              <b className="tnum">{num(setup ? source?.row_count : stats?.records_total)}</b>
-              <span>{setup || !run || run.state === 'SOURCE_READY' ? 'Rows' : run.state === 'SCANNING' ? 'Rows to read' : 'Rows read'}</span>
-            </div>
-          </div>
-          <div className="kpi">
-            <i>
-              <ScanSearch size={19} strokeWidth={1.8} />
-            </i>
-            <div>
-              <b className="tnum">{hasPolicy ? num(stats?.fields_with_findings) : setup ? num(source?.table_count) : '–'}</b>
-              <span>{hasPolicy ? `Sensitive of ${num(stats?.fields_total)} columns` : setup ? `Table${source?.table_count === 1 ? '' : 's'}` : 'Sensitive columns'}</span>
-            </div>
-          </div>
-          <div className={cx('kpi', written && 'ok', !written && hasPolicy && pending.length > 0 && 'warn')}>
-            <i>{written ? <CheckCircle2 size={19} strokeWidth={1.8} /> : <UserCheck size={19} strokeWidth={1.8} />}</i>
-            <div>
-              <b className="tnum">{written ? `${stats?.validation.passed}/${stats?.validation.total}` : hasPolicy ? num(pending.length) : source?.classification ?? '–'}</b>
-              <span>{written ? 'Checks passed' : hasPolicy ? (pending.length === 1 ? 'Decision open' : 'Decisions open') : 'Classification'}</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ───── read → agent → write ───── */}
-      <div className={cx('flow', !setup && run?.state === 'SCANNING' && 'reading', !setup && (run?.state === 'TRANSFORMING' || run?.state === 'PUBLISHING') && 'writing')}>
-        {/* source */}
-        <section className="card solid pane" aria-label="Source table">
-          <header className="pane-head">
-            <span className="pane-ico">
-              <Database size={18} strokeWidth={1.7} />
-            </span>
-            <div className="grow">
-              <div className="pane-k">Source · read only</div>
-              {setup ? (
-                <select className="pane-select" value={source?.id ?? ''} onChange={(e) => setSourceId(e.target.value)} aria-label="Dataset">
-                  {(sources ?? []).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <div className="pane-title ellipsis">{run?.source.name}</div>
-              )}
-            </div>
-            {source?.classification && (
-              <Chip tone="bad" title="Classification tier declared by the data owner">
-                {source.classification}
-              </Chip>
-            )}
-            <button className={cx('icon-btn', reveal && 'on')} onClick={() => setReveal((v) => !v)} title={reveal ? 'Mask source values' : 'Show source values (logged)'} aria-pressed={reveal}>
-              {reveal ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </header>
-          <div className="pane-tabs" role="tablist" aria-label="Tables">
-            {tables.map((t) => (
-              <button key={t} role="tab" aria-selected={t === table} className={cx(t === table && 'on')} onClick={() => setTable(t)}>
-                <Table2 size={13} />
-                <span className="mono">{t}</span>
-              </button>
-            ))}
-            {setup && (
-              <Link href="/connectors" className="add">
-                <Plus size={13} /> Add dataset
-              </Link>
-            )}
-          </div>
-          <div className="grid-wrap" style={{ height: gridH }} ref={left} onScroll={sync('l')}>
-            {!srcRows.length ? (
-              <SkeletonRows rows={rows} />
-            ) : (
-              <table className="grid">
-                <thead>
-                  <tr>
-                    {order.map((i) => {
-                      const c = srcCols[i];
-                      const meta = cols[i];
-                      return (
-                        <th key={c.name}>
-                          <span className="mono">{c.name}</span>
-                          {meta && meta.scope !== 'NONE' && (
-                            <span className="it" title={meta.info_types.map(infoTypeName).join(', ')}>
-                              {meta.info_types.length > 1 ? `${meta.info_types.length} types in text` : infoTypeLabel(meta.info_types[0])}
-                            </span>
-                          )}
-                        </th>
-                      );
-                    })}
-                  </tr>
-                </thead>
-                <tbody>
-                  {srcRows.map((r) => (
-                    <tr key={r.row_id} className={hover === r.row_id ? 'hot' : undefined} onMouseEnter={() => setHover(r.row_id)} onMouseLeave={() => setHover(null)}>
-                      {order.map((i) => (
-                        <td key={i}>
-                          <div className={cx('clip', wide(i) && 'wide')}>
-                            <MaskedText value={r.cells[i]?.value} spans={r.cells[i]?.spans} />
-                          </div>
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-          <footer className="pane-foot">
-            <span className="tnum">
-              {num(total)} rows{source ? ` · ${source.engine_label}` : ''}
-            </span>
-            {hasPolicy && (
-              <label className="sf">
-                <input type="checkbox" checked={sensFirst} onChange={(e) => setSensFirst(e.target.checked)} />
-                Sensitive columns first
-              </label>
-            )}
-            <span className="pager">
-              <button className="icon-btn" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous rows">
-                <ChevronLeft size={15} />
-              </button>
-              <span className="tnum">
-                {num(page)} / {num(pages)}
-              </span>
-              <button className="icon-btn" disabled={page >= pages} onClick={() => setPage(page + 1)} aria-label="Next rows">
-                <ChevronRight size={15} />
-              </button>
-            </span>
-          </footer>
-        </section>
-
-        {/* agent */}
-        <section className="card agent" aria-label="Agent">
-          <span className="port read" aria-hidden>
-            <i />
-            <b>READ</b>
-          </span>
-          <span className="port write" aria-hidden>
-            <i />
-            <b>WRITE</b>
-          </span>
-          <div className={cx('orb', active && 'busy', written && 'done')}>
-            <div className="orb-art" aria-hidden />
-            {active && <i className="orb-ring" aria-hidden />}
-          </div>
-          <h2>Agent</h2>
-          <span className="slm" title={health?.ai.detail}>
-            <Cpu size={13} /> {slmOn ? health?.ai.model ?? 'Local model' : 'Rules engine'}
-          </span>
-          <ol className="steps" aria-label="Progress">
-            {['Read', 'Classify', 'Review', 'Write'].map((s, i) => (
-              <li key={s} className={cx(step > i && 'done', step === i && !setup && 'now', failed && step === i && 'bad')}>
-                <i>{step > i ? <Check size={11} strokeWidth={3} /> : i + 1}</i>
-                {s}
-              </li>
-            ))}
-          </ol>
-          <p className="say" aria-live="polite">
-            {agentLine}
-          </p>
-          {!setup && run?.state === 'SCANNING' && <Meter value={scanPct} tone="info" live label="Rows read" />}
-          {!setup && run?.state === 'TRANSFORMING' && <Meter value={writePct} tone="ok" live label="Rows written" />}
-          {written && stats?.transform && (
-            <dl className="tally" aria-label="Values protected">
-              {METHODS.map((m) => (
-                <div key={m} className={m}>
-                  <dt>{ACTION_DONE[m]}</dt>
-                  <dd className="tnum">{num(stats.transform?.action_counts[m] ?? 0)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-
-          {hasPolicy && !written && !reached(run?.state, 'APPROVED') && (
-            <div className="methods" role="radiogroup" aria-label="Protection method for every sensitive column">
-              <div className="methods-k">Protect sensitive columns with</div>
-              <div className="method-list">
-              <button role="radio" aria-checked={preset === 'RECOMMENDED'} className={cx('method REC', preset === 'RECOMMENDED' && 'on')} disabled={!editable || !!busy} onClick={() => applyAll('RECOMMENDED')}>
-                <Sparkles size={16} />
-                <span>
-                  <b>Recommended</b>
-                  <small>Policy default per column</small>
-                </span>
-              </button>
-              {METHODS.map((m) => {
-                const Icon = METHOD_ICON[m];
-                return (
-                  <button key={m} role="radio" aria-checked={preset === m} className={cx('method', m, preset === m && 'on')} disabled={!editable || !!busy} onClick={() => applyAll(m)} title={METHOD_META[m].blurb}>
-                    {busy === `all-${m}` ? <LoaderCircle size={16} className="spin" /> : <Icon size={16} />}
-                    <span>
-                      <b>{METHOD_META[m].label}</b>
-                      <small>{METHOD_META[m].traits}</small>
-                    </span>
-                  </button>
-                );
-              })}
-              </div>
-            </div>
-          )}
-
-          {setup && (
-            <button className="btn btn-primary btn-lg btn-block" onClick={scan} disabled={!source || !!busy || backend !== 'up'}>
-              {busy === 'scan' ? <LoaderCircle size={16} className="spin" /> : <ScanSearch size={17} />}
-              Scan with agent
-            </button>
-          )}
-          {active && run?.state !== 'PUBLISHING' && (
-            <button className="btn btn-ghost btn-sm" onClick={cancel} disabled={!!busy}>
-              <Ban size={13} /> Stop
-            </button>
-          )}
-        </section>
-
-        {/* destination */}
-        <section className={cx('card solid pane dest', written && 'written')} aria-label="Destination table">
-          <header className="pane-head">
-            <span className="pane-ico">
-              <DatabaseZap size={18} strokeWidth={1.7} />
-            </span>
-            <div className="grow">
-              <div className="pane-k">
-                Destination · {written ? 'written' : hasPolicy ? 'preview' : 'empty'}
-              </div>
-              <div className="pane-title ellipsis mono">{run && !setup ? table ?? '' : 'protected table'}</div>
-            </div>
-            {hasPolicy && (
-              <div className="seg" role="group" aria-label="Destination view">
-                <button className={cx(destView === 'rows' && 'active')} onClick={() => setDestView('rows')}>
-                  Rows
-                </button>
-                <button className={cx(destView === 'passport' && 'active')} onClick={() => setDestView('passport')}>
-                  <Fingerprint size={13} /> Passport
-                </button>
-              </div>
-            )}
-          </header>
-          <div className="pane-tabs dest-legend" aria-hidden={!hasPolicy}>
-            {hasPolicy ? (
-              <>
-                {METHODS.map((m) => (
-                  <span key={m} className="lg">
-                    <i className={m} /> {METHOD_META[m].done}
-                  </span>
-                ))}
-                <span className="lg">
-                  <i className="RETAIN" /> Kept
-                </span>
-                <span className="hint-click">Click a column to change its method</span>
-              </>
-            ) : (
-              <span className="faint">The protected copy of the selected table appears here.</span>
-            )}
-          </div>
-
-          {destView === 'passport' && hasPolicy ? (
-            <div className="grid-wrap passport" style={{ height: gridH }}>
-              {passportBody}
-            </div>
-          ) : (
-            <div className="grid-wrap" style={{ height: gridH }} ref={right} onScroll={sync('r')}>
-              {!hasPolicy ? (
-                <div className="dest-empty">
-                  <div className="ghost" aria-hidden />
-                  <b>{setup ? 'Nothing written yet' : active ? 'Reading source…' : failed ? 'Nothing was written' : 'Waiting for scan'}</b>
-                  <span>Run a scan to generate the protected version of this table.</span>
-                </div>
-              ) : !preview ? (
-                <SkeletonRows rows={rows} />
-              ) : (
-                <table className="grid" style={{ opacity: previewLoading ? 0.55 : 1 }}>
-                  {destHead}
-                  <tbody>
-                    {preview.rows.map((r) => (
-                      <tr key={r.row_id} className={hover === r.row_id ? 'hot' : undefined} onMouseEnter={() => setHover(r.row_id)} onMouseLeave={() => setHover(null)}>
-                        {order.map((i) =>
-                          r.protected[i] ? (
-                            <td key={i}>
-                              <div className={cx('clip', wide(i) && 'wide')}>
-                                <ProtectedValue cell={r.protected[i]} />
-                              </div>
-                            </td>
-                          ) : null,
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          )}
-          <footer className="pane-foot">
-            {written ? (
-              <>
-                <button className="link-btn ok" onClick={() => setChecksOpen(true)}>
-                  <CheckCircle2 size={14} /> {stats?.validation.passed}/{stats?.validation.total} checks passed
-                </button>
-                <span className="row" style={{ gap: 6 }}>
-                  <a className="btn btn-ghost btn-sm" href={api.exportUrl(run!.id, 'xlsx')} download>
-                    <Download size={13} /> Excel
-                  </a>
-                  <a className="btn btn-ghost btn-sm" href={api.exportUrl(run!.id, 'csv')} download>
-                    <Download size={13} /> CSV
-                  </a>
-                  <a className="btn btn-ghost btn-sm" href={api.passportUrl(run!.id)} download title="Metadata passport (JSON)">
-                    <FileJson size={13} /> Passport
-                  </a>
-                </span>
-              </>
-            ) : hasPolicy ? (
-              <>
-                <span>
-                  {preview?.mode === 'written' ? 'Staged output' : 'Preview · not written'} · {num(sensitiveCols)} protected column
-                  {sensitiveCols === 1 ? '' : 's'} in this table
-                </span>
-                {validation && validation.status === 'failed' && (
-                  <button className="link-btn bad" onClick={() => setChecksOpen(true)}>
-                    <XCircle size={14} /> See failed checks
-                  </button>
-                )}
-              </>
-            ) : (
-              <span className="faint">{run && !setup ? run.destination.label : 'Protected SQLite'}</span>
-            )}
-          </footer>
-        </section>
-      </div>
-
-      {/* ───── review bar ───── */}
-      <section ref={barRef} className={cx('card hitl', hasPolicy && !written && pending.length > 0 && 'ask', written && 'done', failed && 'bad')} aria-label="Review">
-        <span className="hitl-ico">
-          <UserCheck size={20} strokeWidth={1.7} />
-        </span>
-        <div className="hitl-mid">
-          {setup || (!hasPolicy && !failed) ? (
-            <p>No pending decisions. Writes require approval.</p>
-          ) : failed ? (
-            <p>
-              <b>{run?.state === 'VALIDATION_FAILED' ? 'Validation failed. Nothing was written.' : run?.state === 'CANCELLED' ? 'Run stopped.' : 'Run failed.'}</b>{' '}
-              {run?.error?.message ?? ''}
-            </p>
-          ) : written ? (
-            <p>
-              <b>
-                Approved {dateTime(run?.approval?.approved_at)}.
-              </b>{' '}
-              {num(stats?.publish?.rows)} rows in {num(stats?.publish?.tables)} table{stats?.publish?.tables === 1 ? '' : 's'} written under policy v{run?.approval?.policy_version}.
-            </p>
-          ) : pending.length > 0 ? (
-            <>
-            <p className="asks-msg">
-              <b>
-                {num(pending.length)} column{pending.length === 1 ? '' : 's'} need{pending.length === 1 ? 's' : ''} a decision.
-              </b>{' '}
-              Choose a method for each, or accept what is recommended.{pending.length > 4 ? ` Showing 4 of ${num(pending.length)}.` : ''}
-            </p>
-            <div className="asks">
-              {pending.slice(0, 4).map((r) => (
-                <div key={r.id} className="ask-card">
-                  <div className="ask-t">
-                    <span className="mono">
-                      {r.table}.{r.column}
-                    </span>
-                    <span>{infoTypeName(r.info_type)} · {num(r.findings)} values · needs decision</span>
-                  </div>
-                  <div className="ask-b">
-                    {r.allowed
-                      .filter((a) => a.allowed && a.action !== 'REDACT')
-                      .map((a) => (
-                        <button key={a.action} className={cx('mbtn', a.action, r.action === a.action && 'rec')} disabled={!!busy} onClick={() => setRule(r.id, a.action)} title={a.reason}>
-                          {ACTION_LABEL[a.action]}
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            </>
-          ) : (
-            <p>
-              <b>No open decisions.</b> {num(sensitiveRules.length)} sensitive fields across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected
-              {warnings.length > 0 && (
-                <span className="warn">
-                  {' '}
-                  · <CircleAlert size={13} /> {warnings[0].detail || warnings[0].label}
-                </span>
-              )}
-            </p>
-          )}
-        </div>
-
-        <div className="hitl-cta">
-          {setup || (!hasPolicy && !failed) ? (
-            <span className="faint" style={{ fontSize: 12.5 }}>
-              {runLoading ? '' : ''}
-            </span>
-          ) : failed ? (
-            <>
-              {validation && validation.checks.length > 0 && (
-                <button className="btn btn-ghost" onClick={() => setChecksOpen(true)}>
-                  See why
-                </button>
-              )}
-              <button className="btn btn-primary" onClick={retry} disabled={!!busy}>
-                {busy === 'retry' ? <LoaderCircle size={15} className="spin" /> : <RotateCcw size={15} />} Retry
-              </button>
-            </>
-          ) : written ? (
-            <button className="btn btn-ghost btn-lg" onClick={() => setDraft(true)}>
-              <Plus size={16} /> New run
-            </button>
-          ) : (
-            <>
-              {pending.length > 0 && (
-                <button className="btn btn-ghost" onClick={acceptAll} disabled={!!busy} aria-label={`Accept recommended for all ${pending.length}`} title="Keep the recommended method for every open decision">
-                  {busy === 'accept' ? <LoaderCircle size={15} className="spin" /> : <Check size={15} />} Accept all {pending.length}
-                </button>
-              )}
-            <button className="btn btn-primary btn-lg" onClick={approveAndWrite} disabled={!policy?.can_approve || !!busy || active || run?.state !== 'AWAITING_APPROVAL'} title={policy?.blocking.join(' · ') || undefined}>
-              {busy === 'write' || active ? <LoaderCircle size={16} className="spin" /> : null}
-              {active ? 'Writing…' : 'Approve & write'}
-              {!active && <ArrowRight size={17} />}
-            </button>
-            </>
-          )}
-        </div>
-      </section>
-
-      {overlays}
-    </>
-  );
 }
 
 /* ───────────────────────────── column popover body ───────────────────────────── */

@@ -6,24 +6,21 @@
 >
 > The interface itself carries no demo or sample labels. That was a deliberate choice by the project owner so it reads like the finished product; it departs from rule 3 of the original brief in `AGENTS.md`, and this notice is where that disclosure now lives.
 
-![Sketch and build](design/screenshots/00-sketch-vs-build.jpg)
+![Tables: the agent's proposal waiting for approval](design/screenshots/02-agent-proposal.jpg)
 
 Screens (captures in [`design/screenshots/`](design/screenshots/)):
 
 | Screen | What it does |
 |---|---|
-| **Tables** | Source on the left, agent in the middle, destination on the right. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**; click a column to change just that one. Nothing is written until **Approve & write**. |
+| **Tables** | A strip across the top shows source, agent and protected copy. Below it is one table of the protected output and a review panel. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**; click a column to change just that one. Nothing is written until **Approve & write**. |
 | **Documents** | The same thing for PDFs. Original page on the left, protected page on the right. Sensitive regions are removed from the page, not covered. |
 | **Policy** | The infoType catalogue (how each type is detected, its sensitivity, tier and default method), metadata rules, the tier map, and the classification of any dataset. |
 | **Connectors** | Add datasets from a database or a file. |
 | **History** | Runs and the audit log. |
 
-**Two themes.** Light is the default (captures in [`design/screenshots/light/`](design/screenshots/light/)): frosted glass over a red mesh and one top bar. Dark is the original cinematic design (captures in `design/screenshots/`). Switch with the moon / sun button; the choice is remembered on the device.
+**Design.** One light theme. The whole app sits in a single clear glass window on a quiet silver ground, with the navigation as the window's top edge. The panels inside are frosted glass, and everything that opens on top of a page (column popover, menus, drawers, dialogs, toasts) is the same material. The only colour in the background is one very faint glow where the agent sits. There is no landing page: `/` opens Tables.
 
-The Tables page is laid out differently in each:
-
-- **Light.** A pipeline strip (source, agent, protected copy), then one table showing the protected output with a *Show original* switch that puts the original value above each protected one, and a review panel beside it. Open decisions are grouped by the kind of data found, so a dataset with many flagged columns is a handful of decisions; a group is decided in one click and can be opened to set single columns. *Approve & write* sits under the decisions.
-- **Dark.** Source table, agent and destination table side by side, with the review bar underneath.
+On the Tables page the table shows the protected output, and *Show original* puts the original value above each protected one. Open decisions are grouped by the kind of data found, so a dataset with many flagged columns is a handful of decisions; a group is decided in one click and can be opened to set single columns. The review panel also lists every table of the dataset with its progress, and *Approve & write* sits under the decisions.
 
 The target on-prem architecture (Kubernetes, CI/CD, ADK, Gemma, key management, Google stack mapping, compliance) is written up separately: see [§4](#4-architecture).
 
@@ -158,6 +155,8 @@ Measured on the full seed (4 vCPU): scan and proposal about 4 s; approve and wri
 - Every connector takes a snapshot onto this machine, which is wrong for very large tables.
 - One local reviewer identity. The audit log is append-only by convention, not tamper-evident.
 - AES-SIV is not on NIST's approved-modes list. If FIPS-approved modes are required, the deterministic method needs replacing.
-- Visuals were checked at 1440, 1536 and 1920 px wide in both themes. Phones were not a target. The browser tests run against the light theme only.
-- The supplied artwork in `public/assets/ooredoo/` is untouched; `hd/` holds 4× upscaled copies (`scripts/upscale_artwork.py`). All branding is unverified concept art.
+- Visuals were checked at 1440, 1536 and 1920 px wide. Phones were not a target.
+- In the stylesheets write `backdrop-filter` only. The build adds the `-webkit-` form itself; when both are written by hand it drops the standard one and Chrome renders no blur.
+- The stylesheets still carry the earlier dark design as their base layer, with the light design applied on top (`src/styles/theme-light.css`). Nothing in the product switches to it; it is leftover code to fold together.
+- The supplied artwork in `public/assets/ooredoo/` is untouched; `hd/` holds 4× upscaled copies (`scripts/upscale_artwork.py`). The current design uses only the logo from it. All branding is unverified concept art.
 - `AGENTS.md`, `PROJECT_BRIEF.md` and `design/0*.png` are the original brief and references, kept for the record. The product was deliberately simplified from that brief.
