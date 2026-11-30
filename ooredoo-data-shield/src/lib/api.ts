@@ -1,27 +1,23 @@
 import type {
-  AssistantRequest,
-  AssistantResponse,
   AuditEvent,
-  ChurnAnalytics,
-  Comparison,
+  Classification,
+  Connector,
+  ConnectorImportRequest,
+  ConnectorTestResult,
   CreateRunRequest,
-  DestinationOption,
+  DataPassport,
   DestinationView,
-  FindingsPage,
-  FindingsSummary,
   Health,
-  Objective,
-  Overview,
+  Method,
   Policy,
   PolicyPatchRequest,
   PreviewPage,
-  Relationship,
   Run,
   RunEvent,
+  RunPreview,
   Settings,
   SourceSummary,
-  TableSchema,
-  TableSummary,
+  TransformRequest,
   UploadResponse,
   ValidationReport,
 } from './types';
@@ -102,29 +98,25 @@ function qs(params: Record<string, string | number | boolean | undefined | null>
 
 export const api = {
   health: () => request<Health>('/health'),
-  overview: () => request<Overview>('/overview'),
 
   sources: () => request<{ sources: SourceSummary[] }>('/sources').then((r) => r.sources),
-  source: (id: string) => request<SourceSummary>(`/sources/${id}`),
+  patchSource: (id: string, body: { classification?: Classification | null; name?: string }) =>
+    request<SourceSummary>(`/sources/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteSource: (id: string) => request<{ ok: boolean }>(`/sources/${id}`, { method: 'DELETE' }),
   upload: (file: File) => {
     const form = new FormData();
     form.append('file', file);
     form.append('synthetic_attestation', 'true');
     return request<UploadResponse>('/sources/upload', { method: 'POST', body: form });
   },
-  tables: (id: string) =>
-    request<{ tables: TableSummary[]; relationships: Relationship[] }>(`/sources/${id}/tables`),
-  schema: (id: string, table: string, runId?: string | null) =>
-    request<TableSchema>(`/sources/${id}/tables/${encodeURIComponent(table)}/schema${qs({ run_id: runId })}`),
-  preview: (
-    id: string,
-    table: string,
-    p: { page?: number; page_size?: number; reveal?: boolean; search?: string; sort?: string; order?: 'asc' | 'desc' },
-  ) => request<PreviewPage>(`/sources/${id}/tables/${encodeURIComponent(table)}/preview${qs(p)}`),
+  sourcePreview: (id: string, table: string, p: { page?: number; page_size?: number; reveal?: boolean }) =>
+    request<PreviewPage>(`/sources/${id}/tables/${encodeURIComponent(table)}/preview${qs(p)}`),
   sampleSpreadsheetUrl: () => `${apiBase()}/api/sample-spreadsheet`,
 
-  objectives: () => request<{ objectives: Objective[] }>('/objectives').then((r) => r.objectives),
-  destinations: () => request<{ destinations: DestinationOption[] }>('/destinations').then((r) => r.destinations),
+  connectors: () => request<{ connectors: Connector[] }>('/connectors').then((r) => r.connectors),
+  testConnector: (id: string, params: Record<string, string | number>) =>
+    post<ConnectorTestResult>(`/connectors/${id}/test`, { params }),
+  importConnector: (id: string, body: ConnectorImportRequest) => post<UploadResponse>(`/connectors/${id}/import`, body),
 
   createRun: (body: CreateRunRequest) => post<Run>('/runs', body),
   runs: (limit = 50) => request<{ runs: Run[] }>(`/runs${qs({ limit })}`).then((r) => r.runs),
@@ -132,56 +124,32 @@ export const api = {
   scan: (id: string) => post<Run>(`/runs/${id}/scan`),
   cancel: (id: string) => post<Run>(`/runs/${id}/cancel`),
   retry: (id: string) => post<Run>(`/runs/${id}/retry`),
-  recommend: (id: string) => post<Run>(`/runs/${id}/recommend`),
-  revise: (id: string) => post<Run>(`/runs/${id}/revise`),
   eventsList: (id: string, after = 0, limit = 500) =>
     request<{ events: RunEvent[] }>(`/runs/${id}/events/list${qs({ after, limit })}`).then((r) => r.events),
   eventsUrl: (id: string, after = 0) => `${apiBase()}/api/runs/${id}/events${qs({ after })}`,
 
-  findings: (
-    id: string,
-    p: {
-      table?: string;
-      column?: string;
-      info_type?: string;
-      severity?: string;
-      needs_review?: boolean;
-      scope?: string;
-      page?: number;
-      page_size?: number;
-    },
-  ) => request<FindingsPage>(`/runs/${id}/findings${qs(p)}`),
-  findingsSummary: (id: string) => request<FindingsSummary>(`/runs/${id}/findings/summary`),
-
   policy: (id: string) => request<Policy>(`/runs/${id}/policy`),
   patchPolicy: (id: string, body: PolicyPatchRequest) =>
     request<Policy>(`/runs/${id}/policy`, { method: 'PATCH', body: JSON.stringify(body) }),
-  approve: (id: string, policy_version: number, note?: string) =>
-    post<Run>(`/runs/${id}/approve`, { policy_version, note }),
-  reject: (id: string, reason: string) => post<Run>(`/runs/${id}/reject`, { reason }),
+  applyAll: (id: string, action: Method | 'RECOMMENDED') => post<Policy>(`/runs/${id}/policy/apply-all`, { action }),
+  approve: (id: string, policy_version: number) => post<Run>(`/runs/${id}/approve`, { policy_version }),
 
-  transform: (id: string, inject_fault = false) => post<Run>(`/runs/${id}/transform`, { inject_fault }),
-  comparison: (id: string, p: { table?: string; page?: number; page_size?: number; reveal?: boolean }) =>
-    request<Comparison>(`/runs/${id}/comparison${qs(p)}`),
+  preview: (id: string, p: { table?: string; page?: number; page_size?: number; reveal?: boolean }) =>
+    request<RunPreview>(`/runs/${id}/preview${qs(p)}`),
+  transform: (id: string, body: TransformRequest) => post<Run>(`/runs/${id}/transform`, body),
   validation: (id: string) => request<ValidationReport>(`/runs/${id}/validation`),
-  publish: (id: string) => post<Run>(`/runs/${id}/publish`, { confirm: true }),
-  destination: (id: string, p: { table?: string; page?: number; page_size?: number } = {}) =>
-    request<DestinationView>(`/runs/${id}/destination${qs(p)}`),
+  destination: (id: string) => request<DestinationView>(`/runs/${id}/destination`),
   exportUrl: (id: string, format: 'xlsx' | 'csv') => `${apiBase()}/api/runs/${id}/export${qs({ format })}`,
+  passport: (id: string) => request<DataPassport>(`/runs/${id}/metadata`),
+  passportUrl: (id: string) => `${apiBase()}/api/runs/${id}/metadata?download=1`,
 
-  runAudit: (id: string) => request<{ events: AuditEvent[] }>(`/runs/${id}/audit`).then((r) => r.events),
-  audit: (p: { run_id?: string; type?: string; limit?: number } = {}) =>
+  audit: (p: { run_id?: string; limit?: number } = {}) =>
     request<{ events: AuditEvent[] }>(`/audit${qs(p)}`).then((r) => r.events),
   auditExportUrl: (runId?: string | null) => `${apiBase()}/api/audit/export${qs({ run_id: runId })}`,
 
-  assistant: (runId: string | null, body: AssistantRequest) =>
-    post<AssistantResponse>(runId ? `/runs/${runId}/assistant` : '/assistant', body),
-  churn: (runId?: string | null) => request<ChurnAnalytics>(`/analytics/churn${qs({ run_id: runId })}`),
-
   settings: () => request<Settings>('/settings'),
-  patchSettings: (body: Partial<Pick<Settings, 'ai_mode' | 'scan_mode' | 'sample_size' | 'fault_injection_enabled'>> & {
-    detectors?: { id: string; enabled: boolean }[];
-  }) => request<Settings>('/settings', { method: 'PATCH', body: JSON.stringify(body) }),
+  patchSettings: (body: { fault_injection_enabled?: boolean; detectors?: { id: string; enabled: boolean }[] }) =>
+    request<Settings>('/settings', { method: 'PATCH', body: JSON.stringify(body) }),
   reset: () => post<{ ok: boolean; seeded: { tables: number; rows: number } }>('/demo/reset', { confirm: 'RESET' }),
 };
 

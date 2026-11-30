@@ -2,6 +2,10 @@
 
 * Encryption: AES-256-GCM (``cryptography`` AESGCM), fresh random 96-bit nonce per
   value, authenticated context, versioned envelope ``enc:v1:<key-id>:<base64url>``.
+* Deterministic encryption for join keys: AES-SIV (``cryptography`` AESSIV) with a
+  key derived from the encryption key by HKDF-SHA256. Equal inputs give equal
+  ciphertext so joins survive; envelope ``enc:v1d:<key-id>:<base64url>``. It
+  reveals equality (and nothing else) by design.
 * Pseudonymisation: HMAC-SHA256 with a *separate* key, per-domain normalisation,
   versioned output ``psn:v1:<domain>:<64 hex>``.
 * Redaction marker: ``[REDACTED]``.
@@ -21,7 +25,9 @@ import re
 import threading
 
 from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM, AESSIV
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from ..config import get_config
 
@@ -29,6 +35,8 @@ REDACTED = "[REDACTED]"
 ENC_KEY_ID = "k1"
 HMAC_KEY_ID = "h1"
 _AAD_PREFIX = b"ooredoo-data-shield:v1:"
+_SIV_INFO = b"ooredoo-data-shield:v1:aes-siv:join-keys"
+_SIV_AAD = b"ooredoo-data-shield:v1d:"
 
 DOMAINS = {
     "CUSTOM_SUBSCRIBER_ID": "sub",
@@ -42,11 +50,11 @@ DOMAINS = {
 DOMAIN_TO_INFO = {v: k for k, v in DOMAINS.items()}
 GENERIC_DOMAIN = "generic"
 
-ENC_TOKEN_RE = re.compile(r"enc:v1:([A-Za-z0-9]+):([A-Za-z0-9_\-]{38,})")
+ENC_TOKEN_RE = re.compile(r"enc:v1(d?):([A-Za-z0-9]+):([A-Za-z0-9_\-]{22,})")
 PSN_TOKEN_RE = re.compile(r"psn:v1:(sub|email|phone|imei|imsi|payref|ip|generic):([0-9a-f]{64})(?![0-9a-f])")
 REDACTED_RE = re.compile(re.escape(REDACTED))
 TOKEN_RE = re.compile(
-    r"(?P<enc>enc:v1:[A-Za-z0-9]+:[A-Za-z0-9_\-]{38,})"
+    r"(?P<enc>enc:v1d?:[A-Za-z0-9]+:[A-Za-z0-9_\-]{22,})"
     r"|(?P<psn>psn:v1:(?:sub|email|phone|imei|imsi|payref|ip|generic):[0-9a-f]{64}(?![0-9a-f]))"
     r"|(?P<red>\[REDACTED\])"
 )
@@ -57,7 +65,7 @@ class DecryptionError(Exception):
 
 
 class _Keys:
-    __slots__ = ("enc", "mac", "source", "aes")
+    __slots__ = ("enc", "mac", "source", "aes", "siv")
 
     def __init__(self, enc: bytes, mac: bytes, source: str):
         if len(enc) != 32 or len(mac) != 32:
@@ -66,6 +74,8 @@ class _Keys:
             raise ValueError("Encryption and HMAC keys must differ")
         self.enc, self.mac, self.source = enc, mac, source
         self.aes = AESGCM(enc)
+        # Separate 512-bit AES-SIV key (AES-256-SIV) derived from the encryption key; never reused for GCM.
+        self.siv = AESSIV(HKDF(algorithm=hashes.SHA256(), length=64, salt=None, info=_SIV_INFO).derive(enc))
 
 
 _lock = threading.Lock()
@@ -132,21 +142,39 @@ def encrypt_value(plaintext: str) -> str:
     return f"enc:v1:{ENC_KEY_ID}:{base64.urlsafe_b64encode(blob).rstrip(b'=').decode()}"
 
 
+def encrypt_deterministic(plaintext: str) -> str:
+    """AES-SIV: equal plaintexts give equal envelopes (needed for join keys). Reveals equality only."""
+    keys = _load_keys()
+    blob = keys.siv.encrypt(plaintext.encode("utf-8"), [_SIV_AAD + ENC_KEY_ID.encode()])
+    return f"enc:v1d:{ENC_KEY_ID}:{base64.urlsafe_b64encode(blob).rstrip(b'=').decode()}"
+
+
+def is_deterministic_token(token: str) -> bool:
+    return token.startswith("enc:v1d:")
+
+
 def decrypt_value(token: str) -> str:
-    """Authenticated decryption. Used only inside the validation process and tests."""
+    """Authenticated decryption of either envelope. Used only inside the validation process and tests."""
     m = ENC_TOKEN_RE.fullmatch(token)
     if not m:
         raise DecryptionError("Malformed envelope")
-    key_id, payload = m.group(1), m.group(2)
+    deterministic, key_id, payload = m.group(1) == "d", m.group(2), m.group(3)
     if key_id != ENC_KEY_ID:
         raise DecryptionError("Unknown key id")
     try:
         blob = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
     except Exception as exc:  # noqa: BLE001
         raise DecryptionError("Malformed envelope payload") from exc
+    keys = _load_keys()
+    if deterministic:
+        if len(blob) < 16:
+            raise DecryptionError("Envelope too short")
+        try:
+            return keys.siv.decrypt(blob, [_SIV_AAD + key_id.encode()]).decode("utf-8")
+        except InvalidTag as exc:
+            raise DecryptionError("Authentication failed") from exc
     if len(blob) < 12 + 16:
         raise DecryptionError("Envelope too short")
-    keys = _load_keys()
     try:
         return keys.aes.decrypt(blob[:12], blob[12:], _AAD_PREFIX + key_id.encode()).decode("utf-8")
     except InvalidTag as exc:
@@ -204,7 +232,7 @@ def shorten_token(token: str) -> str:
     if token.startswith("psn:v1:"):
         head, _, digest = token.rpartition(":")
         return f"{head}:{digest[:10]}…"
-    if token.startswith("enc:v1:"):
+    if token.startswith(("enc:v1:", "enc:v1d:")):
         head, _, payload = token.rpartition(":")
         return f"{head}:{payload[:10]}…"
     return token

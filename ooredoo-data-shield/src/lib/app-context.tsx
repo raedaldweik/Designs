@@ -26,8 +26,6 @@ interface AppCtx {
   adoptRun: (run: Run) => void;
   refreshRun: () => Promise<Run | null>;
   refreshHealth: () => Promise<void>;
-  guide: boolean;
-  setGuide: (on: boolean) => void;
   toasts: Toast[];
   toast: (tone: Tone, title: string, detail?: string) => void;
   dismissToast: (id: number) => void;
@@ -37,7 +35,6 @@ interface AppCtx {
 
 const Ctx = createContext<AppCtx | null>(null);
 const RUN_KEY = 'ds.currentRunId';
-const GUIDE_KEY = 'ds.guide';
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [health, setHealth] = useState<Health | null>(null);
@@ -47,7 +44,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [runLoading, setRunLoading] = useState(true);
   const [events, setEvents] = useState<RunEvent[]>([]);
   const [stream, setStream] = useState<AppCtx['stream']>('idle');
-  const [guide, setGuideState] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastSeq = useRef(1);
   const runIdRef = useRef<string | null>(null);
@@ -125,16 +121,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [selectRun],
   );
 
-  const setGuide = useCallback((on: boolean) => {
-    setGuideState(on);
-    try {
-      window.localStorage.setItem(GUIDE_KEY, on ? '1' : '0');
-    } catch {
-      /* storage unavailable */
-    }
-  }, []);
-
-  // boot: health, guide preference and the run to show (stored id → latest run)
+  // boot: health and the run to show (stored id → latest run)
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -142,7 +129,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       let stored: string | null = null;
       try {
         stored = window.localStorage.getItem(RUN_KEY);
-        setGuideState(window.localStorage.getItem(GUIDE_KEY) === '1');
       } catch {
         /* storage unavailable */
       }
@@ -240,8 +226,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       adoptRun,
       refreshRun,
       refreshHealth,
-      guide,
-      setGuide,
       toasts,
       toast,
       dismissToast,
@@ -259,8 +243,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       adoptRun,
       refreshRun,
       refreshHealth,
-      guide,
-      setGuide,
       toasts,
       toast,
       dismissToast,

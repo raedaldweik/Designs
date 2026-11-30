@@ -12,7 +12,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { ACTION_LABEL, ACTION_PAST, INFO_TYPES, SEVERITY_LABEL, infoTypeLabel } from '@/lib/meta';
+import { ACTION_DONE, ACTION_LABEL, INFO_TYPES, SEVERITY_LABEL, infoTypeLabel } from '@/lib/meta';
 import { cx, num } from '@/lib/format';
 import type { Action, InfoType, Severity, Span } from '@/lib/types';
 
@@ -87,20 +87,19 @@ export function Chip({
   );
 }
 
-export function InfoTag({ type, swatch }: { type: InfoType | string; swatch?: boolean }) {
+export function InfoTag({ type }: { type: InfoType | string }) {
   const meta = INFO_TYPES[type as InfoType];
   const tone =
     type === 'NON_SENSITIVE' || type === 'FREE_TEXT' ? 't-neutral' : type === 'UNKNOWN_REVIEW' ? 't-review' : undefined;
   return (
     <span className={cx('tag', tone)} title={meta ? `${meta.name}${meta.custom ? ' · custom demo infoType' : ''}` : type}>
-      {swatch && meta?.chart && <i className="sw" style={{ background: meta.chart }} />}
       {infoTypeLabel(type)}
     </span>
   );
 }
 
 export function ActionChip({ action, past, title }: { action: Action | 'MIXED'; past?: boolean; title?: string }) {
-  const label = action === 'MIXED' ? (past ? 'MIXED' : 'Per span') : past ? ACTION_PAST[action] : ACTION_LABEL[action];
+  const label = action === 'MIXED' ? (past ? 'MIXED' : 'Per span') : past ? ACTION_DONE[action].toUpperCase() : ACTION_LABEL[action];
   return (
     <span className={cx('act', action, past && 'upper')} title={title}>
       {label}

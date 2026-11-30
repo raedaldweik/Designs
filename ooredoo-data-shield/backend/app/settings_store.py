@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
-import os
 
 from .db import meta
 
 DEFAULTS = {
-    "ai_mode": "rules",
+    # "auto" = use the local SLM when one is configured; "rules" = never call a model; "slm" = explicitly on
+    "ai_mode": "auto",
+    # owner-declared classification tier of the seeded demo database (Qatar NDCP C0–C4)
+    "seeded_classification": "C3",
     "scan_mode": "full",
     "sample_size": 1000,
     "chunk_size": 500,
@@ -37,7 +39,3 @@ def set_values(changes: dict) -> None:
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                     (key, json.dumps(value)),
                 )
-
-
-def gemini_configured() -> bool:
-    return bool(os.environ.get("GEMINI_API_KEY"))

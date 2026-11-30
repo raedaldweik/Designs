@@ -4,8 +4,7 @@ import '@fontsource-variable/outfit';
 import '@fontsource-variable/jetbrains-mono';
 import '@/styles/globals.css';
 import '@/styles/ui.css';
-import '@/styles/pages.css';
-import '@/styles/views.css';
+import '@/styles/app.css';
 import { AppProvider } from '@/lib/app-context';
 
 export const metadata: Metadata = {

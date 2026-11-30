@@ -1,18 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowRight, ScanSearch, Shield, ShieldCheck, Wand2 } from 'lucide-react';
 import { Atmosphere } from '@/components/Atmosphere';
 import { DataStreams } from '@/components/DataStreams';
 import { StandaloneChrome } from '@/components/shell';
-import { useApp } from '@/lib/app-context';
 
 const LOGO = '/assets/ooredoo/hd/ooredoo-logo-concept-alpha.png';
 
 export default function Landing() {
-  const router = useRouter();
-  const { setGuide } = useApp();
   return (
     <StandaloneChrome>
       <Atmosphere intense />
@@ -49,22 +45,15 @@ export default function Landing() {
           </h1>
           <p className="sub">Intelligent data privacy and protection for a safer AI future.</p>
           <p className="body">
-            Discover, classify and protect sensitive data before it reaches approved analytics — with a human decision at every
-            step that matters.
+            An on-prem agent reads your table, protects what is sensitive and writes a table you can use — with you in the loop.
           </p>
           <div className="cta">
-            <Link href="/sources" className="btn btn-primary btn-xl">
+            <Link href="/workspace" className="btn btn-primary btn-xl">
               Get Started <ArrowRight size={18} />
             </Link>
-            <button
-              className="btn btn-ghost btn-xl"
-              onClick={() => {
-                setGuide(true);
-                router.push('/home');
-              }}
-            >
-              Explore demo
-            </button>
+            <Link href="/connectors" className="btn btn-ghost btn-xl">
+              Add a dataset
+            </Link>
           </div>
         </main>
 
@@ -74,8 +63,8 @@ export default function Landing() {
               <ScanSearch size={20} strokeWidth={1.7} />
             </span>
             <div>
-              AI-assisted discovery
-              <span>Deterministic detectors first, model optional</span>
+              Finds what is sensitive
+              <span>Detectors first, on-prem model optional</span>
             </div>
           </div>
           <div className="feat">
@@ -83,8 +72,8 @@ export default function Landing() {
               <ShieldCheck size={20} strokeWidth={1.7} />
             </span>
             <div>
-              Policy control
-              <span>Human approval before any transform</span>
+              You stay in the loop
+              <span>Nothing is written without approval</span>
             </div>
           </div>
           <div className="feat">
@@ -92,8 +81,8 @@ export default function Landing() {
               <Wand2 size={20} strokeWidth={1.7} />
             </span>
             <div>
-              Flexible transformations
-              <span>Redact · keyed hash · AES-256-GCM</span>
+              Hash · Mask · Encrypt
+              <span>See each one on your own data</span>
             </div>
           </div>
         </div>

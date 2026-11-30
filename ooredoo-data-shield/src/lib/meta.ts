@@ -1,47 +1,63 @@
-import type { Action, Certainty, InfoType, RunState, Severity, StageKey } from './types';
+import type { Action, Classification, InfoType, Method, RunState, Severity } from './types';
 
-export interface InfoTypeMeta {
-  label: string;
-  /** readable name for sentences */
-  name: string;
-  custom: boolean;
-  /** chart slot colour — only the first eight entities own a hue, the rest fold into "Other" */
-  chart: string | null;
-}
+export const INFO_TYPES: Record<InfoType, { label: string; name: string; custom: boolean }> = {
+  PERSON_NAME: { label: 'PERSON_NAME', name: 'Person name', custom: false },
+  EMAIL_ADDRESS: { label: 'EMAIL', name: 'E-mail address', custom: false },
+  PHONE_NUMBER: { label: 'PHONE', name: 'Phone number', custom: false },
+  CREDIT_CARD_NUMBER: { label: 'CREDIT_CARD', name: 'Card number', custom: false },
+  DATE_OF_BIRTH: { label: 'DATE_OF_BIRTH', name: 'Date of birth', custom: false },
+  IP_ADDRESS: { label: 'IP_ADDRESS', name: 'IP address', custom: false },
+  LOCATION: { label: 'LOCATION', name: 'Location', custom: false },
+  CUSTOM_QATAR_ID: { label: 'QATAR_ID', name: 'Qatar ID', custom: true },
+  CUSTOM_SUBSCRIBER_ID: { label: 'SUBSCRIBER_ID', name: 'Subscriber ID', custom: true },
+  CUSTOM_IMEI: { label: 'IMEI', name: 'Device IMEI', custom: true },
+  CUSTOM_IMSI: { label: 'IMSI', name: 'SIM IMSI', custom: true },
+  CUSTOM_PAYMENT_REFERENCE: { label: 'PAYMENT_REF', name: 'Payment reference', custom: true },
+  UNKNOWN_REVIEW: { label: 'UNKNOWN', name: 'Unclassified value', custom: false },
+  NON_SENSITIVE: { label: 'NOT SENSITIVE', name: 'Not sensitive', custom: false },
+  FREE_TEXT: { label: 'FREE_TEXT', name: 'Free text', custom: false },
+};
+export const infoTypeLabel = (t: string) => INFO_TYPES[t as InfoType]?.label ?? t;
+export const infoTypeName = (t: string) => INFO_TYPES[t as InfoType]?.name ?? t;
 
-/**
- * Categorical chart palette: eight hues validated for the dark panel surface
- * (lightness band, chroma floor, adjacent CVD separation, ≥ 3:1 contrast).
- * Colour follows the entity, never its rank.
- */
-export const OTHER_COLOR = '#6f6c85';
+export const METHODS: Method[] = ['HASH', 'MASK', 'ENCRYPT'];
 
-export const INFO_TYPES: Record<InfoType, InfoTypeMeta> = {
-  PERSON_NAME: { label: 'PERSON_NAME', name: 'Person name', custom: false, chart: '#eb5a72' },
-  EMAIL_ADDRESS: { label: 'EMAIL_ADDRESS', name: 'E-mail address', custom: false, chart: '#338ced' },
-  CREDIT_CARD_NUMBER: { label: 'CREDIT_CARD', name: 'Card number', custom: false, chart: '#e76624' },
-  CUSTOM_SUBSCRIBER_ID: { label: 'SUBSCRIBER_ID', name: 'Subscriber ID', custom: true, chart: '#00a888' },
-  PHONE_NUMBER: { label: 'PHONE_NUMBER', name: 'Phone number', custom: false, chart: '#9887ef' },
-  CUSTOM_PAYMENT_REFERENCE: { label: 'PAYMENT_REF', name: 'Payment reference', custom: true, chart: '#d28e05' },
-  CUSTOM_QATAR_ID: { label: 'QATAR_ID', name: 'Qatar ID', custom: true, chart: '#e24d8b' },
-  CUSTOM_IMEI: { label: 'IMEI', name: 'Device IMEI', custom: true, chart: '#0aac23' },
-  CUSTOM_IMSI: { label: 'IMSI', name: 'SIM IMSI', custom: true, chart: null },
-  DATE_OF_BIRTH: { label: 'DATE_OF_BIRTH', name: 'Date of birth', custom: false, chart: null },
-  IP_ADDRESS: { label: 'IP_ADDRESS', name: 'IP address', custom: false, chart: null },
-  LOCATION: { label: 'LOCATION', name: 'Location', custom: false, chart: null },
-  UNKNOWN_REVIEW: { label: 'UNKNOWN_REVIEW', name: 'Unclassified value', custom: false, chart: null },
-  NON_SENSITIVE: { label: 'NON_SENSITIVE', name: 'Non-sensitive', custom: false, chart: null },
-  FREE_TEXT: { label: 'FREE_TEXT', name: 'Residual free text', custom: false, chart: null },
+export const METHOD_META: Record<Method, { label: string; done: string; blurb: string; traits: string }> = {
+  HASH: {
+    label: 'Hash',
+    done: 'Hashed',
+    blurb: 'Replaced by a keyed pseudonym. The same input always gives the same token, so tables still join.',
+    traits: 'Joinable · not reversible',
+  },
+  MASK: {
+    label: 'Mask',
+    done: 'Masked',
+    blurb: 'Characters are starred out while the shape stays readable — good for eyeballing, not for joining.',
+    traits: 'Readable shape · not reversible',
+  },
+  ENCRYPT: {
+    label: 'Encrypt',
+    done: 'Encrypted',
+    blurb: 'AES-256 ciphertext. Only someone holding the on-prem key can ever get the value back.',
+    traits: 'Reversible with the key',
+  },
 };
 
-export function infoTypeLabel(t: string): string {
-  return INFO_TYPES[t as InfoType]?.label ?? t;
-}
-export function infoTypeName(t: string): string {
-  return INFO_TYPES[t as InfoType]?.name ?? t;
-}
+export const ACTION_LABEL: Record<Action, string> = {
+  HASH: 'Hash',
+  MASK: 'Mask',
+  ENCRYPT: 'Encrypt',
+  RETAIN: 'Keep',
+  REDACT: 'Remove',
+};
+export const ACTION_DONE: Record<Action, string> = {
+  HASH: 'Hashed',
+  MASK: 'Masked',
+  ENCRYPT: 'Encrypted',
+  RETAIN: 'Kept',
+  REDACT: 'Removed',
+};
 
-export const SEVERITY_ORDER: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE'];
 export const SEVERITY_LABEL: Record<Severity, string> = {
   CRITICAL: 'Critical',
   HIGH: 'High',
@@ -50,41 +66,13 @@ export const SEVERITY_LABEL: Record<Severity, string> = {
   NONE: 'None',
 };
 
-export const ACTION_LABEL: Record<Action, string> = {
-  REDACT: 'Redact',
-  HASH: 'Hash',
-  ENCRYPT: 'Encrypt',
-  RETAIN: 'Retain',
-};
-export const ACTION_PAST: Record<Action, string> = {
-  REDACT: 'REDACTED',
-  HASH: 'HASHED',
-  ENCRYPT: 'ENCRYPTED',
-  RETAIN: 'RETAINED',
-};
-export const ACTION_HINT: Record<Action, string> = {
-  REDACT: 'Value removed — replaced with [REDACTED]',
-  HASH: 'Keyed HMAC-SHA256 pseudonym — stable, not reversible',
-  ENCRYPT: 'AES-256-GCM envelope — reversible only with the key',
-  RETAIN: 'Copied unchanged — policy-authorised fields only',
-};
-export const ACTIONS: Action[] = ['REDACT', 'HASH', 'ENCRYPT', 'RETAIN'];
-
-export const CERTAINTY_LABEL: Record<Certainty, string> = {
-  deterministic: 'Deterministic match',
-  validated: 'Validated match',
-  contextual: 'Contextual match',
-  heuristic: 'Heuristic — review',
-};
-
-export const STAGE_ROUTE: Record<StageKey, string> = {
-  source: '/sources',
-  scan: '/pipeline?tab=discovery',
-  recommend: '/pipeline?tab=recommendations',
-  review: '/review',
-  transform: '/transform',
-  publish: '/deployment',
-};
+export const CLASSIFICATIONS: { id: Classification; label: string }[] = [
+  { id: 'C0', label: 'C0 · Public' },
+  { id: 'C1', label: 'C1 · Internal' },
+  { id: 'C2', label: 'C2' },
+  { id: 'C3', label: 'C3' },
+  { id: 'C4', label: 'C4' },
+];
 
 export const ACTIVE_STATES: RunState[] = ['SCANNING', 'TRANSFORMING', 'VALIDATING', 'PUBLISHING'];
 export const isActive = (s?: RunState | null) => !!s && ACTIVE_STATES.includes(s);
@@ -106,8 +94,7 @@ const ORDER: RunState[] = [
 /** true when the run has reached (or passed) `target` on the happy path */
 export function reached(state: RunState | undefined | null, target: RunState): boolean {
   if (!state) return false;
-  const norm: RunState =
-    state === 'REJECTED' ? 'AWAITING_APPROVAL' : state === 'VALIDATION_FAILED' ? 'VALIDATING' : state;
+  const norm: RunState = state === 'REJECTED' ? 'AWAITING_APPROVAL' : state === 'VALIDATION_FAILED' ? 'VALIDATING' : state;
   const a = ORDER.indexOf(norm);
   const b = ORDER.indexOf(target);
   return a >= 0 && b >= 0 && a >= b;
@@ -115,45 +102,27 @@ export function reached(state: RunState | undefined | null, target: RunState): b
 
 export const STATE_LABEL: Record<RunState, string> = {
   DRAFT: 'Draft',
-  SOURCE_READY: 'Source ready',
-  SCANNING: 'Scanning',
-  SCANNED: 'Scan complete',
-  POLICY_PROPOSED: 'Policy proposed',
-  AWAITING_APPROVAL: 'Awaiting approval',
+  SOURCE_READY: 'Ready to scan',
+  SCANNING: 'Reading',
+  SCANNED: 'Classifying',
+  POLICY_PROPOSED: 'Classifying',
+  AWAITING_APPROVAL: 'Waiting for you',
   APPROVED: 'Approved',
-  TRANSFORMING: 'Transforming',
-  VALIDATING: 'Validating',
-  VALIDATION_FAILED: 'Validation failed',
-  READY_TO_PUBLISH: 'Ready to publish',
-  PUBLISHING: 'Publishing',
-  PUBLISHED: 'Published',
-  REJECTED: 'Rejected',
+  TRANSFORMING: 'Writing',
+  VALIDATING: 'Checking',
+  VALIDATION_FAILED: 'Checks failed',
+  READY_TO_PUBLISH: 'Checked',
+  PUBLISHING: 'Writing',
+  PUBLISHED: 'Written',
+  REJECTED: 'Sent back',
   FAILED: 'Failed',
   CANCELLED: 'Cancelled',
 };
 
-export function stateTone(s: RunState): 'ok' | 'warn' | 'bad' | 'info' | 'ai' | 'muted' {
-  switch (s) {
-    case 'PUBLISHED':
-    case 'READY_TO_PUBLISH':
-    case 'APPROVED':
-      return 'ok';
-    case 'AWAITING_APPROVAL':
-    case 'POLICY_PROPOSED':
-    case 'REJECTED':
-      return 'warn';
-    case 'FAILED':
-    case 'VALIDATION_FAILED':
-      return 'bad';
-    case 'SCANNING':
-    case 'TRANSFORMING':
-    case 'VALIDATING':
-    case 'PUBLISHING':
-      return 'info';
-    case 'CANCELLED':
-    case 'DRAFT':
-      return 'muted';
-    default:
-      return 'info';
-  }
+export function stateTone(s: RunState): 'ok' | 'warn' | 'bad' | 'info' | 'muted' {
+  if (s === 'PUBLISHED' || s === 'READY_TO_PUBLISH' || s === 'APPROVED') return 'ok';
+  if (s === 'AWAITING_APPROVAL' || s === 'REJECTED') return 'warn';
+  if (s === 'FAILED' || s === 'VALIDATION_FAILED') return 'bad';
+  if (s === 'CANCELLED' || s === 'DRAFT') return 'muted';
+  return 'info';
 }

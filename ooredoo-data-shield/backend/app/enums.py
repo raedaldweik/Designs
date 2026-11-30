@@ -1,7 +1,11 @@
 """Shared vocabulary (mirrors src/lib/types.ts)."""
 from __future__ import annotations
 
-ACTIONS = ("REDACT", "HASH", "ENCRYPT", "RETAIN")
+# HASH / MASK / ENCRYPT are the three protection methods offered to the analyst.
+# RETAIN keeps a value as-is; REDACT (full removal) stays available through the API.
+ACTIONS = ("HASH", "MASK", "ENCRYPT", "REDACT", "RETAIN")
+METHODS = ("HASH", "MASK", "ENCRYPT")
+CLASSIFICATIONS = ("C0", "C1", "C2", "C3", "C4")
 
 SEVERITY_ORDER = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1, "NONE": 0}
 
@@ -62,22 +66,22 @@ OBJECTIVES = {
     "churn_analytics": {
         "label": "Customer churn analytics",
         "description": "Understand why subscribers leave: plan, tenure, spend, network quality and support history, joined across tables on a pseudonymous subscriber key.",
-        "rationale": "Churn analytics needs behavioural features and a stable way to link a subscriber across tables. It does not need names, contact details, government IDs, payment instruments or device identifiers, so those are removed and the subscriber ID is replaced by a keyed pseudonym.",
+        "rationale": "Churn analytics needs behavioural features and a stable way to link a subscriber across tables. It does not need names, contact details, government IDs, payment instruments or device identifiers, so those are masked and the subscriber ID is replaced by a keyed pseudonym.",
         "default_dataset": "churn_analytics",
         "highlights": [
             "Subscriber ID → keyed-hash pseudonym (joins preserved)",
-            "Names, phone, national ID, cards, DOB → redacted",
+            "Names, phone, national ID, cards, DOB → masked; e-mail → encrypted",
             "Plan, tenure, spend, usage and support metrics retained",
         ],
     },
     "network_optimization": {
         "label": "Network optimisation",
         "description": "Analyse usage, dropped calls and device mix per region to prioritise network investment.",
-        "rationale": "Network optimisation benefits from stable device and session pseudonyms to follow quality over time, while customer identity and contact details are irrelevant and removed.",
+        "rationale": "Network optimisation benefits from stable device and session pseudonyms to follow quality over time, while customer identity and contact details are irrelevant and masked.",
         "default_dataset": "network_optimization",
         "highlights": [
             "IMEI / IMSI / IP → keyed-hash pseudonyms for device-level trends",
-            "Customer identity and contact data → redacted",
+            "Customer identity and contact data → masked",
             "Usage, dropped calls, network type and coarse region retained",
         ],
     },
@@ -88,7 +92,7 @@ OBJECTIVES = {
         "default_dataset": "revenue_analytics",
         "highlights": [
             "Payment reference → keyed-hash pseudonym for reconciliation",
-            "Card test values and identity fields → redacted",
+            "Card test values and identity fields → masked",
             "Amounts, dates, methods and statuses retained",
         ],
     },
@@ -98,15 +102,15 @@ OBJECTIVES = {
         "rationale": "Support analytics keeps issue categories, timings and the non-sensitive part of ticket notes. Sensitive spans inside free text are transformed in place so the remaining context stays useful.",
         "default_dataset": "support_analytics",
         "highlights": [
-            "Sensitive spans inside ticket notes → redacted in place",
+            "Sensitive spans inside ticket notes → masked in place",
             "Categories, resolution time and satisfaction retained",
             "Subscriber ID → keyed-hash pseudonym",
         ],
     },
     "custom": {
         "label": "Custom objective",
-        "description": "Describe a bounded business purpose. The conservative churn-analytics defaults apply and hard policy cannot be loosened.",
-        "rationale": "A custom objective is recorded for the audit trail only. It is never interpreted as instructions and cannot override the hard policy; the conservative default plan applies until an analyst adjusts allowed actions.",
+        "description": "Describe a bounded business purpose. The churn-analytics defaults apply and the hard policy gate cannot be loosened.",
+        "rationale": "A custom objective is recorded for the audit trail only. It is never interpreted as instructions and cannot override the hard policy gate; the default plan applies until an analyst changes a method.",
         "default_dataset": "custom_objective",
         "highlights": [
             "Conservative default plan applies",

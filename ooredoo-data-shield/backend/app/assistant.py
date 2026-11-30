@@ -1,9 +1,8 @@
 """Privacy Assistant.
 
 Rules mode builds every answer from persisted run state (findings aggregates,
-policy rules, checks, validation). It never invents findings. When Gemini is
-explicitly enabled and working, free-text follow-ups may be phrased by the model
-from the same sanitised facts; the facts themselves always come from here.
+policy rules, checks, validation). It never invents findings and never calls a
+model: answers are deterministic and fully on-prem.
 """
 from __future__ import annotations
 
@@ -34,10 +33,6 @@ _ALIASES = {
     "birth": "DATE_OF_BIRTH", "dob": "DATE_OF_BIRTH", "location": "LOCATION", "region": "LOCATION",
     "address": "LOCATION", "unknown": "UNKNOWN_REVIEW",
 }
-
-
-def _provider() -> str:
-    return "gemini" if recommendations.ai_status()["active"] else "rules"
 
 
 def _resp(answer: str, bullets: list[str], grounded: list[str], suggestions: list[dict] | None = None) -> dict:
@@ -135,8 +130,8 @@ def _summary(conn, run: dict, summary: dict) -> dict:
         rules = load_rules(conn, run["id"])
         sensitive = [r for r in rules if is_sensitive(r["info_type"])]
         counts = {a: sum(1 for r in sensitive if r["action"] == a) for a in ACTIONS}
-        bullets.append(f"Policy v{run['policy_version']}: {counts['REDACT']} redact, {counts['HASH']} hash, "
-                       f"{counts['ENCRYPT']} encrypt, {counts['RETAIN']} retain rule(s); "
+        bullets.append(f"Policy v{run['policy_version']}: {counts['HASH']} hash, {counts['MASK']} mask, "
+                       f"{counts['ENCRYPT']} encrypt, {counts['RETAIN']} keep rule(s); "
                        f"{sum(1 for r in rules if r['review_status'] == 'pending')} review(s) pending.")
         grounded.append("policy_rules")
     v = s["validation"]
@@ -161,8 +156,8 @@ def _why(conn, run_row, run: dict, rule_id: str | None) -> dict:
         counts = {a: sum(1 for r in sensitive if r["action"] == a) for a in ACTIONS}
         objective = OBJECTIVES.get(run["objective"]["id"], OBJECTIVES["custom"])
         return _resp(objective["rationale"],
-                     [f"{counts['HASH']} rule(s) hash, {counts['REDACT']} redact, {counts['ENCRYPT']} encrypt, {counts['RETAIN']} retain.",
-                      "Recommendations come from the objective and the hard policy table; the policy engine, not the assistant, decides what is allowed.",
+                     [f"{counts['HASH']} rule(s) hash, {counts['MASK']} mask, {counts['ENCRYPT']} encrypt, {counts['RETAIN']} keep.",
+                      "Recommendations come from the objective and the policy table; the policy engine, not the assistant, decides what is allowed.",
                       "Open a specific rule and ask again for its exact reasoning."],
                      ["policy_rules", "objective"])
     allowed = allowed_actions(rule, ctx)
@@ -170,8 +165,7 @@ def _why(conn, run_row, run: dict, rule_id: str | None) -> dict:
                f"Recommended: {rule['recommended_action']} · current decision: {rule['action']}"
                + (" (overridden by the analyst)." if rule["action"] != rule["recommended_action"] else ".")]
     for a in allowed:
-        bullets.append(f"{a['action']}: {'allowed' if a['allowed'] else 'not allowed'} — {a['reason']}"
-                       + (" Requires a written rationale." if a["requires_rationale"] else ""))
+        bullets.append(f"{a['action']}: {'allowed' if a['allowed'] else 'not allowed'} — {a['reason']}")
     if rule["needs_review"]:
         bullets.append(f"This rule is flagged for analyst review (status: {rule['review_status']}).")
     return _resp(f"{rule['table']}.{rule['column']} · {rule['info_type']}: {rule['explanation']}", bullets,
@@ -242,7 +236,7 @@ def _route_free_text(question: str) -> tuple[str, str | None]:
         return "next_step", info
     if re.search(r"detect|found|find|explain|evidence|how did", text) or (info and "why" not in text):
         return "explain_detection", info
-    if re.search(r"why|recommend|hash|redact|encrypt|retain|policy", text):
+    if re.search(r"why|recommend|hash|mask|redact|encrypt|retain|keep|policy", text):
         return "why_recommendation", info
     if re.search(r"summary|summar|status|overview|how many", text):
         return "summary", info
@@ -289,30 +283,7 @@ def answer(run_id: str | None, req: dict) -> dict:
             out = _resp(f"{who}.", bullets, ["run.state", "run.waiting_on"])
         else:
             out = _summary(conn, run, summary)
-    if req.get("intent") == "free_text":
-        return _maybe_model(out, question, run, summary)
     return out
-
-
-def _maybe_model(out: dict, question: str, run: dict, summary: dict) -> dict:
-    """Optionally let an explicitly enabled model phrase the answer from sanitised facts."""
-    provider = recommendations.model_provider()
-    if provider is None or not hasattr(provider, "answer") or not question:
-        return out
-    facts = {
-        "state": run["state"], "waiting_on": run["waiting_on"]["message"], "stats": run["stats"],
-        "objective": run["objective"]["label"], "destination": destination_string_from(run),
-        "info_types": [{"info_type": t["info_type"], "findings": t["findings"], "fields": t["fields"]}
-                       for t in summary["by_info_type"]],
-        "rules_answer": {"answer": out["answer"], "bullets": out["bullets"]},
-    }
-    try:
-        text = provider.answer(question, json.loads(json.dumps(facts)))
-        recommendations.mark_ai(True, "")
-        return {**out, "answer": recommendations.base.clean_text(text) or out["answer"], "provider": "gemini"}
-    except Exception as exc:  # noqa: BLE001
-        recommendations.mark_ai(False, f"Model provider unavailable ({type(exc).__name__}); rules answers are used.")
-        return out
 
 
 def destination_string_from(run: dict) -> str:

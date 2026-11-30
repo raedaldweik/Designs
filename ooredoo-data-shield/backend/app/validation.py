@@ -1,7 +1,8 @@
 """Validation gate between staging and publish.
 
 Compares source and staged data, re-verifies every transformation independently
-(HMAC recomputation, authenticated decrypt round-trip, redaction markers), checks
+(HMAC recomputation, mask recomputation, authenticated decrypt round-trip, redaction
+markers), checks
 integrity and governance bindings and rescans the staged output with the same
 detectors. Any failed check blocks publishing.
 """
@@ -17,18 +18,20 @@ from .db import now_iso
 from .detectors.engine import ColumnContext, as_text, detect, schema_hint
 from .enums import NON_SENSITIVE_TYPES
 from .events import emit
+from .policies import join_key_columns
 from .policy_service import approval_binding_ok, load_rules
 from .sources.adapter import open_readonly, q
 from .sources.registry import get_source
 from .state import load_run, run_options, run_tables, transition
-from .transforms.crypto import (ENC_TOKEN_RE, REDACTED, DecryptionError, blank_tokens, decrypt_value, domain_for,
-                                pseudonym)
-from .transforms.engine import build_plan, scan_disabled, staging_path
+from .transforms.crypto import ENC_TOKEN_RE, DecryptionError, blank_tokens, decrypt_value, encrypt_deterministic
+from .transforms.engine import build_plan, cell_parts, nulls_out, protect_token, scan_disabled, staging_path
 
 LIMITATIONS = [
     "Detectors are pattern, checksum, dictionary and context rules. They can miss sensitive data in unusual formats, other languages or unseen name spellings.",
     "PERSON_NAME detection relies on a synthetic name dictionary plus heuristics; unknown names inside free text may not be detected.",
     "Keyed-hash pseudonyms remain linkable personal data. Protected does not mean anonymous or risk-free.",
+    "Masking keeps a few characters by design (for example the last 4 card digits or the e-mail domain); those remain visible.",
+    "Deterministic encryption of join keys reveals which rows share a value — that is what keeps joins working.",
     "Retained quasi-identifiers (region, plan, spend, dates) can enable re-identification when combined.",
     "Encrypted values are recoverable by anyone holding the demo key; production key management is out of scope.",
     "This demo runs on local or cloud compute with synthetic data; no physical on-premises boundary is enforced.",
@@ -47,10 +50,10 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
     rules = load_rules(conn, run_id)
     src = get_source(run["source_id"]).adapter()
     columns_by_table = {t: src.columns(t) for t in tables}
-    plan = build_plan(rules, columns_by_table)
+    relationships = src.relationships(tables)
+    plan = build_plan(rules, columns_by_table, join_key_columns(relationships))
     disabled = scan_disabled(run)
     sample_mode = run_options(run).get("scan_mode") == "sample"
-    relationships = src.relationships(tables)
 
     conn.execute("BEGIN IMMEDIATE")
     conn.execute("DELETE FROM validation_checks WHERE run_id = ? AND attempt = ?", (run_id, attempt))
@@ -125,7 +128,7 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
             pk = [c.name for c in columns_by_table[t] if c.primary_key]
             if not pk:
                 continue
-            if any(key_action[(t, c)] in ("REDACT", "ENCRYPT", "MIXED") for c in pk):
+            if any(key_action[(t, c)] in ("REDACT", "MASK", "MIXED") for c in pk):
                 skipped.append(t)
                 continue
             checked += 1
@@ -137,18 +140,21 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
             "fail" if dupes else ("warn" if skipped else "pass"),
             "0 duplicate keys", "0 duplicates" if not dupes else "; ".join(dupes),
             ("Uniqueness verified on " + f"{checked} table(s)." if not skipped else
-             f"Not applicable for {', '.join(skipped)}: the key column is redacted or encrypted by the approved plan.")
+             f"Not applicable for {', '.join(skipped)}: the key column is masked or removed by the approved plan, so values repeat by design.")
             if not dupes else "Hashed primary keys collided or rows were duplicated.")
 
         # ── referential integrity + join counts on pseudonymous keys ──
         ri_fail, join_fail, compared, not_applicable = [], [], 0, []
+        broken_keys: set[str] = set()
         src_join_total = stg_join_total = 0
         for rel in relationships:
             a = key_action[(rel["from_table"], rel["from_column"])]
             b = key_action[(rel["to_table"], rel["to_column"])]
             name = f"{rel['from_table']}.{rel['from_column']} → {rel['to_table']}.{rel['to_column']}"
-            if a != b or a not in ("HASH", "RETAIN"):
+            # equality-preserving methods: keyed hash, deterministic encryption (join keys), or unchanged
+            if a != b or a not in ("HASH", "ENCRYPT", "RETAIN"):
                 not_applicable.append(name)
+                broken_keys.add(rel["from_column"])
                 continue
             compared += 1
             orphan_sql = (f"SELECT COUNT(*) FROM {q(rel['from_table'])} c LEFT JOIN {q(rel['to_table'])} p "
@@ -165,18 +171,20 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
             if s_join != g_join:
                 join_fail.append(f"{name}: joined rows source {_n(s_join)} vs staged {_n(g_join)}")
         if relationships:
-            na = (f" Not applicable for {len(not_applicable)} relationship(s) whose key is redacted by the plan."
-                  if not_applicable else "")
+            keys = ", ".join(sorted(broken_keys))
+            na = (f" Joins on {keys} are intentionally not preserved in {len(not_applicable)} relationship(s): "
+                  "the approved plan masks or removes that key." if not_applicable else "")
             add("referential_integrity", "Referential integrity on protected keys", "integrity",
-                "fail" if ri_fail else ("warn" if not compared else "pass"),
-                "Orphan counts equal to source", "Equal" if not ri_fail else "; ".join(ri_fail[:3]),
-                (f"Verified {compared} relationship(s) on pseudonymous keys." if compared else "No relationship could be verified.") + na)
+                "fail" if ri_fail else ("warn" if not_applicable else "pass"),
+                "Orphan counts equal to source",
+                "; ".join(ri_fail[:3]) if ri_fail else ("Equal" if compared else "Not verifiable"),
+                (f"Verified {compared} relationship(s) on protected keys." if compared else "No relationship could be verified.") + na)
             add("join_counts", "Join results preserved", "integrity",
-                "fail" if join_fail else ("warn" if not compared else "pass"),
+                "fail" if join_fail else ("warn" if not_applicable else "pass"),
                 f"{_n(src_join_total)} joined rows (source)", f"{_n(stg_join_total)} joined rows (staged)",
                 ("; ".join(join_fail[:3]) if join_fail else
                  (f"Cross-table joins return identical row counts on {compared} relationship(s)." if compared
-                  else "Joins cannot be verified because the join key is redacted.")) + na)
+                  else "Joins cannot be verified.")) + na)
 
         # ── paired pass: independent re-verification + residual rescan ──
         stats: Counter = Counter()
@@ -187,10 +195,7 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
             cplans = plan[t]
             ctxs = [ColumnContext(t, c.name, c.data_type, schema_hint(c.name)) for c in columns]
             col_sql = ", ".join(q(c.name) for c in columns)
-            residual_cache: list[dict] = [dict() for _ in columns]
-            verify_cols = [ci for ci, cp in enumerate(cplans)
-                           if cp.whole != "RETAIN" or any(a != "RETAIN" for a in cp.by_type.values())]
-            verify_set = set(verify_cols)
+            caches: list[dict] = [dict() for _ in columns]
             for chunk in src.iter_chunks(t, 1000):
                 if cancel.is_set():
                     raise jobs.Cancelled()
@@ -203,21 +208,19 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
                         continue  # quarantined (already counted)
                     for ci, cp in enumerate(cplans):
                         value, sval = row[ci], srow[ci]
-                        if value is not None and ci in verify_set:
-                            _verify_cell(value, sval, cp, ctxs[ci], disabled, stats)
-                        if sval is None:
+                        if value is None and sval is None:
                             continue
-                        text = as_text(sval)
-                        if not text:
-                            continue
-                        cache = residual_cache[ci]
-                        found = cache.get(text)
-                        if found is None:
-                            blanked = blank_tokens(text)
-                            found = tuple(m.info_type for m in detect(blanked, ctxs[ci], disabled)) if blanked.strip() else ()
-                            if len(cache) < 20_000:
-                                cache[text] = found
-                        for info_type in found:
+                        key = (value, sval) if type(value) is str and (sval is None or type(sval) is str) else None
+                        hit = caches[ci].get(key) if key is not None else None
+                        if hit is None:
+                            delta: Counter = Counter()
+                            found = _check_cell(value, sval, cp, ctxs[ci], disabled, delta)
+                            hit = (delta, found)
+                            if key is not None and len(caches[ci]) < 20_000:
+                                caches[ci][key] = hit
+                        if hit[0]:
+                            stats.update(hit[0])
+                        for info_type in hit[1]:
                             if cp.by_type.get(info_type) == "RETAIN":
                                 accepted[(t, cp.name, info_type)] += 1
                             else:
@@ -259,6 +262,14 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
             f"{_n(stats['redact'] - stats['redact_fail'])} verified, {_n(stats['redact_fail'])} failed",
             "A raw value is still present where the policy says REDACT." if stats["redact_fail"]
             else "Every redacted value shows [REDACTED] (or NULL) and the raw text is gone.")
+        add("mask_recompute", "Masked values match an independent recomputation", "policy",
+            "fail" if stats["mask_fail"] else "pass",
+            f"{_n(stats['mask'])} masked value(s)/span(s) equal a fresh mask of the source",
+            f"{_n(stats['mask'] - stats['mask_fail'])} verified, {_n(stats['mask_fail'])} failed",
+            "A staged value differs from the mask of its source value (more characters may be visible than allowed)."
+            if stats["mask_fail"]
+            else ("Every masked value shows only the characters its infoType is allowed to keep; the rest is *."
+                  if stats["mask"] else "No masking action in this plan."))
         add("hmac_recompute", "Pseudonyms recompute exactly (HMAC-SHA256)", "crypto",
             "fail" if stats["hash_fail"] else "pass",
             f"{_n(stats['hash'])} pseudonym(s) equal an independent recomputation",
@@ -266,12 +277,14 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
             "A staged pseudonym does not match the keyed hash of its source value." if stats["hash_fail"]
             else ("Stable, versioned psn:v1 tokens; identical source values map to identical pseudonyms within a join domain."
                   if stats["hash"] else "No keyed-hash action in this plan."))
-        add("encryption_roundtrip", "Encrypted envelopes decrypt to the source (AES-256-GCM)", "crypto",
+        add("encryption_roundtrip", "Encrypted envelopes decrypt to the source (AES-256-GCM / AES-SIV)", "crypto",
             "fail" if stats["enc_fail"] else "pass",
             f"{_n(stats['enc'])} envelope(s) authenticate and round-trip",
             f"{_n(stats['enc'] - stats['enc_fail'])} verified, {_n(stats['enc_fail'])} failed",
             "An envelope is malformed, failed authentication or decrypts to a different value." if stats["enc_fail"]
             else ("Round-trip verified inside the validation process only; no decrypt endpoint is exposed."
+                  + (f" {_n(stats['enc_det'])} join-key value(s) use deterministic AES-SIV so equal keys stay equal."
+                     if stats["enc_det"] else "")
                   if stats["enc"] else "No encryption action in this plan."))
 
         # ── type preservation of retained numeric columns ──
@@ -368,60 +381,87 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
     conn.commit()
 
 
-def _verify_cell(value, sval, cp, ctx, disabled, stats: Counter) -> None:
-    """Independently re-derive what the staged cell must contain and compare."""
-    staged_text = sval if isinstance(sval, str) else ("" if sval is None else str(sval))
-    if cp.whole == "REDACT":
-        stats["redact"] += 1
-        if not (sval is None or sval == REDACTED):
-            stats["redact_fail"] += 1
-        return
-    if cp.whole == "HASH":
-        stats["hash"] += 1
-        if sval != pseudonym("generic", value if isinstance(value, str) else str(value)):
-            stats["hash_fail"] += 1
-        return
-    if cp.whole == "ENCRYPT":
-        stats["enc"] += 1
-        try:
-            if decrypt_value(staged_text) != (value if isinstance(value, str) else str(value)):
-                stats["enc_fail"] += 1
-        except DecryptionError:
-            stats["enc_fail"] += 1
-        return
-    matches = detect(value, ctx, disabled)
-    if not matches:
-        return
-    s = as_text(value)
-    expected_plain: list[str] = []
-    for m in matches:
-        action = cp.by_type.get(m.info_type, "REDACT")
-        raw = s[m.start:m.end]
-        if action == "RETAIN":
+_STAT = {"HASH": "hash", "MASK": "mask", "ENCRYPT": "enc", "REDACT": "redact"}
+
+
+def _residual(text, ctx, disabled) -> tuple[str, ...]:
+    if not text or not text.strip():
+        return ()
+    return tuple(m.info_type for m in detect(text, ctx, disabled))
+
+
+def _check_cell(value, sval, cp, ctx, disabled, stats: Counter) -> tuple[str, ...]:
+    """Independently rebuild what the staged cell must contain, compare it token by token,
+    and return the infoTypes still detectable in the staged cell (residual findings).
+
+    Protected tokens are recognised individually and only where the approved plan puts them;
+    everything else in the cell is rescanned with the same detectors."""
+    staged_text = as_text(sval) if sval is not None else None
+    parts = cell_parts(value, cp, ctx, disabled) if value is not None else None
+    if parts is None:                                   # cell is not touched by the plan
+        return _residual(blank_tokens(staged_text), ctx, disabled) if staged_text else ()
+
+    whole = cp.whole != "RETAIN"
+    tokens = [p for p in parts if p[0] == "tok"]
+    expect_null = any(nulls_out(cp, p[2], whole) for p in tokens)
+    if expect_null or sval is None:
+        ok = expect_null and sval is None
+        for p in tokens:
+            stats[_STAT[p[2]]] += 1
+            if not ok:
+                stats[_STAT[p[2]] + "_fail"] += 1
+        return () if sval is None else _residual(blank_tokens(staged_text or ""), ctx, disabled)
+
+    text = sval if isinstance(sval, str) else str(sval)
+    pos, aligned, blanked = 0, True, []
+    for p in parts:
+        if p[0] == "lit":
+            if aligned and text.startswith(p[1], pos):
+                blanked.append(p[1])
+                pos += len(p[1])
+            else:
+                aligned = False
             continue
-        if action == "HASH":
-            stats["hash"] += 1
-            if pseudonym(domain_for(m.info_type), raw) not in staged_text:
-                stats["hash_fail"] += 1
-        elif action == "ENCRYPT":
-            stats["enc"] += 1
-            expected_plain.append(raw)
+        _, raw, action, info_type, det, _planned = p
+        kind = _STAT[action]
+        stats[kind] += 1
+        if not aligned:
+            stats[kind + "_fail"] += 1
+            continue
+        if action == "ENCRYPT":
+            m = ENC_TOKEN_RE.match(text, pos)
+            good = False
+            if m:
+                try:
+                    good = decrypt_value(m.group()) == raw
+                except DecryptionError:
+                    good = False
+                if good and det:
+                    stats["enc_det"] += 1
+                    good = m.group() == encrypt_deterministic(raw)      # join keys must be deterministic
+            if good:
+                blanked.append(" " * (m.end() - pos))
+                pos = m.end()
+            else:
+                stats["enc_fail"] += 1
+                aligned = False
         else:
-            stats["redact"] += 1
-            if REDACTED not in staged_text or (len(raw) >= 4 and raw in staged_text):
-                stats["redact_fail"] += 1
-    if expected_plain:
-        got: list[str] = []
-        failures = 0
-        for tm in ENC_TOKEN_RE.finditer(staged_text):
-            try:
-                got.append(decrypt_value(tm.group()))
-            except DecryptionError:
-                failures += 1
-        remaining = Counter(expected_plain)
-        remaining.subtract(Counter(got))
-        missing = sum(n for n in remaining.values() if n > 0)
-        stats["enc_fail"] += min(len(expected_plain), missing + failures)
+            expected = protect_token(action, info_type, raw, det)
+            if text.startswith(expected, pos):
+                blanked.append(" " * len(expected))
+                pos += len(expected)
+            else:
+                stats[kind + "_fail"] += 1
+                aligned = False
+    if aligned and pos != len(text):
+        aligned = False
+        last = tokens[-1]
+        stats[_STAT[last[2]] + "_fail"] += 1
+    if not aligned:
+        # The cell is not what the plan produces: trust nothing about it and rescan it in full
+        # (only well-formed pseudonym / envelope / marker tokens are skipped).
+        return _residual(blank_tokens(text), ctx, disabled)
+    return _residual("".join(blanked), ctx, disabled)
 
 
 def get_report(conn: sqlite3.Connection, run_id: str) -> dict:

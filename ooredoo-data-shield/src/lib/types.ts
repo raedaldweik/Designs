@@ -27,7 +27,16 @@ export type InfoType =
   | 'FREE_TEXT';
 
 export type Severity = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'NONE';
-export type Action = 'REDACT' | 'HASH' | 'ENCRYPT' | 'RETAIN';
+/**
+ * The three protection methods the analyst chooses between are HASH, MASK and
+ * ENCRYPT. RETAIN keeps a value as-is (non-sensitive fields, or an explicit
+ * reviewed decision). REDACT (full removal) is still accepted by the API but
+ * the UI does not offer it.
+ */
+export type Action = 'HASH' | 'MASK' | 'ENCRYPT' | 'REDACT' | 'RETAIN';
+export type Method = 'HASH' | 'MASK' | 'ENCRYPT';
+/** Qatar National Data Classification Policy tier declared for a dataset by its owner. */
+export type Classification = 'C0' | 'C1' | 'C2' | 'C3' | 'C4';
 
 export type RunState =
   | 'DRAFT'
@@ -66,10 +75,11 @@ export interface ApiErrorBody {
 /* ───────────────────────────── health / config ───────────────────────────── */
 
 export interface AiStatus {
-  mode: 'rules' | 'gemini';
-  /** true only when a model call has actually succeeded in this process */
+  /** rules = deterministic detectors only; slm = a local small language model endpoint is assisting */
+  mode: 'rules' | 'slm';
+  /** true only when a call to the local model has actually succeeded in this process */
   active: boolean;
-  /** "Privacy Assistant — local rules mode" | "Gemini Privacy Assistant" */
+  /** e.g. "Rules only" | "Gemma 3 · local" */
   label: string;
   model: string | null;
   detail: string;
@@ -97,10 +107,10 @@ export interface Health {
   reviewer: { name: string; role: string };
   integrations: {
     sqlite: IntegrationStatus;
-    bigquery: IntegrationStatus;
-    gemini: IntegrationStatus;
-    gemma: IntegrationStatus;
+    /** local small language model (OpenAI-compatible endpoint, e.g. Ollama / vLLM / llama.cpp) */
+    slm: IntegrationStatus;
     on_prem: IntegrationStatus;
+    bigquery: IntegrationStatus;
   };
 }
 
@@ -136,6 +146,10 @@ export interface SourceSummary {
   file: { original_name: string; size_bytes: number; format: 'xlsx' | 'csv'; sheets: number } | null;
   tables: TableSummary[];
   relationships: Relationship[];
+  /** connector this dataset came through, e.g. `sqlite_demo`, `file`, `postgres` */
+  connector_id: string;
+  /** owner-declared classification tier; null when not declared */
+  classification: Classification | null;
 }
 
 export interface UploadResponse {
@@ -235,6 +249,8 @@ export interface CreateRunRequest {
     allow_email_recovery?: boolean;
     scan_mode?: 'full' | 'sample';
     sample_size?: number;
+    /** chain the recommendation step after a successful scan (run lands in AWAITING_APPROVAL) */
+    auto_recommend?: boolean;
   };
 }
 
@@ -488,7 +504,7 @@ export interface PolicyRule {
   action: Action;
   allowed: AllowedAction[];
   explanation: string;
-  provenance: 'rules' | 'gemini';
+  provenance: 'rules' | 'slm';
   certainty: Certainty;
   needs_review: boolean;
   review_status: 'not_required' | 'pending' | 'accepted';
@@ -512,7 +528,7 @@ export interface Policy {
   editable: boolean;
   objective: { id: ObjectiveId; label: string };
   destination: string;
-  provider: { mode: 'rules' | 'gemini'; label: string };
+  provider: { mode: 'rules' | 'slm'; label: string };
   rules: PolicyRule[];
   summary: {
     /** number of sensitive rules per decided action */
@@ -534,6 +550,152 @@ export interface Policy {
 
 export interface PolicyPatchRequest {
   changes: { rule_id: string; action?: Action; rationale?: string; accept_review?: boolean }[];
+}
+
+/** POST /runs/{id}/policy/apply-all — set every sensitive rule to one method, or back to the agent's pick. */
+export interface PolicyApplyAllRequest {
+  action: Method | 'RECOMMENDED';
+}
+
+/** POST /runs/{id}/transform */
+export interface TransformRequest {
+  inject_fault?: boolean;
+  /** publish automatically once validation passes — the analyst pressed "Approve & write" */
+  auto_publish?: boolean;
+}
+
+/* ───────────────────────────── live preview (read table → write table) ───────────────────────────── */
+
+export interface PreviewRule {
+  id: string;
+  info_type: InfoType;
+  action: Action;
+  recommended_action: Action;
+  findings: number;
+  needs_review: boolean;
+  review_status: PolicyRule['review_status'];
+  /** actions the hard policy allows for this rule */
+  allowed: Action[];
+  explanation: string;
+}
+
+export interface PreviewColumn {
+  name: string;
+  data_type: string;
+  /** COLUMN = whole values are sensitive, SPAN = sensitive substrings inside text, NONE = nothing found */
+  scope: 'COLUMN' | 'SPAN' | 'NONE';
+  info_types: InfoType[];
+  severity: Severity;
+  action: Action | 'MIXED';
+  recommended: Action | 'MIXED';
+  /** rules behind this column — one per infoType found in it (the residual free-text rule is excluded) */
+  rules: PreviewRule[];
+  needs_review: boolean;
+  /** primary/foreign key used to link tables — hashing or encrypting keeps joins, masking does not */
+  join_key: boolean;
+  output_type: string;
+  /**
+   * How one real value from this page looks under each method, produced by the
+   * real transforms (display-shortened). null for non-sensitive columns.
+   */
+  examples: { original_masked: string; HASH: string; MASK: string; ENCRYPT: string } | null;
+}
+
+export interface RunPreview {
+  /** preview = dry-run of the current policy, nothing written; written = rows read back from staging/destination */
+  mode: 'preview' | 'written';
+  available: boolean;
+  table: string;
+  tables: string[];
+  page: number;
+  page_size: number;
+  total_rows: number;
+  revealed: boolean;
+  policy_version: number;
+  columns: PreviewColumn[];
+  rows: { row_id: number; original: PreviewCell[]; protected: ProtectedCell[] }[];
+}
+
+/* ───────────────────────────── connectors ───────────────────────────── */
+
+export interface ConnectorField {
+  name: string;
+  label: string;
+  type: 'text' | 'password' | 'number';
+  required: boolean;
+  placeholder: string;
+  /** secret values are used for the snapshot import and never stored or returned */
+  secret: boolean;
+}
+
+export interface Connector {
+  /** `sqlite_demo`, `file`, `postgres`, `mysql`, `bigquery`, `oracle`, `sqlserver`, `protected_sqlite`, `file_export` … */
+  id: string;
+  name: string;
+  category: 'database' | 'warehouse' | 'file';
+  roles: ('source' | 'destination')[];
+  /**
+   * connected = in use now; ready = works, needs connection details;
+   * needs_setup = implemented but a driver / credential is missing on this machine;
+   * planned = shown for the roadmap, not implemented
+   */
+  status: 'connected' | 'ready' | 'needs_setup' | 'planned';
+  status_detail: string;
+  /** true when data never leaves the customer network to use it */
+  on_prem: boolean;
+  /** how the connector was verified in this build: against a live system, by automated test only, or not at all */
+  verified: 'live' | 'tested' | 'unverified';
+  description: string;
+  fields: ConnectorField[];
+}
+
+export interface ConnectorTestResult {
+  ok: boolean;
+  message: string;
+  tables: { name: string; row_count: number | null }[];
+}
+
+export interface ConnectorImportRequest {
+  params: Record<string, string | number>;
+  /** omitted → all tables found */
+  tables?: string[];
+  name?: string;
+  classification?: Classification | null;
+}
+
+/* ───────────────────────────── metadata passport ───────────────────────────── */
+
+export interface PassportColumn {
+  name: string;
+  data_type: string;
+  info_types: InfoType[];
+  sensitivity: Severity;
+  method: Action | 'MIXED';
+  output_format: string;
+  /** equal inputs give equal outputs, so joins and group-bys still work */
+  joinable: boolean;
+  /** recoverable by someone holding the key */
+  reversible: boolean;
+}
+
+/** Travels with the protected dataset: what is in it, how each field was protected, and who approved it. */
+export interface DataPassport {
+  run_id: string;
+  generated_at: string;
+  source: { name: string; connector_id: string; classification: Classification | null; snapshot_hash: string };
+  destination: { label: string; dataset: string; location: string; published: boolean };
+  policy: { version: number; digest: string | null; approved_by: string | null; approved_at: string | null } | null;
+  engine: {
+    version: string;
+    detection: string;
+    slm: string | null;
+    encryption: string;
+    pseudonym: string;
+    masking: string;
+    key_ids: { encryption: string; pseudonym: string };
+  };
+  tables: { name: string; dest_table: string; rows: number; columns: PassportColumn[] }[];
+  validation: { status: 'passed' | 'failed' | 'not_run'; passed: number; total: number };
 }
 
 /* ───────────────────────────── transform / validate / publish ───────────────────────────── */
@@ -661,7 +823,7 @@ export interface AssistantRequest {
 export interface AssistantResponse {
   answer: string;
   bullets: string[];
-  provider: 'rules' | 'gemini';
+  provider: 'rules' | 'slm';
   /** which real run facts the answer was built from */
   grounded_on: string[];
   suggestions: { label: string; intent: AssistantIntent }[];
@@ -698,8 +860,9 @@ export interface ChurnAnalytics {
 }
 
 export interface Settings {
-  ai_mode: 'rules' | 'gemini';
-  gemini_configured: boolean;
+  ai_mode: 'rules' | 'slm';
+  /** local model endpoint configured through DATASHIELD_SLM_URL / DATASHIELD_SLM_MODEL */
+  slm: { configured: boolean; url: string | null; model: string | null; reachable: boolean };
   scan_mode: 'full' | 'sample';
   sample_size: number;
   chunk_size: number;

@@ -20,13 +20,18 @@ from ..db import open_meta
 from ..detectors.engine import ColumnContext, as_text, detect, schema_hint
 from ..enums import ACTIONS, NON_SENSITIVE_TYPES, SEVERITY_ORDER
 from ..events import emit
+from ..policies import is_whole_field, join_key_columns
 from ..policy_service import approval_binding_ok, load_rules
 from ..sources.adapter import is_text_type, q
 from ..sources.registry import get_source
 from ..state import load_run, run_tables, transition
-from .crypto import REDACTED, domain_for, encrypt_value, pseudonym
+from .crypto import REDACTED, domain_for, encrypt_deterministic, encrypt_value, pseudonym
+from .masking import mask_text
 
 _CACHE_LIMIT = 50_000
+
+
+FIELD = "__FIELD__"          # rule_counts key for whole-field actions
 
 
 @dataclass
@@ -34,36 +39,49 @@ class ColumnPlan:
     name: str
     declared_type: str
     text: bool
-    whole: str = "RETAIN"                 # action of the NON_SENSITIVE / FREE_TEXT rule
+    whole: str = "RETAIN"                 # action of the whole-field rule (non-sensitive / residual text / SLM suggestion)
+    whole_type: str = "NON_SENSITIVE"     # infoType used when the whole field is masked or hashed
     by_type: dict[str, str] = field(default_factory=dict)
+    join_key: bool = False                # primary / foreign key of a declared relationship
 
     @property
     def staged_type(self) -> str:
-        if any(a != "RETAIN" for a in self.by_type.values()) or self.whole in ("HASH", "ENCRYPT"):
+        acts = set(self.by_type.values())
+        if acts & {"HASH", "ENCRYPT", "REDACT"} or self.whole in ("HASH", "ENCRYPT"):
             return "TEXT"
-        if self.whole == "REDACT" and self.text:
+        if self.text and ("MASK" in acts or self.whole in ("REDACT", "MASK")):
             return "TEXT"
         return self.declared_type
 
 
-def build_plan(rules: list[dict], columns_by_table: dict[str, list]) -> dict[str, list[ColumnPlan]]:
+def build_plan(rules: list[dict], columns_by_table: dict[str, list],
+               join_keys: set[tuple[str, str]] | None = None) -> dict[str, list[ColumnPlan]]:
     plan: dict[str, list[ColumnPlan]] = {}
     index: dict[tuple[str, str], ColumnPlan] = {}
+    join_keys = join_keys or set()
     for table, columns in columns_by_table.items():
         plan[table] = []
         for c in columns:
-            cp = ColumnPlan(c.name, c.data_type, is_text_type(c.data_type))
+            cp = ColumnPlan(c.name, c.data_type, is_text_type(c.data_type), join_key=(table, c.name) in join_keys)
             plan[table].append(cp)
             index[(table, c.name)] = cp
     for r in rules:
         cp = index.get((r["table"], r["column"]))
         if cp is None:
             continue
-        if r["info_type"] in NON_SENSITIVE_TYPES:
+        if is_whole_field(r):
             cp.whole = r["action"]
+            cp.whole_type = r["info_type"] if r["info_type"] not in NON_SENSITIVE_TYPES else "NON_SENSITIVE"
         else:
             cp.by_type[r["info_type"]] = r["action"]
     return plan
+
+
+def plan_for(src, rules: list[dict], run_tables_: list[str], only: list[str] | None = None) -> dict[str, list[ColumnPlan]]:
+    """Plan for (some of) a run's tables. Join keys come from the relationships among the run's tables,
+    exactly as in the transformation, so previews and validation rebuild cells the same way."""
+    return build_plan(rules, {t: src.columns(t) for t in (only or run_tables_)},
+                      join_key_columns(src.relationships(run_tables_)))
 
 
 def staging_path(run_id: str) -> Path:
@@ -87,55 +105,95 @@ def scan_disabled(run: sqlite3.Row) -> frozenset[str]:
         return frozenset()
 
 
+def protect_token(action: str, info_type: str, raw: str, deterministic: bool) -> str:
+    """One protected token for one raw value (the single place the three methods are applied)."""
+    if action == "REDACT":
+        return REDACTED
+    if action == "MASK":
+        return mask_text(info_type, raw)
+    if action == "HASH":
+        return pseudonym(domain_for(info_type), raw)
+    return encrypt_deterministic(raw) if deterministic else encrypt_value(raw)
+
+
+def cell_parts(value, cp: ColumnPlan, ctx: ColumnContext, disabled: frozenset[str]):
+    """How one non-null cell is rebuilt under the plan.
+
+    → None when the cell is left untouched, else a list of
+    ``("lit", text)`` and ``("tok", raw, action, info_type, deterministic_encrypt, planned)``.
+    Used by the transformation, the dry-run preview and the validation gate alike."""
+    if cp.whole != "RETAIN":
+        text = value if isinstance(value, str) else str(value)
+        return [("tok", text, cp.whole, cp.whole_type, cp.join_key, True)]
+    matches = detect(value, ctx, disabled)
+    if not matches:
+        return None
+    s = as_text(value)
+    parts: list[tuple] = []
+    pos, changed = 0, False
+    for m in matches:
+        action = cp.by_type.get(m.info_type)
+        planned = action is not None
+        if action is None:                            # no approved rule for this infoType → default-deny
+            action = "REDACT"
+        if action == "RETAIN":
+            continue
+        if m.start > pos:
+            parts.append(("lit", s[pos:m.start]))
+        parts.append(("tok", s[m.start:m.end], action, m.info_type,
+                      cp.join_key or m.info_type == "CUSTOM_SUBSCRIBER_ID", planned))
+        pos, changed = m.end, True
+    if not changed:
+        return None
+    if pos < len(s):
+        parts.append(("lit", s[pos:]))
+    return parts
+
+
+def nulls_out(cp: ColumnPlan, action: str, whole: bool) -> bool:
+    """Non-text values cannot carry a mask (or a whole-field redaction marker): they become NULL."""
+    return (not cp.text) and (action == "MASK" or (whole and action == "REDACT"))
+
+
 def transform_cell(value, cp: ColumnPlan, ctx: ColumnContext, disabled: frozenset[str], counts: Counter,
                    rule_counts: Counter):
     """→ (new_value, deterministic). Raises on failure (row is then quarantined)."""
-    if cp.whole == "REDACT":
-        counts["REDACT"] += 1
-        rule_counts[(cp.name, "__FIELD__")] += 1
-        return (REDACTED if cp.text else None), True
-    matches = detect(value, ctx, disabled)
-    if cp.whole in ("HASH", "ENCRYPT"):
-        text = value if isinstance(value, str) else str(value)
-        counts[cp.whole] += 1
-        rule_counts[(cp.name, "__FIELD__")] += 1
-        if cp.whole == "HASH":
-            return pseudonym("generic", text), True
-        return encrypt_value(text), False
-    if not matches:
+    parts = cell_parts(value, cp, ctx, disabled)
+    if parts is None:
         return value, True
-    s = as_text(value)
-    deterministic, changed = True, False
-    for m in reversed(matches):                       # right-to-left keeps earlier offsets valid
-        action = cp.by_type.get(m.info_type)
-        if action is None:                            # no approved rule for this infoType → default-deny
-            action = "REDACT"
-            counts["UNPLANNED"] += 1
-        if action == "RETAIN":
+    whole = cp.whole != "RETAIN"
+    deterministic, null_out, out = True, False, []
+    for part in parts:
+        if part[0] == "lit":
+            out.append(part[1])
             continue
-        raw = s[m.start:m.end]
-        if action == "REDACT":
-            token = REDACTED
-        elif action == "HASH":
-            token = pseudonym(domain_for(m.info_type), raw)
-        else:
-            token = encrypt_value(raw)
-            deterministic = False
-        s = s[:m.start] + token + s[m.end:]
-        changed = True
+        _, raw, action, info_type, det, planned = part
+        if not planned:
+            counts["UNPLANNED"] += 1
         counts[action] += 1
-        rule_counts[(cp.name, m.info_type)] += 1
-    return (s if changed else value), deterministic
+        rule_counts[(cp.name, FIELD if whole else info_type)] += 1
+        if nulls_out(cp, action, whole):
+            null_out = True
+            continue
+        if action == "ENCRYPT" and not det:
+            deterministic = False
+        out.append(protect_token(action, info_type, raw, det))
+    if null_out:
+        return None, True
+    return "".join(out), deterministic
 
 
-def transform_job(run_id: str, cancel: threading.Event, inject_fault: bool = False) -> None:
+def transform_job(run_id: str, cancel: threading.Event, inject_fault: bool = False,
+                  auto_publish: bool = False) -> None:
     from ..validation import run_validation
 
     conn = open_meta()
     stage = "transform"
+    completed = False
     try:
         _transform(conn, run_id, cancel, inject_fault)
         run_validation(conn, run_id, cancel)
+        completed = True
     except jobs.Cancelled:
         conn.rollback()
         remove_staging(run_id)
@@ -161,6 +219,12 @@ def transform_job(run_id: str, cancel: threading.Event, inject_fault: bool = Fal
         raise
     finally:
         conn.close()
+    if completed and auto_publish:
+        # "Approve & write": the analyst authorised publication together with the approval.
+        # Runs after (and outside) the transform error handling so a publish failure can never
+        # be mistaken for a transform failure or discard validated staging.
+        from ..destinations import auto_publish_after_validation
+        auto_publish_after_validation(run_id, cancel)
 
 
 def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -> None:
@@ -172,7 +236,7 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
     rules = load_rules(conn, run_id)
     src = get_source(run["source_id"]).adapter()
     columns_by_table = {t: src.columns(t) for t in tables}
-    plan = build_plan(rules, columns_by_table)
+    plan = build_plan(rules, columns_by_table, join_key_columns(src.relationships(tables)))
     disabled = scan_disabled(run)
     chunk_size = max(50, min(int(get_settings()["chunk_size"]), 5000))
     rows_total = sum(r[0] for r in conn.execute("SELECT row_count FROM run_tables WHERE run_id = ?", (run_id,)))
@@ -284,7 +348,9 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
                  json.dumps({f"{k[0]}|{k[1]}": v for k, v in rule_counts.items()}), counts.get("UNPLANNED", 0)))
             conn.execute("UPDATE run_tables SET transform_status = 'done', transformed_rows = ? WHERE run_id = ? AND name = ?",
                          (written, run_id, t))
-            parts = [f"{counts.get(a, 0):,} {a.lower()}" for a in ("REDACT", "HASH", "ENCRYPT") if counts.get(a, 0)]
+            parts = [f"{counts.get(a, 0):,} {word}" for a, word in
+                     (("HASH", "hashed"), ("MASK", "masked"), ("ENCRYPT", "encrypted"), ("REDACT", "redacted"))
+                     if counts.get(a, 0)]
             emit(conn, run_id, "table.transform.completed", "transform",
                  f"{t}: {written:,} records staged" + (f" ({', '.join(parts)})" if parts else " (no changes needed)")
                  + (f"; {quarantined} quarantined" if quarantined else "") + ".",
@@ -316,8 +382,9 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
     transition(conn, run_id, "VALIDATING", expect={"TRANSFORMING"}, transform_json=json.dumps(tj),
                validation_status="running")
     emit(conn, run_id, "transform.completed", "transform",
-         f"Transformation complete: {processed_all:,} records staged · {totals.get('REDACT', 0):,} redacted, "
-         f"{totals.get('HASH', 0):,} hashed, {totals.get('ENCRYPT', 0):,} encrypted values"
+         f"Transformation complete: {processed_all:,} records staged · {totals.get('HASH', 0):,} hashed, "
+         f"{totals.get('MASK', 0):,} masked, {totals.get('ENCRYPT', 0):,} encrypted"
+         + (f", {totals.get('REDACT', 0):,} redacted" if totals.get("REDACT", 0) else "") + " values"
          + (f" · {quarantined_all} quarantined" if quarantined_all else "") + ".",
          level="success", counts={"rows_processed": processed_all, "quarantined": quarantined_all,
                                   **{a.lower(): totals.get(a, 0) for a in ACTIONS}})
@@ -330,8 +397,8 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
 
 def _inject_fault(stg: sqlite3.Connection, src, rules: list[dict], tables: list[str]) -> str | None:
     """DEMO ONLY: deliberately restore three raw values in staging so the validation gate fails."""
-    candidates = [r for r in rules if r["scope"] == "COLUMN" and r["info_type"] not in NON_SENSITIVE_TYPES
-                  and r["action"] != "RETAIN" and r["table"] in tables]
+    candidates = [r for r in rules if r["scope"] == "COLUMN" and not is_whole_field(r)
+                  and r["action"] != "RETAIN" and r["table"] in tables and is_text_type(r.get("col_type", "TEXT"))]
     candidates.sort(key=lambda r: (-SEVERITY_ORDER[r["severity"]], tables.index(r["table"]), r["column"]))
     for rule in candidates:
         t, col = rule["table"], rule["column"]
