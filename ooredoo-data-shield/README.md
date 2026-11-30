@@ -18,6 +18,13 @@ Screens (captures in [`design/screenshots/`](design/screenshots/)):
 | **Connectors** | Add datasets from a database or a file. |
 | **History** | Runs and the audit log. |
 
+**Two themes.** Light is the default (captures in [`design/screenshots/light/`](design/screenshots/light/)): frosted glass over a red mesh and one top bar. Dark is the original cinematic design (captures in `design/screenshots/`). Switch with the moon / sun button; the choice is remembered on the device.
+
+The Tables page is laid out differently in each:
+
+- **Light.** A pipeline strip (source, agent, protected copy), then one table showing the protected output with a *Show original* switch that puts the original value above each protected one, and a review panel beside it. Open decisions are grouped by the kind of data found, so a dataset with many flagged columns is a handful of decisions; a group is decided in one click and can be opened to set single columns. *Approve & write* sits under the decisions.
+- **Dark.** Source table, agent and destination table side by side, with the review bar underneath.
+
 The target on-prem architecture (Kubernetes, CI/CD, ADK, Gemma, key management, Google stack mapping, compliance) is written up separately: see [§4](#4-architecture).
 
 ---
@@ -151,6 +158,6 @@ Measured on the full seed (4 vCPU): scan and proposal about 4 s; approve and wri
 - Every connector takes a snapshot onto this machine, which is wrong for very large tables.
 - One local reviewer identity. The audit log is append-only by convention, not tamper-evident.
 - AES-SIV is not on NIST's approved-modes list. If FIPS-approved modes are required, the deterministic method needs replacing.
-- Visuals were checked at 1440, 1536 and 1920 px wide. Phones were not a target.
+- Visuals were checked at 1440, 1536 and 1920 px wide in both themes. Phones were not a target. The browser tests run against the light theme only.
 - The supplied artwork in `public/assets/ooredoo/` is untouched; `hd/` holds 4× upscaled copies (`scripts/upscale_artwork.py`). All branding is unverified concept art.
 - `AGENTS.md`, `PROJECT_BRIEF.md` and `design/0*.png` are the original brief and references, kept for the record. The product was deliberately simplified from that brief.

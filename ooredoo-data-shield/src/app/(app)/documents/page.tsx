@@ -274,6 +274,8 @@ export default function DocumentsPage() {
               ? 'Add a PDF to scan it.'
               : !doc.has_text_layer
                 ? 'This PDF has no text layer.'
+                : doc.state === 'FAILED'
+                  ? `Not written. ${doc.error?.message ?? ''}`
                 : written
                   ? `${num(doc.findings_total)} values removed · ${doc.output?.checks.filter((c) => c.status === 'pass').length}/${doc.output?.checks.length} checks passed.`
                   : `${num(doc.findings_total)} sensitive values on ${doc.pages} page${doc.pages === 1 ? '' : 's'} · ${onPage} on this page.`}
@@ -326,6 +328,29 @@ export default function DocumentsPage() {
               </div>
             </div>
           )}
+
+          <div className="agent-cta">
+            {written && doc ? (
+              <>
+                <div className="wsx-dl">
+                  <button className="btn btn-ghost btn-sm" onClick={() => setChecksOpen(true)}>
+                    <ListChecks size={13} /> Checks
+                  </button>
+                  <a className="btn btn-ghost btn-sm" href={api.documentManifestUrl(doc.id)} download title="What was replaced, without the original values">
+                    <FileJson size={13} /> Manifest
+                  </a>
+                </div>
+                <a className="btn btn-primary btn-lg btn-block" href={api.documentDownloadUrl(doc.id)} download>
+                  <Download size={16} /> Download PDF
+                </a>
+              </>
+            ) : (
+              <button className="btn btn-primary btn-lg btn-block" disabled={!editable || !doc?.findings_total || !!busy} onClick={() => doc && act('approve', () => api.approveDocument(doc.id))}>
+                {busy === 'approve' && <LoaderCircle size={16} className="spin" />}
+                Approve &amp; write <ArrowRight size={17} />
+              </button>
+            )}
+          </div>
         </section>
 
         {/* protected */}

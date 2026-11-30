@@ -231,7 +231,7 @@ test('a PDF is scanned, approved and written with the sensitive text actually re
   await page.getByRole('radio', { name: /recommended/i }).click();
 
   await page.getByRole('button', { name: /approve & write/i }).click();
-  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved/i, { timeout: 60_000 });
+  await expect(page.getByRole('link', { name: /download pdf/i })).toBeVisible({ timeout: 60_000 });
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /download pdf/i }).click()]);
   const out = join(tmpdir(), 'customer_letter.protected.pdf');
   await download.saveAs(out);

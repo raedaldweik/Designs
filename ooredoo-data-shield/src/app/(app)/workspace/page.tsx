@@ -7,32 +7,45 @@ import { createPortal } from 'react-dom';
 import {
   ArrowRight,
   Ban,
+  CalendarDays,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  CircleHelp,
   Cpu,
+  CreditCard,
   Database,
   DatabaseZap,
   Download,
   Eye,
   EyeOff,
   FileJson,
+  FileText,
   Fingerprint,
+  Globe,
   Hash,
+  IdCard,
   KeyRound,
   Link2,
   LoaderCircle,
   LockKeyhole,
+  Mail,
+  MapPin,
+  Phone,
   Plus,
+  Receipt,
   RotateCcw,
   ScanSearch,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Table2,
+  User,
   UserCheck,
+  Wifi,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
@@ -45,6 +58,39 @@ import { ACTION_DONE, ACTION_LABEL, METHODS, METHOD_META, STATE_LABEL, infoTypeL
 import type { Action, Method, Policy, PolicyRule, PreviewCell, PreviewColumn, ProtectedCell, SourceSummary } from '@/lib/types';
 
 const METHOD_ICON: Record<Method, LucideIcon> = { HASH: Hash, MASK: EyeOff, ENCRYPT: LockKeyhole };
+const TYPE_ICON: Record<string, LucideIcon> = {
+  PERSON_NAME: User,
+  PHONE_NUMBER: Phone,
+  EMAIL_ADDRESS: Mail,
+  CREDIT_CARD_NUMBER: CreditCard,
+  DATE_OF_BIRTH: CalendarDays,
+  IP_ADDRESS: Globe,
+  CUSTOM_QATAR_ID: IdCard,
+  CUSTOM_SUBSCRIBER_ID: Fingerprint,
+  CUSTOM_IMEI: Smartphone,
+  CUSTOM_IMSI: Wifi,
+  CUSTOM_PAYMENT_REFERENCE: Receipt,
+  LOCATION: MapPin,
+  FREE_TEXT: FileText,
+};
+
+/** The strands that carry data from a node into the agent, and out again. */
+function Ribbon({ id, flip, state }: { id: string; flip?: boolean; state: 'idle' | 'on' | 'done' }) {
+  return (
+    <svg className={cx('ribbon', state, flip && 'flip')} viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.95" />
+          <stop offset="0.55" stopColor="#ff8ea3" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#ff2d55" stopOpacity="1" />
+        </linearGradient>
+      </defs>
+      <path d="M0 22 C 60 0, 125 44, 200 22" stroke={`url(#${id})`} />
+      <path d="M0 22 C 50 42, 135 2, 200 22" stroke={`url(#${id})`} />
+      <path d="M0 22 C 70 16, 130 28, 200 22" stroke={`url(#${id})`} />
+    </svg>
+  );
+}
 const sensitive = (r: PolicyRule) => r.info_type !== 'NON_SENSITIVE' && r.info_type !== 'FREE_TEXT';
 
 /* ───────────────────────────── small pieces ───────────────────────────── */
@@ -560,9 +606,13 @@ export default function WorkspacePage() {
               )}
               <div className="pipe-s tnum">
                 {num(setup ? source?.row_count : stats?.records_total)} rows · {num(tables.length)} table{tables.length === 1 ? '' : 's'}
-                {source?.classification ? ` · ${source.classification}` : ''}
               </div>
             </div>
+            {source?.classification && (
+              <Chip tone="bad" title="Classification tier declared by the data owner">
+                {source.classification}
+              </Chip>
+            )}
             {setup && (
               <Link href="/connectors" className="icon-btn pipe-add" aria-label="Add a dataset" title="Add a dataset">
                 <Plus size={16} />
@@ -570,7 +620,7 @@ export default function WorkspacePage() {
             )}
           </div>
 
-          <span className={cx('pipe-link', reading && 'on', hasPolicy && 'done')} aria-hidden />
+          <Ribbon id="rb-in" state={reading ? 'on' : hasPolicy ? 'done' : 'idle'} />
 
           <div className="pipe-agent">
             <div className={cx('orb', (reading || writing) && 'busy', written && 'done')}>
@@ -585,7 +635,7 @@ export default function WorkspacePage() {
             </p>
           </div>
 
-          <span className={cx('pipe-link', writing && 'on', written && 'done')} aria-hidden />
+          <Ribbon id="rb-out" flip state={writing ? 'on' : written ? 'done' : 'idle'} />
 
           <div className="pipe-node">
             <span className={cx('pipe-ico', written && 'ok')}>{written ? <CheckCircle2 size={20} strokeWidth={1.7} /> : <DatabaseZap size={20} strokeWidth={1.7} />}</span>
@@ -593,9 +643,10 @@ export default function WorkspacePage() {
               <div className="pipe-k">Destination</div>
               <div className="pipe-t">Protected copy</div>
               <div className="pipe-s tnum">
-                {written ? `${num(stats?.publish?.rows)} rows written` : hasPolicy ? 'Preview · not written yet' : 'Nothing written yet'}
+                {written ? `${num(stats?.publish?.rows)} rows · ${stats?.validation.passed}/${stats?.validation.total} checks passed` : hasPolicy ? 'Waiting for approval' : 'Nothing written yet'}
               </div>
             </div>
+            <Chip tone={written ? 'ok' : hasPolicy ? 'warn' : 'muted'}>{written ? 'Written' : hasPolicy ? 'Preview' : 'Empty'}</Chip>
           </div>
         </section>
 
@@ -701,7 +752,7 @@ export default function WorkspacePage() {
               ) : !preview ? (
                 <SkeletonRows rows={rows} />
               ) : (
-                <table className="grid" style={{ opacity: previewLoading ? 0.55 : 1 }}>
+                <table className={cx('grid', previewLoading && 'settling')}>
                   {destHead}
                   <tbody>
                     {preview.rows.map((r) => (
@@ -869,6 +920,7 @@ export default function WorkspacePage() {
                             })
                           }
                         >
+                          <span className="qg-ico">{(() => { const I = TYPE_ICON[g.type] ?? CircleHelp; return <I size={17} strokeWidth={1.8} />; })()}</span>
                           <span className="qg-t">
                             <b>{infoTypeName(g.type)}</b>
                             <span>
@@ -968,10 +1020,6 @@ export default function WorkspacePage() {
         </div>
         <h1>
           <span className="ellipsis">{source?.name ?? 'Select a dataset'}</span>
-          <span className="to" aria-hidden>
-            →
-          </span>
-          <em className="mono">{!setup && run ? run.destination.dataset : 'protected copy'}</em>
         </h1>
         <p className="tnum">
           {setup
@@ -1208,7 +1256,7 @@ export default function WorkspacePage() {
             </span>
             <div className="grow">
               <div className="pane-k">
-                Destination{run && !setup ? ` · ${run.destination.dataset}` : ''} · {written ? 'written' : hasPolicy ? 'preview' : 'empty'}
+                Destination · {written ? 'written' : hasPolicy ? 'preview' : 'empty'}
               </div>
               <div className="pane-title ellipsis mono">{run && !setup ? table ?? '' : 'protected table'}</div>
             </div>
@@ -1332,7 +1380,7 @@ export default function WorkspacePage() {
               <b>
                 Approved {dateTime(run?.approval?.approved_at)}.
               </b>{' '}
-              {num(stats?.publish?.rows)} rows in {num(stats?.publish?.tables)} table{stats?.publish?.tables === 1 ? '' : 's'} written to <span className="mono">{run?.destination.dataset}</span> under policy v{run?.approval?.policy_version}.
+              {num(stats?.publish?.rows)} rows in {num(stats?.publish?.tables)} table{stats?.publish?.tables === 1 ? '' : 's'} written under policy v{run?.approval?.policy_version}.
             </p>
           ) : pending.length > 0 ? (
             <>

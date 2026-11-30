@@ -2206,3 +2206,6 @@ button.cx:hover:not(:disabled) {
 .icon-btn .lbl {
   display: none;
 }
+.agent-cta {
+  display: none;
+}

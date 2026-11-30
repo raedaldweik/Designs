@@ -2780,3 +2780,161 @@
 [data-theme='light'] .qg-head:disabled {
   cursor: default;
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   Polish pass (after checkpoint 42f6f4d)
+   ══════════════════════════════════════════════════════════════════ */
+/* deeper mesh: red in two corners, a little graphite for depth, light where people read */
+[data-theme='light'] .atmo {
+  background:
+    radial-gradient(940px 620px at 103% -8%, rgba(226, 14, 58, 0.6), transparent 60%),
+    radial-gradient(640px 480px at 86% 34%, rgba(255, 128, 148, 0.24), transparent 64%),
+    radial-gradient(860px 620px at -8% 110%, rgba(226, 14, 58, 0.48), transparent 60%),
+    radial-gradient(780px 560px at 62% 120%, rgba(58, 36, 70, 0.24), transparent 62%),
+    radial-gradient(900px 620px at 24% 4%, rgba(255, 255, 255, 0.96), transparent 62%),
+    linear-gradient(155deg, #f3f4f8 0%, #e4e6ee 48%, #d6d9e4 100%);
+}
+
+/* data strands between the nodes and the agent */
+[data-theme='light'] .ribbon {
+  align-self: start;
+  width: calc(100% + 80px);
+  height: 44px;
+  margin: 20px -80px 0 0;
+  overflow: visible;
+  filter: drop-shadow(0 0 6px rgba(255, 61, 104, 0.4));
+}
+[data-theme='light'] .ribbon.flip {
+  margin: 20px 0 0 -80px;
+  transform: scaleX(-1);
+}
+[data-theme='light'] .ribbon path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.85;
+}
+[data-theme='light'] .ribbon path:nth-of-type(2) {
+  stroke-width: 1.3;
+  opacity: 0.6;
+}
+[data-theme='light'] .ribbon path:nth-of-type(3) {
+  stroke-width: 2.8;
+}
+[data-theme='light'] .ribbon.idle {
+  opacity: 0.6;
+}
+[data-theme='light'] .ribbon.on path {
+  stroke-dasharray: 14 10;
+  animation: ribbon-flow 0.7s linear infinite;
+}
+@keyframes ribbon-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+[data-theme='light'] .pipe-agent {
+  position: relative;
+  z-index: 1;
+}
+[data-theme='light'] .pipe .orb {
+  animation: orb-float 6s ease-in-out infinite;
+}
+@keyframes orb-float {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+[data-theme='light'] .pipe-node .chip {
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* review groups: a glyph for the kind of data */
+[data-theme='light'] .qg-head {
+  justify-content: flex-start;
+  gap: 12px;
+}
+[data-theme='light'] .qg-t {
+  flex: 1;
+}
+[data-theme='light'] .qg-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--brand);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 228, 234, 0.75));
+  box-shadow: inset 0 0 0 1px #fff, 0 8px 14px -10px rgba(227, 18, 59, 0.6);
+}
+
+/* the table: values blur for a beat while a new method is applied, rows answer the pointer */
+[data-theme='light'] .wsx-grid .grid {
+  transition: opacity 0.22s var(--ease), filter 0.22s var(--ease);
+}
+[data-theme='light'] .wsx-grid .grid.settling {
+  opacity: 0.6;
+  filter: blur(2.5px);
+}
+[data-theme='light'] .wsx-grid .grid tbody tr {
+  transition: background 0.12s;
+}
+[data-theme='light'] .wsx-grid .grid tbody tr:hover {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+/* panels arrive rather than appear */
+@keyframes glass-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+}
+[data-theme='light'] .topbar,
+[data-theme='light'] .pipe,
+[data-theme='light'] .wsx-data,
+[data-theme='light'] .wsx-side,
+[data-theme='light'] .doc-flow > .card,
+[data-theme='light'] .content > .card,
+[data-theme='light'] .content > .two > .card,
+[data-theme='light'] .cx {
+  animation: glass-in 0.55s var(--ease) both;
+}
+[data-theme='light'] .wsx-data,
+[data-theme='light'] .doc-flow > .card:nth-child(2) {
+  animation-delay: 0.06s;
+}
+[data-theme='light'] .wsx-side,
+[data-theme='light'] .doc-flow > .card:nth-child(3) {
+  animation-delay: 0.12s;
+}
+[data-theme='light'] .btn {
+  transition: transform 0.16s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease), filter 0.2s var(--ease);
+}
+[data-theme='light'] .btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* documents: the action sits in the panel with the decisions, as on Tables */
+[data-theme='light'] .agent-cta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+[data-theme='light'] .agent-cta .wsx-dl {
+  grid-template-columns: 1fr 1fr;
+}
+[data-theme='light'] .doc-flow ~ .hitl {
+  display: none;
+}
+[data-theme='light'] .doc-stage {
+  height: clamp(340px, calc(100vh - 306px), 1000px);
+}
