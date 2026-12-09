@@ -680,7 +680,7 @@ export default function WorkspacePage() {
         <section className={cx('route', reading && 'reading', writing && 'writing', written && 'done', failed && 'failed')} aria-label="Agent">
           <div className="rt-half">
             <div className="rt-end">
-              <span className="rt-ico src">
+              <span className="rt-ico">
                 <Database size={20} strokeWidth={1.7} />
               </span>
               <div className="rt-txt">
@@ -961,11 +961,11 @@ export default function WorkspacePage() {
                   </a>
                 </div>
                 {graphReady && (
-                  <Link href="/graph" className="btn btn-ink btn-block wsx-graph">
+                  <Link href="/graph" className="btn btn-ghost btn-block wsx-graph">
                     <Waypoints size={15} /> Explore as a graph <ArrowRight size={15} />
                   </Link>
                 )}
-                <button className="btn btn-ghost btn-block" onClick={() => setDraft(true)}>
+                <button className="btn btn-ghost btn-lg btn-block" onClick={() => setDraft(true)}>
                   <Plus size={16} /> New run
                 </button>
               </>

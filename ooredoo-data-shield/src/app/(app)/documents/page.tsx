@@ -155,7 +155,7 @@ export default function DocumentsPage() {
         {/* original */}
         <section className="card solid pane" aria-label="Original document">
           <header className="pane-head">
-            <span className="pane-ico src">
+            <span className="pane-ico">
               <FileText size={18} strokeWidth={1.7} />
             </span>
             <div className="grow">
@@ -349,7 +349,7 @@ export default function DocumentsPage() {
         {/* protected */}
         <section className={cx('card solid pane dest', written && 'written')} aria-label="Protected document">
           <header className="pane-head">
-            <span className={cx('pane-ico', written && 'ok')}>
+            <span className="pane-ico">
               <FileText size={18} strokeWidth={1.7} />
             </span>
             <div className="grow">
