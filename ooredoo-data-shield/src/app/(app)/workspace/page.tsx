@@ -193,7 +193,7 @@ export default function WorkspacePage() {
     if (!el) return;
     const rowH = compare ? 58 : 42;
     const fit = () => {
-      const room = el.clientHeight - 58;
+      const room = el.clientHeight - 48;
       const n = Math.max(4, Math.min(16, Math.floor(room / rowH)));
       setRows(n);
       // share what is left over between the rows, so the table ends where the panel does
@@ -547,10 +547,18 @@ export default function WorkspacePage() {
         : (run?.tables ?? []).map((t) => ({ name: t.name, rows: t.row_count, scanned: t.scanned_rows, written: t.transformed_rows, scan: t.scan_status, tx: t.transform_status }));
       if (!list.length) return null;
       return (
-        <ul className="wsx-tables" aria-label="Tables in this dataset">
+        <ul className="wsx-tables" style={{ '--n': list.length } as React.CSSProperties} aria-label="Tables in this dataset">
           {list.map((t) => {
             const fields = sensitiveRules.filter((r) => r.table === t.name && r.action !== 'RETAIN');
             const status = mode === 'scan' ? t.scan : t.tx;
+            const dots = fields.length > 0 && (
+              <span className="wt-dots" aria-hidden>
+                {fields.slice(0, 8).map((r) => (
+                  <i key={r.id} className={r.action} />
+                ))}
+                {fields.length > 8 && <small>+{fields.length - 8}</small>}
+              </span>
+            );
             return (
               <li key={t.name}>
                 <button className={cx('wt', t.name === table && 'on')} onClick={() => setTable(t.name)} title={`Show ${t.name}`}>
@@ -562,22 +570,22 @@ export default function WorkspacePage() {
                         : mode === 'write'
                           ? `${num(t.written ?? 0)} of ${num(t.rows)} rows`
                           : `${num(t.rows)} rows`}
+                      {mode === 'done' && <span className="wt-x"> · {fields.length ? `${fields.length} protected` : 'nothing sensitive'}</span>}
                     </span>
                   </span>
                   {mode === 'setup' ? (
                     <span className="wt-v">{t.cols} columns</span>
                   ) : mode === 'ready' ? (
-                    <span className="wt-v">
-                      <span className="wt-dots" aria-hidden>
-                        {fields.slice(0, 10).map((r) => (
-                          <i key={r.id} className={r.action} />
-                        ))}
-                      </span>
+                    <span className="wt-v" title={`${fields.length} column${fields.length === 1 ? '' : 's'} will be protected`}>
+                      {dots}
                       {fields.length}
                     </span>
                   ) : mode === 'done' || status === 'done' ? (
-                    <span className="wt-v ok">
-                      <Check size={15} strokeWidth={2.4} />
+                    <span className="wt-v">
+                      {mode === 'done' && dots}
+                      <i className="wt-ok">
+                        <Check size={15} strokeWidth={2.4} />
+                      </i>
                     </span>
                   ) : status === 'running' ? (
                     <span className="wt-v">
@@ -685,58 +693,55 @@ export default function WorkspacePage() {
                   </button>
                 ))}
               </div>
-              {!hasPolicy && (
-                <div className="wsx-tools">
+              <div className="wsx-tools">
+                {!hasPolicy ? (
                   <button className={cx('btn btn-ghost btn-sm', reveal && 'is-on')} onClick={() => setReveal((v) => !v)} aria-pressed={reveal} title="Viewing values is logged.">
-                    {reveal ? <EyeOff size={14} /> : <Eye size={14} />} {reveal ? 'Hide values' : 'Show values'}
+                    {reveal ? <EyeOff size={14} /> : <Eye size={14} />} <span className="lbl">{reveal ? 'Hide values' : 'Show values'}</span>
                   </button>
-                </div>
-              )}
-            </header>
-
-            {hasPolicy && (
-              <div className="wsx-methods">
-                {destView === 'rows' && !written && (
+                ) : (
                   <>
-                    <span className="wsx-k">Protect with</span>
-                    <div className="seg wsx-seg" role="radiogroup" aria-label="Protection method for every sensitive column">
-                      <button role="radio" aria-checked={preset === 'RECOMMENDED'} className={cx('REC', preset === 'RECOMMENDED' && 'active')} disabled={!editable || !!busy} onClick={() => applyAll('RECOMMENDED')} title="The policy default for each column">
-                        <Sparkles size={14} /> Recommended
+                    {destView === 'rows' && (
+                      <button
+                        className={cx('btn btn-ghost btn-sm', compareOn && 'is-on')}
+                        onClick={() => {
+                          const next = !compareOn;
+                          setCompareOn(next);
+                          setReveal(next);
+                        }}
+                        aria-pressed={compareOn}
+                        title="Show the original value above each protected value. Viewing originals is logged."
+                      >
+                        {compareOn ? <EyeOff size={14} /> : <Eye size={14} />} <span className="lbl">{compareOn ? 'Hide original' : 'Show original'}</span>
                       </button>
-                      {METHODS.map((m) => {
-                        const Icon = METHOD_ICON[m];
-                        return (
-                          <button key={m} role="radio" aria-checked={preset === m} className={cx(m, preset === m && 'active')} disabled={!editable || !!busy} onClick={() => applyAll(m)} title={METHOD_META[m].blurb}>
-                            {busy === `all-${m}` ? <LoaderCircle size={14} className="spin" /> : <Icon size={14} />} {METHOD_META[m].label}
-                          </button>
-                        );
-                      })}
+                    )}
+                    <div className="seg" role="group" aria-label="Destination view">
+                      <button className={cx(destView === 'rows' && 'active')} onClick={() => setDestView('rows')}>
+                        Rows
+                      </button>
+                      <button className={cx(destView === 'passport' && 'active')} onClick={() => setDestView('passport')}>
+                        Passport
+                      </button>
                     </div>
                   </>
                 )}
-                <div className="wsx-tools">
-                  {destView === 'rows' && (
-                    <button
-                      className={cx('btn btn-ghost btn-sm', compareOn && 'is-on')}
-                      onClick={() => {
-                        const next = !compareOn;
-                        setCompareOn(next);
-                        setReveal(next);
-                      }}
-                      aria-pressed={compareOn}
-                      title="Show the original value above each protected value. Viewing originals is logged."
-                    >
-                      {compareOn ? <EyeOff size={14} /> : <Eye size={14} />} {compareOn ? 'Hide original' : 'Show original'}
-                    </button>
-                  )}
-                  <div className="seg" role="group" aria-label="Destination view">
-                    <button className={cx(destView === 'rows' && 'active')} onClick={() => setDestView('rows')}>
-                      Rows
-                    </button>
-                    <button className={cx(destView === 'passport' && 'active')} onClick={() => setDestView('passport')}>
-                      Passport
-                    </button>
-                  </div>
+              </div>
+            </header>
+
+            {hasPolicy && destView === 'rows' && !written && (
+              <div className="wsx-methods">
+                <span className="wsx-k">Protect with</span>
+                <div className="seg wsx-seg" role="radiogroup" aria-label="Protection method for every sensitive column">
+                  <button role="radio" aria-checked={preset === 'RECOMMENDED'} className={cx('REC', preset === 'RECOMMENDED' && 'active')} disabled={!editable || !!busy} onClick={() => applyAll('RECOMMENDED')} title="The policy default for each column">
+                    <Sparkles size={14} /> Recommended
+                  </button>
+                  {METHODS.map((m) => {
+                    const Icon = METHOD_ICON[m];
+                    return (
+                      <button key={m} role="radio" aria-checked={preset === m} className={cx(m, preset === m && 'active')} disabled={!editable || !!busy} onClick={() => applyAll(m)} title={METHOD_META[m].blurb}>
+                        {busy === `all-${m}` ? <LoaderCircle size={14} className="spin" /> : <Icon size={14} />} {METHOD_META[m].label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}

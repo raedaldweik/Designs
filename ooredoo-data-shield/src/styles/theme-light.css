@@ -1,12 +1,13 @@
 /* ───────────────────────────── the design: glass ─────────────────────────────
    The only theme the product has.
 
-   - The app is one clear glass window on a quiet silver ground; the navigation is the
-     window's top edge. The ground has soft light and shade so the pane reads as clear.
-   - Panels inside are frosted glass: translucent white, blur, a bright rim that catches
-     light at the top-left and bottom-right, one soft shadow. Popovers, menus, drawers,
-     dialogs and toasts are the same material, a little denser.
-   - The only colour in the background is one very faint glow where the agent sits.
+   - The app is one clear glass window on a warm grey ground; the navigation is the
+     window's top edge. The ground has soft light and shade so the glass reads as clear.
+   - Panels inside are the same clear glass as the window: almost no fill, a bright rim,
+     light gathering just inside the edge, one soft shadow. Popovers, menus, drawers,
+     dialogs and toasts are a denser sheet of it, so text over busy content stays readable.
+   - The only tint in the ground is one faint red light at the top right. The agent is a
+     glass tile with a dark spark, not a coloured object.
    - Type does the hierarchy: large tight titles, quiet secondary text.
    - Red is the brand, the primary action and "sensitive". Methods have system colours:
      blue hash, purple mask, orange encrypt.
@@ -3818,23 +3819,24 @@
 }
 
 /* ══════════════ one glass, all the way in ══════════════
-   The ground is warm stone lit from the upper left, with shade at the lower
-   right and two dusty tints at its edges. That light and shade is what the
-   glass shows: the window is clear, and every panel inside it is the same
-   clear glass, so the ground runs unbroken behind all of them. A panel is its
-   rim and the light just inside it, not a fill.
+   The ground is a warm grey lit from the upper left, with shade at the lower
+   right and one faint red light at the top right: the only tint, and it is
+   the brand's. That light and shade is what the glass shows: the window is
+   clear, and every panel inside it is the same clear glass, so the ground
+   runs unbroken behind all of them. A panel is its rim and the light just
+   inside it, not a fill.
    Nothing inside the window carries colour of its own. The agent is a glass
    tile with a dark spark; a thin light runs round its rim only while it works. */
 [data-theme='light'] body {
-  background: #cfc9be;
+  background: #d0cdc9;
 }
 [data-theme='light'] .atmo {
   background:
-    radial-gradient(46% 52% at 26% 18%, rgba(255, 252, 244, 0.85) 0%, rgba(255, 252, 244, 0) 70%),
-    radial-gradient(40% 46% at 90% 8%, rgba(204, 120, 142, 0.26) 0%, rgba(204, 120, 142, 0.07) 46%, rgba(204, 120, 142, 0) 76%),
-    radial-gradient(44% 50% at 8% 94%, rgba(226, 188, 136, 0.46) 0%, rgba(226, 188, 136, 0.12) 46%, rgba(226, 188, 136, 0) 76%),
-    radial-gradient(46% 52% at 96% 96%, rgba(150, 140, 128, 0.42) 0%, rgba(150, 140, 128, 0) 72%),
-    linear-gradient(140deg, #e2dccf 0%, #d3cdc1 55%, #c6c0b5 100%);
+    radial-gradient(46% 52% at 26% 18%, rgba(255, 254, 251, 0.9) 0%, rgba(255, 254, 251, 0) 70%),
+    radial-gradient(40% 46% at 90% 8%, rgba(226, 96, 112, 0.17) 0%, rgba(226, 96, 112, 0.05) 46%, rgba(226, 96, 112, 0) 76%),
+    radial-gradient(44% 50% at 8% 94%, rgba(255, 252, 246, 0.5) 0%, rgba(255, 252, 246, 0) 74%),
+    radial-gradient(46% 52% at 96% 96%, rgba(142, 138, 134, 0.46) 0%, rgba(142, 138, 134, 0) 72%),
+    linear-gradient(140deg, #e5e2de 0%, #d6d3cf 55%, #c7c4c0 100%);
 }
 [data-theme='light'] .shell {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.14) 100%);
@@ -4044,4 +4046,228 @@
 [data-theme='light'] .pane-ico,
 [data-theme='light'] .mr-ico {
   box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(56, 44, 34, 0.5);
+}
+
+/* ══════════════ the flow, the header, the list ══════════════ */
+/* ── the flow: three stops on one line ──
+   The agent's tile is as tall as the cards beside it and all three share a
+   top edge, so the line between them meets each one at its middle. The line
+   itself says where things stand: dashed until its step has run, a light
+   moving along it while it runs, solid once it has, with a head showing
+   which way the data goes. */
+[data-theme='light'] .pipe {
+  align-items: start;
+}
+[data-theme='light'] .pipe-node {
+  min-height: 92px;
+}
+[data-theme='light'] .pipe .orb {
+  width: 92px;
+  height: 92px;
+  margin: 0 0 10px;
+  border-radius: 29px;
+}
+[data-theme='light'] .pipe .orb::before {
+  border-radius: 30px;
+}
+[data-theme='light'] .pipe .orb-art {
+  inset: 9px;
+  border-radius: 21px;
+}
+[data-theme='light'] .ribbon,
+[data-theme='light'] .ribbon.idle {
+  width: calc(100% + 78px);
+  height: 14px;
+  margin: 39px -78px 0 0;
+}
+[data-theme='light'] .ribbon.flip {
+  margin: 39px 0 0 -78px;
+}
+[data-theme='light'] .ribbon::before {
+  top: 6px;
+  right: 9px;
+  left: 6px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(56, 44, 34, 0.26) 0 3px, rgba(56, 44, 34, 0) 3px 9px);
+}
+[data-theme='light'] .ribbon.on::before,
+[data-theme='light'] .ribbon.done::before {
+  background: rgba(56, 44, 34, 0.34);
+}
+[data-theme='light'] .ribbon::after {
+  content: '';
+  position: absolute;
+  top: 3.5px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid rgba(56, 44, 34, 0.26);
+  border-right: 2px solid rgba(56, 44, 34, 0.26);
+  border-radius: 1px;
+  transform: rotate(45deg);
+  transition: border-color 0.4s var(--ease);
+}
+[data-theme='light'] .ribbon.on::after,
+[data-theme='light'] .ribbon.done::after {
+  border-color: rgba(56, 44, 34, 0.5);
+}
+[data-theme='light'] .ribbon i {
+  top: 5px;
+  height: 4px;
+}
+
+/* ── the table's header: one toolbar row, shorter column heads ── */
+[data-theme='light'] .wsx-bar {
+  padding: 14px 18px 10px;
+}
+[data-theme='light'] .wsx-bar .pane-tabs button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+[data-theme='light'] .wsx-methods {
+  padding: 0 18px 10px;
+}
+[data-theme='light'] .wsx-grid .grid th {
+  height: 46px;
+}
+[data-theme='light'] .colbtn {
+  gap: 1px;
+  padding: 3px 8px;
+}
+[data-theme='light'] .grid th > .mono,
+[data-theme='light'] .colbtn .mono {
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+[data-theme='light'] .colbtn .mpill.sm {
+  height: 16px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+[data-theme='light'] .grid th .it {
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+/* where the tabs and the view controls would collide, the eye button keeps its icon only */
+@media (max-width: 1500px) {
+  [data-theme='light'] .wsx-tools .lbl {
+    display: none;
+  }
+  [data-theme='light'] .wsx-tools .btn-sm:has(.lbl) {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* ── the list on the right: what was protected in each table ── */
+[data-theme='light'] .wt-ok {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(180deg, #4cd964, #2fb350);
+  box-shadow: 0 6px 12px -6px rgba(47, 179, 80, 0.8);
+}
+[data-theme='light'] .wt-ok svg {
+  width: 13px;
+  height: 13px;
+}
+[data-theme='light'] .wt-v {
+  gap: 9px;
+}
+[data-theme='light'] .wt-dots {
+  align-items: center;
+}
+[data-theme='light'] .wt-dots small {
+  margin-left: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+/* The list takes the room the panel has and its rows share it. A row that
+   ends up tall enough shows a second line; a short one keeps to one line and
+   lets the dots speak. Each row is measured on its own, so this holds for
+   any window height and any number of tables. */
+[data-theme='light'] .wsx-tables {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 100 1 calc(var(--n, 5) * 37px + 10px);
+  max-height: calc(var(--n, 5) * 59px + 10px);
+}
+[data-theme='light'] .wsx-tables li {
+  flex: 1 0 36px;
+  min-height: 36px;
+  max-height: 58px;
+  container-type: size;
+}
+[data-theme='light'] .wsx-tables li + li {
+  margin-top: 0;
+}
+[data-theme='light'] .wt {
+  height: 100%;
+  padding: 0 11px 0 12px;
+}
+[data-theme='light'] .wt-n {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+[data-theme='light'] .wt-n b {
+  flex: 0 1 auto;
+}
+[data-theme='light'] .wt-n > span {
+  flex: none;
+}
+[data-theme='light'] .wt-x {
+  display: none;
+}
+@container (min-height: 47px) {
+  [data-theme='light'] .wt-n {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  [data-theme='light'] .wt-x {
+    display: inline;
+  }
+}
+
+/* the source card: room for a dataset's whole name beside its tier and the add button */
+[data-theme='light'] .pipe {
+  grid-template-columns: minmax(0, 1fr) minmax(56px, 104px) auto minmax(56px, 104px) minmax(0, 1fr);
+}
+[data-theme='light'] .pipe-node {
+  height: 92px;
+}
+[data-theme='light'] .pipe-t,
+[data-theme='light'] .pipe .pane-select {
+  font-size: 17px;
+}
+[data-theme='light'] .pipe .pane-select {
+  padding-right: 26px;
+}
+[data-theme='light'] .pipe-node {
+  gap: 12px;
+}
+[data-theme='light'] .pipe-add {
+  width: 32px;
+  height: 32px;
+}
+[data-theme='light'] .pipe-agent {
+  width: 224px;
+}
+[data-theme='light'] .ribbon,
+[data-theme='light'] .ribbon.idle {
+  width: calc(100% + 65px);
+  margin-right: -65px;
+}
+[data-theme='light'] .ribbon.flip {
+  margin-left: -65px;
 }
