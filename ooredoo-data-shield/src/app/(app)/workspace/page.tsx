@@ -70,21 +70,12 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   FREE_TEXT: FileText,
 };
 
-/** The strands that carry data from a node into the agent, and out again. */
-function Ribbon({ id, flip, state }: { id: string; flip?: boolean; state: 'idle' | 'on' | 'done' }) {
+/** The line that carries data from a node into the agent, and out again. A light runs along it while the agent works. */
+function Ribbon({ flip, state }: { flip?: boolean; state: 'idle' | 'on' | 'done' }) {
   return (
-    <svg className={cx('ribbon', state, flip && 'flip')} viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.95" />
-          <stop offset="0.55" stopColor="#ff8ea3" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#ff2d55" stopOpacity="1" />
-        </linearGradient>
-      </defs>
-      <path d="M0 22 C 60 0, 125 44, 200 22" stroke={`url(#${id})`} />
-      <path d="M0 22 C 50 42, 135 2, 200 22" stroke={`url(#${id})`} />
-      <path d="M0 22 C 70 16, 130 28, 200 22" stroke={`url(#${id})`} />
-    </svg>
+    <span className={cx('ribbon', state, flip && 'flip')} aria-hidden>
+      <i />
+    </span>
   );
 }
 const sensitive = (r: PolicyRule) => r.info_type !== 'NON_SENSITIVE' && r.info_type !== 'FREE_TEXT';
@@ -653,7 +644,7 @@ export default function WorkspacePage() {
             )}
           </div>
 
-          <Ribbon id="rb-in" state={reading ? 'on' : hasPolicy ? 'done' : 'idle'} />
+          <Ribbon state={reading ? 'on' : hasPolicy ? 'done' : 'idle'} />
 
           <div className="pipe-agent">
             <div className={cx('orb', (reading || writing) && 'busy', written && 'done')}>
@@ -668,7 +659,7 @@ export default function WorkspacePage() {
             </p>
           </div>
 
-          <Ribbon id="rb-out" flip state={writing ? 'on' : written ? 'done' : 'idle'} />
+          <Ribbon flip state={writing ? 'on' : written ? 'done' : 'idle'} />
 
           <div className="pipe-node">
             <span className={cx('pipe-ico', written && 'ok')}>{written ? <CheckCircle2 size={20} strokeWidth={1.7} /> : <DatabaseZap size={20} strokeWidth={1.7} />}</span>
