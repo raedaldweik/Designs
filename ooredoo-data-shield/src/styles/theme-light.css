@@ -2103,9 +2103,10 @@
 /* ══════════════════════════════════════════════════════════════════
    Structure, third pass
    - Navigation is a glass sidebar, so a page header belongs to its page.
-   - Tables: a pipeline strip, one table (the protected output, with the
-     original shown above each value on demand) and a review panel whose
-     button sits under the decisions it depends on.
+   - Tables: one bar for the source, the agent and the protected copy, one
+     table (the protected output, with the original shown above each value
+     on demand) and a review panel whose button sits under the decisions
+     it depends on.
    ══════════════════════════════════════════════════════════════════ */
 /* one glass bar: brand, navigation, controls. The page starts right under it. */
 [data-theme='light'] .shell {
@@ -2230,119 +2231,6 @@
   max-width: none;
   margin: 0;
   font-size: 16px;
-  color: var(--text-2);
-}
-
-/* ── pipeline: source → agent → protected copy ── */
-[data-theme='light'] .pipe {
-  flex: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(60px, 120px) auto minmax(60px, 120px) minmax(0, 1fr);
-  align-items: center;
-  padding: 16px 18px 14px;
-}
-[data-theme='light'] .pipe-node {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  padding: 14px 16px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.38);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 14px 28px -20px rgba(56, 42, 32, 0.4);
-}
-[data-theme='light'] .pipe-ico {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  color: var(--brand);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(255, 228, 234, 0.75));
-  box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(227, 18, 59, 0.6);
-}
-[data-theme='light'] .pipe-ico.ok {
-  color: #1f8f3d;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(214, 245, 222, 0.85));
-  box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(36, 138, 61, 0.6);
-}
-[data-theme='light'] .pipe-k {
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-[data-theme='light'] .pipe-t {
-  margin-top: 1px;
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.018em;
-  line-height: 1.25;
-}
-[data-theme='light'] .pipe .pane-select {
-  margin-left: -8px;
-  font-size: 18px;
-}
-[data-theme='light'] .pipe-s {
-  margin-top: 1px;
-  font-size: 13px;
-  color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* the ribbons meet the orb at its centre */
-[data-theme='light'] .pipe-link {
-  align-self: start;
-  position: relative;
-  height: 3px;
-  margin-top: 41px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(255, 130, 152, 0.8));
-  box-shadow: 0 0 12px rgba(255, 80, 115, 0.35);
-}
-[data-theme='light'] .pipe-link + .pipe-agent + .pipe-link {
-  background: linear-gradient(90deg, rgba(255, 130, 152, 0.8), rgba(255, 255, 255, 0.95));
-}
-[data-theme='light'] .pipe-link.on {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), #ff2d55 50%, rgba(255, 255, 255, 0.2)) 0 0 / 200% 100%;
-  animation: flowline 0.9s linear infinite;
-}
-[data-theme='light'] .pipe-link.done {
-  box-shadow: 0 0 14px rgba(255, 60, 100, 0.55);
-}
-[data-theme='light'] .pipe-agent {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  width: 250px;
-  text-align: center;
-}
-[data-theme='light'] .pipe .orb {
-  width: 84px;
-  height: 84px;
-  margin: 0 0 8px;
-}
-[data-theme='light'] .pipe-agent-t {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-[data-theme='light'] .pipe-agent-t b {
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.016em;
-}
-[data-theme='light'] .pipe-agent-t span {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-[data-theme='light'] .pipe-say {
-  font-size: 13.5px;
   color: var(--text-2);
 }
 
@@ -2599,27 +2487,6 @@
   }
 }
 
-/* ribbons run from the node to the edge of the orb */
-[data-theme='light'] .pipe-link {
-  z-index: 0;
-  margin-right: -78px;
-}
-[data-theme='light'] .pipe-link + .pipe-agent + .pipe-link {
-  margin-right: 0;
-  margin-left: -78px;
-}
-[data-theme='light'] .pipe-agent {
-  position: relative;
-  z-index: 1;
-}
-[data-theme='light'] .pipe-add {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  color: var(--text-2);
-  background: rgba(255, 255, 255, 0.6);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 6px 14px -8px rgba(56, 42, 32, 0.4);
-}
 [data-theme='light'] .wsx-k {
   white-space: nowrap;
 }
@@ -2779,62 +2646,10 @@
     linear-gradient(155deg, #f3f4f8 0%, #e4e6ee 48%, #d6d9e4 100%);
 }
 
-/* data strands between the nodes and the agent */
-[data-theme='light'] .ribbon {
-  align-self: start;
-  width: calc(100% + 80px);
-  height: 44px;
-  margin: 20px -80px 0 0;
-  overflow: visible;
-  filter: drop-shadow(0 0 6px rgba(255, 61, 104, 0.4));
-}
-[data-theme='light'] .ribbon.flip {
-  margin: 20px 0 0 -80px;
-  transform: scaleX(-1);
-}
-[data-theme='light'] .ribbon path {
-  fill: none;
-  stroke-width: 2;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.85;
-}
-[data-theme='light'] .ribbon path:nth-of-type(2) {
-  stroke-width: 1.3;
-  opacity: 0.6;
-}
-[data-theme='light'] .ribbon path:nth-of-type(3) {
-  stroke-width: 2.8;
-}
-[data-theme='light'] .ribbon.idle {
-  opacity: 0.6;
-}
-[data-theme='light'] .ribbon.on path {
-  stroke-dasharray: 14 10;
-  animation: ribbon-flow 0.7s linear infinite;
-}
-@keyframes ribbon-flow {
-  to {
-    stroke-dashoffset: -24;
-  }
-}
-[data-theme='light'] .pipe-agent {
-  position: relative;
-  z-index: 1;
-}
-[data-theme='light'] .pipe .orb {
-  animation: orb-float 6s ease-in-out infinite;
-}
 @keyframes orb-float {
   50% {
     transform: translateY(-3px);
   }
-}
-[data-theme='light'] .pipe-node .chip {
-  flex: none;
-  height: 24px;
-  padding: 0 10px;
-  font-size: 12px;
 }
 
 /* review groups: a glyph for the kind of data */
@@ -2880,7 +2695,6 @@
   }
 }
 [data-theme='light'] .topbar,
-[data-theme='light'] .pipe,
 [data-theme='light'] .wsx-data,
 [data-theme='light'] .wsx-side,
 [data-theme='light'] .doc-flow > .card,
@@ -2999,19 +2813,7 @@
   backdrop-filter: none;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.88), 0 16px 36px -24px rgba(60, 44, 34, 0.4);
 }
-/* the pipeline sits directly on the frame: only its two nodes are surfaces */
-[data-theme='light'] .card.pipe {
-  padding: 4px 4px 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-[data-theme='light'] .pipe-node {
-  padding: 16px 18px;
-  border-radius: 24px;
-  background: linear-gradient(140deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.52) 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 16px 36px -24px rgba(60, 44, 34, 0.4);
-}
+
 /* the table lies on its panel, not in a well */
 [data-theme='light'] .grid-wrap,
 [data-theme='light'] .table-wrap {
@@ -3133,17 +2935,12 @@
 /* panels */
 [data-theme='light'] .card,
 [data-theme='light'] .card.solid,
-[data-theme='light'] .agent,
-[data-theme='light'] .pipe-node {
+[data-theme='light'] .agent {
   background: var(--pane-light), var(--pane);
   backdrop-filter: var(--pane-blur);
   box-shadow: var(--pane-edge), var(--pane-shadow);
 }
-[data-theme='light'] .card.pipe {
-  background: none;
-  backdrop-filter: none;
-  box-shadow: none;
-}
+
 /* glass on glass: groups, pickers, stages */
 [data-theme='light'] .qgroup,
 [data-theme='light'] .tally,
@@ -3208,7 +3005,6 @@
 [data-theme='light'] .chip.info {
   background: rgba(0, 122, 255, 0.16);
 }
-[data-theme='light'] .pipe-ico,
 [data-theme='light'] .qg-ico,
 [data-theme='light'] .pane-ico,
 [data-theme='light'] .mr-ico {
@@ -3380,11 +3176,8 @@
 [data-theme='light'] {
   --pane-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.3), inset 0 1.5px 0 rgba(255, 255, 255, 0.9), inset 0 -22px 34px -28px rgba(255, 255, 255, 0.6);
 }
-[data-theme='light'] .pipe-node {
-  position: relative;
-}
-[data-theme='light'] .card:not(.pipe)::after,
-[data-theme='light'] .pipe-node::after {
+
+[data-theme='light'] .card:not(.pipe)::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -3808,15 +3601,6 @@
 [data-theme='light'] .drawer-overlay {
   background: rgba(48, 42, 36, 0.16);
 }
-/* the dataset picker is as tall as the title it stands in for, so both ends of the pipeline match */
-[data-theme='light'] .pipe .pane-select {
-  display: block;
-  margin-top: 0;
-  margin-bottom: 0;
-  padding-top: 0;
-  padding-bottom: 0;
-  line-height: 1.25;
-}
 
 /* ══════════════ one glass, all the way in ══════════════
    The ground is a warm grey lit from the upper left, with shade at the lower
@@ -3858,17 +3642,12 @@
 [data-theme='light'] .card,
 [data-theme='light'] .card.solid,
 [data-theme='light'] .agent,
-[data-theme='light'] .doc-flow .agent,
-[data-theme='light'] .pipe-node {
+[data-theme='light'] .doc-flow .agent {
   background: var(--pane);
   backdrop-filter: none;
   box-shadow: var(--pane-edge), var(--pane-shadow);
 }
-[data-theme='light'] .card.pipe {
-  background: none;
-  backdrop-filter: none;
-  box-shadow: none;
-}
+
 /* glass on glass: groups, tiles, lists and stages */
 [data-theme='light'] .qgroup,
 [data-theme='light'] .wsx-tables,
@@ -3894,7 +3673,6 @@
   initial-value: 0deg;
 }
 [data-theme='light'] .orb,
-[data-theme='light'] .pipe .orb,
 [data-theme='light'] .doc-flow .orb,
 [data-theme='light'] .flow:has(~ .hitl.ask) .orb {
   width: 84px;
@@ -3988,60 +3766,7 @@
   display: none;
 }
 
-/* ── the line between a node and the agent ── */
-[data-theme='light'] .ribbon,
-[data-theme='light'] .ribbon.idle {
-  position: relative;
-  align-self: start;
-  display: block;
-  width: calc(100% + 82px);
-  height: 12px;
-  margin: 36px -82px 0 0;
-  overflow: hidden;
-  filter: none;
-  opacity: 1;
-  transform: none;
-}
-[data-theme='light'] .ribbon.flip {
-  margin: 36px 0 0 -82px;
-  transform: none;
-}
-[data-theme='light'] .ribbon::before {
-  content: '';
-  position: absolute;
-  top: 5px;
-  right: 0;
-  left: 0;
-  height: 1.5px;
-  border-radius: 2px;
-  background: rgba(56, 44, 34, 0.16);
-  transition: background 0.4s var(--ease);
-}
-[data-theme='light'] .ribbon.on::before,
-[data-theme='light'] .ribbon.done::before {
-  background: rgba(56, 44, 34, 0.3);
-}
-[data-theme='light'] .ribbon i {
-  position: absolute;
-  top: 4px;
-  left: -72px;
-  width: 72px;
-  height: 3.5px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, rgba(255, 45, 85, 0) 0%, rgba(255, 45, 85, 0.85) 72%, #fff 100%);
-  opacity: 0;
-}
-[data-theme='light'] .ribbon.on i {
-  opacity: 1;
-  animation: ribbon-run 1.15s cubic-bezier(0.45, 0, 0.3, 1) infinite;
-}
-@keyframes ribbon-run {
-  to {
-    left: 100%;
-  }
-}
 /* icon tiles: the glyph keeps the brand colour, the shadow does not */
-[data-theme='light'] .pipe-ico,
 [data-theme='light'] .qg-ico,
 [data-theme='light'] .pane-ico,
 [data-theme='light'] .mr-ico {
@@ -4049,72 +3774,6 @@
 }
 
 /* ══════════════ the flow, the header, the list ══════════════ */
-/* ── the flow: three stops on one line ──
-   The agent's tile is as tall as the cards beside it and all three share a
-   top edge, so the line between them meets each one at its middle. The line
-   itself says where things stand: dashed until its step has run, a light
-   moving along it while it runs, solid once it has, with a head showing
-   which way the data goes. */
-[data-theme='light'] .pipe {
-  align-items: start;
-}
-[data-theme='light'] .pipe-node {
-  min-height: 92px;
-}
-[data-theme='light'] .pipe .orb {
-  width: 92px;
-  height: 92px;
-  margin: 0 0 10px;
-  border-radius: 29px;
-}
-[data-theme='light'] .pipe .orb::before {
-  border-radius: 30px;
-}
-[data-theme='light'] .pipe .orb-art {
-  inset: 9px;
-  border-radius: 21px;
-}
-[data-theme='light'] .ribbon,
-[data-theme='light'] .ribbon.idle {
-  width: calc(100% + 78px);
-  height: 14px;
-  margin: 39px -78px 0 0;
-}
-[data-theme='light'] .ribbon.flip {
-  margin: 39px 0 0 -78px;
-}
-[data-theme='light'] .ribbon::before {
-  top: 6px;
-  right: 9px;
-  left: 6px;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, rgba(56, 44, 34, 0.26) 0 3px, rgba(56, 44, 34, 0) 3px 9px);
-}
-[data-theme='light'] .ribbon.on::before,
-[data-theme='light'] .ribbon.done::before {
-  background: rgba(56, 44, 34, 0.34);
-}
-[data-theme='light'] .ribbon::after {
-  content: '';
-  position: absolute;
-  top: 3.5px;
-  right: 6px;
-  width: 7px;
-  height: 7px;
-  border-top: 2px solid rgba(56, 44, 34, 0.26);
-  border-right: 2px solid rgba(56, 44, 34, 0.26);
-  border-radius: 1px;
-  transform: rotate(45deg);
-  transition: border-color 0.4s var(--ease);
-}
-[data-theme='light'] .ribbon.on::after,
-[data-theme='light'] .ribbon.done::after {
-  border-color: rgba(56, 44, 34, 0.5);
-}
-[data-theme='light'] .ribbon i {
-  top: 5px;
-  height: 4px;
-}
 
 /* ── the table's header: one toolbar row, shorter column heads ── */
 [data-theme='light'] .wsx-bar {
@@ -4239,37 +3898,267 @@
   }
 }
 
-/* the source card: room for a dataset's whole name beside its tier and the add button */
-[data-theme='light'] .pipe {
-  grid-template-columns: minmax(0, 1fr) minmax(56px, 104px) auto minmax(56px, 104px) minmax(0, 1fr);
+/* ══════════════ the route ══════════════
+   One bar across the top of the tables page. The source sits at its left end
+   and the protected copy at its right; the agent is the tile on the line
+   between them, standing a little proud of the bar. Each end says what
+   happened to it, so the tile needs no caption. The line is dotted until its
+   step has run, fills as the step runs, and stays solid once it has. */
+[data-theme='light'] .route {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: 80px;
+  margin: 6px 0;
+  padding: 0 18px;
+  border-radius: 28px;
+  background: var(--pane);
+  box-shadow: var(--pane-edge), var(--pane-shadow);
 }
-[data-theme='light'] .pipe-node {
-  height: 92px;
+[data-theme='light'] .route::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff 0%, rgba(255, 255, 255, 0.55) 18%, rgba(255, 255, 255, 0.08) 42%, rgba(255, 255, 255, 0.08) 62%, rgba(255, 255, 255, 0.85) 100%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
 }
-[data-theme='light'] .pipe-t,
-[data-theme='light'] .pipe .pane-select {
-  font-size: 17px;
+[data-theme='light'] .rt-half {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
 }
-[data-theme='light'] .pipe .pane-select {
+/* ── an end: its tile, its name, what happened to it ── */
+[data-theme='light'] .rt-end {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+[data-theme='light'] .rt-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: var(--brand);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.5));
+  box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(56, 44, 34, 0.5);
+  transition: color 0.4s var(--ease), background 0.4s var(--ease);
+}
+[data-theme='light'] .rt-ico.ok {
+  color: #1f8f3d;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(214, 245, 222, 0.85));
+}
+[data-theme='light'] .rt-txt {
+  min-width: 0;
+}
+[data-theme='light'] .rt-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+[data-theme='light'] .rt-name,
+[data-theme='light'] .route .pane-select {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  letter-spacing: -0.018em;
+  line-height: 22px;
+  color: var(--text);
+}
+[data-theme='light'] .route .pane-select {
+  display: block;
+  margin: 0 0 0 -8px;
+  padding-top: 0;
   padding-right: 26px;
+  padding-bottom: 0;
 }
-[data-theme='light'] .pipe-node {
-  gap: 12px;
+[data-theme='light'] .rt-sub {
+  margin-top: 1px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-[data-theme='light'] .pipe-add {
-  width: 32px;
-  height: 32px;
+[data-theme='light'] .route .chip {
+  flex: none;
+  height: 22px;
+  padding: 0 9px;
+  font-size: 11.5px;
 }
-[data-theme='light'] .pipe-agent {
-  width: 224px;
+[data-theme='light'] .rt-add {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: -2px;
+  color: var(--text-2);
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 6px 14px -8px rgba(56, 42, 32, 0.4);
 }
-[data-theme='light'] .ribbon,
-[data-theme='light'] .ribbon.idle {
-  width: calc(100% + 65px);
-  margin-right: -65px;
+/* the far end is the near end mirrored */
+[data-theme='light'] .rt-to {
+  text-align: right;
 }
-[data-theme='light'] .ribbon.flip {
-  margin-left: -65px;
+[data-theme='light'] .rt-to .rt-top {
+  justify-content: flex-end;
+}
+/* where the copy stands, as one dot before the words */
+[data-theme='light'] .rt-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: rgba(56, 44, 34, 0.2);
+  vertical-align: 1px;
+}
+[data-theme='light'] .rt-dot.warn {
+  background: #f59f0a;
+}
+[data-theme='light'] .rt-dot.ok {
+  background: #34c759;
+}
+[data-theme='light'] .rt-dot.bad {
+  background: var(--brand);
+}
+[data-theme='light'] .rt-dot.run {
+  background: var(--brand);
+  animation: rt-beat 1.1s ease-in-out infinite;
+}
+@keyframes rt-beat {
+  50% {
+    opacity: 0.35;
+  }
+}
+/* ── the line ── */
+[data-theme='light'] .rt-rail {
+  position: relative;
+  flex: 1;
+  min-width: 28px;
+  height: 12px;
+  overflow: hidden;
+  /* it leaves the source and arrives at the copy out of nothing, and is whole where it meets the tile */
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0), #000 40px);
+}
+[data-theme='light'] .rt-rail:first-child {
+  mask-image: linear-gradient(270deg, rgba(0, 0, 0, 0), #000 40px);
+}
+[data-theme='light'] .rt-rail::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, rgba(56, 44, 34, 0.24) 0 3px, rgba(56, 44, 34, 0) 3px 9px);
+}
+[data-theme='light'] .rt-rail.on::before,
+[data-theme='light'] .rt-rail.done::before {
+  background: rgba(56, 44, 34, 0.12);
+}
+[data-theme='light'] .rt-rail i {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(56, 44, 34, 0.44);
+  transform: scaleX(var(--p, 0));
+  transform-origin: 0 50%;
+  transition:
+    transform 0.5s var(--ease),
+    background 0.5s var(--ease);
+}
+[data-theme='light'] .rt-rail.on i {
+  background: var(--brand);
+}
+[data-theme='light'] .rt-rail b {
+  position: absolute;
+  top: 4px;
+  left: -72px;
+  width: 72px;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255, 45, 85, 0) 0%, rgba(255, 45, 85, 0.85) 72%, #fff 100%);
+  opacity: 0;
+}
+[data-theme='light'] .rt-rail.on b {
+  opacity: 1;
+  animation: rt-run 1.15s cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+@keyframes rt-run {
+  to {
+    left: 100%;
+  }
+}
+/* ── the agent, on the line ── */
+[data-theme='light'] .route .orb {
+  position: relative;
+  z-index: 3;
+  width: 92px;
+  height: 92px;
+  margin: -6px 0;
+  border-radius: 29px;
+}
+[data-theme='light'] .route .orb::before {
+  border-radius: 30px;
+}
+/* the copy's own tile turns green when it is written; the agent's stays as it is */
+[data-theme='light'] .route .orb.done::after {
+  display: none;
+}
+[data-theme='light'] .route .orb-art {
+  inset: 9px;
+  border-radius: 21px;
+}
+@media (max-width: 1180px) {
+  [data-theme='light'] .route {
+    padding: 0 14px;
+  }
+  [data-theme='light'] .rt-half {
+    gap: 12px;
+  }
+  [data-theme='light'] .rt-name,
+  [data-theme='light'] .route .pane-select {
+    font-size: 15.5px;
+  }
+}
+@media (max-width: 860px) {
+  [data-theme='light'] .route {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    height: auto;
+    margin: 0;
+    padding: 16px;
+  }
+  [data-theme='light'] .rt-rail,
+  [data-theme='light'] .route .orb {
+    display: none;
+  }
+  [data-theme='light'] .rt-to {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    text-align: left;
+  }
+  [data-theme='light'] .rt-to .rt-top {
+    justify-content: flex-start;
+  }
 }
 
 /* ══════════════ the graph tab ══════════════

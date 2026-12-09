@@ -12,7 +12,7 @@ Screens (captures in [`design/screenshots/`](design/screenshots/)):
 
 | Screen | What it does |
 |---|---|
-| **Tables** | A strip across the top shows source, agent and protected copy. Below it is one table of the protected output and a review panel. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**; click a column to change just that one. Nothing is written until **Approve & write**. |
+| **Tables** | One bar across the top holds the source, the agent and the protected copy; the line between them fills as each step runs. Below it is one table of the protected output and a review panel. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**; click a column to change just that one. Nothing is written until **Approve & write**. |
 | **Documents** | The same thing for PDFs. Original page on the left, protected page on the right. Sensitive regions are removed from the page, not covered. |
 | **Graph** | The protected copy drawn as a graph: subscribers with their devices, tickets and payments, joined to plans and regions. Ask a question beside it and the graph redraws around the answer, with the same question shown as GQL for BigQuery. |
 | **Policy** | The infoType catalogue (how each type is detected, its sensitivity, tier and default method), metadata rules, the tier map, and the classification of any dataset. |

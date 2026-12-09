@@ -71,10 +71,12 @@ const TYPE_ICON: Record<string, LucideIcon> = {
 };
 
 /** The line that carries data from a node into the agent, and out again. A light runs along it while the agent works. */
-function Ribbon({ flip, state }: { flip?: boolean; state: 'idle' | 'on' | 'done' }) {
+/** The line between an end and the agent. It fills as the step runs and stays full once it has. */
+function Rail({ state, fill }: { state: 'idle' | 'on' | 'done'; fill: number }) {
   return (
-    <span className={cx('ribbon', state, flip && 'flip')} aria-hidden>
+    <span className={cx('rt-rail', state)} style={{ '--p': state === 'idle' ? 0 : Math.max(0, Math.min(1, fill)) } as React.CSSProperties} aria-hidden>
       <i />
+      <b />
     </span>
   );
 }
@@ -531,7 +533,7 @@ export default function WorkspacePage() {
 
   /* ───────────────────────────── light layout ─────────────────────────────
      One screen, read left to right and top to bottom:
-     a pipeline strip (source → agent → protected copy), then the table that will be
+     one bar (the source, the agent, the protected copy), then the table that will be
      written with a switch to see the original above each value, and a review panel
      that holds the open decisions and the action that depends on them. */
     const reading = !setup && run?.state === 'SCANNING';
@@ -619,67 +621,96 @@ export default function WorkspacePage() {
                     : 'Validating output'
                   : `${num(stats?.fields_with_findings)} of ${num(stats?.fields_total)} columns are sensitive`;
 
+    // what each end of the bar says: the source carries what was read and found, the copy what was written
+    const classifying = !setup && !!run && !reading && !hasPolicy && !failed;
+    const agentName = slmOn ? health?.ai.model ?? 'Local model' : 'Rules engine';
+    const tableCount = `${num(tables.length)} table${tables.length === 1 ? '' : 's'}`;
+    const fromLine = setup
+      ? `${num(source?.row_count)} rows · ${tableCount}`
+      : reading
+        ? `Reading ${num(stats?.records_scanned)} of ${num(stats?.records_total)} rows`
+        : classifying
+          ? 'Classifying columns'
+          : hasPolicy
+            ? `${num(stats?.records_total)} rows · ${num(stats?.fields_with_findings)} of ${num(stats?.fields_total)} columns sensitive`
+            : `${num(stats?.records_total)} rows · ${tableCount}`;
+    const toLine = written
+      ? `Written · ${num(stats?.publish?.rows)} rows · ${stats?.validation.passed}/${stats?.validation.total} checks passed`
+      : failed
+        ? run?.state === 'VALIDATION_FAILED'
+          ? 'Validation failed · nothing written'
+          : run?.state === 'CANCELLED'
+            ? 'Stopped · nothing written'
+            : 'Failed · nothing written'
+        : writing
+          ? run?.state === 'TRANSFORMING'
+            ? `Writing ${num(stats?.transform?.rows_processed)} of ${num(stats?.transform?.rows_total)} rows`
+            : run?.state === 'APPROVED'
+              ? 'Starting the write'
+              : 'Validating output'
+          : hasPolicy
+            ? 'Preview · waiting for approval'
+            : 'Nothing written yet';
+    const toTone = written ? 'ok' : failed ? 'bad' : writing ? 'run' : hasPolicy ? 'warn' : 'none';
+
     return (
       <>
         <h1 className="sr-only">Tables</h1>
 
-        {/* ───── source → agent → protected copy ───── */}
-        <section className={cx('card pipe', reading && 'reading', writing && 'writing')} aria-label="Agent">
-          <div className="pipe-node">
-            <span className="pipe-ico">
-              <Database size={20} strokeWidth={1.7} />
-            </span>
-            <div className="grow">
-              <div className="pipe-k">Source</div>
-              {setup ? (
-                <Select className="pane-select" label="Dataset" value={source?.id ?? ''} onChange={setSourceId} options={(sources ?? []).map((sr) => ({ value: sr.id, label: sr.name }))} />
-              ) : (
-                <div className="pipe-t ellipsis">{run?.source.name}</div>
-              )}
-              <div className="pipe-s tnum">
-                {num(setup ? source?.row_count : stats?.records_total)} rows · {num(tables.length)} table{tables.length === 1 ? '' : 's'}
+        {/* ───── one bar: the source, the agent on the line, the protected copy ───── */}
+        <section className={cx('route', reading && 'reading', writing && 'writing', written && 'done', failed && 'failed')} aria-label="Agent">
+          <div className="rt-half">
+            <div className="rt-end">
+              <span className="rt-ico">
+                <Database size={20} strokeWidth={1.7} />
+              </span>
+              <div className="rt-txt">
+                <div className="rt-top">
+                  {setup ? (
+                    <Select className="pane-select" label="Dataset" value={source?.id ?? ''} onChange={setSourceId} options={(sources ?? []).map((sr) => ({ value: sr.id, label: sr.name }))} />
+                  ) : (
+                    <b className="rt-name ellipsis">{run?.source.name}</b>
+                  )}
+                  {source?.classification && (
+                    <Chip tone="bad" title="Classification tier declared by the data owner">
+                      {source.classification}
+                    </Chip>
+                  )}
+                  {setup && (
+                    <Link href="/connectors" className="icon-btn rt-add" aria-label="Add a dataset" title="Add a dataset">
+                      <Plus size={15} />
+                    </Link>
+                  )}
+                </div>
+                <div className="rt-sub tnum">{fromLine}</div>
               </div>
             </div>
-            {source?.classification && (
-              <Chip tone="bad" title="Classification tier declared by the data owner">
-                {source.classification}
-              </Chip>
-            )}
-            {setup && (
-              <Link href="/connectors" className="icon-btn pipe-add" aria-label="Add a dataset" title="Add a dataset">
-                <Plus size={16} />
-              </Link>
-            )}
+            <Rail state={reading || classifying ? 'on' : hasPolicy ? 'done' : 'idle'} fill={reading ? scanPct : 1} />
           </div>
 
-          <Ribbon state={reading ? 'on' : hasPolicy ? 'done' : 'idle'} />
-
-          <div className="pipe-agent">
-            <div className={cx('orb', (reading || writing) && 'busy', written && 'done')}>
-              <div className="orb-art" aria-hidden />
-            </div>
-            <div className="pipe-agent-t">
-              <b>Agent</b>
-              <span title={health?.ai.detail}>{slmOn ? health?.ai.model ?? 'Local model' : 'Rules engine'}</span>
-            </div>
-            <p className="pipe-say" aria-live="polite">
-              {agentShort}
-            </p>
+          <div className={cx('orb', (reading || classifying || writing) && 'busy', written && 'done')} title={`Agent · ${agentName}`}>
+            <div className="orb-art" aria-hidden />
           </div>
 
-          <Ribbon flip state={writing ? 'on' : written ? 'done' : 'idle'} />
-
-          <div className="pipe-node">
-            <span className={cx('pipe-ico', written && 'ok')}>{written ? <CheckCircle2 size={20} strokeWidth={1.7} /> : <DatabaseZap size={20} strokeWidth={1.7} />}</span>
-            <div className="grow">
-              <div className="pipe-k">Destination</div>
-              <div className="pipe-t">Protected copy</div>
-              <div className="pipe-s tnum">
-                {written ? `${num(stats?.publish?.rows)} rows · ${stats?.validation.passed}/${stats?.validation.total} checks passed` : hasPolicy ? 'Waiting for approval' : 'Nothing written yet'}
+          <div className="rt-half">
+            <Rail state={writing ? 'on' : written ? 'done' : 'idle'} fill={run?.state === 'TRANSFORMING' ? writePct : run?.state === 'APPROVED' ? 0 : 1} />
+            <div className="rt-end rt-to">
+              <div className="rt-txt">
+                <div className="rt-top">
+                  <b className="rt-name">Protected copy</b>
+                </div>
+                <div className="rt-sub tnum">
+                  <i className={cx('rt-dot', toTone)} aria-hidden />
+                  {toLine}
+                </div>
               </div>
+              <span className={cx('rt-ico', written && 'ok')}>{written ? <CheckCircle2 size={20} strokeWidth={1.7} /> : <DatabaseZap size={20} strokeWidth={1.7} />}</span>
             </div>
-            <Chip tone={written ? 'ok' : hasPolicy ? 'warn' : 'muted'}>{written ? 'Written' : hasPolicy ? 'Preview' : 'Empty'}</Chip>
           </div>
+
+          <p className="sr-only" aria-live="polite">
+            Agent, {agentName}. {agentShort}
+          </p>
         </section>
 
         <div className="wsx">
