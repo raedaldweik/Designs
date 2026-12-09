@@ -1,0 +1,184 @@
+/* The map of Iraq: a slab of glazed brick with the two rivers in gold. */
+.iraq {
+  display: block;
+  overflow: visible;
+}
+.iraq .ctx path {
+  fill: none;
+  stroke: rgba(176, 200, 255, 0.07);
+  stroke-dasharray: 2 5;
+}
+.iraq .ctx text {
+  fill: rgba(176, 200, 255, 0.3);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  text-anchor: middle;
+}
+.iraq .halo {
+  fill: #2a55cf;
+  opacity: 0.38;
+}
+.iraq .slab {
+  fill: #050b1f;
+  stroke: #050b1f;
+  stroke-width: 1.5;
+}
+.iraq .slab.s2 {
+  fill: #0a1740;
+  stroke: #0a1740;
+}
+.iraq .govs path {
+  stroke: rgba(214, 228, 255, 0.34);
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+  transition:
+    fill 0.5s var(--ease),
+    filter 0.2s;
+}
+.iraq:not(.is-art) .govs path {
+  cursor: default;
+}
+.iraq .govs path.on {
+  filter: brightness(1.28);
+  stroke: #fff;
+  stroke-width: 1.1;
+}
+.iraq .outline {
+  fill: none;
+  stroke: var(--gold-hi);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  pointer-events: none;
+}
+.iraq .river {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.iraq .river-glow {
+  fill: none;
+  stroke: #f0c66a;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.iraq .gov-labels text {
+  fill: rgba(236, 242, 255, 0.72);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(6, 12, 34, 0.55);
+  stroke-width: 2.4px;
+}
+.iraq .light {
+  fill: #fff3cf;
+}
+.iraq .light-halo {
+  fill: #f0c66a;
+  opacity: 0.2;
+}
+.iraq .flows path {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1;
+  opacity: 0.34;
+  stroke-dasharray: 3 4;
+}
+.iraq .flows path.on {
+  stroke: var(--gold-hi);
+  stroke-width: 1.6;
+  opacity: 1;
+  stroke-dasharray: 5 5;
+  animation: flow 1.2s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.iraq .capital path {
+  fill: none;
+  stroke: var(--gold-hi);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+.iraq .pin {
+  cursor: pointer;
+  outline: none;
+}
+.iraq .pin .disc {
+  fill: #0a0e1a;
+  stroke-width: 1.8;
+  transition: r 0.25s var(--ease);
+}
+.iraq .pin text {
+  text-anchor: middle;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.iraq .pin.critical {
+  --c: var(--sev-critical);
+}
+.iraq .pin.high {
+  --c: var(--sev-high);
+}
+.iraq .pin.medium {
+  --c: var(--sev-medium);
+}
+.iraq .pin.low {
+  --c: var(--sev-low);
+}
+.iraq .pin .disc {
+  stroke: var(--c);
+}
+.iraq .pin text {
+  fill: var(--c);
+}
+.iraq .pin.on .disc {
+  fill: var(--c);
+  stroke: #fff;
+}
+.iraq .pin.on text {
+  fill: #12080a;
+}
+.iraq .pin:hover .disc,
+.iraq .pin:focus-visible .disc {
+  stroke: #fff;
+}
+.iraq .pin .pulse {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 2.4s var(--ease) infinite;
+}
+@keyframes pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.iraq .pin-label rect {
+  fill: rgba(8, 12, 22, 0.94);
+  stroke: rgba(176, 200, 255, 0.24);
+}
+.iraq .pin-label .t {
+  fill: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.iraq .pin-label .s {
+  fill: var(--text-2);
+  font-size: 10.5px;
+}
