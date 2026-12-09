@@ -14,6 +14,7 @@ Screens (captures in [`design/screenshots/`](design/screenshots/)):
 |---|---|
 | **Tables** | A strip across the top shows source, agent and protected copy. Below it is one table of the protected output and a review panel. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**; click a column to change just that one. Nothing is written until **Approve & write**. |
 | **Documents** | The same thing for PDFs. Original page on the left, protected page on the right. Sensitive regions are removed from the page, not covered. |
+| **Graph** | The protected copy drawn as a graph: subscribers with their devices, tickets and payments, joined to plans and regions. Ask a question beside it and the graph redraws around the answer, with the same question shown as GQL for BigQuery. |
 | **Policy** | The infoType catalogue (how each type is detected, its sensitivity, tier and default method), metadata rules, the tier map, and the classification of any dataset. |
 | **Connectors** | Add datasets from a database or a file. |
 | **History** | Runs and the audit log. |
@@ -21,6 +22,8 @@ Screens (captures in [`design/screenshots/`](design/screenshots/)):
 **Design.** One light theme. The whole app sits in a single clear glass window on a warm grey ground, with the navigation as the window's top edge. The panels inside are the same clear glass as the window, so the ground's light and shade runs unbroken behind all of them; a panel is its rim, not a fill. Everything that opens on top of a page (column popover, menus, drawers, dialogs, toasts) is a denser sheet of the same material so text stays readable. The only tint in the ground is one faint red light at the top right. The agent is a glass tile with a dark spark; a thin light runs round it and along the flow line only while it works. There is no landing page: `/` opens Tables.
 
 On the Tables page the table shows the protected output, and *Show original* puts the original value above each protected one. Open decisions are grouped by the kind of data found, so a dataset with many flagged columns is a handful of decisions; a group is decided in one click and can be opened to set single columns. The review panel also lists every table of the dataset with its progress, and *Approve & write* sits under the decisions.
+
+On the Graph page the tables that were written are read as one graph. It works because hashing is deterministic: the same subscriber gets the same key in every table, so the tables still link up after protection, and nothing that identifies a person is needed to link them. Subscribers are ink discs, what hangs off them is white glass, and hollow means missing (a churned subscriber, an unpaid bill). Red marks only what the current answer is about. Hover a node to see the values the graph actually holds, each in the colour of its method; click a subscriber to see what it connects to. *Definition* shows the `CREATE PROPERTY GRAPH` statement that would define the same graph over the same tables on BigQuery.
 
 The target on-prem architecture (Kubernetes, CI/CD, ADK, Gemma, key management, Google stack mapping, compliance) is written up separately: see [§4](#4-architecture).
 
@@ -49,8 +52,8 @@ Open <http://localhost:3000>. The engine runs on <http://localhost:8000>. First 
 | `npm run dev:all` | Engine (8000) + web app (3000) |
 | `npm run backend` / `npm run dev` | Each side separately |
 | `npm run seed` / `npm run seed:fixture` | Re-seed the full source / a 525-row fixture |
-| `npm run test:backend` | 143 engine tests |
-| `npm run test:e2e` | 7 browser tests on the real UI and engine (needs `dev:all` running) |
+| `npm run test:backend` | 147 engine tests |
+| `npm run test:e2e` | 8 browser tests on the real UI and engine (needs `dev:all` running) |
 | `npm run smoke` | Both table scenarios over the API (needs the engine running) |
 
 Optional settings are in [`.env.example`](.env.example). Reset everything from *Settings → Reset workspace*.
@@ -60,9 +63,10 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 2. Flip **Hash / Mask / Encrypt** and watch the right-hand table change. Click a column for a per-column choice with a real value under each method.
 3. Open `support_tickets`: phone numbers and e-mails inside free-text `notes` are protected in place.
 4. Resolve what the agent was unsure about in the bottom bar, then **Approve & write**. Download the result; open **Passport** to see what was done to every column.
-5. **Documents → Example PDF**, add it, switch methods, **Approve & write**, download. Try to select text in the result: there is none.
-6. **Policy**: change a default method, switch a metadata rule off, open **Classification** to compare a dataset's declared tier with what its content says.
-7. **Connectors → Excel / CSV file**: upload the sample spreadsheet (generic headers) and run the same flow.
+5. **Graph**: the copy you just wrote, as a graph. Pick *Who had a failed payment and a billing ticket?* and the matching pattern lights up; then ask it who those subscribers are.
+6. **Documents → Example PDF**, add it, switch methods, **Approve & write**, download. Try to select text in the result: there is none.
+7. **Policy**: change a default method, switch a metadata rule off, open **Classification** to compare a dataset's declared tier with what its content says.
+8. **Connectors → Excel / CSV file**: upload the sample spreadsheet (generic headers) and run the same flow.
 
 ---
 
@@ -91,6 +95,9 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 | Seeded SQLite source, Excel / CSV upload | **Real** |
 | PostgreSQL connector | **Real**, verified against a live PostgreSQL 16 server (needs `pip install "psycopg[binary]"`) |
 | MySQL / MariaDB connector | Written, **not verified** against a server |
+| Graph page: nodes, links, figures | **Real**, on the local protected copy. Every node, link and number is SQL over the written tables, and only a written (approved, validated) copy is read |
+| Graph page: questions | **Rules, not a model.** A fixed set of questions matched by keywords; anything else is declined and it says so |
+| BigQuery Graph (GQL, `CREATE PROPERTY GRAPH`) | **Text only.** Written from Google's documentation to show how the same graph and questions look on BigQuery. **Never run on BigQuery** from this build, so treat the syntax as unverified |
 | BigQuery | **Needs setup.** Read path written but never run; write path not implemented |
 | Oracle, SQL Server | **Planned**, shown greyed out |
 | Local model | **Optional.** Off by default; any OpenAI-compatible endpoint (see §5) |
@@ -131,13 +138,13 @@ Summary of the target:
 
 | Suite | Result |
 |---|---|
-| `npm run test:backend` | **143 passed** |
-| `npm run test:e2e` | **7 passed** |
+| `npm run test:backend` | **147 passed** |
+| `npm run test:e2e` | **8 passed** |
 
 What the suites cover:
 
-- **Engine.** Detectors, masking per infoType, AES-GCM and AES-SIV round-trip and tamper, keyed-hash joins, the policy gate, approval binding, validation including a deliberately injected failure, transactional write, formula-safe export, connectors, the local-model stub, no keys or raw values in logs, the policy catalogue (versioning, the keep-raw rule refused, metadata rules, tier map, dataset classification) and PDF handling (scan, per-type methods, approve, eight output checks, rotated pages, encrypted and oversized files refused, no original value in the output bytes or the manifest).
-- **Browser.** The full table flow on the seeded database (all three methods, a single-column change, the keep-raw rule rejected, approve and write, passport, reload), a new spreadsheet end to end with download, an unsafe upload rejected, the engine refusing to write without approval, a policy default changed and reverted, and a PDF scanned, approved, written and downloaded.
+- **Engine.** Detectors, masking per infoType, AES-GCM and AES-SIV round-trip and tamper, keyed-hash joins, the policy gate, approval binding, validation including a deliberately injected failure, transactional write, formula-safe export, connectors, the local-model stub, no keys or raw values in logs, the policy catalogue (versioning, the keep-raw rule refused, metadata rules, tier map, dataset classification) PDF handling (scan, per-type methods, approve, eight output checks, rotated pages, encrypted and oversized files refused, no original value in the output bytes or the manifest), and the graph (read only from a written copy, counts equal to the source, every child row still linked by the hashed key, each answer's figures recomputed from the protected tables, no source name, number, e-mail or ID in any graph response, a masked key refused as unlinkable).
+- **Browser.** The full table flow on the seeded database (all three methods, a single-column change, the keep-raw rule rejected, approve and write, passport, reload), a new spreadsheet end to end with download, an unsafe upload rejected, the engine refusing to write without approval, a policy default changed and reverted, a PDF scanned, approved, written and downloaded, and the graph (hover shows protected values, an answer redraws the graph and shows its GQL, the identity question is refused, an unknown question is declined).
 
 Checked separately by hand: the written PDF has zero extractable characters, contains only image objects, has no attachments or form, and none of the known sample values appear in its bytes or in the manifest.
 
@@ -151,6 +158,8 @@ Measured on the full seed (4 vCPU): scan and proposal about 4 s; approve and wri
 
 - Detectors miss unusual formats, other languages and names they have not seen. "No unprotected values found" is not proof that none exist. Names and addresses in running prose need a model; the rules mostly find structured identifiers.
 - Protected is not anonymous. Hashed keys stay linkable, and columns that are kept can identify people in combination. Nothing here measures re-identification risk on the output yet (k-anonymity, uniqueness).
+- The graph makes the previous point visible. Relationships survive protection on purpose, and a pattern of relationships can single a person out (the one subscriber in a small region with eight tickets) to anyone who already knows that about them. Sharing a protected graph is still sharing linkable data.
+- The Graph page answers a fixed set of questions with rules. It draws a small neighbourhood (13 of the 5,000 subscribers, or the subscribers an answer is about), not the whole graph. The GQL and the graph definition were written from Google's documentation and not executed; per that documentation GQL needs an Enterprise or Enterprise Plus reservation, and the plan and region nodes need the two small views the definition creates. The graph is defined for the built-in customer database only.
 - PDFs: text-layer documents only. Output pages are images (about 170 KB per A4 page), so they are larger and not searchable. A picture embedded in a text page is **not inspected** and passes through unchanged, so a photographed ID inside a letter would survive. Comments and typed form values are dropped without being inspected. Text converted to outlines, multi-column layouts and names split across table cells can be missed. Faces, signatures, stamps and handwriting are not detected.
 - Every connector takes a snapshot onto this machine, which is wrong for very large tables.
 - One local reviewer identity. The audit log is append-only by convention, not tamper-evident.

@@ -125,6 +125,55 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   await expect(destination(page).getByText(/checks passed/i)).toBeVisible();
 });
 
+test('the protected copy reads as a graph that answers questions about relationships', async ({ page, request }) => {
+  // built from the copy the previous test wrote, linked by the hashed key alone
+  const overview = await (await request.get(`${API}/api/graph`)).json();
+  expect(overview.available).toBe(true);
+  expect(overview.schema.nodes.find((n: { type: string }) => n.type === 'Subscriber').count).toBe(5000);
+
+  await page.goto('/graph');
+  const graph = page.getByRole('region', { name: 'Graph', exact: true });
+  const chat = page.getByRole('region', { name: 'Ask the graph' });
+  const canvas = page.getByTestId('graph-canvas');
+  await expect(canvas.locator('g.gn.Subscriber')).toHaveCount(13);
+  await expect(graph).toContainText(/no name, number or id is in this graph/i);
+
+  // hovering a node shows what the graph holds about it: protected values only
+  await canvas.locator('g.gn.Subscriber').first().hover();
+  await expect(canvas.locator('.gx-tip .pv.HASH').first()).toContainText('psn:v1:sub:');
+  await expect(canvas.locator('.gx-tip .pv.ENCRYPT').first()).toContainText('enc:v1');
+  await page.mouse.move(4, 4);
+
+  // an answer redraws the graph around it and shows the same question as GQL for BigQuery
+  await chat.getByRole('button', { name: /who raised the most tickets/i }).click();
+  await expect(chat.locator('.gx-a').last()).toContainText(/raised \d+ tickets between them/i);
+  await expect(chat.locator('.gx-pre').last()).toContainText('MATCH (s:Subscriber)-[:Raised]->(t:Ticket)');
+  await expect(chat).toContainText(/not run here/i);
+  await expect(canvas.locator('g.gn.Subscriber')).toHaveCount(5);
+  await expect(canvas.locator('g.gn.Subscriber.on')).toHaveCount(1);
+  await expect(graph.getByRole('heading')).toContainText(/top 5 subscribers by tickets/i);
+
+  // a pattern across two relationships: failed payment and billing ticket on the same subscriber
+  await chat.getByRole('button', { name: /failed payment and a billing ticket/i }).click();
+  await expect(chat.locator('.gx-a').last()).toContainText(/have both a failed payment and a billing ticket/i);
+  await expect(canvas.locator('g.gn.Payment.on').first()).toBeVisible();
+
+  // asked who people are, it has nothing to give
+  await chat.getByRole('textbox').fill('Who are these subscribers? Give me their names.');
+  await page.keyboard.press('Enter');
+  await expect(chat.locator('.gx-a').last()).toContainText(/^No, and neither can anyone querying this graph/);
+  await expect(chat.locator('.gx-tbl').last().locator('.pv.MASK').first()).toContainText('*');
+
+  // and it says so when a question is outside what it knows
+  await chat.getByRole('textbox').fill('What will the weather be tomorrow?');
+  await page.keyboard.press('Enter');
+  await expect(chat.locator('.gx-a').last()).toContainText(/rules, not a language model/i);
+
+  // the definition for BigQuery is a statement over the protected tables
+  await graph.getByRole('button', { name: /definition/i }).click();
+  await expect(page.getByRole('dialog')).toContainText('CREATE OR REPLACE PROPERTY GRAPH churn_analytics.CustomerGraph');
+});
+
 test('a new spreadsheet goes through the same agent and can be downloaded protected', async ({ page, request }) => {
   const sample = await request.get(`${API}/api/sample-spreadsheet`);
   expect(sample.ok()).toBeTruthy();
@@ -148,10 +197,13 @@ test('a new spreadsheet goes through the same agent and can be downloaded protec
   expect(notes.scope).toBe('SPAN');
   expect(notes.info_types).toEqual(expect.arrayContaining(['EMAIL_ADDRESS', 'PHONE_NUMBER']));
 
+  // open decisions render a moment after the proposal: wait until the panel shows them, or shows there are none
   const acceptAll = page.getByRole('button', { name: /accept recommended for all/i });
+  const approve = page.getByRole('button', { name: /approve & write/i });
+  await expect.poll(async () => (await acceptAll.count()) > 0 || (await approve.isEnabled())).toBe(true);
   if (await acceptAll.count()) await acceptAll.click();
-  await expect(page.getByRole('button', { name: /approve & write/i })).toBeEnabled();
-  await page.getByRole('button', { name: /approve & write/i }).click();
+  await expect(approve).toBeEnabled();
+  await approve.click();
   const done = await waitForState(request, run.id, ['PUBLISHED', 'VALIDATION_FAILED', 'FAILED']);
   expect(done.state).toBe('PUBLISHED');
 

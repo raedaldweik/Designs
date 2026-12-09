@@ -4271,3 +4271,893 @@
 [data-theme='light'] .ribbon.flip {
   margin-left: -65px;
 }
+
+/* ══════════════ the graph tab ══════════════
+   The protected copy drawn as a graph, with questions beside it. Ink discs are subscribers, white glass
+   is what hangs off them, hollow means missing (a churned subscriber, an unpaid bill). Red is kept for
+   one thing: what the current answer is about. */
+[data-theme='light'] .gx {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 384px;
+  gap: 16px;
+}
+/* the legend keeps its counts while the card has room for them */
+[data-theme='light'] .gx-map {
+  container: gxmap / inline-size;
+}
+[data-theme='light'] .gx-map,
+[data-theme='light'] .gx-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+[data-theme='light'] .gx-none {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+/* ── the bar over the canvas says what is on it ── */
+[data-theme='light'] .gx-bar {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 16px 2px 22px;
+}
+[data-theme='light'] .gx-title {
+  flex: 1;
+  min-width: 0;
+}
+[data-theme='light'] .gx-title h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
+[data-theme='light'] .gx-title h2 span {
+  font-family: var(--font-sans, inherit);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+[data-theme='light'] .gx-title h2,
+[data-theme='light'] .gx-chat-h h2 {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+[data-theme='light'] .gx-title p,
+[data-theme='light'] .gx-chat-h p {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+[data-theme='light'] .gx-legend {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0 11px;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-theme='light'] .gx-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+[data-theme='light'] .gx-legend b {
+  font-weight: 500;
+  color: var(--muted);
+}
+@container gxmap (max-width: 990px) {
+  [data-theme='light'] .gx-legend b {
+    display: none;
+  }
+}
+[data-theme='light'] .gx-tools {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+/* the mark of a node type, shared by the legend, the inspector and the definition */
+[data-theme='light'] .gx-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #55504b;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(56, 44, 34, 0.16), 0 3px 6px -3px rgba(56, 44, 34, 0.4);
+}
+[data-theme='light'] .gx-mark.Subscriber {
+  color: #fff;
+  background: #1d1d1f;
+  box-shadow: 0 3px 6px -3px rgba(29, 29, 31, 0.6);
+}
+[data-theme='light'] .gx-mark.Payment {
+  width: 10px;
+  height: 10px;
+  margin: 0 4px;
+  background: #a29c96;
+  box-shadow: 0 0 0 1.5px #fff, 0 3px 6px -2px rgba(56, 44, 34, 0.4);
+}
+[data-theme='light'] .gx-mark.Plan,
+[data-theme='light'] .gx-mark.Region {
+  width: 24px;
+  border-radius: 9px;
+}
+
+/* ── the canvas ── */
+[data-theme='light'] .gx-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+[data-theme='light'] .gx-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(rgba(56, 44, 34, 0.13) 1px, rgba(56, 44, 34, 0) 1.3px) 11px 11px / 22px 22px;
+  mask-image: radial-gradient(70% 70% at 50% 50%, #000 30%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+[data-theme='light'] .gx-stage > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+[data-theme='light'] .ge {
+  stroke: rgba(56, 44, 34, 0.32);
+  stroke-width: 1.1;
+  transition:
+    opacity 0.2s ease,
+    stroke 0.2s ease;
+}
+[data-theme='light'] .ge.hub {
+  stroke: rgba(56, 44, 34, 0.15);
+  stroke-width: 1;
+}
+[data-theme='light'] .ge.on {
+  stroke: var(--brand);
+  stroke-width: 1.7;
+}
+[data-theme='light'] .ge.hot {
+  stroke: rgba(29, 29, 31, 0.72);
+  stroke-width: 1.4;
+}
+[data-theme='light'] .ge.on.hot {
+  stroke: var(--brand);
+}
+[data-theme='light'] .ge.dim {
+  opacity: 0.22;
+}
+[data-theme='light'] .ge-t {
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--text-2);
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: rgba(246, 244, 241, 0.92);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+@keyframes gx-in {
+  from {
+    opacity: 0;
+  }
+}
+[data-theme='light'] .gn {
+  animation: gx-in 0.5s ease backwards;
+  transition: opacity 0.2s ease;
+  filter: drop-shadow(0 4px 5px rgba(56, 44, 34, 0.2));
+}
+[data-theme='light'] .gn.Subscriber,
+[data-theme='light'] .gn.Plan,
+[data-theme='light'] .gn.Region {
+  filter: drop-shadow(0 7px 8px rgba(56, 44, 34, 0.26));
+}
+[data-theme='light'] .gn.Payment {
+  filter: drop-shadow(0 2px 3px rgba(56, 44, 34, 0.22));
+}
+[data-theme='light'] .gn.dim {
+  opacity: 0.2;
+}
+[data-theme='light'] .gn.pick {
+  cursor: pointer;
+  outline: none;
+}
+[data-theme='light'] .gn-hit {
+  fill: transparent;
+}
+[data-theme='light'] .gn-disc {
+  fill: #fff;
+  stroke: rgba(56, 44, 34, 0.14);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.18s ease;
+}
+[data-theme='light'] .gn.pick:hover .gn-disc,
+[data-theme='light'] .gn.pick:focus-visible .gn-disc {
+  transform: scale(1.1);
+}
+[data-theme='light'] .gn-glyph {
+  color: #55504b;
+  pointer-events: none;
+}
+[data-theme='light'] .gn.Subscriber .gn-disc {
+  fill: #1d1d1f;
+  stroke: none;
+}
+[data-theme='light'] .gn.Subscriber .gn-glyph {
+  color: #fff;
+}
+[data-theme='light'] .gn.Subscriber.churned .gn-disc {
+  fill: #fbfaf8;
+  stroke: #1d1d1f;
+  stroke-width: 1.7;
+}
+[data-theme='light'] .gn.Subscriber.churned .gn-glyph {
+  color: #1d1d1f;
+}
+[data-theme='light'] .gn.Payment .gn-disc {
+  fill: #a29c96;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+[data-theme='light'] .gn.Payment.due .gn-disc {
+  fill: #fbfaf8;
+  stroke: #55504b;
+  stroke-width: 1.7;
+}
+[data-theme='light'] .gn-id {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--muted);
+  text-anchor: middle;
+  pointer-events: none;
+  /* a halo in the canvas colour, so an id stays readable where lines pass under it */
+  paint-order: stroke;
+  stroke: rgba(240, 238, 235, 0.92);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+[data-theme='light'] .gn-pill {
+  fill: rgba(255, 255, 255, 0.94);
+  stroke: rgba(56, 44, 34, 0.1);
+  stroke-width: 1;
+}
+[data-theme='light'] .gn-hub {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--text);
+  pointer-events: none;
+}
+[data-theme='light'] .gn-ring {
+  fill: rgba(227, 18, 59, 0.1);
+  stroke: var(--brand);
+  stroke-width: 1.7;
+}
+
+/* what a node holds, beside the node: a sheet, like every other overlay */
+@keyframes gx-tip {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+}
+[data-theme='light'] .gx-tip {
+  position: absolute;
+  z-index: 6;
+  width: 304px;
+  padding: 13px 14px 9px;
+  border-radius: 18px;
+  background: var(--pane-light), var(--sheet);
+  backdrop-filter: var(--sheet-blur);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), var(--sheet-shadow);
+  pointer-events: none;
+  animation: gx-tip 0.16s ease backwards;
+}
+[data-theme='light'] .gx-tip-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+[data-theme='light'] .gx-tip-h b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+[data-theme='light'] .gx-tip-h span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+[data-theme='light'] .gx-tip dl {
+  margin: 0;
+}
+[data-theme='light'] .gx-tip dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 24px;
+  border-top: 1px solid var(--hair);
+  font-size: 12px;
+}
+[data-theme='light'] .gx-tip dt {
+  flex: none;
+  color: var(--muted);
+}
+[data-theme='light'] .gx-tip dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+}
+[data-theme='light'] .gx-tip dd .pv,
+[data-theme='light'] .gx-tbl .val .pv {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+/* ── under the canvas ── */
+[data-theme='light'] .gx-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 20px 15px 22px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+[data-theme='light'] .gx-title p.gx-safe {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1f7a36;
+}
+[data-theme='light'] .gx-safe svg {
+  flex: none;
+}
+[data-theme='light'] .gx-keys {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+[data-theme='light'] .gx-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-theme='light'] .gx-keys i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fbfaf8;
+  box-shadow: inset 0 0 0 1.7px #1d1d1f;
+}
+[data-theme='light'] .gx-keys i.k-due {
+  width: 9px;
+  height: 9px;
+  box-shadow: inset 0 0 0 1.7px #55504b;
+}
+[data-theme='light'] .gx-keys i.k-on {
+  background: rgba(227, 18, 59, 0.1);
+  box-shadow: inset 0 0 0 1.7px var(--brand);
+}
+
+/* ── ask ── */
+[data-theme='light'] .gx-chat-h {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 18px 18px 12px;
+}
+[data-theme='light'] .gx-chat-h .orb {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  border-radius: 15px;
+}
+[data-theme='light'] .gx-chat-h .orb::before {
+  border-radius: 16px;
+}
+[data-theme='light'] .gx-chat-h .orb-art {
+  inset: 5px;
+  border-radius: 11px;
+}
+[data-theme='light'] .gx-thread {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 18px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(#000 calc(100% - 20px), rgba(0, 0, 0, 0));
+}
+[data-theme='light'] .gx-intro p,
+[data-theme='light'] .gx-a > p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+[data-theme='light'] .gx-a > p {
+  color: var(--text);
+}
+[data-theme='light'] .gx-sugg {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 14px;
+  padding: 5px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.1) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 0 18px rgba(255, 255, 255, 0.28),
+    0 0 0 0.5px rgba(56, 44, 34, 0.07), 0 16px 26px -20px rgba(56, 44, 34, 0.5);
+}
+[data-theme='light'] .gx-sugg button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 10px 6px 12px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+[data-theme='light'] .gx-sugg button svg {
+  flex: none;
+  color: var(--faint);
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+[data-theme='light'] .gx-sugg button:hover,
+[data-theme='light'] .gx-sugg button:focus-visible {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(56, 44, 34, 0.5);
+  outline: none;
+}
+[data-theme='light'] .gx-sugg button:hover svg {
+  color: var(--brand);
+  transform: translateX(2px);
+}
+[data-theme='light'] .gx-turn,
+[data-theme='light'] .gx-a {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+[data-theme='light'] .gx-q {
+  align-self: flex-end;
+  max-width: 90%;
+  padding: 8px 14px;
+  border-radius: 18px 18px 6px 18px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(56, 44, 34, 0.5);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+@keyframes gx-wait {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 0.9;
+    transform: translateY(-3px);
+  }
+}
+[data-theme='light'] .gx-wait {
+  display: flex;
+  gap: 5px;
+  padding: 8px 2px;
+}
+[data-theme='light'] .gx-wait i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1d1d1f;
+  animation: gx-wait 1.1s ease-in-out infinite;
+}
+[data-theme='light'] .gx-wait i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+[data-theme='light'] .gx-wait i:nth-child(3) {
+  animation-delay: 0.28s;
+}
+
+/* the rows behind an answer */
+[data-theme='light'] .gx-tbl {
+  padding: 3px 6px 4px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.1) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 0 18px rgba(255, 255, 255, 0.28),
+    0 0 0 0.5px rgba(56, 44, 34, 0.07), 0 16px 26px -20px rgba(56, 44, 34, 0.5);
+}
+[data-theme='light'] .gx-tbl table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 12.5px;
+}
+[data-theme='light'] .gx-tbl th {
+  padding: 7px 7px 5px;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--muted);
+  white-space: nowrap;
+}
+[data-theme='light'] .gx-tbl td {
+  padding: 6px 7px;
+  border-top: 1px solid var(--hair);
+  color: var(--text);
+  vertical-align: middle;
+}
+[data-theme='light'] .gx-tbl .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme='light'] .gx-tbl td.k {
+  font-weight: 600;
+}
+[data-theme='light'] .gx-tbl td.val {
+  max-width: 132px;
+}
+[data-theme='light'] .gx-tbl td.val .pv {
+  display: block;
+}
+
+/* the same question, written for BigQuery */
+[data-theme='light'] .gx-code {
+  border-radius: 14px;
+  background: rgba(44, 34, 26, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(44, 34, 26, 0.05);
+}
+[data-theme='light'] .gx-code-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 6px 0 12px;
+}
+[data-theme='light'] .gx-code-h > button:first-child,
+[data-theme='light'] .gx-code-h > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+[data-theme='light'] .gx-code-h > button:first-child {
+  cursor: pointer;
+}
+[data-theme='light'] .gx-code-h .chev {
+  color: var(--faint);
+  transition: transform 0.18s ease;
+}
+[data-theme='light'] .gx-code.open .gx-code-h .chev {
+  transform: rotate(180deg);
+}
+[data-theme='light'] .gx-copy {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+[data-theme='light'] .gx-copy:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.9);
+}
+[data-theme='light'] .gx-pre {
+  margin: 0;
+  padding: 0 12px 10px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  white-space: pre;
+  color: var(--text-2);
+  scrollbar-width: thin;
+}
+[data-theme='light'] .gx-pre b {
+  font-weight: 700;
+  color: var(--text);
+}
+[data-theme='light'] .gx-pre .l {
+  color: var(--info);
+}
+[data-theme='light'] .gx-pre .s {
+  color: #8a5300;
+}
+[data-theme='light'] .gx-note {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--hair);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+[data-theme='light'] .gx-show {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--info);
+  cursor: pointer;
+}
+[data-theme='light'] .gx-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-theme='light'] .gx-next button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 6px 12px -8px rgba(56, 44, 34, 0.4);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-2);
+  cursor: pointer;
+}
+[data-theme='light'] .gx-next button:hover {
+  color: var(--text);
+  background: #fff;
+}
+
+/* the question field */
+[data-theme='light'] .gx-form {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+[data-theme='light'] .gx-form input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 23px;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), inset 0 2px 5px -2px rgba(56, 44, 34, 0.16), 0 0 0 0.5px rgba(56, 44, 34, 0.08);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  outline: none;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+[data-theme='light'] .gx-form input::placeholder {
+  color: var(--faint);
+}
+[data-theme='light'] .gx-form input:focus {
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: inset 0 0 0 1px #fff, 0 0 0 3px rgba(227, 18, 59, 0.14), 0 10px 20px -14px rgba(56, 44, 34, 0.5);
+}
+[data-theme='light'] .gx-form button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(180deg, #ff4667 0%, #e3123b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 12px 22px -10px rgba(227, 18, 59, 0.7);
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+[data-theme='light'] .gx-form button:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+[data-theme='light'] .gx-form button:disabled {
+  color: #a3a1ad;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+  cursor: default;
+}
+
+/* the definition sheet */
+[data-theme='light'] .gx-ddl {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+[data-theme='light'] .gx-rel {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 4px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-theme='light'] .gx-rel li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+[data-theme='light'] .gx-rel em {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+[data-theme='light'] .gx-rel em::before,
+[data-theme='light'] .gx-rel em::after {
+  content: '';
+  flex: 1;
+  min-width: 10px;
+  height: 1px;
+  background: rgba(56, 44, 34, 0.28);
+}
+[data-theme='light'] .gx-rel b {
+  min-width: 46px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--muted);
+}
+[data-theme='light'] .gx-ddl .gx-pre {
+  max-height: min(46vh, 420px);
+  overflow: auto;
+  font-size: 12px;
+}
+
+/* graph tab: the inspector's larger marks, code exactly as typed, the small parts of an answer */
+[data-theme='light'] .gx-tip-h .gx-mark {
+  width: 28px;
+  height: 28px;
+}
+[data-theme='light'] .gx-tip-h .gx-mark.Payment {
+  width: 12px;
+  height: 12px;
+  margin: 0 8px;
+}
+[data-theme='light'] .gx-tip-h .gx-mark.Plan,
+[data-theme='light'] .gx-tip-h .gx-mark.Region {
+  width: 30px;
+  border-radius: 11px;
+}
+[data-theme='light'] .gx-pre,
+[data-theme='light'] .gx-tip dd .pv,
+[data-theme='light'] .gx-tbl .val .pv {
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+[data-theme='light'] .gx-tbl td,
+[data-theme='light'] .gx-tbl th {
+  white-space: nowrap;
+}
+[data-theme='light'] .gx-tbl td.id {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+[data-theme='light'] .gx-tag {
+  margin-left: auto;
+  margin-right: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(44, 34, 26, 0.06);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+[data-theme='light'] .gx-intro {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+[data-theme='light'] .gx-intro p.gx-bq {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 4px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+[data-theme='light'] .gx-intro p.gx-bq svg {
+  flex: none;
+  margin-top: 2px;
+}
+@media (max-width: 1500px) {
+  [data-theme='light'] .gx {
+    grid-template-columns: minmax(0, 1fr) 368px;
+  }
+  [data-theme='light'] .gx-tbl td.val {
+    max-width: 112px;
+  }
+  [data-theme='light'] .gx-chat-h p {
+    font-size: 12px;
+  }
+}

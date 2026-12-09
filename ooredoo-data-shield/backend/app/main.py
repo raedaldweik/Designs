@@ -17,11 +17,11 @@ from fastapi import FastAPI, File, Form, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import (analytics, assistant, audit, connectors, dataset_classification, destinations, jobs, passport,
+from . import (analytics, assistant, audit, connectors, dataset_classification, destinations, graph, jobs, passport,
                policy_catalog, policy_service, recommendations, runs, sample_sheet, seeding, settings_store, validation,
                views)
 from .config import (ALLOWED_EXTENSIONS, ENVIRONMENT_LABEL, SAMPLE_FILENAME, VERSION, get_config, reviewer_name,
@@ -210,6 +210,13 @@ class AssistantIn(BaseModel):
     finding_id: str | None = None
     info_type: str | None = None
     question: str | None = None
+
+
+class GraphAskIn(BaseModel):
+    question: str | None = Field(default=None, max_length=280)
+    intent: str | None = Field(default=None, max_length=40)
+    subscriber: str | None = Field(default=None, max_length=80)
+    run_id: str | None = Field(default=None, max_length=64)
 
 
 class DetectorToggleIn(BaseModel):
@@ -670,6 +677,16 @@ def audit_export(run_id: str | None = None):
 @app.get("/api/analytics/churn")
 def analytics_churn(run_id: str | None = None):
     return analytics.churn_analytics(run_id or None)
+
+
+@app.get("/api/graph")
+def graph_overview(run_id: str | None = None):
+    return graph.overview(run_id or None)
+
+
+@app.post("/api/graph/ask")
+def graph_ask(body: GraphAskIn):
+    return graph.ask(body.model_dump())
 
 
 def _settings_payload() -> dict:

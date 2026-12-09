@@ -10,6 +10,9 @@ import type {
   DocPage,
   DocPolicyPatch,
   DocumentSummary,
+  GraphAnswer,
+  GraphAskRequest,
+  GraphOverview,
   DestinationView,
   Health,
   Method,
@@ -176,6 +179,9 @@ export const api = {
   documentDownloadUrl: (id: string) => `${apiBase()}/api/documents/${id}/download`,
   documentManifestUrl: (id: string) => `${apiBase()}/api/documents/${id}/manifest`,
   sampleDocumentUrl: () => `${apiBase()}/api/sample-document`,
+
+  graph: (runId?: string | null) => request<GraphOverview>(`/graph${qs({ run_id: runId })}`),
+  askGraph: (body: GraphAskRequest) => post<GraphAnswer>('/graph/ask', body),
 
   settings: () => request<Settings>('/settings'),
   patchSettings: (body: { fault_injection_enabled?: boolean; detectors?: { id: string; enabled: boolean }[] }) =>

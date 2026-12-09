@@ -859,6 +859,90 @@ export interface ChurnAnalytics {
   pseudonym_example: { table: string; pseudonym_short: string; rows: number }[];
 }
 
+/* ───────────── the protected copy as a graph ───────────── */
+
+export type GraphNodeType = 'Subscriber' | 'Device' | 'Ticket' | 'Payment' | 'Plan' | 'Region';
+
+export interface GraphProp {
+  k: string;
+  v: string | null;
+  /** how the column was protected; null for a figure derived from the graph */
+  m: Action | 'MIXED' | null;
+}
+
+export interface GraphNode {
+  id: string;
+  type: GraphNodeType;
+  label: string;
+  /** subscriber: plan and region */
+  sub?: string | null;
+  churned?: boolean | null;
+  /** payment: late or failed */
+  tone?: 'bad' | 'warn' | null;
+  props: GraphProp[];
+}
+
+export interface GraphEdge {
+  s: string;
+  t: string;
+  type: string;
+}
+
+export interface GraphData {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface GraphSuggestion {
+  intent: string;
+  label: string;
+}
+
+export interface GraphOverview {
+  available: boolean;
+  reason: string | null;
+  run_id: string | null;
+  dataset: string | null;
+  graph_name: string;
+  schema: {
+    nodes: { type: GraphNodeType; table: string; key: string; count: number }[];
+    edges: { type: string; from: GraphNodeType; to: GraphNodeType; table: string; count: number }[];
+  };
+  /** a small fixed neighbourhood for the first view */
+  sample: GraphData;
+  caption: string | null;
+  /** CREATE PROPERTY GRAPH for BigQuery; text only, never executed here */
+  ddl: string | null;
+  ddl_note: string;
+  suggestions: GraphSuggestion[];
+  provider: 'rules';
+}
+
+export interface GraphAskRequest {
+  question?: string;
+  intent?: string;
+  subscriber?: string;
+  run_id?: string;
+}
+
+export interface GraphAnswer {
+  intent: string;
+  question: string;
+  answer: string;
+  table: { columns: string[]; rows: (string | number)[][]; methods?: boolean } | null;
+  /** GQL or DDL for BigQuery; text only, never executed here */
+  code: { title: string; text: string; note: string } | null;
+  graph: GraphData | null;
+  /** node ids the answer is about */
+  focus: string[];
+  caption: string | null;
+  subscriber: string | null;
+  suggestions: GraphSuggestion[];
+  provider: 'rules';
+  run_id: string | null;
+  dataset: string | null;
+}
+
 export interface Settings {
   ai_mode: 'rules' | 'slm';
   /** local model endpoint configured through DATASHIELD_SLM_URL / DATASHIELD_SLM_MODEL */

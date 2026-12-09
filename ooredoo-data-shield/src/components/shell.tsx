@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Check, Cpu, FileText, History, Info, LayoutGrid, Plug, Scale, Settings, X, XCircle } from 'lucide-react';
+import { AlertTriangle, Check, Cpu, FileText, History, Info, LayoutGrid, Plug, Scale, Settings, Waypoints, X, XCircle } from 'lucide-react';
 import { useApp } from '@/lib/app-context';
 import { cx } from '@/lib/format';
 import { APP_NAME, LOGO } from '@/lib/brand';
@@ -13,6 +13,7 @@ import { Atmosphere } from './Atmosphere';
 const NAV = [
   { href: '/workspace', label: 'Tables', icon: LayoutGrid },
   { href: '/documents', label: 'Documents', icon: FileText },
+  { href: '/graph', label: 'Graph', icon: Waypoints },
   { href: '/policy', label: 'Policy', icon: Scale },
   { href: '/connectors', label: 'Connectors', icon: Plug },
   { href: '/history', label: 'History', icon: History },
