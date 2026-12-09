@@ -3171,6 +3171,10 @@
 [data-theme='light'] .wt-dots i.ENCRYPT {
   background: var(--m-encrypt);
 }
+/* free text protected per kind of value: one column, several methods */
+[data-theme='light'] .wt-dots i.MIXED {
+  background: conic-gradient(var(--m-mask) 0 34%, var(--m-hash) 0 67%, var(--m-encrypt) 0);
+}
 
 /* ── glass edge: the rim catches light at the top-left and again at the bottom-right ── */
 [data-theme='light'] {
@@ -3884,17 +3888,11 @@
 [data-theme='light'] .wt-n > span {
   flex: none;
 }
-[data-theme='light'] .wt-x {
-  display: none;
-}
 @container (min-height: 47px) {
   [data-theme='light'] .wt-n {
     flex-direction: column;
     align-items: flex-start;
     gap: 1px;
-  }
-  [data-theme='light'] .wt-x {
-    display: inline;
   }
 }
 
@@ -4043,6 +4041,35 @@
   50% {
     opacity: 0.35;
   }
+}
+/* once written, the copy's status opens the checks behind it */
+[data-theme='light'] .rt-link {
+  display: block;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+[data-theme='light'] .rt-link svg {
+  margin-left: 3px;
+  vertical-align: -2px;
+  opacity: 0.55;
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.2s var(--ease);
+}
+[data-theme='light'] .rt-link:hover,
+[data-theme='light'] .rt-link:focus-visible {
+  color: var(--text);
+}
+[data-theme='light'] .rt-link:hover svg,
+[data-theme='light'] .rt-link:focus-visible svg {
+  opacity: 1;
+  transform: translateX(2px);
 }
 /* ── the line ── */
 [data-theme='light'] .rt-rail {

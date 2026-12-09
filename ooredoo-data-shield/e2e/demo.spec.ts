@@ -113,8 +113,11 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   expect(done.state).toBe('PUBLISHED');
   expect(done.stats.publish.rows).toBe(52500);
   expect(done.stats.validation.failed).toBe(0);
-  await expect(destination(page).getByText(/checks passed/i)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Agent' }).getByRole('button', { name: /checks passed/i })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved/i);
+  // each count is in columns, and the written copy leads on to the Graph tab
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/6 columns protected/);
+  await expect(page.getByRole('link', { name: /explore as a graph/i })).toBeVisible();
 
   // the metadata passport describes what was done to every column
   await destination(page).getByRole('button', { name: /passport/i }).click();
@@ -122,7 +125,7 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
 
   // a reload restores the same run
   await page.reload();
-  await expect(destination(page).getByText(/checks passed/i)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Agent' }).getByRole('button', { name: /checks passed/i })).toBeVisible();
 });
 
 test('the protected copy reads as a graph that answers questions about relationships', async ({ page, request }) => {
@@ -208,6 +211,8 @@ test('a new spreadsheet goes through the same agent and can be downloaded protec
   expect(done.state).toBe('PUBLISHED');
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /excel/i }).click()]);
+  // an uploaded sheet is not the customer database, so it is not offered as a graph
+  await expect(page.getByRole('link', { name: /explore as a graph/i })).toHaveCount(0);
   const out = join(tmpdir(), 'protected_export.xlsx');
   await download.saveAs(out);
   expect(statSync(out).size).toBeGreaterThan(2000);

@@ -42,11 +42,12 @@ import {
   Smartphone,
   Sparkles,
   User,
+  Waypoints,
   Wifi,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
-import { Chip, Drawer, MaskedText, Meter, Notice, Select, SkeletonRows } from '@/components/ui';
+import { Chip, Drawer, MaskedText, Notice, Select, SkeletonRows } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
 import { cx, dateTime, num, shortHash } from '@/lib/format';
@@ -342,6 +343,9 @@ export default function WorkspacePage() {
   const scanPct = stats && stats.records_total ? stats.records_scanned / stats.records_total : 0;
   const writePct = stats?.transform && stats.transform.rows_total ? stats.transform.rows_processed / stats.transform.rows_total : 0;
   const failed = !setup && (run?.state === 'FAILED' || run?.state === 'VALIDATION_FAILED' || run?.state === 'CANCELLED');
+  // the Graph tab reads the written copy of the customer database; offer it only when this run is that copy
+  const { data: graphInfo } = useAsync(() => api.graph(run!.id), [run?.id, written], written && !!run);
+  const graphReady = written && !!graphInfo?.available && graphInfo.run_id === run?.id;
 
   const agentLine = (() => {
     if (setup) return 'Reads every row, tags sensitive columns and proposes a method for each. Nothing is written until it is approved.';
@@ -538,9 +542,21 @@ export default function WorkspacePage() {
      that holds the open decisions and the action that depends on them. */
     const reading = !setup && run?.state === 'SCANNING';
     const writing = !setup && (run?.state === 'TRANSFORMING' || run?.state === 'VALIDATING' || run?.state === 'PUBLISHING' || run?.state === 'APPROVED');
-    const byAction = (a: Action) => sensitiveRules.filter((r) => r.action === a).length;
-    const keptFields = byAction('RETAIN');
-    const protectedFields = sensitiveRules.length - keptFields;
+    // everything on this screen counts columns. A free-text column protected per kind of value is one column, with mixed methods.
+    const columnsOf = (name?: string) => {
+      const by = new Map<string, Set<Action>>();
+      sensitiveRules
+        .filter((r) => !name || r.table === name)
+        .forEach((r) => {
+          const key = `${r.table}.${r.column}`;
+          if (!by.has(key)) by.set(key, new Set());
+          if (r.action !== 'RETAIN') by.get(key)!.add(r.action);
+        });
+      return [...by.entries()].map(([key, acts]) => ({ key, action: acts.size === 0 ? ('RETAIN' as const) : acts.size === 1 ? [...acts][0] : ('MIXED' as const) }));
+    };
+    const allCols = columnsOf();
+    const keptCols = allCols.filter((c) => c.action === 'RETAIN').length;
+    const protectedCols = allCols.length - keptCols;
 
     // every table of the dataset, with what matters about it at this step; a row also switches the table shown
     const sideTables = (mode: 'setup' | 'scan' | 'ready' | 'write' | 'done') => {
@@ -551,12 +567,12 @@ export default function WorkspacePage() {
       return (
         <ul className="wsx-tables" style={{ '--n': list.length } as React.CSSProperties} aria-label="Tables in this dataset">
           {list.map((t) => {
-            const fields = sensitiveRules.filter((r) => r.table === t.name && r.action !== 'RETAIN');
+            const fields = columnsOf(t.name).filter((c) => c.action !== 'RETAIN');
             const status = mode === 'scan' ? t.scan : t.tx;
             const dots = fields.length > 0 && (
               <span className="wt-dots" aria-hidden>
-                {fields.slice(0, 8).map((r) => (
-                  <i key={r.id} className={r.action} />
+                {fields.slice(0, 8).map((c) => (
+                  <i key={c.key} className={c.action} />
                 ))}
                 {fields.length > 8 && <small>+{fields.length - 8}</small>}
               </span>
@@ -571,8 +587,11 @@ export default function WorkspacePage() {
                         ? `${num(t.scanned ?? 0)} of ${num(t.rows)} rows`
                         : mode === 'write'
                           ? `${num(t.written ?? 0)} of ${num(t.rows)} rows`
-                          : `${num(t.rows)} rows`}
-                      {mode === 'done' && <span className="wt-x"> · {fields.length ? `${fields.length} protected` : 'nothing sensitive'}</span>}
+                          : mode === 'done'
+                            ? fields.length
+                              ? `${fields.length} column${fields.length === 1 ? '' : 's'} protected`
+                              : 'Nothing sensitive'
+                            : `${num(t.rows)} rows`}
                     </span>
                   </span>
                   {mode === 'setup' ? (
@@ -635,7 +654,7 @@ export default function WorkspacePage() {
             ? `${num(stats?.records_total)} rows · ${num(stats?.fields_with_findings)} of ${num(stats?.fields_total)} columns sensitive`
             : `${num(stats?.records_total)} rows · ${tableCount}`;
     const toLine = written
-      ? `Written · ${num(stats?.publish?.rows)} rows · ${stats?.validation.passed}/${stats?.validation.total} checks passed`
+      ? `Written · ${stats?.validation.passed}/${stats?.validation.total} checks passed`
       : failed
         ? run?.state === 'VALIDATION_FAILED'
           ? 'Validation failed · nothing written'
@@ -649,7 +668,7 @@ export default function WorkspacePage() {
               ? 'Starting the write'
               : 'Validating output'
           : hasPolicy
-            ? 'Preview · waiting for approval'
+            ? 'Waiting for approval'
             : 'Nothing written yet';
     const toTone = written ? 'ok' : failed ? 'bad' : writing ? 'run' : hasPolicy ? 'warn' : 'none';
 
@@ -699,10 +718,18 @@ export default function WorkspacePage() {
                 <div className="rt-top">
                   <b className="rt-name">Protected copy</b>
                 </div>
-                <div className="rt-sub tnum">
-                  <i className={cx('rt-dot', toTone)} aria-hidden />
-                  {toLine}
-                </div>
+                {written ? (
+                  <button className="rt-sub rt-link tnum" onClick={() => setChecksOpen(true)} title="See the checks">
+                    <i className={cx('rt-dot', toTone)} aria-hidden />
+                    {toLine}
+                    <ChevronRight size={13} aria-hidden />
+                  </button>
+                ) : (
+                  <div className="rt-sub tnum">
+                    <i className={cx('rt-dot', toTone)} aria-hidden />
+                    {toLine}
+                  </div>
+                )}
               </div>
               <span className={cx('rt-ico', written && 'ok')}>{written ? <CheckCircle2 size={20} strokeWidth={1.7} /> : <DatabaseZap size={20} strokeWidth={1.7} />}</span>
             </div>
@@ -839,14 +866,14 @@ export default function WorkspacePage() {
             </div>
 
             <footer className="pane-foot">
-              {written ? (
-                <button className="link-btn ok" onClick={() => setChecksOpen(true)}>
-                  <CheckCircle2 size={14} /> {stats?.validation.passed}/{stats?.validation.total} checks passed
-                </button>
-              ) : hasPolicy ? (
-                <span>
-                  {preview?.mode === 'written' ? 'Staged output' : 'Preview · not written'} · {num(sensitiveCols)} protected column{sensitiveCols === 1 ? '' : 's'} in this table
-                </span>
+              {hasPolicy ? (
+                written ? (
+                  <span className="tnum">{num(total)} rows</span>
+                ) : (
+                  <span>
+                    {preview?.mode === 'written' ? 'Staged output' : 'Preview · not written'} · {num(sensitiveCols)} protected column{sensitiveCols === 1 ? '' : 's'} in this table
+                  </span>
+                )
               ) : (
                 <span className="tnum">
                   {num(total)} rows{source ? ` · ${source.engine_label}` : ''}
@@ -908,7 +935,7 @@ export default function WorkspacePage() {
               <>
                 <h2>Written</h2>
                 <p className="wsx-p">
-                  {num(stats?.publish?.rows)} rows in {num(stats?.publish?.tables)} table{stats?.publish?.tables === 1 ? '' : 's'}, approved {dateTime(run?.approval?.approved_at)} under policy v{run?.approval?.policy_version}.
+                  Approved {dateTime(run?.approval?.approved_at)} under policy v{run?.approval?.policy_version}.
                 </p>
                 {stats?.transform && (
                   <dl className="tally" aria-label="Values protected">
@@ -933,6 +960,11 @@ export default function WorkspacePage() {
                     <FileJson size={13} /> Passport
                   </a>
                 </div>
+                {graphReady && (
+                  <Link href="/graph" className="btn btn-ghost btn-block wsx-graph">
+                    <Waypoints size={15} /> Explore as a graph <ArrowRight size={15} />
+                  </Link>
+                )}
                 <button className="btn btn-ghost btn-lg btn-block" onClick={() => setDraft(true)}>
                   <Plus size={16} /> New run
                 </button>
@@ -940,8 +972,6 @@ export default function WorkspacePage() {
             ) : !hasPolicy ? (
               <>
                 <h2>{reading ? 'Reading' : 'Classifying'}</h2>
-                <p className="wsx-p">{agentLine}</p>
-                {reading && <Meter value={scanPct} tone="info" live label="Rows read" />}
                 {sideTables('scan')}
                 <div className="grow" />
                 {active && (
@@ -953,8 +983,6 @@ export default function WorkspacePage() {
             ) : writing ? (
               <>
                 <h2>Writing</h2>
-                <p className="wsx-p">{agentLine}</p>
-                <Meter value={writePct} tone="ok" live label="Rows written" />
                 {sideTables('write')}
                 <div className="grow" />
               </>
@@ -1044,16 +1072,8 @@ export default function WorkspacePage() {
               <>
                 <h2>Ready to write</h2>
                 <p className="wsx-p">
-                  {num(protectedFields)} field{protectedFields === 1 ? '' : 's'} across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected{keptFields > 0 ? `, ${num(keptFields)} kept as ${keptFields === 1 ? 'it is' : 'they are'}` : ''}. Nothing is written until you approve.
+                  {num(protectedCols)} column{protectedCols === 1 ? '' : 's'} across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected{keptCols > 0 ? `, ${num(keptCols)} kept as ${keptCols === 1 ? 'it is' : 'they are'}` : ''}. Nothing is written until you approve.
                 </p>
-                <dl className="tally" aria-label="Fields by method">
-                  {METHODS.map((m) => (
-                    <div key={m} className={m}>
-                      <dt>{METHOD_META[m].label}</dt>
-                      <dd className="tnum">{num(byAction(m))}</dd>
-                    </div>
-                  ))}
-                </dl>
                 {warnings.length > 0 && (
                   <p className="wsx-warn">
                     <CircleAlert size={14} /> {warnings[0].detail || warnings[0].label}
