@@ -535,9 +535,6 @@ p.cd-hitl {
   display: table-cell;
   color: var(--text-2);
 }
-.reg-table tr.win td {
-  background: rgba(214, 173, 91, 0.065);
-}
 .reg-table tr.win td:first-child {
   box-shadow: inset 2px 0 0 var(--gold);
   padding-left: 10px;
