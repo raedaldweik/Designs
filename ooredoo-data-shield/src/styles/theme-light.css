@@ -3607,40 +3607,49 @@
 }
 
 /* ══════════════ one glass, all the way in ══════════════
-   The ground is a warm grey lit from the upper left, with shade at the lower
-   right and one faint red light at the top right: the only tint, and it is
-   the brand's. That light and shade is what the glass shows: the window is
-   clear, and every panel inside it is the same clear glass, so the ground
-   runs unbroken behind all of them. A panel is its rim and the light just
-   inside it, not a fill.
-   Nothing inside the window carries colour of its own. The agent is a glass
-   tile with a dark spark; a thin light runs round its rim only while it works. */
+   The ground is a warm grey lit hard from the upper left, with real shade at
+   the lower right and one red light at the top right: the only tint, and it
+   is the brand's. That light and shade is what the glass shows: the window
+   is clear, and every panel inside it is the same clear glass, so the ground
+   runs unbroken behind all of them.
+   Depth comes from light, not from fill. There are four levels and each one
+   is told apart by its shadow: the ground; the window floating over it; the
+   panels standing on the window, lit along their top edge; and the small
+   white things that stand on a panel (tiles, the chosen tab, the chosen row).
+   A list is the one thing that goes the other way: a well cut into its panel.
+   The agent is a glass tile with a dark spark; a thin light runs round its
+   rim only while it works. */
 [data-theme='light'] body {
   background: #d0cdc9;
 }
 [data-theme='light'] .atmo {
   background:
-    radial-gradient(46% 52% at 26% 18%, rgba(255, 254, 251, 0.9) 0%, rgba(255, 254, 251, 0) 70%),
-    radial-gradient(40% 46% at 90% 8%, rgba(226, 96, 112, 0.17) 0%, rgba(226, 96, 112, 0.05) 46%, rgba(226, 96, 112, 0) 76%),
-    radial-gradient(44% 50% at 8% 94%, rgba(255, 252, 246, 0.5) 0%, rgba(255, 252, 246, 0) 74%),
-    radial-gradient(46% 52% at 96% 96%, rgba(142, 138, 134, 0.46) 0%, rgba(142, 138, 134, 0) 72%),
-    linear-gradient(140deg, #e5e2de 0%, #d6d3cf 55%, #c7c4c0 100%);
+    radial-gradient(46% 52% at 24% 14%, rgba(255, 255, 253, 0.9) 0%, rgba(255, 255, 253, 0) 70%),
+    radial-gradient(38% 46% at 97% 0%, rgba(227, 60, 86, 0.25) 0%, rgba(227, 64, 88, 0.08) 48%, rgba(227, 64, 88, 0) 78%),
+    radial-gradient(30% 34% at 64% 112%, rgba(227, 90, 110, 0.1) 0%, rgba(227, 90, 110, 0) 72%),
+    radial-gradient(40% 46% at 2% 100%, rgba(255, 252, 246, 0.42) 0%, rgba(255, 252, 246, 0) 74%),
+    radial-gradient(52% 58% at 104% 104%, rgba(96, 92, 100, 0.62) 0%, rgba(96, 92, 100, 0) 72%),
+    linear-gradient(140deg, #e4e1dd 0%, #cfccc8 50%, #b6b3af 100%);
 }
 [data-theme='light'] .shell {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.14) 100%);
   backdrop-filter: blur(30px) saturate(125%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 0 34px rgba(255, 255, 255, 0.42), inset 0 0 6px rgba(255, 255, 255, 0.5),
-    0 0 0 1px rgba(56, 44, 34, 0.06), 0 50px 100px -46px rgba(56, 44, 34, 0.55), 0 14px 34px -20px rgba(56, 44, 34, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 0 34px rgba(255, 255, 255, 0.42), inset 0 0 6px rgba(255, 255, 255, 0.5),
+    inset 0 -1.5px 0 rgba(56, 44, 34, 0.05), 0 0 0 1px rgba(56, 44, 34, 0.07), 0 80px 140px -50px rgba(46, 36, 28, 0.6), 0 30px 60px -30px rgba(46, 36, 28, 0.32),
+    0 6px 14px -6px rgba(46, 36, 28, 0.14);
 }
 
 /* ── panels: clear, like the window ──
    No blur of their own: the window has already softened the ground, and a
-   panel inside it can only see the window's own fill. */
+   panel inside it can only see the window's own fill. Light falls on the top
+   of a panel and fades down it; its shadow is long enough to land on the
+   window below, which is what lifts it off. */
 [data-theme='light'] {
-  --pane: linear-gradient(135deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.1) 46%, rgba(255, 255, 255, 0.18) 100%);
+  --pane: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0.2) 22%, rgba(255, 255, 255, 0.1) 60%, rgba(255, 255, 255, 0.16) 100%);
   --pane-light: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, 0));
-  --pane-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 0 30px rgba(255, 255, 255, 0.34), inset 0 0 5px rgba(255, 255, 255, 0.45);
-  --pane-shadow: 0 0 0 0.5px rgba(56, 44, 34, 0.08), 0 36px 60px -36px rgba(56, 44, 34, 0.6), 0 12px 24px -16px rgba(56, 44, 34, 0.18);
+  --pane-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 0 30px rgba(255, 255, 255, 0.3), inset 0 0 5px rgba(255, 255, 255, 0.45),
+    inset 0 -1.5px 0 rgba(56, 44, 34, 0.045);
+  --pane-shadow: 0 0 0 0.5px rgba(56, 44, 34, 0.1), 0 30px 54px -26px rgba(46, 36, 28, 0.58), 0 12px 22px -12px rgba(46, 36, 28, 0.25), 0 2px 4px -1px rgba(46, 36, 28, 0.1);
   --pane-blur: none;
 }
 [data-theme='light'] .card,
@@ -3652,10 +3661,8 @@
   box-shadow: var(--pane-edge), var(--pane-shadow);
 }
 
-/* glass on glass: groups, tiles, lists and stages */
+/* glass on glass: groups, lists of methods and stages stand a little off their panel */
 [data-theme='light'] .qgroup,
-[data-theme='light'] .wsx-tables,
-[data-theme='light'] .wsx-side .tally > div,
 [data-theme='light'] .doc-stage,
 [data-theme='light'] .method-list,
 [data-theme='light'] .pol-cols > div,
@@ -3663,6 +3670,69 @@
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.1) 100%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.95), inset 0 0 18px rgba(255, 255, 255, 0.28), 0 0 0 0.5px rgba(56, 44, 34, 0.07),
     0 16px 26px -20px rgba(56, 44, 34, 0.5);
+}
+/* a list of tables is a well cut into its panel; the chosen row stands up out of it */
+[data-theme='light'] .wsx-tables {
+  background: linear-gradient(180deg, rgba(56, 44, 34, 0.06), rgba(56, 44, 34, 0.025));
+  box-shadow: inset 0 1.5px 4px rgba(56, 44, 34, 0.15), inset 0 0 0 0.5px rgba(56, 44, 34, 0.08), 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+/* the three totals are raised tiles, each lit from below by its own colour */
+[data-theme='light'] .wsx-side .tally > div {
+  background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.72));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), inset 0 1.5px 0 #fff, 0 0 0 0.5px rgba(56, 44, 34, 0.08), 0 16px 22px -16px var(--glow, rgba(46, 36, 28, 0.5)),
+    0 3px 6px -3px rgba(46, 36, 28, 0.16);
+}
+[data-theme='light'] .wsx-side .tally > div.HASH {
+  --glow: rgba(0, 122, 255, 0.6);
+}
+[data-theme='light'] .wsx-side .tally > div.MASK {
+  --glow: rgba(175, 82, 222, 0.6);
+}
+[data-theme='light'] .wsx-side .tally > div.ENCRYPT {
+  --glow: rgba(255, 149, 0, 0.65);
+}
+/* Column heads are a shelf of frosted glass standing over the rows: lit along
+   its top edge, with a short shadow on the first row, and blurring whatever
+   scrolls under it. */
+[data-theme='light'] .wsx-grid .grid thead th,
+[data-theme='light'] .tbl thead th {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.34));
+  backdrop-filter: blur(14px) saturate(120%);
+  border-bottom-color: transparent;
+  box-shadow: inset 0 1.5px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.08);
+}
+[data-theme='light'] .wsx-grid .grid thead th::after,
+[data-theme='light'] .tbl thead th::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: linear-gradient(180deg, rgba(46, 36, 28, 0.13) 0%, rgba(46, 36, 28, 0.04) 45%, rgba(46, 36, 28, 0) 100%);
+  pointer-events: none;
+}
+[data-theme='light'] .wsx-grid .grid thead th:first-child,
+[data-theme='light'] .tbl thead th:first-child {
+  border-radius: 13px 0 0 13px;
+  box-shadow: inset 0 1.5px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.08), inset 1px 0 0 rgba(255, 255, 255, 0.9);
+}
+[data-theme='light'] .wsx-grid .grid thead th:last-child,
+[data-theme='light'] .tbl thead th:last-child {
+  border-radius: 0 13px 13px 0;
+  box-shadow: inset 0 1.5px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.08), inset -1px 0 0 rgba(255, 255, 255, 0.9);
+}
+[data-theme='light'] .wsx-grid .grid thead th:first-child::after,
+[data-theme='light'] .tbl thead th:first-child::after {
+  mask-image: linear-gradient(90deg, transparent 4px, #000 18px);
+}
+[data-theme='light'] .wsx-grid .grid thead th:last-child::after,
+[data-theme='light'] .tbl thead th:last-child::after {
+  mask-image: linear-gradient(270deg, transparent 4px, #000 18px);
+}
+[data-theme='light'] .wsx-grid .grid thead th:only-child,
+[data-theme='light'] .tbl thead th:only-child {
+  border-radius: 13px;
 }
 /* room for the selected tab's shadow, so it is not cut into a square */
 [data-theme='light'] .wsx-bar .pane-tabs {
@@ -3774,7 +3844,8 @@
 [data-theme='light'] .qg-ico,
 [data-theme='light'] .pane-ico,
 [data-theme='light'] .mr-ico {
-  box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(56, 44, 34, 0.5);
+  background: linear-gradient(180deg, #fff 0%, #f0ece7 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.07), 0 0 0 0.5px rgba(56, 44, 34, 0.09), 0 1px 2px rgba(56, 44, 34, 0.12), 0 12px 18px -10px rgba(46, 36, 28, 0.55);
 }
 
 /* ══════════════ the flow, the header, the list ══════════════ */
@@ -3950,13 +4021,14 @@
   height: 44px;
   border-radius: 14px;
   color: var(--brand);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.5));
-  box-shadow: inset 0 0 0 1px #fff, 0 10px 18px -12px rgba(56, 44, 34, 0.5);
-  transition: color 0.4s var(--ease), background 0.4s var(--ease);
+  background: linear-gradient(180deg, #fff 0%, #f0ece7 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.07), 0 0 0 0.5px rgba(56, 44, 34, 0.09), 0 1px 2px rgba(56, 44, 34, 0.12), 0 12px 18px -10px rgba(46, 36, 28, 0.55);
+  transition: color 0.4s var(--ease), background 0.4s var(--ease), box-shadow 0.4s var(--ease);
 }
 [data-theme='light'] .rt-ico.ok {
   color: #1f8f3d;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(214, 245, 222, 0.85));
+  background: linear-gradient(180deg, #fff 0%, #dff5e5 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(36, 138, 61, 0.1), 0 0 0 0.5px rgba(36, 138, 61, 0.16), 0 1px 2px rgba(36, 138, 61, 0.14), 0 12px 18px -10px rgba(36, 138, 61, 0.6);
 }
 [data-theme='light'] .rt-txt {
   min-width: 0;
@@ -4409,6 +4481,8 @@
   fill: #fff;
   stroke: rgba(56, 44, 34, 0.14);
   stroke-width: 1;
+  /* a node stands on the canvas; a line lies on it */
+  filter: drop-shadow(0 3px 3px rgba(46, 36, 28, 0.22));
   transform-box: fill-box;
   transform-origin: center;
   transition: transform 0.18s ease;
@@ -4462,6 +4536,7 @@
   fill: rgba(255, 255, 255, 0.94);
   stroke: rgba(56, 44, 34, 0.1);
   stroke-width: 1;
+  filter: drop-shadow(0 3px 3px rgba(46, 36, 28, 0.22));
 }
 [data-theme='light'] .gn-hub {
   font-size: 11.5px;
