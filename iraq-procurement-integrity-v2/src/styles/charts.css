@@ -1,0 +1,151 @@
+/* Chart kit: thin marks, quiet grid, direct labels. */
+.chart {
+  position: relative;
+  width: 100%;
+}
+.chart svg {
+  display: block;
+  overflow: visible;
+  direction: ltr; /* axes read left to right in both languages; only the labels are translated */
+}
+.chart .grid {
+  stroke: var(--grid);
+}
+.chart .axis {
+  stroke: var(--axis);
+}
+.chart .tick {
+  fill: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chart .val {
+  fill: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.score-ring {
+  position: relative;
+  flex: none;
+}
+.score-ring.critical {
+  --c: var(--sev-critical);
+}
+.score-ring.high {
+  --c: var(--sev-high);
+}
+.score-ring.medium {
+  --c: var(--sev-medium);
+}
+.score-ring.low {
+  --c: var(--sev-low);
+}
+.score-ring .track {
+  stroke: rgb(var(--tint) / 0.12);
+}
+.score-ring .arc {
+  stroke: var(--c);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 60%, transparent));
+}
+.score-ring-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.score-ring-in b {
+  font-weight: 620;
+  letter-spacing: -0.04em;
+  color: var(--c);
+}
+.score-ring-in span {
+  margin-top: 4px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.barlist {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(40px, 1fr) auto;
+  gap: 9px 12px;
+  align-items: center;
+  font-size: 12px;
+}
+.barlist li {
+  display: contents;
+}
+.bl-label {
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bl-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--tint) / 0.07);
+  overflow: hidden;
+}
+.bl-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  animation: grow 0.4s var(--ease) both;
+  transform-origin: 0 50%;
+}
+[dir='rtl'] .bl-track i {
+  transform-origin: 100% 50%;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.barlist b {
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+.bl-note {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.mixbar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  width: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.mixbar i {
+  display: block;
+  flex-basis: 0;
+  min-width: 2px;
+}
