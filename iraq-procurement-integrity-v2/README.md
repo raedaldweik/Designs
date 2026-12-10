@@ -3,6 +3,10 @@
 **Version 2.** The same screens as [`../iraq-procurement-integrity`](../iraq-procurement-integrity) (V1, black
 and gold) on a graphite grey. Ivory type and the gold accent are unchanged.
 
+[`../iraq-procurement-integrity-v3`](../iraq-procurement-integrity-v3) (V3) continues from here: the same
+data and palette structure, with the overview, tender file, cases, networks and analytics screens reworked.
+This folder is kept as it was.
+
 A concept platform for following public procurement across the ministries of Iraq: it scores tenders
 against integrity indicators, shows the evidence behind each score, traces links between bidders, and
 prepares the paperwork for an officer to approve.
