@@ -1350,6 +1350,12 @@ ul {
   color: var(--text);
   background: rgba(255, 250, 240, 0.12);
 }
+.ask-scope {
+  margin: 0 2px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
 .ask-input {
   display: flex;
   align-items: center;

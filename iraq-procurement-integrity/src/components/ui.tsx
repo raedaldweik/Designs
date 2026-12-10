@@ -153,9 +153,17 @@ export function useTip() {
   const [tip, setTip] = useState<{ x: number; y: number; node: ReactNode } | null>(null);
   const show = (e: { clientX: number; clientY: number }, node: ReactNode) => setTip({ x: e.clientX, y: e.clientY, node });
   const hide = () => setTip(null);
+  // a tooltip can be dismissed without moving the pointer
+  const open = tip !== null;
+  useEffect(() => {
+    if (!open) return;
+    const on = (e: KeyboardEvent) => e.key === 'Escape' && setTip(null);
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [open]);
   const el = tip
     ? createPortal(
-        <div className="tip" style={{ left: Math.min(Math.max(tip.x, 150), window.innerWidth - 150), top: Math.max(tip.y, 90) }}>
+        <div className="tip" role="tooltip" style={{ left: Math.min(Math.max(tip.x, 150), window.innerWidth - 150), top: Math.max(tip.y, 90) }}>
           {tip.node}
         </div>,
         document.body,

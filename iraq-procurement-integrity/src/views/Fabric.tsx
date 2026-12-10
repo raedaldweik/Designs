@@ -113,6 +113,10 @@ export function Fabric() {
           <Info size={13} />
           {tr('Upheld: the reviewing officer confirmed the indicator as valid grounds for review. It does not mean wrongdoing was established.')}
         </p>
+        <p className="fb-fine bands">
+          <Info size={13} />
+          {tr('Score bands: Critical 85 to 100, High 70 to 84, Medium 50 to 69, Low under 50. A band sets the order of review; it is not a finding.')}
+        </p>
       </Panel>
 
       {/* ── which records it rests on ── */}

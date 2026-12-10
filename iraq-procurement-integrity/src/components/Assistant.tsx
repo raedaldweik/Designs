@@ -113,6 +113,7 @@ export function Assistant({ onClose, onOpenFile }: { onClose: () => void; onOpen
               </button>
             ))}
           </div>
+          <p className="ask-scope">{tr('Answers draw on the tender files, supplier records and cases in this demonstration, and cite them. The assistant cannot issue a hold, a letter or a referral.')}</p>
           <label className="ask-input">
             <input placeholder={tr('Ask in Arabic or English')} aria-label={tr('Assistant')} />
             <button className="send" aria-label={tr('Send')}>

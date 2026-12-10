@@ -444,6 +444,9 @@
   line-height: 1.5;
   color: var(--text-3);
 }
+.fb-fine.bands {
+  margin-top: 6px;
+}
 .fb-fine svg {
   flex: none;
   margin-top: 2px;

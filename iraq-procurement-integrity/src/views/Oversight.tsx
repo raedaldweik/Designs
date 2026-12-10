@@ -68,11 +68,12 @@ export function Oversight({
   const left = countdown((HERO.deadline - now) / 1000);
 
   const values = useMemo(() => {
-    // stretched to the full range so the lowest governorate is nearly clear and the highest is lit
+    // four classes across the full range: equal steps of share, or of value on a compressed scale
     const maxV = Math.max(...GOVERNORATES.map((g) => g.value));
     const minS = Math.min(...GOVERNORATES.map((g) => g.share));
+    const classed = (v: number) => (Math.min(3, Math.floor(v * 4)) + 0.5) / 4;
     return Object.fromEntries(
-      GOVERNORATES.map((g) => [g.id, layer === 'share' ? Math.pow((g.share - minS) / (MAX_SHARE - minS), 1.25) : Math.pow(g.value / maxV, 0.55)]),
+      GOVERNORATES.map((g) => [g.id, classed(layer === 'share' ? (g.share - minS) / (MAX_SHARE - minS) : Math.pow(g.value / maxV, 0.55))]),
     );
   }, [layer]);
   const pins: MapPin[] = useMemo(
@@ -214,7 +215,7 @@ export function Oversight({
             />
           </div>
           <div className="map-legend">
-            <span className="ml-ramp">
+            <span className="ml-ramp" title={tr('Four classes of equal width')}>
               {layer === 'share' ? fmtPct(Math.min(...shares), 0) : tr('Low')}
               <i />
               {layer === 'share' ? fmtPct(Math.max(...shares), 0) : tr('High')}

@@ -224,7 +224,7 @@
   width: 74px;
   height: 7px;
   border-radius: 4px;
-  background: linear-gradient(90deg, rgb(22, 20, 17), rgb(156, 112, 48));
+  background: linear-gradient(90deg, rgb(39, 32, 21) 0 25%, rgb(72, 55, 29) 25% 50%, rgb(106, 78, 36) 50% 75%, rgb(139, 101, 44) 75% 100%);
   box-shadow: 0 0 0 1px rgba(255, 244, 224, 0.2);
 }
 .ml-sev i {

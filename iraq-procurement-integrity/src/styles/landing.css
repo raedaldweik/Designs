@@ -201,10 +201,7 @@
 }
 .l-hero h1 em {
   font-style: normal;
-  color: transparent;
-  background: linear-gradient(100deg, var(--gold-hi) 0%, #f7ecd0 38%, var(--gold) 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+  color: var(--gold-hi);
 }
 [dir='rtl'] .l-hero h1 {
   font-size: clamp(42px, 4.5vw, 80px);
