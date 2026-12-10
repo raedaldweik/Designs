@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { MixBar, ScoreRing, Spark, StackedColumns } from '../components/charts/Charts';
 import { MinistryGlyph } from '../components/ministry';
 import { RosetteBand } from '../components/Seal';
-import { AiTag, Money, Panel, Score, Seg, SimTag } from '../components/ui';
+import { AiTag, Money, Panel, Score, Seg } from '../components/ui';
 import { FAMILIES, FLAGGED_BY_MONTH, METHODS, MINISTRIES, MONTHS, TOTALS, type Ministry } from '../data/ministries';
 import { HERO_ID, TENDERS } from '../data/tenders';
 import { fmtInt, iqd, sevOf } from '../lib/format';
@@ -11,8 +11,9 @@ import { fmtInt, iqd, sevOf } from '../lib/format';
 type Lang = 'en' | 'ar';
 type SortKey = 'risk' | 'flaggedValue' | 'singleBid';
 
-const MIX_COLORS = ['#35476f', '#5b8ff5', '#d6ad5b', '#ff9c5a'];
-const FAMILY_COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s5)'];
+// how a ministry buys is an ordered scale, open to closed, so it steps along one ramp
+const MIX_COLORS = ['var(--o1)', 'var(--o2)', 'var(--o3)', 'var(--o4)'];
+const FAMILY_COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
 const SEV_COLOR = { critical: 'var(--sev-critical)', high: 'var(--sev-high)', medium: 'var(--sev-medium)', low: 'var(--sev-low)' } as const;
 const share = TOTALS.flaggedValue / TOTALS.value;
 
@@ -92,7 +93,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
           <div className="mb-kicker">
             <span className="eyebrow">{c.kicker}</span>
           </div>
-          <h1 className={lang === 'ar' ? 'kufi' : 'display'}>{c.head}</h1>
+          <h1 className={lang === 'ar' ? 'naskh' : 'display'}>{c.head}</h1>
           <div className="mb-body">
             {c.paras.map((p, i) => (
               <p key={i}>{p}</p>
@@ -105,7 +106,6 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
         </article>
         <aside className={`mb-figs ${lang}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
           <div className="mb-tools" dir="ltr">
-            <SimTag label="Simulated data" />
             <Seg
               label="Language"
               value={lang}
@@ -302,7 +302,7 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
         <MinistryGlyph id={m.id} size={42} />
         <div>
           <h3>{m.en}</h3>
-          <div className="kufi" lang="ar" dir="rtl">
+          <div className="naskh" lang="ar" dir="rtl">
             {m.ar}
           </div>
         </div>

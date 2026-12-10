@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUpRight, Check, Flag, Hourglass, Info, ScanText, Trian
 import { ScoreRing } from '../components/charts/Charts';
 import { MinistryGlyph } from '../components/ministry';
 import { RosetteBand } from '../components/Seal';
-import { AiTag, Money, Panel, Score, SevChip, SimTag, useNow, useSize } from '../components/ui';
+import { AiTag, Money, Panel, Score, SevChip, useNow, useSize } from '../components/ui';
 import { APPROVALS } from '../data/cases';
 import { indicatorById, METHOD_LABEL } from '../data/indicators';
 import { ministryById } from '../data/ministries';
@@ -309,7 +309,7 @@ function LineItemScatter() {
           <line x1={pad.l} x2={pad.l} y1={pad.t} y2={h - pad.b} className="axis" />
           <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} className="grid" strokeDasharray="3 4" />
           {cloud.map((p, i) => (
-            <circle key={`c${i}`} cx={x(p.x)} cy={y(p.y)} r={2.4} fill="#5d6884" opacity={0.8} />
+            <circle key={`c${i}`} cx={x(p.x)} cy={y(p.y)} r={2.4} fill="#6b6861" opacity={0.8} />
           ))}
           {pts.map((p, i) => (
             <circle key={i} cx={x(p.x)} cy={y(p.y)} r={2.3} fill="var(--sev-high)" opacity={0.9} />
@@ -328,7 +328,7 @@ function LineItemScatter() {
           This tender
         </span>
         <span>
-          <i style={{ background: '#5d6884', borderRadius: '50%' }} />
+          <i style={{ background: '#6b6861', borderRadius: '50%' }} />
           Typical independent bids
         </span>
         <span>
@@ -353,7 +353,7 @@ function Comparables() {
     <div ref={ref} className="chart" style={{ height: h }}>
       {w > 0 && (
         <svg width={w} height={h} role="img" aria-label="Dot strip of comparable contract prices">
-          <rect x={x(88)} y={cy - 16} width={x(113) - x(88)} height={32} rx={8} fill="rgba(176,200,255,.06)" stroke="var(--line)" />
+          <rect x={x(88)} y={cy - 16} width={x(113) - x(88)} height={32} rx={8} fill="rgba(255,244,224,.06)" stroke="var(--line)" />
           <line x1={pad.l} x2={w - pad.r} y1={h - pad.b} y2={h - pad.b} className="axis" />
           {[80, 100, 120, 140].map((t) => (
             <g key={t}>
@@ -368,7 +368,7 @@ function Comparables() {
             benchmark
           </text>
           {HERO.comparables.map((v, i) => (
-            <circle key={i} cx={x(v)} cy={cy + ((i % 3) - 1) * 7} r={4.5} fill="var(--s1)" opacity={0.9} stroke="var(--surface)" strokeWidth={1.5} />
+            <circle key={i} cx={x(v)} cy={cy + ((i % 3) - 1) * 7} r={4.5} fill="#b6b2a8" opacity={0.85} stroke="var(--surface)" strokeWidth={1.5} />
           ))}
           <text x={x(88)} y={cy - 24} className="tick" textAnchor="start">
             12 comparable contracts
@@ -412,7 +412,6 @@ function Evidence() {
         <>
           <AiTag kind="doc" />
           <AiTag kind="genai" />
-          <SimTag />
         </>
       }
     >

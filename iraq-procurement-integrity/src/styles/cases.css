@@ -27,7 +27,7 @@
   font-size: 12.5px;
   color: var(--text-2);
 }
-/* the clock: two bands of rosettes hold the number, like an inscription */
+/* the clock: two hairlines hold the number, like an inscription */
 .cd-clock {
   position: relative;
   display: flex;
@@ -36,7 +36,7 @@
   padding: 14px 24px 14px;
   border-top: 1px solid var(--line-gold);
   border-bottom: 1px solid var(--line-gold);
-  background: linear-gradient(180deg, rgba(214, 173, 91, 0.07), rgba(214, 173, 91, 0.01));
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.07), rgba(201, 164, 92, 0.01));
 }
 .cd-clock b {
   font-size: clamp(34px, 3.3vw, 52px);
@@ -79,7 +79,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--bg-1);
-  border: 1.5px solid rgba(176, 200, 255, 0.25);
+  border: 1.5px solid rgba(255, 244, 224, 0.25);
 }
 .cd-stage li + li::before {
   content: '';
@@ -88,14 +88,14 @@
   right: 50%;
   width: 100%;
   height: 1px;
-  background: rgba(176, 200, 255, 0.2);
+  background: rgba(255, 244, 224, 0.2);
 }
 .cd-stage li.done,
 .cd-stage li.now {
   color: var(--text);
 }
 .cd-stage li.done i {
-  color: #1a1408;
+  color: var(--ink);
   background: var(--gold);
   border-color: var(--gold);
 }
@@ -105,7 +105,7 @@
 }
 .cd-stage li.now i {
   border-color: var(--gold-hi);
-  box-shadow: 0 0 0 4px rgba(240, 213, 149, 0.16);
+  box-shadow: 0 0 0 4px rgba(234, 215, 164, 0.16);
 }
 .cd-stage li.now i::after {
   content: '';
@@ -136,7 +136,7 @@
   font-family: var(--mono);
   font-size: 10px;
   color: var(--text-2);
-  background: rgba(176, 200, 255, 0.06);
+  background: rgba(255, 244, 224, 0.06);
   border: 1px solid var(--line);
 }
 .tools .fact {
@@ -171,7 +171,7 @@
   padding: 12px 10px;
   border-radius: 12px;
   border: 1px solid var(--line-gold);
-  background: linear-gradient(180deg, rgba(214, 173, 91, 0.08), transparent);
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.08), transparent);
 }
 .ag-ico {
   width: 32px;
@@ -181,7 +181,7 @@
   border-radius: 10px;
   color: var(--text-2);
   border: 1px solid var(--line-2);
-  background: rgba(176, 200, 255, 0.04);
+  background: rgba(255, 244, 224, 0.04);
 }
 .cd-team li.run .ag-ico {
   color: var(--gold-hi);
@@ -212,8 +212,8 @@
   border-color: var(--line-gold);
 }
 .ag-state.watch {
-  color: #9fe7d6;
-  border-color: rgba(95, 212, 189, 0.35);
+  color: #a9dccf;
+  border-color: rgba(125, 191, 174, 0.35);
 }
 .cd-team p {
   margin-top: 2px;
@@ -270,16 +270,16 @@ p.cd-hitl {
   color: var(--gold-hi);
 }
 .run-ico.genai {
-  color: #8ab4ff;
-  border-color: rgba(109, 149, 247, 0.4);
+  color: var(--gold-hi);
+  border-color: rgba(201, 164, 92, 0.4);
 }
 .run-ico.ml {
-  color: var(--turq);
-  border-color: rgba(79, 208, 194, 0.35);
+  color: var(--sev-low);
+  border-color: rgba(125, 191, 174, 0.35);
 }
 .run-ico.graph {
-  color: #c3a6ff;
-  border-color: rgba(164, 140, 240, 0.4);
+  color: var(--gold-hi);
+  border-color: rgba(201, 164, 92, 0.4);
 }
 .run-who {
   display: flex;
@@ -307,7 +307,7 @@ p.cd-hitl {
   padding: 12px 16px;
   border-radius: 12px;
   border: 1px dashed var(--line-gold);
-  background: rgba(214, 173, 91, 0.04);
+  background: rgba(201, 164, 92, 0.04);
 }
 .run-wait > b {
   margin-top: 0;
@@ -330,7 +330,7 @@ p.cd-hitl {
 .dec {
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: rgba(4, 6, 12, 0.35);
+  background: rgba(5, 5, 6, 0.35);
 }
 .dec.open {
   border-color: var(--line-2);
@@ -391,8 +391,8 @@ p.cd-hitl {
   border-color: var(--line-2);
 }
 .opts button.on {
-  border-color: rgba(109, 149, 247, 0.7);
-  background: linear-gradient(180deg, rgba(52, 99, 226, 0.26), rgba(52, 99, 226, 0.1));
+  border-color: rgba(201, 164, 92, 0.7);
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.26), rgba(201, 164, 92, 0.1));
 }
 .opts i {
   width: 26px;
@@ -406,7 +406,7 @@ p.cd-hitl {
   border: 1px solid var(--line-2);
 }
 .opts button.on i {
-  color: #1a1408;
+  color: var(--ink);
   background: var(--gold-hi);
   border-color: var(--gold-hi);
 }
@@ -457,7 +457,7 @@ p.cd-hitl {
   border-radius: 8px;
   font-size: 13.5px;
   color: var(--text);
-  background: rgba(176, 200, 255, 0.05);
+  background: rgba(255, 244, 224, 0.05);
   border-right: 2px solid var(--gold);
 }
 .dec-effect {
@@ -493,12 +493,12 @@ p.cd-hitl {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #06251f;
+  color: #0c211c;
   background: var(--sev-low);
 }
 .dec.done.returned .dec-stamp {
   color: var(--text);
-  background: rgba(176, 200, 255, 0.14);
+  background: rgba(255, 244, 224, 0.14);
 }
 
 /* register */

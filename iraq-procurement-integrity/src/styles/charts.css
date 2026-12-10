@@ -61,7 +61,7 @@
   --c: var(--sev-low);
 }
 .score-ring .track {
-  stroke: rgba(176, 200, 255, 0.12);
+  stroke: rgba(255, 244, 224, 0.12);
 }
 .score-ring .arc {
   stroke: var(--c);
@@ -111,7 +111,7 @@
 .bl-track {
   height: 6px;
   border-radius: 3px;
-  background: rgba(176, 200, 255, 0.07);
+  background: rgba(255, 244, 224, 0.07);
   overflow: hidden;
 }
 .bl-track i {
@@ -152,7 +152,7 @@
   justify-content: flex-end;
   padding: 0 0 8px 10px;
   border-top: 1px solid var(--gold);
-  background: linear-gradient(180deg, rgba(214, 173, 91, 0.2), rgba(214, 173, 91, 0.02));
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.2), rgba(201, 164, 92, 0.02));
 }
 .fn-col b {
   font-size: 15px;
@@ -165,8 +165,8 @@
   color: var(--text-3);
 }
 .fn-col:last-child {
-  border-top-color: var(--lapis-hi);
-  background: linear-gradient(180deg, rgba(109, 149, 247, 0.3), rgba(109, 149, 247, 0.04));
+  border-top-color: var(--gold-hi);
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.3), rgba(201, 164, 92, 0.04));
 }
 
 .mixbar {

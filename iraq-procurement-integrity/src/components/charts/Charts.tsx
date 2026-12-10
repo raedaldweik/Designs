@@ -27,7 +27,7 @@ export function ScoreRing({ score, size = 92, label = 'Risk score' }: { score: n
 
 /** Ranked horizontal bars with direct labels. */
 export function BarList({
-  rows, max, fmt = (v) => String(v), color = 'var(--s1)',
+  rows, max, fmt = (v) => String(v), color = 'var(--text-2)',
 }: {
   rows: { key: string; label: ReactNode; value: number; note?: ReactNode; color?: string }[];
   max?: number;
@@ -104,7 +104,7 @@ export function StackedColumns({
   const ih = height - pad.t - pad.b;
   const iw = Math.max(10, w - pad.l - pad.r);
   const band = iw / labels.length;
-  const bw = Math.min(34, band * 0.56);
+  const bw = Math.min(20, band * 0.4);
   const y = (v: number) => pad.t + ih - (v / top) * ih;
   const ticks = [0, top / 2, top];
   return (

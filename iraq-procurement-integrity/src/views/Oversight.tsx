@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Flag, Hourglass, Info, Sparkles, TrendingUp } from 'lucide-react';
 import { BarList, Funnel, ScoreRing } from '../components/charts/Charts';
 import { IraqMap, type MapPin } from '../components/IraqMap';
 import { MinistryGlyph } from '../components/ministry';
-import { AiTag, Money, Panel, Score, Seg, SevChip, SimTag, Stat, useNow, useSize, useTip } from '../components/ui';
+import { AiTag, Money, Panel, Score, Seg, SevChip, Stat, useNow, useTip } from '../components/ui';
 import { OPEN_CASES, STAGE_COUNTS } from '../data/cases';
 import { GOVERNORATES, govById, MAX_SHARE } from '../data/governorates';
 import { FUNNEL, indicatorById, INDICATORS, METHOD_LABEL, TOTAL_FLAGS } from '../data/indicators';
@@ -36,7 +36,24 @@ export function Oversight({
   const [filter, setFilter] = useState<Filter>('all');
   const [layer, setLayer] = useState<Layer>('share');
   const [hover, setHover] = useState<string | null>(null);
-  const [mapRef, size] = useSize<HTMLDivElement>();
+  // the map is drawn across the whole page; it is fitted to the gap between the panes
+  const bgRef = useRef<HTMLDivElement>(null);
+  const gapRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<{ w: number; h: number; pad: [number, number, number, number] }>({ w: 0, h: 0, pad: [0, 0, 0, 0] });
+  useLayoutEffect(() => {
+    const measure = () => {
+      const b = bgRef.current?.getBoundingClientRect();
+      const g = gapRef.current?.getBoundingClientRect();
+      if (!b || !g) return;
+      const next: [number, number, number, number] = [g.top - b.top + 30, b.right - g.right + 4, b.bottom - g.bottom + 40, g.left - b.left + 4].map(Math.round) as [number, number, number, number];
+      setBox((p) => (p.w === Math.round(b.width) && p.h === Math.round(b.height) && p.pad.join() === next.join() ? p : { w: Math.round(b.width), h: Math.round(b.height), pad: next }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (bgRef.current) ro.observe(bgRef.current);
+    if (gapRef.current) ro.observe(gapRef.current);
+    return () => ro.disconnect();
+  }, []);
   const tip = useTip();
   const now = useNow();
 
@@ -45,9 +62,11 @@ export function Oversight({
   const left = countdown((HERO.deadline - now) / 1000);
 
   const values = useMemo(() => {
+    // stretched to the full range so the lowest governorate is nearly clear and the highest is lit
     const maxV = Math.max(...GOVERNORATES.map((g) => g.value));
+    const minS = Math.min(...GOVERNORATES.map((g) => g.share));
     return Object.fromEntries(
-      GOVERNORATES.map((g) => [g.id, layer === 'share' ? 0.08 + 0.86 * Math.pow(g.share / MAX_SHARE, 1.7) : 0.08 + 0.86 * Math.pow(g.value / maxV, 0.6)]),
+      GOVERNORATES.map((g) => [g.id, layer === 'share' ? Math.pow((g.share - minS) / (MAX_SHARE - minS), 1.25) : Math.pow(g.value / maxV, 0.55)]),
     );
   }, [layer]);
   const pins: MapPin[] = useMemo(
@@ -60,6 +79,38 @@ export function Oversight({
 
   return (
     <div className="view oversight">
+      {/* ── Iraq at night, behind everything ── */}
+      <div className="ov-bg" ref={bgRef}>
+        <IraqMap
+            w={box.w}
+            h={box.h}
+            pad={box.pad}
+            values={values}
+            pins={pins}
+            selected={sel.id}
+            onSelect={(id) => onSelect(id)}
+            flows
+            labels
+            context
+            hoverGov={hover}
+            onHoverGov={(id, e) => {
+              setHover(id);
+              const g = id ? govById(id) : null;
+              if (!g || !e) return tip.hide();
+              tip.show(
+                e,
+                <>
+                  <b>{g.en}</b> <span className="ar" lang="ar" style={{ color: 'var(--text-2)' }}>{g.ar}</span>
+                  <div className="tip-row"><span>Contract value</span><span>{iqd(g.value)}</span></div>
+                  <div className="tip-row"><span>Flagged</span><span>{iqd(g.flaggedValue)} · {fmtPct(g.share, 1)}</span></div>
+                  <div className="tip-row"><span>Tenders flagged</span><span>{g.flagged}</span></div>
+                  <div className="tip-row"><span>Most frequent</span><span>{g.top}</span></div>
+                </>,
+              );
+            }}
+          />
+      </div>
+
       {/* ── headline figures ── */}
       <section className="panel ov-kpis">
         <Stat label="Contract value under watch" value={<Money bn={TOTALS.value} />} note={`${usd(TOTALS.value)} · ${fmtInt(TOTALS.tenders)} tenders · 2026 to date`} />
@@ -93,12 +144,7 @@ export function Oversight({
         <Panel
           className="ov-queue"
           title="Priority queue"
-          right={
-            <>
-              <AiTag kind="ml" label="Ranked" />
-              <SimTag label="Sim feed" />
-            </>
-          }
+          right={<AiTag kind="ml" label="Ranked by score" />}
         >
           <div className="ov-filter">
             <Seg
@@ -139,36 +185,8 @@ export function Oversight({
           </ol>
         </Panel>
 
-        {/* ── the map ── */}
-        <div className="ov-map" ref={mapRef}>
-          <IraqMap
-            w={size.w}
-            h={size.h}
-            pad={[10, 12, 16, 12]}
-            values={values}
-            pins={pins}
-            selected={sel.id}
-            onSelect={(id) => onSelect(id)}
-            flows
-            labels
-            context
-            hoverGov={hover}
-            onHoverGov={(id, e) => {
-              setHover(id);
-              const g = id ? govById(id) : null;
-              if (!g || !e) return tip.hide();
-              tip.show(
-                e,
-                <>
-                  <b>{g.en}</b> <span className="ar" lang="ar" style={{ color: 'var(--text-2)' }}>{g.ar}</span>
-                  <div className="tip-row"><span>Contract value</span><span>{iqd(g.value)}</span></div>
-                  <div className="tip-row"><span>Flagged</span><span>{iqd(g.flaggedValue)} · {fmtPct(g.share, 1)}</span></div>
-                  <div className="tip-row"><span>Tenders flagged</span><span>{g.flagged}</span></div>
-                  <div className="tip-row"><span>Most frequent</span><span>{g.top}</span></div>
-                </>,
-              );
-            }}
-          />
+        {/* ── the gap the map shows through, with its controls ── */}
+        <div className="ov-map" ref={gapRef}>
           <div className="map-top">
             <Seg
               label="Map layer"
@@ -241,7 +259,6 @@ export function Oversight({
             <div className="br-why-head">
               <span className="label">Why it is flagged</span>
               <AiTag kind="genai" />
-              <SimTag />
             </div>
             <p>{whyText(sel)}</p>
           </div>
@@ -293,8 +310,8 @@ export function Oversight({
         </div>
         <div className="low-cell">
           <header>
-            <span className="label">From documents to cases · 30 days</span>
-            <AiTag kind="agent" label="Pipeline" />
+            <span className="label">From documents to cases</span>
+            <span className="muted small">Last 30 days</span>
           </header>
           <div className="low-funnel">
             <Funnel steps={FUNNEL} />

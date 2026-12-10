@@ -53,18 +53,16 @@ export function arc(a: [number, number], b: [number, number], bow = 0.22): strin
   return `M${a[0].toFixed(1)} ${a[1].toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}`;
 }
 
-/** Sequential lapis ramp for the choropleth: deep ink (low) to bright glaze (high). */
-const RAMP: [number, number, number][] = [
-  [9, 17, 46],
-  [15, 31, 84],
-  [25, 52, 138],
-  [44, 86, 204],
-  [112, 152, 250],
-];
-export function lapis(v: number): string {
-  const x = Math.min(1, Math.max(0, v)) * (RAMP.length - 1);
-  const i = Math.min(RAMP.length - 2, Math.floor(x));
-  const f = x - i;
-  const c = RAMP[i].map((a, k) => Math.round(a + (RAMP[i + 1][k] - a) * f));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
+/** The night image covers this box (longitude, latitude), in the same Mercator projection as the map. */
+export const IMAGE_BOX = { west: 33, east: 54, south: 25, north: 41 };
+
+/** Choropleth tint: one hue, more gold for more. Returns a fill opacity for --gold. */
+export function tint(v: number): number {
+  const x = Math.min(1, Math.max(0, v));
+  return 0.015 + 0.5 * x ** 1.2;
+}
+
+/** Straight-segment path through projected points. */
+export function polyline(pts: [number, number][]): string {
+  return pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
 }

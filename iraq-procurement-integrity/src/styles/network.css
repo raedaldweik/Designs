@@ -67,9 +67,9 @@
   border-radius: var(--r);
   border: 1px solid var(--line);
   background:
-    radial-gradient(60% 60% at 44% 50%, rgba(42, 85, 207, 0.1), transparent 70%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='1' cy='1' r='1' fill='rgb(176,200,255)' fill-opacity='.1'/></svg>"),
-    rgba(4, 6, 12, 0.45);
+    radial-gradient(60% 60% at 44% 50%, rgba(201, 164, 92, 0.1), transparent 70%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='1' cy='1' r='1' fill='rgb(255,244,224)' fill-opacity='.1'/></svg>"),
+    rgba(5, 5, 6, 0.45);
   overflow: hidden;
 }
 .nw-canvas > svg {
@@ -93,7 +93,7 @@
   stroke-width: 6px;
 }
 .nw-links line {
-  stroke: rgba(176, 200, 255, 0.5);
+  stroke: rgba(255, 244, 224, 0.5);
   stroke-width: 1;
   opacity: 0.2;
   transition: opacity 0.3s;
@@ -106,15 +106,15 @@
   stroke-width: 2;
 }
 .nw-links .shared {
-  stroke: var(--turq);
+  stroke: var(--sev-low);
   stroke-width: 1.6;
 }
 .nw-links .won {
-  stroke: #e9eefc;
+  stroke: var(--text);
   stroke-width: 1.7;
 }
 .nw-links .bid {
-  stroke: rgba(176, 200, 255, 0.6);
+  stroke: rgba(255, 244, 224, 0.6);
   stroke-dasharray: 3 4;
 }
 .nw-links .committee {
@@ -134,36 +134,36 @@
   stroke-width: 1.6;
 }
 .nw-node.company circle {
-  fill: #101c44;
-  stroke: var(--s1);
+  fill: #1a1917;
+  stroke: #d9d3c5;
 }
 .nw-node.company.key circle {
-  fill: #17296a;
-  stroke: #9db9ff;
+  fill: #22201c;
+  stroke: var(--gold-hi);
   stroke-width: 2;
 }
 .nw-node.company.loose circle {
-  fill: #0e131f;
+  fill: #111112;
   stroke: var(--text-3);
 }
 .nw-node.tender rect {
-  fill: #12151d;
-  stroke: #c5cad6;
+  fill: #131314;
+  stroke: #c9c5bb;
 }
 .nw-node.tender.key rect {
   stroke: var(--sev-critical);
   stroke-width: 2;
-  filter: drop-shadow(0 0 8px rgba(255, 97, 118, 0.6));
+  filter: drop-shadow(0 0 8px rgba(242, 97, 111, 0.6));
 }
 .nw-node.person rect {
-  fill: #20170a;
+  fill: var(--ink);
   stroke: var(--s2);
 }
 .nw-node.address circle,
 .nw-node.phone circle,
 .nw-node.account circle {
-  fill: #0a1d1b;
-  stroke: var(--turq);
+  fill: #0f1a17;
+  stroke: var(--sev-low);
 }
 .nw-ico {
   pointer-events: none;
@@ -176,7 +176,7 @@
 .nw-node.address .nw-ico,
 .nw-node.phone .nw-ico,
 .nw-node.account .nw-ico {
-  color: #b9f1e8;
+  color: #a9dccf;
 }
 .nw-label {
   fill: var(--text);
@@ -184,7 +184,7 @@
   font-weight: 600;
   text-anchor: middle;
   paint-order: stroke;
-  stroke: rgba(4, 6, 12, 0.9);
+  stroke: rgba(5, 5, 6, 0.9);
   stroke-width: 3.5px;
   pointer-events: none;
 }
@@ -215,7 +215,7 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--text-2);
-  background: rgba(8, 12, 22, 0.8);
+  background: rgba(12, 12, 13, 0.8);
   border: 1px solid var(--line-2);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -250,7 +250,7 @@
   border-radius: 10px;
   font-size: 11px;
   color: var(--text-2);
-  background: rgba(8, 12, 22, 0.8);
+  background: rgba(12, 12, 13, 0.8);
   border: 1px solid var(--line);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -273,10 +273,12 @@
   border-radius: 50%;
 }
 .nw-legend .k.company {
-  border-color: var(--s1);
+  border-color: #d9d3c5;
+  width: 12px;
+  height: 12px;
 }
 .nw-legend .k.tender {
-  border-color: #c5cad6;
+  border-color: #c9c5bb;
   border-radius: 2px;
   width: 12px;
   height: 9px;
@@ -287,7 +289,7 @@
   transform: rotate(45deg) scale(0.85);
 }
 .nw-legend .k.attr {
-  border-color: var(--turq);
+  border-color: var(--sev-low);
   width: 8px;
   height: 8px;
 }
@@ -302,13 +304,13 @@
   border-color: var(--gold-hi);
 }
 .l.shared {
-  border-color: var(--turq);
+  border-color: var(--sev-low);
 }
 .l.won {
-  border-color: #e9eefc;
+  border-color: var(--text);
 }
 .l.bid {
-  border-top: 1.5px dashed rgba(176, 200, 255, 0.7);
+  border-top: 1.5px dashed rgba(255, 244, 224, 0.7);
 }
 .l.committee {
   border-color: var(--sev-critical);
@@ -424,12 +426,12 @@
   font-weight: 600;
 }
 .rot td i.w {
-  color: #1a1408;
+  color: var(--ink);
   background: var(--gold-hi);
 }
 .rot td i.l {
   color: var(--text-2);
-  border: 1px dashed rgba(176, 200, 255, 0.35);
+  border: 1px dashed rgba(255, 244, 224, 0.35);
 }
 .rot td i.n::before {
   content: '';

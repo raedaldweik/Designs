@@ -33,10 +33,10 @@
   transition: background 0.2s;
 }
 .tf-list button:hover {
-  background: rgba(176, 200, 255, 0.045);
+  background: rgba(255, 244, 224, 0.045);
 }
 .tf-list button.on {
-  background: linear-gradient(90deg, rgba(109, 149, 247, 0.18), rgba(109, 149, 247, 0.03));
+  background: linear-gradient(90deg, rgba(201, 164, 92, 0.18), rgba(201, 164, 92, 0.03));
 }
 .tf-list button.on::before {
   content: '';
@@ -118,7 +118,7 @@
   gap: 18px;
   padding: 14px 18px 14px 14px;
   border-radius: 20px;
-  background: linear-gradient(180deg, rgba(25, 33, 52, 0.8), rgba(10, 13, 22, 0.88));
+  background: linear-gradient(180deg, rgba(26, 26, 28, 0.8), rgba(12, 12, 13, 0.88));
   border: 1px solid var(--line-2);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
@@ -197,7 +197,7 @@
 .life li.flagged::before {
   background: var(--sev-critical);
   opacity: 1;
-  box-shadow: 0 0 10px rgba(255, 97, 118, 0.7);
+  box-shadow: 0 0 10px rgba(242, 97, 111, 0.7);
 }
 .life li.future::before {
   background: repeating-linear-gradient(90deg, var(--text-3) 0 4px, transparent 4px 9px);
@@ -211,12 +211,12 @@
   height: 12px;
   border-radius: 50%;
   background: var(--gold);
-  box-shadow: 0 0 0 4px rgba(214, 173, 91, 0.14);
+  box-shadow: 0 0 0 4px rgba(201, 164, 92, 0.14);
 }
 .life li.flagged .life-dot,
 .life li.flagged-node .life-dot {
   background: var(--sev-critical);
-  box-shadow: 0 0 0 4px rgba(255, 97, 118, 0.18);
+  box-shadow: 0 0 0 4px rgba(242, 97, 111, 0.18);
 }
 .life-flag.at-node {
   right: auto;
@@ -228,12 +228,12 @@
 .life li.now .life-dot {
   background: var(--bg-1);
   border: 2px solid var(--gold-hi);
-  box-shadow: 0 0 0 4px rgba(240, 213, 149, 0.2);
+  box-shadow: 0 0 0 4px rgba(234, 215, 164, 0.2);
   animation: nowpulse 2s ease-in-out infinite;
 }
 @keyframes nowpulse {
   50% {
-    box-shadow: 0 0 0 9px rgba(240, 213, 149, 0);
+    box-shadow: 0 0 0 9px rgba(234, 215, 164, 0);
   }
 }
 .life li.future .life-dot {
@@ -256,7 +256,7 @@
   color: var(--text-3);
 }
 .life li.flagged .life-gap {
-  color: #ff97a6;
+  color: #ff9aa5;
   font-weight: 600;
 }
 .life-flag {
@@ -268,7 +268,7 @@
   height: 22px;
   font-size: 11px;
   font-weight: 600;
-  color: #ff97a6;
+  color: #ff9aa5;
 }
 .life-flag svg {
   flex: none;
@@ -337,7 +337,7 @@
   height: 5px;
   margin-top: 10px;
   border-radius: 3px;
-  background: rgba(176, 200, 255, 0.08);
+  background: rgba(255, 244, 224, 0.08);
 }
 .norm-bar i {
   display: block;
@@ -405,7 +405,7 @@
   text-align: right;
 }
 .tf-table .bad {
-  color: #ff97a6;
+  color: #ff9aa5;
 }
 .tf-table td.wrap {
   white-space: normal;
@@ -417,7 +417,7 @@
   gap: 12px;
 }
 .tf-table tr.win {
-  background: rgba(214, 173, 91, 0.06);
+  background: rgba(201, 164, 92, 0.06);
 }
 .bid-id {
   width: 30px;
@@ -428,11 +428,11 @@
   border-radius: 50%;
   font-weight: 700;
   color: var(--text);
-  background: rgba(176, 200, 255, 0.08);
+  background: rgba(255, 244, 224, 0.08);
   border: 1px solid var(--line-2);
 }
 .tf-table tr.win .bid-id {
-  color: #1a1408;
+  color: var(--ink);
   background: var(--gold-hi);
   border-color: var(--gold-hi);
 }
@@ -629,12 +629,12 @@
   margin-top: 18px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: rgba(176, 200, 255, 0.045);
+  background: rgba(255, 244, 224, 0.045);
   border: 1px solid var(--line);
 }
 .match > svg {
   margin-top: 2px;
-  color: #8ab4ff;
+  color: var(--gold-hi);
 }
 .match b {
   font-size: 12.5px;
@@ -650,13 +650,13 @@
   height: 4px;
   margin-top: 10px;
   border-radius: 2px;
-  background: rgba(176, 200, 255, 0.1);
+  background: rgba(255, 244, 224, 0.1);
 }
 .match-bar i {
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: linear-gradient(90deg, #5b8ff5, #8ab4ff);
+  background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi));
 }
 .match-n {
   font-size: 22px !important;
@@ -712,7 +712,7 @@
   height: 4px;
   margin-top: 7px;
   border-radius: 2px;
-  background: rgba(176, 200, 255, 0.07);
+  background: rgba(255, 244, 224, 0.07);
 }
 .drv-bar i {
   display: block;
@@ -741,8 +741,8 @@
   opacity: 0.8;
 }
 .mg-co circle {
-  fill: #14204a;
-  stroke: var(--lapis-hi);
+  fill: #1c1b19;
+  stroke: var(--gold-hi);
   stroke-width: 1.6;
 }
 .mg-co text {
@@ -752,7 +752,7 @@
   text-anchor: middle;
 }
 .mg-at rect {
-  fill: #1a1509;
+  fill: var(--ink);
   stroke: var(--gold);
   stroke-opacity: 0.7;
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
 import { ArrowUpRight, Building2, FileText, Info, Landmark, MapPin, Phone, User } from 'lucide-react';
-import { AiTag, ImplTag, Money, Score, SimTag, useSize, useTip } from '../components/ui';
+import { AiTag, ImplTag, Money, Score, useSize, useTip } from '../components/ui';
 import { EVIDENCE, LINK_LABEL, LINKS, NODES, RINGS, ROTATION, VARIANTS, type GNode, type LinkKind, type NodeKind } from '../data/network';
 import { fmtPct, iqd } from '../lib/format';
 
@@ -116,9 +116,9 @@ export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
             <svg width={w} height={h} role="group" aria-label="Graph of suppliers, people, shared attributes and tenders">
               <defs>
                 <radialGradient id="nw-hull">
-                  <stop offset="0" stopColor="#3463e2" stopOpacity="0.2" />
-                  <stop offset="0.75" stopColor="#3463e2" stopOpacity="0.07" />
-                  <stop offset="1" stopColor="#3463e2" stopOpacity="0" />
+                  <stop offset="0" stopColor="#f3f0e8" stopOpacity="0.2" />
+                  <stop offset="0.75" stopColor="#f3f0e8" stopOpacity="0.07" />
+                  <stop offset="1" stopColor="#f3f0e8" stopOpacity="0" />
                 </radialGradient>
               </defs>
               <circle cx={hull.cx} cy={hull.cy} r={hull.r} fill="url(#nw-hull)" className="nw-hull" />
@@ -199,7 +199,6 @@ export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
           <div className="nw-tags">
             <AiTag kind="graph" />
             <ImplTag label="Live layout" />
-            <SimTag label="Sample graph" />
           </div>
           {tip.el}
         </div>

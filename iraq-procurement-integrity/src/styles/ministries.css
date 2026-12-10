@@ -18,7 +18,7 @@
   text-wrap: balance;
 }
 .mb-lede.ar h1 {
-  font-family: var(--kufi);
+  font-family: var(--naskh);
   font-weight: 500;
   font-size: clamp(30px, 3vw, 50px);
   line-height: 1.35;
@@ -159,16 +159,16 @@
   transition: background 0.2s;
 }
 .sc-table tbody tr:hover td {
-  background: rgba(176, 200, 255, 0.03);
+  background: rgba(255, 244, 224, 0.03);
 }
 .sc-table tbody tr.on td {
-  background: rgba(214, 173, 91, 0.075);
+  background: rgba(201, 164, 92, 0.075);
 }
 .sc-table tbody tr.on td:first-child {
   box-shadow: inset 2px 0 0 var(--gold);
 }
 .sc-table tbody tr:focus-visible {
-  outline: 1px solid var(--lapis-hi);
+  outline: 1px solid var(--gold-hi);
   outline-offset: -1px;
 }
 .c-rank {
@@ -222,7 +222,7 @@
 .sc-track {
   height: 6px;
   border-radius: 3px;
-  background: rgba(176, 200, 255, 0.07);
+  background: rgba(255, 244, 224, 0.07);
   overflow: hidden;
 }
 .sc-track i {
@@ -263,7 +263,7 @@
   color: #ffb489;
 }
 .sc-trend .down {
-  color: #8fe3d1;
+  color: #a9dccf;
 }
 .sc-legend,
 .fam-legend {
@@ -312,7 +312,7 @@
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-.mp-head .kufi {
+.mp-head .naskh {
   margin-top: 3px;
   font-size: 13px;
   color: var(--gold-hi);
@@ -393,13 +393,13 @@
   position: relative;
   height: 6px;
   border-radius: 3px;
-  background: rgba(176, 200, 255, 0.07);
+  background: rgba(255, 244, 224, 0.07);
 }
 .mp-track i {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--s1);
+  background: var(--text-2);
 }
 .mp-track i.worse {
   background: var(--sev-high);
@@ -437,7 +437,7 @@
   transition: background 0.2s;
 }
 .mp-files button:hover {
-  background: rgba(176, 200, 255, 0.05);
+  background: rgba(255, 244, 224, 0.05);
   color: var(--gold-hi);
 }
 .mp-files button b {

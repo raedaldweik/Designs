@@ -1,12 +1,13 @@
-/* Entrance: one cinematic frame. The map of Iraq lies like a table of light; the index sits under a band of rosettes. */
+/* Entrance: one cinematic frame. Iraq at night from orbit; the title on the dark desert to the west. */
 .landing {
   position: relative;
   z-index: 1;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 0 clamp(24px, 3.4vw, 56px);
+  padding: 0 clamp(28px, 4vw, 72px);
   overflow: hidden;
+  background: #060607;
 }
 
 /* ── artwork ── */
@@ -14,77 +15,91 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-}
-.l-horizon {
-  position: absolute;
-  left: 30%;
-  right: -10%;
-  top: 6%;
-  height: 62%;
-  background:
-    radial-gradient(60% 56% at 58% 58%, rgba(58, 104, 232, 0.34), transparent 70%),
-    radial-gradient(34% 30% at 62% 66%, rgba(240, 198, 106, 0.16), transparent 70%);
-  filter: blur(6px);
+  overflow: hidden;
 }
 .l-scene {
   position: absolute;
-  right: clamp(30px, 7.5vw, 170px);
-  top: 50%;
-  width: 760px;
-  height: 760px;
-  margin-top: -470px;
+  inset: 0;
   perspective: 1500px;
-  perspective-origin: 50% 30%;
-  transform: scale(var(--map-scale, 1));
-  transform-origin: 100% 46%;
-  animation: scenein 1.6s var(--ease) both;
+  perspective-origin: 62% 18%;
+  animation: scenein 2.2s var(--ease) both;
 }
 @keyframes scenein {
   from {
     opacity: 0;
-    transform: scale(var(--map-scale, 1)) translateY(26px);
+    transform: scale(1.04);
   }
 }
 .l-plane {
   position: absolute;
-  inset: 0;
+  left: 70%;
+  top: 44%;
+  margin: -750px 0 0 -850px;
   transform-style: preserve-3d;
-  transform: rotateX(57deg) rotateZ(-17deg);
+  transform: scale(var(--map-scale, 1)) rotateX(54deg) rotateZ(-14deg);
 }
-.l-floor {
-  position: absolute;
-  inset: -55%;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='48'><path d='M0 .5H72M0 24.5H72M.5 0V24M36.5 24V48' stroke='rgb(150,180,255)' stroke-opacity='.16' fill='none'/></svg>");
-  -webkit-mask-image: radial-gradient(closest-side, #000 22%, transparent 78%);
-  mask-image: radial-gradient(closest-side, #000 22%, transparent 78%);
+.l-plane .iraq-wrap {
+  overflow: visible;
 }
-.l-plane .iraq {
-  position: absolute;
-  inset: 0;
-  filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.6));
+.l-plane .iraq .night {
+  filter: brightness(1.18) contrast(1.06);
+}
+.l-plane .iraq .veil {
+  fill: rgba(6, 6, 7, 0.34);
+}
+.l-plane .iraq .outline {
+  stroke-width: 1.6;
+  opacity: 1;
+}
+.l-plane .iraq .outline-glow {
+  stroke-width: 7;
+  opacity: 0.55;
+}
+.l-plane .iraq .govs path {
+  stroke: rgba(255, 244, 224, 0.13);
 }
 .beam {
   position: absolute;
-  width: 10px;
-  margin-left: -5px;
+  width: 6px;
+  margin-left: -3px;
   transform-origin: 50% 100%;
-  transform: translateY(-100%) rotateZ(17deg) rotateX(-90deg);
-  background: linear-gradient(to top, rgba(255, 243, 207, 0.95), rgba(240, 198, 106, 0.62) 22%, rgba(240, 198, 106, 0.16) 70%, transparent);
-  border-radius: 5px 5px 0 0;
-  box-shadow: 0 0 16px rgba(240, 198, 106, 0.4);
-  animation: beamin 1.5s var(--ease) both 0.5s;
+  transform: translateY(-100%) rotateZ(14deg) rotateX(-90deg);
+  background: linear-gradient(to top, rgba(255, 246, 224, 0.95), rgba(234, 215, 164, 0.6) 22%, rgba(201, 164, 92, 0.14) 72%, transparent);
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 0 14px rgba(224, 190, 112, 0.35);
+  animation: beamin 1.6s var(--ease) both 0.6s;
 }
 .beam.hot {
-  width: 13px;
-  margin-left: -6.5px;
-  background: linear-gradient(to top, #fff, rgba(255, 170, 120, 0.88) 14%, rgba(255, 120, 110, 0.5) 52%, rgba(255, 97, 118, 0.06));
-  box-shadow: 0 0 26px rgba(255, 120, 110, 0.55);
+  width: 9px;
+  margin-left: -4.5px;
+  background: linear-gradient(to top, #fff, rgba(255, 176, 128, 0.9) 14%, rgba(242, 97, 111, 0.45) 54%, rgba(242, 97, 111, 0.04));
+  box-shadow: 0 0 24px rgba(242, 120, 110, 0.5);
 }
 @keyframes beamin {
   from {
-    transform: translateY(-100%) rotateZ(17deg) rotateX(-90deg) scaleY(0);
+    transform: translateY(-100%) rotateZ(14deg) rotateX(-90deg) scaleY(0);
     opacity: 0;
   }
+}
+/* the west is dark so the title reads; the far edge fades like a horizon; the foot holds the index */
+.l-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(6, 6, 7, 0.94) 0%, rgba(6, 6, 7, 0.78) 26%, rgba(6, 6, 7, 0.2) 54%, transparent 70%),
+    linear-gradient(180deg, #060607 0%, rgba(6, 6, 7, 0.55) 13%, transparent 30%),
+    linear-gradient(0deg, #060607 0%, rgba(6, 6, 7, 0.92) 17%, rgba(6, 6, 7, 0.35) 34%, transparent 46%);
+}
+.l-shade::before {
+  /* a breath of warm light on the horizon */
+  content: '';
+  position: absolute;
+  left: 34%;
+  right: -6%;
+  top: 4%;
+  height: 26%;
+  background: radial-gradient(50% 60% at 56% 62%, rgba(201, 164, 92, 0.13), transparent 72%);
+  filter: blur(4px);
 }
 
 /* ── top ── */
@@ -93,7 +108,7 @@
   display: flex;
   align-items: center;
   gap: 20px;
-  height: 84px;
+  height: 88px;
   flex: none;
 }
 .l-brand {
@@ -102,17 +117,23 @@
   gap: 14px;
 }
 .l-brand-ar {
-  font-family: var(--kufi);
-  font-size: 19px;
-  line-height: 1.2;
+  font-family: var(--naskh);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
   color: var(--text);
 }
 .l-brand-en {
-  font-size: 10.5px;
+  margin-top: 1px;
+  font-size: 9.5px;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: var(--text-2);
+  color: var(--text-3);
+}
+.l-top .clock {
+  border-left: 0;
+  padding-left: 0;
 }
 
 /* ── hero ── */
@@ -122,47 +143,39 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  max-width: 760px;
-  padding: 10px 0 26px;
+  max-width: 780px;
+  padding: 16px 0 36px;
+  animation: viewin 1s var(--ease) both 0.15s;
 }
 .l-ar {
-  margin-top: 18px;
-  font-family: var(--kufi);
-  font-size: clamp(24px, 2.2vw, 34px);
-  line-height: 1.4;
+  margin-top: 22px;
+  font-size: clamp(27px, 2.5vw, 40px);
+  line-height: 1.35;
   color: var(--gold-hi);
-  direction: rtl;
   text-align: left;
 }
 .l-hero h1 {
-  margin-top: 6px;
-  font-size: clamp(42px, 4.3vw, 76px);
-  font-weight: 350;
-  letter-spacing: -0.028em;
+  margin-top: 4px;
+  font-size: clamp(46px, 5vw, 88px);
+  font-weight: 320;
   line-height: 1;
-  text-wrap: balance;
+  letter-spacing: -0.03em;
 }
 .l-sub {
-  margin-top: 22px;
-  max-width: 30em;
-  font-size: clamp(15px, 1.15vw, 18px);
+  margin-top: 26px;
+  max-width: 34ch;
+  font-size: clamp(15px, 1.2vw, 19px);
   line-height: 1.5;
   color: var(--text-2);
 }
 .l-brief {
-  align-self: flex-start;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 26px;
-  padding: 7px 16px 7px 7px;
-  border-radius: 999px;
+  gap: 14px;
+  align-self: flex-start;
+  margin-top: 30px;
   font-size: 13px;
   color: var(--text-2);
-  background: rgba(8, 12, 22, 0.62);
-  border: 1px solid var(--line-2);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 .l-brief b {
   color: var(--text);
@@ -172,64 +185,81 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: 999px;
-  font-size: 11.5px;
+  padding-right: 14px;
+  border-right: 1px solid var(--line-2);
+  font-size: 10px;
   font-weight: 600;
-  color: var(--gold-hi);
-  border: 1px solid var(--line-gold);
-  white-space: nowrap;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
 }
 .l-cta {
   display: flex;
   align-items: center;
-  gap: 20px;
-  margin-top: 26px;
+  gap: 22px;
+  margin-top: 34px;
 }
 .l-cta-note {
   font-size: 12px;
   color: var(--text-3);
 }
 
-/* ── index ── */
+/* ── index: six ways in ── */
 .l-index {
   position: relative;
   flex: none;
+  animation: viewin 1s var(--ease) both 0.3s;
 }
 .l-index ol {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-top: 1px solid var(--line-2);
 }
 .l-index li + li {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--line-soft);
 }
 .l-index button {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: 18px 18px 16px;
+  padding: 20px 22px 20px;
   transition: background 0.3s;
 }
 .l-index li:first-child button {
-  padding-left: 2px;
+  padding-left: 0;
+}
+.l-index button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 100%;
+  top: -1px;
+  height: 1px;
+  background: var(--gold);
+  transition: right 0.5s var(--ease);
+}
+.l-index button:hover::before,
+.l-index button:focus-visible::before {
+  right: 0;
 }
 .l-index button:hover {
-  background: linear-gradient(180deg, rgba(109, 149, 247, 0.1), transparent);
+  background: linear-gradient(180deg, rgba(255, 244, 224, 0.035), transparent);
 }
 .l-n {
+  font-size: 10.5px;
   color: var(--gold);
-  font-size: 11px;
 }
 .l-t {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 10px;
   font-family: var(--serif);
-  font-size: clamp(17px, 1.45vw, 22px);
-  letter-spacing: -0.012em;
+  font-size: clamp(19px, 1.45vw, 24px);
+  font-weight: 380;
+  letter-spacing: -0.014em;
   line-height: 1.15;
   white-space: nowrap;
 }
@@ -243,62 +273,53 @@
   color: var(--gold-hi);
   transform: translate(2px, -2px);
 }
-.l-t-ar {
-  font-family: var(--font-ar);
-  font-size: 12.5px;
-  color: var(--text-3);
-  direction: rtl;
-  text-align: left;
-}
 .l-d {
   margin-top: 8px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--text-2);
-  flex: 1;
+  color: var(--text-3);
+  min-height: 4.5em;
 }
 .l-f {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-soft);
-  font-size: 11px;
+  margin-top: 12px;
+  font-size: 11.5px;
   color: var(--text-3);
   white-space: nowrap;
 }
 .l-f b {
-  font-size: 19px;
-  font-weight: 650;
+  font-size: 20px;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text);
 }
 .l-f b small {
-  font-size: 0.55em;
+  font-size: 0.5em;
   font-weight: 500;
-  color: var(--text-2);
-  margin-right: 4px;
+  color: var(--text-3);
+  margin-right: 3px;
 }
 
 .l-foot {
   position: relative;
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   gap: 14px;
   height: 46px;
   flex: none;
   font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
+  font-weight: 500;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--text-3);
-  white-space: nowrap;
+  border-top: 1px solid var(--line-soft);
 }
 .l-foot b {
-  color: var(--gold-hi);
   font-weight: 600;
+  color: var(--gold);
 }
 .l-foot i {
   width: 3px;
@@ -307,35 +328,26 @@
   background: var(--text-3);
 }
 
-@media (max-width: 1760px) {
-  .l-scene {
+@media (max-width: 1500px) {
+  .l-plane {
     --map-scale: 0.88;
   }
-}
-@media (max-width: 1500px) {
-  .l-scene {
-    --map-scale: 0.76;
+  .l-d {
+    min-height: 6em;
   }
 }
 @media (max-width: 1280px) {
-  .l-scene {
-    --map-scale: 0.66;
-    opacity: 0.7;
+  .l-plane {
+    --map-scale: 0.76;
   }
   .l-index ol {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .l-index li:nth-child(4) {
-    border-left: 0;
-  }
-  .l-index li:nth-child(n + 4) {
-    border-top: 1px solid var(--line);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .l-d {
-    display: none;
+    min-height: 0;
   }
 }
-@media (max-height: 820px) {
+@media (max-height: 800px) {
   .l-d {
     display: none;
   }

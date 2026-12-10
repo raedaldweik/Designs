@@ -36,7 +36,7 @@
   right: -22px;
   top: 50%;
   height: 1px;
-  background: linear-gradient(90deg, var(--line-gold), rgba(214, 173, 91, 0.12));
+  background: linear-gradient(90deg, var(--line-gold), rgba(201, 164, 92, 0.12));
 }
 .fb-pipe li.last .fb-node::before {
   display: none;
@@ -53,10 +53,10 @@
   color: var(--gold-hi);
   background: var(--bg-1);
   border: 1px solid var(--line-gold);
-  box-shadow: 0 0 0 4px rgba(214, 173, 91, 0.05);
+  box-shadow: 0 0 0 4px rgba(201, 164, 92, 0.05);
 }
 .fb-pipe li.last .fb-node span {
-  color: #1a1408;
+  color: var(--ink);
   background: linear-gradient(180deg, var(--gold-hi), var(--gold));
   border-color: var(--gold-hi);
 }
@@ -103,9 +103,9 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 500;
-  color: #c9d8ff;
-  background: rgba(52, 99, 226, 0.16);
-  border: 1px solid rgba(109, 149, 247, 0.38);
+  color: var(--text);
+  background: rgba(201, 164, 92, 0.16);
+  border: 1px solid rgba(201, 164, 92, 0.38);
   white-space: nowrap;
 }
 
@@ -176,7 +176,7 @@
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: rgba(176, 200, 255, 0.07);
+  background: rgba(255, 244, 224, 0.07);
 }
 .ind-bar i {
   display: block;
@@ -226,7 +226,7 @@
 }
 .fb-how em {
   font-style: normal;
-  color: #a9c0ff;
+  color: var(--gold-hi);
 }
 .fb-val {
   text-align: right;
@@ -294,7 +294,7 @@
   white-space: nowrap;
 }
 .fb-table .path {
-  color: #a9c0ff;
+  color: var(--gold-hi);
   font-size: 12px;
 }
 

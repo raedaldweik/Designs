@@ -46,24 +46,12 @@ export const GOVERNORATES: Governorate[] = RAW.map(([id, en, ar, capital, lon, l
 export const govById = (id: string) => GOVERNORATES.find((g) => g.id === id);
 export const MAX_SHARE = Math.max(...GOVERNORATES.map((g) => g.share));
 
-/** The two rivers, hand-traced through the cities they pass (lon, lat). Decorative, not survey-grade. */
-export const TIGRIS: [number, number][] = [
-  [42.38, 37.07], [42.72, 36.72], [43.13, 36.34], [43.29, 35.8], [43.24, 35.52], [43.49, 34.93], [43.68, 34.6], [43.87, 34.2],
-  [44.14, 34.01], [44.4, 33.34], [44.58, 33.1], [45.06, 32.91], [45.4, 32.56], [45.82, 32.5], [46.69, 32.46], [47.15, 31.84],
-  [47.29, 31.52], [47.43, 31.02],
-];
-export const EUPHRATES: [number, number][] = [
-  [41.0, 34.38], [41.98, 34.37], [42.38, 34.13], [42.83, 33.64], [43.3, 33.43], [43.78, 33.35], [44.29, 32.78], [44.22, 32.54],
-  [44.4, 32.03], [44.72, 31.6], [45.28, 31.31], [46.26, 31.04], [46.6, 30.9], [47.05, 30.94], [47.43, 31.02],
-];
-export const SHATT: [number, number][] = [[47.43, 31.02], [47.62, 30.78], [47.81, 30.51], [48.02, 30.42], [48.3, 30.16], [48.47, 29.98], [48.62, 29.9]];
-
 /** Neighbouring names, for cartographic context only. */
 export const NEIGHBOURS: { en: string; lon: number; lat: number }[] = [
-  { en: 'Türkiye', lon: 42.2, lat: 37.62 },
-  { en: 'Iran', lon: 47.3, lat: 34.3 },
-  { en: 'Syria', lon: 40.1, lat: 35.5 },
-  { en: 'Jordan', lon: 39.05, lat: 32.2 },
-  { en: 'Saudi Arabia', lon: 43.2, lat: 30.05 },
-  { en: 'Kuwait', lon: 47.55, lat: 29.42 },
+  { en: 'Türkiye', lon: 41.6, lat: 38.0 },
+  { en: 'Iran', lon: 48.9, lat: 33.6 },
+  { en: 'Syria', lon: 39.3, lat: 35.3 },
+  { en: 'Jordan', lon: 37.6, lat: 31.4 },
+  { en: 'Saudi Arabia', lon: 43.4, lat: 28.9 },
+  { en: 'Kuwait', lon: 47.75, lat: 29.32 },
 ];

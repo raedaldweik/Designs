@@ -2,9 +2,9 @@ import { useMemo } from 'react';
 import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react';
 import { SECTIONS, type Section } from '../App';
 import { IraqMap } from '../components/IraqMap';
-import { RosetteBand, Seal } from '../components/Seal';
+import { Seal } from '../components/Seal';
 import { Money, useNow } from '../components/ui';
-import { GOVERNORATES, MAX_SHARE } from '../data/governorates';
+import { GOVERNORATES } from '../data/governorates';
 import { INDICATORS } from '../data/indicators';
 import { MINISTRIES, TOTALS } from '../data/ministries';
 import { RINGS } from '../data/network';
@@ -12,7 +12,8 @@ import { MODELS, SOURCES } from '../data/fabric';
 import { baghdadTime, fmtInt } from '../lib/format';
 import { makeProjection } from '../lib/geo';
 
-const MAP = 760;
+/* the tilted plane: wide enough that the imagery around Iraq fills the frame */
+const PLANE = { w: 1700, h: 1500, pad: [430, 530, 430, 530] as [number, number, number, number] };
 
 const BLURB: Record<Section, string> = {
   oversight: 'Every ministry and governorate in one picture: value, flags and what needs attention first.',
@@ -27,14 +28,13 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
   const now = useNow();
   const { time, long } = baghdadTime(new Date(now));
 
-  const values = useMemo(() => Object.fromEntries(GOVERNORATES.map((g) => [g.id, 0.1 + 0.72 * Math.pow(g.share / MAX_SHARE, 2)])), []);
   // one beam of light per governorate, as tall as its flagged value
   const beams = useMemo(() => {
-    const P = makeProjection(MAP, MAP, 26);
+    const P = makeProjection(PLANE.w, PLANE.h, PLANE.pad);
     const max = Math.max(...GOVERNORATES.map((g) => g.flaggedValue));
     return GOVERNORATES.map((g) => {
       const [x, y] = P([g.lon, g.lat]) as [number, number];
-      return { id: g.id, x, y, h: 26 + 250 * Math.pow(g.flaggedValue / max, 0.8), hot: g.flaggedValue / max > 0.42 };
+      return { id: g.id, x, y, h: 22 + 230 * Math.pow(g.flaggedValue / max, 0.8), hot: g.flaggedValue / max > 0.42 };
     });
   }, []);
 
@@ -49,23 +49,22 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
 
   return (
     <div className="landing">
-      {/* artwork: the map of Iraq as a table of light */}
+      {/* artwork: Iraq at night, seen from orbit, with a beam of light on each governorate */}
       <div className="l-art" aria-hidden>
-        <div className="l-horizon" />
         <div className="l-scene">
-          <div className="l-plane">
-            <div className="l-floor" />
-            <IraqMap w={MAP} h={MAP} pad={26} values={values} art />
+          <div className="l-plane" style={{ width: PLANE.w, height: PLANE.h }}>
+            <IraqMap w={PLANE.w} h={PLANE.h} pad={PLANE.pad} art />
             {beams.map((b) => (
               <span key={b.id} className={`beam ${b.hot ? 'hot' : ''}`} style={{ left: b.x, top: b.y, height: b.h }} />
             ))}
           </div>
         </div>
+        <div className="l-shade" />
       </div>
 
       <header className="l-top">
         <div className="l-brand">
-          <Seal size={46} />
+          <Seal size={44} />
           <div>
             <div className="l-brand-ar" lang="ar">جمهورية العراق</div>
             <div className="l-brand-en">Republic of Iraq</div>
@@ -81,7 +80,7 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
 
       <main className="l-hero">
         <div className="eyebrow">Mizan · Government contracts oversight</div>
-        <div className="l-ar" lang="ar">المنصة الوطنية لنزاهة العقود الحكومية</div>
+        <div className="l-ar naskh" lang="ar">المنصة الوطنية لنزاهة العقود الحكومية</div>
         <h1 className="display">
           National Procurement
           <br />
@@ -110,7 +109,6 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
       </main>
 
       <nav className="l-index" aria-label="Sections">
-        <RosetteBand />
         <ol>
           {SECTIONS.map((s, i) => (
             <li key={s.id}>
@@ -120,7 +118,6 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
                   {s.title}
                   <ArrowUpRight size={14} />
                 </span>
-                <span className="l-t-ar" lang="ar">{s.ar}</span>
                 <span className="l-d">{BLURB[s.id]}</span>
                 <span className="l-f">
                   <b className="num">{figure[s.id].v}</b>

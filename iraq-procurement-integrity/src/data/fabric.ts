@@ -10,7 +10,7 @@ export const PIPELINE: { n: string; name: string; what: string; metric: string; 
 
 export const LEDGER: { cap: string; here: string; live: boolean; path: string }[] = [
   { cap: 'Interface and workflows', here: 'Navigation, selection, approvals, Arabic and English text', live: true, path: 'Cloud Run behind Identity-Aware Proxy' },
-  { cap: 'Map of Iraq', here: 'Real governorate boundaries, projected in the browser; rivers hand-traced', live: true, path: 'BigQuery GIS · Google Maps Platform' },
+  { cap: 'Map of Iraq', here: 'Night-lights imagery with real governorate boundaries and rivers, projected in the browser', live: true, path: 'BigQuery GIS · Google Maps Platform' },
   { cap: 'Network layout', here: 'Force-directed layout computed live from the sample graph', live: true, path: 'Spanner Graph queries' },
   { cap: 'Tender, award and payment feeds', here: 'Sample records written for the demonstration', live: false, path: 'Pub/Sub · Datastream into BigQuery' },
   { cap: 'Document reading', here: 'One scripted page and three scripted clauses', live: false, path: 'Document AI · Gemini' },
