@@ -3769,7 +3769,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231d1d1f' stroke='%231d1d1f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z'/><path fill='none' stroke-width='1.9' d='M20 3v4M22 5h-4M4 17v2M5 18H3'/></svg>")
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231d1d1f' stroke='%231d1d1f' stroke-width='1.2' stroke-linejoin='round'><path d='M10 5.2Q11.9 11.9 18.6 13.8Q11.9 15.7 10 22.4Q8.1 15.7 1.4 13.8Q8.1 11.9 10 5.2Z'/><path stroke-width='1' d='M18.7 1.8Q19.5 4.6 22.3 5.4Q19.5 6.2 18.7 9Q17.9 6.2 15.1 5.4Q17.9 4.6 18.7 1.8Z'/></svg>")
     center / 50% no-repeat;
   filter: none;
 }
@@ -3789,6 +3789,30 @@
   height: 26px;
   background-size: 14px;
   box-shadow: 0 0 0 2.5px #fff, 0 8px 14px -6px rgba(36, 138, 61, 0.6);
+}
+/* Wherever the agent appears it is one tile, from the same family as the other
+   icon tiles, with its mark in ink: no frame round a second face. */
+[data-theme='light'] .orb:has(> .orb-art) {
+  background: linear-gradient(180deg, #fff 0%, #f0ece7 100%);
+  backdrop-filter: none;
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.07), 0 0 0 0.5px rgba(56, 44, 34, 0.09), 0 1px 2px rgba(56, 44, 34, 0.12), 0 12px 18px -10px rgba(46, 36, 28, 0.55);
+}
+[data-theme='light'] .orb:has(> .orb-art) > .orb-art {
+  inset: 0;
+  border-radius: inherit;
+  background: none;
+  box-shadow: none;
+}
+[data-theme='light'] .orb:has(> .orb-art) > .orb-art::after {
+  background-size: 58%;
+}
+[data-theme='light'] .doc-flow .orb:has(> .orb-art) {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+}
+[data-theme='light'] .doc-flow .orb:has(> .orb-art)::before {
+  border-radius: 21px;
 }
 /* the small tile above an empty list is the same glass, without a face */
 [data-theme='light'] .empty .orb {
@@ -3930,19 +3954,19 @@
 }
 
 /* ══════════════ the route ══════════════
-   One bar across the top of the tables page. The source sits at its left end
-   and the protected copy at its right; the agent is the tile on the line
-   between them, standing a little proud of the bar. Each end says what
-   happened to it, so the tile needs no caption. */
+   One bar across the top of the tables page, read left to right as three
+   stages: the source on-prem, the agent, the protected copy in the cloud.
+   Each stage has its name over it, and one arrow runs from each to the next.
+   The three tiles share a baseline, so the arrows meet all of them mid-height. */
 [data-theme='light'] .route {
   position: relative;
   flex: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  height: 80px;
+  align-items: end;
+  height: 88px;
   margin: 6px 0;
-  padding: 0 18px;
+  padding: 0 18px 13px;
   border-radius: 28px;
   background: var(--pane);
   box-shadow: var(--pane-edge), var(--pane-shadow);
@@ -3962,15 +3986,26 @@
 }
 [data-theme='light'] .rt-half {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  align-items: flex-end;
+  gap: 16px;
   min-width: 0;
+}
+/* the name of a stage, over it */
+[data-theme='light'] .rt-stage {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(56, 44, 34, 0.5);
 }
 /* ── an end: its tile, its name, what happened to it ── */
 [data-theme='light'] .rt-end {
   flex: 0 1 auto;
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 13px;
   min-width: 0;
 }
@@ -3999,6 +4034,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  height: 22px;
 }
 [data-theme='light'] .rt-name,
 [data-theme='light'] .route .pane-select {
@@ -4108,38 +4144,22 @@
   opacity: 1;
   transform: translateX(2px);
 }
-/* ── the flow ──
-   Between an end and the agent: a stretch of line, the dataset itself, a short
-   stub and an arrowhead. The dataset is a block of dots per table, one dot per
-   column, and it sits right beside the agent on both sides so the two can be
-   compared: going in, the sensitive columns are red; coming out, each one has
-   the colour of the method that protected it. The line is dotted until its
-   step has run, fills as the step runs, and stays solid once it has. */
+/* ── the arrows ──
+   One from the source into the agent, one from the agent into the copy. Dashed
+   until its step has run, filling in red with the real progress while it runs,
+   solid once it has. */
 [data-theme='light'] .rt-flow {
-  flex: 1 0 auto;
+  flex: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  min-width: 34px;
+  margin-bottom: 13px;
 }
 [data-theme='light'] .rt-rail {
   position: relative;
   flex: 1;
-  min-width: 10px;
   height: 12px;
   overflow: hidden;
-}
-[data-theme='light'] .rt-flow.in .rt-rail.b {
-  flex: none;
-  width: 12px;
-  min-width: 12px;
-}
-[data-theme='light'] .rt-flow.out .rt-rail.a {
-  flex: none;
-  width: 16px;
-}
-/* it leaves the source out of nothing */
-[data-theme='light'] .rt-flow.in .rt-rail.a {
-  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0), #000 36px);
 }
 [data-theme='light'] .rt-rail::before {
   content: '';
@@ -4149,11 +4169,11 @@
   left: 0;
   height: 2px;
   border-radius: 2px;
-  background: repeating-linear-gradient(90deg, rgba(56, 44, 34, 0.26) 0 3px, rgba(56, 44, 34, 0) 3px 9px);
+  background: repeating-linear-gradient(90deg, rgba(56, 44, 34, 0.36) 0 5px, rgba(56, 44, 34, 0) 5px 10px);
 }
-[data-theme='light'] .rt-rail.on::before,
-[data-theme='light'] .rt-rail.done::before {
-  background: rgba(56, 44, 34, 0.12);
+[data-theme='light'] .rt-flow.on .rt-rail::before,
+[data-theme='light'] .rt-flow.done .rt-rail::before {
+  background: rgba(56, 44, 34, 0.14);
 }
 [data-theme='light'] .rt-rail i {
   position: absolute;
@@ -4162,22 +4182,15 @@
   left: 0;
   height: 2px;
   border-radius: 2px;
-  background: rgba(56, 44, 34, 0.46);
+  background: rgba(56, 44, 34, 0.5);
   transform: scaleX(var(--p, 0));
   transform-origin: 0 50%;
   transition:
     transform 0.5s var(--ease),
     background 0.5s var(--ease);
 }
-[data-theme='light'] .rt-rail.on i {
+[data-theme='light'] .rt-flow.on .rt-rail i {
   background: var(--brand);
-}
-/* once a step has run its line takes the colour of where it came from or where it leads */
-[data-theme='light'] .rt-flow.in .rt-rail.a.done i {
-  background: linear-gradient(90deg, rgba(227, 18, 59, 0.85) 0%, rgba(227, 18, 59, 0.85) 30%, rgba(56, 44, 34, 0.46) 100%);
-}
-[data-theme='light'] .rt-flow.out .rt-rail.b.done i {
-  background: linear-gradient(90deg, rgba(56, 44, 34, 0.46) 0%, #30b653 70%, #30b653 100%);
 }
 [data-theme='light'] .rt-rail b {
   position: absolute;
@@ -4189,7 +4202,7 @@
   background: linear-gradient(90deg, rgba(255, 45, 85, 0) 0%, rgba(255, 45, 85, 0.85) 72%, #fff 100%);
   opacity: 0;
 }
-[data-theme='light'] .rt-rail.on b {
+[data-theme='light'] .rt-flow.on .rt-rail b {
   opacity: 1;
   animation: rt-run 1.15s cubic-bezier(0.45, 0, 0.3, 1) infinite;
 }
@@ -4198,170 +4211,47 @@
     left: 100%;
   }
 }
+/* the head sits on the end of the line, its point where the line stops */
 [data-theme='light'] .rt-arrow {
   flex: none;
-  margin: 0 -4px 0 -15px;
-  color: rgba(56, 44, 34, 0.32);
+  margin: 0 -6px 0 -11px;
+  color: rgba(56, 44, 34, 0.42);
   transition: color 0.5s var(--ease);
 }
-[data-theme='light'] .rt-rail.on ~ .rt-arrow {
+[data-theme='light'] .rt-flow.on .rt-arrow {
   color: var(--brand);
 }
-[data-theme='light'] .rt-flow.in .rt-rail.done ~ .rt-arrow {
-  color: rgba(56, 44, 34, 0.6);
+[data-theme='light'] .rt-flow.done .rt-arrow {
+  color: rgba(56, 44, 34, 0.62);
 }
-[data-theme='light'] .rt-flow.out .rt-rail.done ~ .rt-arrow {
-  color: #30b653;
-}
-/* the dataset as dots */
-[data-theme='light'] .rt-mx {
-  position: relative;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  border-radius: 13px;
-  background: linear-gradient(180deg, rgba(56, 44, 34, 0.06), rgba(56, 44, 34, 0.025));
-  box-shadow: inset 0 1.5px 4px rgba(56, 44, 34, 0.13), inset 0 0 0 0.5px rgba(56, 44, 34, 0.08), 0 1px 0 rgba(255, 255, 255, 0.75);
-}
-[data-theme='light'] .rt-cap {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  margin-top: 3px;
-  transform: translateX(-50%);
-  font-style: normal;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--muted);
-  white-space: nowrap;
-}
-[data-theme='light'] .rt-cap b {
-  font-weight: 700;
-  color: var(--text);
-}
-[data-theme='light'] .rt-cap b.s {
-  color: var(--brand);
-}
-[data-theme='light'] .rt-cap b.ok {
-  color: #1f8f3d;
-}
-[data-theme='light'] .rt-mx small {
-  font-size: 11px;
-  color: var(--faint);
-}
-[data-theme='light'] .rt-blk {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(var(--rows, 3), 6px);
-  grid-auto-columns: 6px;
-  gap: 3px;
-}
-[data-theme='light'] .rt-blk {
-  transition: transform 0.18s var(--ease);
-}
-[data-theme='light'] .rt-blk:hover {
-  transform: scale(1.14);
-}
-[data-theme='light'] .rt-blk i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: rgba(56, 44, 34, 0.2);
-  transition:
-    background 0.5s var(--ease),
-    box-shadow 0.5s var(--ease);
-}
-[data-theme='light'] .rt-blk i.s {
-  background: var(--brand);
-}
-[data-theme='light'] .rt-blk i.HASH {
-  background: var(--m-hash);
-}
-[data-theme='light'] .rt-blk i.MASK,
-[data-theme='light'] .rt-blk i.REDACT {
-  background: var(--m-mask);
-}
-[data-theme='light'] .rt-blk i.ENCRYPT {
-  background: var(--m-encrypt);
-}
-[data-theme='light'] .rt-blk i.MIXED {
-  background: conic-gradient(var(--m-mask) 0 34%, var(--m-hash) 0 67%, var(--m-encrypt) 0);
-}
-/* not reached yet; being worked on */
-[data-theme='light'] .rt-blk.wait i {
-  background: rgba(56, 44, 34, 0.1);
-}
-[data-theme='light'] .rt-blk.run {
-  animation: rt-blink 0.7s ease-in-out infinite alternate;
-}
-@keyframes rt-blink {
-  to {
-    opacity: 0.5;
-  }
-}
-/* nothing there yet: the shape of the copy, empty */
-[data-theme='light'] .rt-blk.ghost i {
-  background: none;
-  box-shadow: inset 0 0 0 1px rgba(56, 44, 34, 0.17);
-}
-/* decided but not written: rings in the colour of the method */
-[data-theme='light'] .rt-blk.plan i {
-  background: none;
-  box-shadow: inset 0 0 0 1px rgba(56, 44, 34, 0.17);
-}
-[data-theme='light'] .rt-blk.plan i.HASH {
-  box-shadow: inset 0 0 0 1.5px var(--m-hash);
-}
-[data-theme='light'] .rt-blk.plan i.MASK,
-[data-theme='light'] .rt-blk.plan i.REDACT,
-[data-theme='light'] .rt-blk.plan i.MIXED {
-  box-shadow: inset 0 0 0 1.5px var(--m-mask);
-}
-[data-theme='light'] .rt-blk.plan i.ENCRYPT {
-  box-shadow: inset 0 0 0 1.5px var(--m-encrypt);
-}
-/* smaller screens: smaller dots, and the shortcut to Connectors gives its room to the dataset's name */
-@media (max-width: 1500px) {
-  [data-theme='light'] .rt-blk {
-    grid-template-rows: repeat(var(--rows, 3), 5px);
-    grid-auto-columns: 5px;
-  }
-  [data-theme='light'] .rt-blk i {
-    width: 5px;
-    height: 5px;
-  }
-  [data-theme='light'] .rt-add {
-    display: none;
-  }
-}
-/* where there is no room for it, the line carries on alone */
-@media (max-width: 1240px) {
-  [data-theme='light'] .rt-mx {
-    display: none;
-  }
-}
-/* ── the agent, on the line ── */
-[data-theme='light'] .route .orb {
+/* ── the agent ──
+   The middle stage: a tile from the same family as the two ends, a little
+   larger, with the mark in ink. */
+[data-theme='light'] .rt-agent {
   position: relative;
   z-index: 3;
-  width: 92px;
-  height: 92px;
-  margin: -6px 0;
-  border-radius: 29px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 16px;
+}
+[data-theme='light'] .rt-agent .rt-stage {
+  margin-bottom: 4px;
+}
+[data-theme='light'] .route .orb {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  margin: 0 0 -1px;
+  border-radius: 15px;
 }
 [data-theme='light'] .route .orb::before {
-  border-radius: 30px;
+  padding: 1.5px;
+  border-radius: 16px;
 }
 /* the copy's own tile turns green when it is written; the agent's stays as it is */
 [data-theme='light'] .route .orb.done::after {
   display: none;
-}
-[data-theme='light'] .route .orb-art {
-  inset: 9px;
-  border-radius: 21px;
 }
 @media (max-width: 1180px) {
   [data-theme='light'] .route {
@@ -4383,8 +4273,8 @@
     margin: 0;
     padding: 16px;
   }
-  [data-theme='light'] .rt-rail,
-  [data-theme='light'] .route .orb {
+  [data-theme='light'] .rt-flow,
+  [data-theme='light'] .rt-agent {
     display: none;
   }
   [data-theme='light'] .rt-to {
