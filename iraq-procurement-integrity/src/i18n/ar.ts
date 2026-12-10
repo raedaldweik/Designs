@@ -49,6 +49,7 @@ export const DICT: Record<string, string> = {
   'Leads, not findings.': 'مؤشرات لا استنتاجات.',
   'Only an officer reaches a conclusion.': 'الاستنتاج للموظف المختص وحده.',
   'Objection period closes in': 'تنتهي مدة الاعتراض خلال',
+  'Objection closes in': 'تنتهي مدة الاعتراض خلال',
   'Open tender file': 'فتح ملف المناقصة',
   Recommended: 'موصى به',
   Score: 'الدرجة',

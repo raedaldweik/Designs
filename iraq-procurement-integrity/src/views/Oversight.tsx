@@ -262,7 +262,7 @@ export function Oversight({
               {sel.id === HERO_ID ? (
                 <div className="br-clock">
                   <Hourglass size={12} />
-                  {tr('Objection period closes in')}{' '}
+                  {tr('Objection closes in')}{' '}
                   <b className="num">
                     {AR ? daysLong(left.d) : `${left.d}d`} <span className="en">{left.clock}</span>
                   </b>
