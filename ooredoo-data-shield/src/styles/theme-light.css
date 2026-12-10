@@ -1,7 +1,7 @@
 /* ───────────────────────────── the design: glass ─────────────────────────────
    The only theme the product has.
 
-   - The app is one clear glass window on a warm grey ground; the navigation is the
+   - The app is one clear glass window on a warm cream ground; the navigation is the
      window's top edge. The ground has soft light and shade so the glass reads as clear.
    - Panels inside are the same clear glass as the window: almost no fill, a bright rim,
      light gathering just inside the edge, one soft shadow. Popovers, menus, drawers,
@@ -3607,11 +3607,11 @@
 }
 
 /* ══════════════ one glass, all the way in ══════════════
-   The ground is a warm grey lit hard from the upper left, with real shade at
-   the lower right and one red light at the top right: the only tint, and it
-   is the brand's. That light and shade is what the glass shows: the window
-   is clear, and every panel inside it is the same clear glass, so the ground
-   runs unbroken behind all of them.
+   The ground is a warm cream, lightest at the upper left and falling to sand
+   at the lower right, with a very faint cool pearl as its counter and one red
+   light at the top right: the brand's. That light and shade is what the glass
+   shows: the window is clear, and every panel inside it is the same clear
+   glass, so the ground runs unbroken behind all of them.
    Depth comes from light, not from fill. There are four levels and each one
    is told apart by its shadow: the ground; the window floating over it; the
    panels standing on the window, lit along their top edge; and the small
@@ -3620,23 +3620,23 @@
    The agent is a glass tile with a dark spark; a thin light runs round its
    rim only while it works. */
 [data-theme='light'] body {
-  background: #d0cdc9;
+  background: #e9e2d5;
 }
 [data-theme='light'] .atmo {
   background:
-    radial-gradient(46% 52% at 24% 14%, rgba(255, 255, 253, 0.9) 0%, rgba(255, 255, 253, 0) 70%),
-    radial-gradient(38% 46% at 97% 0%, rgba(227, 60, 86, 0.25) 0%, rgba(227, 64, 88, 0.08) 48%, rgba(227, 64, 88, 0) 78%),
-    radial-gradient(30% 34% at 64% 112%, rgba(227, 90, 110, 0.1) 0%, rgba(227, 90, 110, 0) 72%),
-    radial-gradient(40% 46% at 2% 100%, rgba(255, 252, 246, 0.42) 0%, rgba(255, 252, 246, 0) 74%),
-    radial-gradient(52% 58% at 104% 104%, rgba(96, 92, 100, 0.62) 0%, rgba(96, 92, 100, 0) 72%),
-    linear-gradient(140deg, #e4e1dd 0%, #cfccc8 50%, #b6b3af 100%);
+    radial-gradient(70% 58% at 6% 2%, rgba(255, 240, 212, 0.85) 0%, rgba(255, 240, 212, 0) 60%),
+    radial-gradient(40% 46% at 99% -2%, rgba(227, 60, 86, 0.17) 0%, rgba(227, 64, 88, 0.05) 48%, rgba(227, 64, 88, 0) 78%),
+    radial-gradient(56% 50% at 96% 34%, rgba(206, 222, 238, 0.5) 0%, rgba(206, 222, 238, 0) 60%),
+    radial-gradient(58% 48% at 94% 102%, rgba(206, 180, 148, 0.6) 0%, rgba(206, 180, 148, 0) 60%),
+    radial-gradient(60% 50% at 2% 98%, rgba(212, 226, 238, 0.45) 0%, rgba(212, 226, 238, 0) 60%),
+    linear-gradient(140deg, #f8f4ec 0%, #eeebe5 52%, #e8decd 100%);
 }
 [data-theme='light'] .shell {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 46%, rgba(255, 255, 255, 0.14) 100%);
   backdrop-filter: blur(30px) saturate(125%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 0 34px rgba(255, 255, 255, 0.42), inset 0 0 6px rgba(255, 255, 255, 0.5),
-    inset 0 -1.5px 0 rgba(56, 44, 34, 0.05), 0 0 0 1px rgba(56, 44, 34, 0.07), 0 80px 140px -50px rgba(46, 36, 28, 0.6), 0 30px 60px -30px rgba(46, 36, 28, 0.32),
-    0 6px 14px -6px rgba(46, 36, 28, 0.14);
+    inset 0 -1.5px 0 rgba(56, 44, 34, 0.05), 0 0 0 1px rgba(56, 44, 34, 0.06), 0 80px 140px -50px rgba(86, 62, 36, 0.42), 0 30px 60px -30px rgba(86, 62, 36, 0.22),
+    0 6px 14px -6px rgba(86, 62, 36, 0.1);
 }
 
 /* ── panels: clear, like the window ──
@@ -3691,48 +3691,10 @@
 [data-theme='light'] .wsx-side .tally > div.ENCRYPT {
   --glow: rgba(255, 149, 0, 0.65);
 }
-/* Column heads are a shelf of frosted glass standing over the rows: lit along
-   its top edge, with a short shadow on the first row, and blurring whatever
-   scrolls under it. */
+/* Column heads are plain glass with one hairline under them: nothing white. */
 [data-theme='light'] .wsx-grid .grid thead th,
 [data-theme='light'] .tbl thead th {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.34));
-  backdrop-filter: blur(14px) saturate(120%);
-  border-bottom-color: transparent;
-  box-shadow: inset 0 1.5px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.08);
-}
-[data-theme='light'] .wsx-grid .grid thead th::after,
-[data-theme='light'] .tbl thead th::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: 12px;
-  background: linear-gradient(180deg, rgba(46, 36, 28, 0.13) 0%, rgba(46, 36, 28, 0.04) 45%, rgba(46, 36, 28, 0) 100%);
-  pointer-events: none;
-}
-[data-theme='light'] .wsx-grid .grid thead th:first-child,
-[data-theme='light'] .tbl thead th:first-child {
-  border-radius: 13px 0 0 13px;
-  box-shadow: inset 0 1.5px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.08), inset 1px 0 0 rgba(255, 255, 255, 0.9);
-}
-[data-theme='light'] .wsx-grid .grid thead th:last-child,
-[data-theme='light'] .tbl thead th:last-child {
-  border-radius: 0 13px 13px 0;
-  box-shadow: inset 0 1.5px 0 #fff, inset 0 -1px 0 rgba(56, 44, 34, 0.08), inset -1px 0 0 rgba(255, 255, 255, 0.9);
-}
-[data-theme='light'] .wsx-grid .grid thead th:first-child::after,
-[data-theme='light'] .tbl thead th:first-child::after {
-  mask-image: linear-gradient(90deg, transparent 4px, #000 18px);
-}
-[data-theme='light'] .wsx-grid .grid thead th:last-child::after,
-[data-theme='light'] .tbl thead th:last-child::after {
-  mask-image: linear-gradient(270deg, transparent 4px, #000 18px);
-}
-[data-theme='light'] .wsx-grid .grid thead th:only-child,
-[data-theme='light'] .tbl thead th:only-child {
-  border-radius: 13px;
+  border-bottom: 1px solid rgba(56, 44, 34, 0.11);
 }
 /* room for the selected tab's shadow, so it is not cut into a square */
 [data-theme='light'] .wsx-bar .pane-tabs {
