@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, ChartColumn, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { MixBar, ScoreRing, Spark, StackedColumns } from '../components/charts/Charts';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, Money, Panel, Rich, Score, Seg } from '../components/ui';
@@ -18,15 +18,15 @@ const share = fmtPct(TOTALS.flaggedValue / TOTALS.value, 1);
 
 /** The weekly brief, written for a minister's office. */
 const PARAS = [
-  tr('Across twelve ministries the platform is following **{v}** of contracts in 2026. Indicators are raised on **{f}** of that, {p} by value.', { v: iqd(TOTALS.value), f: iqd(TOTALS.flaggedValue), p: share }),
-  tr('The most urgent file is at the Ministry of Electricity: a **{v}** substation award whose objection period closes in three days. A ten-day hold is drafted and waits for an officer.', { v: iqd(186.4) }),
-  tr('Single-bid tenders are rising in Transport and Electricity. Education and Higher Education keep improving as more of their purchasing moves to open tender.'),
+  tr('Contract value monitored across 12 ministries in 2026 is **{v}**. Tenders with indicators account for **{f}**, or {p} of that value.', { v: iqd(TOTALS.value), f: iqd(TOTALS.flaggedValue), p: share }),
+  tr('Highest priority: a **{v}** substation award at the Ministry of Electricity. The objection period closes in three days. A ten-day hold has been drafted and is pending officer approval.', { v: iqd(186.4) }),
+  tr('The single-bid rate is rising at Transport and Electricity. Education and Higher Education continue to improve as more purchasing moves to open tender.'),
 ];
 const FIGS = [
-  { label: tr('Contract value followed'), value: <Money bn={TOTALS.value} />, note: tr('{n} tenders · 12 ministries', { n: fmtInt(TOTALS.tenders) }) },
-  { label: tr('Value with indicators'), value: <Money bn={TOTALS.flaggedValue} />, note: tr('{p} of value · {n} tenders', { p: share, n: fmtInt(TOTALS.flagged) }) },
-  { label: tr('Awards that can still be paused'), value: <>{TOTALS.pausable}</>, note: tr('{v}, before signature', { v: iqd(TOTALS.pausableValue) }), key: true },
-  { label: tr('Protected after review'), value: <Money bn={TOTALS.protectedValue} />, note: tr('Paused, re-tendered or repriced in 2026') },
+  { label: tr('Contract value monitored'), value: <Money bn={TOTALS.value} />, note: tr('{n} tenders · 12 ministries', { n: fmtInt(TOTALS.tenders) }) },
+  { label: tr('Flagged value'), value: <Money bn={TOTALS.flaggedValue} />, note: tr('{p} of value · {n} tenders', { p: share, n: fmtInt(TOTALS.flagged) }) },
+  { label: tr('High-risk awards pending signature'), value: <>{TOTALS.pausable}</>, note: tr('Total value {v}', { v: iqd(TOTALS.pausableValue) }), key: true },
+  { label: tr('Value protected'), value: <Money bn={TOTALS.protectedValue} />, note: tr('Paused, re-tendered or repriced in 2026') },
 ];
 
 const ASKS = [
@@ -43,25 +43,14 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
   const m = MINISTRIES.find((x) => x.id === sel)!;
 
   return (
-    <div className="view ministries">
-      <header className="pagehead mb-head">
-        <div className="ph-main">
-          <div className="crumb">
-            <ChartColumn size={14} />
-            <span>{tr('Weekly integrity brief')}</span>
-            <i />
-            <span>{tr('Week of 6 December 2026')}</span>
-          </div>
-          <h1>
-            {tr('Thirty-seven new leads this week.')}
-            <br />
-            <em>{tr('Twenty-three awards can still be paused.')}</em>
-          </h1>
-        </div>
-      </header>
-
+    <div className="ministries">
       <section className="mb-top">
         <article className="panel mb-lede">
+          <header className="mb-lede-head">
+            <span className="label">{tr('Weekly brief')}</span>
+            <span className="label">{tr('Week of 6 December 2026')}</span>
+          </header>
+          <h2>{tr('{a} new flagged tenders this week, {b} high-risk awards pending signature', { a: TOTALS.flaggedThisWeek, b: TOTALS.pausable })}</h2>
           <div className="mb-body">
             {PARAS.map((p, i) => (
               <p key={i}>
@@ -90,7 +79,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
           className="mb-score"
           serif
           title={tr('Ministry scorecard')}
-          sub={tr('2026 to date · twelve ministries')}
+          sub={tr('2026 to date · 12 ministries')}
           right={
             <>
               <span className="label">{tr('Sort')}</span>
@@ -112,12 +101,12 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
               <tr>
                 <th className="c-rank" />
                 <th>{tr('Ministry')}</th>
-                <th className="r">{tr('Followed')}</th>
-                <th>{tr('Value with indicators')}</th>
+                <th className="r">{tr('Monitored')}</th>
+                <th>{tr('Flagged value')}</th>
                 <th className="r">{tr('Single bid')}</th>
                 <th className="r">{tr('Bidders')}</th>
                 <th>
-                  {tr('How it buys')}
+                  {tr('Method mix')}
                   <span className="mix-key">
                     {METHODS.map((x, i) => (
                       <i key={x} title={x} style={{ background: MIX_COLORS[i] }} />
@@ -191,7 +180,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
               </span>
             ))}
             <span className="sp" />
-            <span className="muted">{tr('The index combines indicator rate, value at risk and competition. It ranks where to look first, not who is at fault.')}</span>
+            <span className="muted">{tr('The index combines indicator rate, flagged value and competition measures. It is used to prioritise review and does not indicate fault.')}</span>
           </div>
         </Panel>
 
@@ -200,7 +189,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
 
       <section className="mb-lower">
         <Panel
-          title={tr('Value with indicators, by month')}
+          title={tr('Flagged value by month')}
           sub={tr('IQD bn · 2026')}
           right={
             <div className="fam-legend">
@@ -217,7 +206,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
             <StackedColumns labels={MONTHS} series={FAMILIES} data={FLAGGED_BY_MONTH} colors={FAMILY_COLORS} unit={tr('bn')} height={236} />
           </div>
         </Panel>
-        <Panel className="mb-asks" serif title={tr('For decision this week')}>
+        <Panel className="mb-asks" serif title={tr('Decisions due this week')}>
           <ol>
             {ASKS.map((a) => (
               <li key={a.n}>
@@ -234,7 +223,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
               </li>
             ))}
           </ol>
-          <p className="mb-fine">{tr('Ministry names are real. Every figure, ranking and case on this page is synthetic and written for the demonstration.')}</p>
+          <p className="mb-fine">{tr('Ministry names are real. All figures, rankings and cases on this page are synthetic.')}</p>
         </Panel>
       </section>
     </div>
@@ -272,7 +261,7 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
       </div>
       <dl className="mp-compare">
         <div className="mp-cap">
-          <span className="label">{tr('Against the national figure')}</span>
+          <span className="label">{tr('Compared with the national average')}</span>
           <span className="nat-key">
             <i /> {tr('National')}
           </span>
@@ -290,7 +279,7 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
         ))}
       </dl>
       <div className="mp-files">
-        <span className="label">{tr("In this week's queue")}</span>
+        <span className="label">{tr('Priority tenders this week')}</span>
         {files.length ? (
           files.map((t) => (
             <button key={t.id} onClick={() => onOpenFile(t.id)}>

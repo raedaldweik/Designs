@@ -63,9 +63,9 @@ export const tenderById = (id: string) => TENDERS.find((t) => t.id === id);
  */
 export type StageGroup = 'open' | 'award' | 'signed';
 export const STAGE_SPLIT: { id: StageGroup; label: string; can: string; n: number; value: number }[] = [
-  { id: 'open', label: L('Tendering and evaluation', 'الإعلان والتحليل'), can: L('Can still be corrected', 'التصحيح ما زال ممكناً'), n: 434, value: 1150 },
-  { id: 'award', label: L('Awarded, not yet signed', 'أُحيلت ولم تُوقَّع بعد'), can: L('Can still be paused', 'التريّث ما زال ممكناً'), n: 71, value: 890 },
-  { id: 'signed', label: L('Signed, in delivery', 'موقّعة وقيد التنفيذ'), can: L('Monitor and recover', 'متابعة واسترداد'), n: 699, value: 1880 },
+  { id: 'open', label: L('Tendering and evaluation', 'الإعلان والتحليل'), can: L('Correction possible', 'التصحيح ممكن'), n: 434, value: 1150 },
+  { id: 'award', label: L('Awarded, pending signature', 'أُحيلت وبانتظار التوقيع'), can: L('Hold possible', 'التريّث ممكن'), n: 71, value: 890 },
+  { id: 'signed', label: L('Contract in delivery', 'عقود قيد التنفيذ'), can: L('Monitoring and recovery', 'متابعة واسترداد'), n: 699, value: 1880 },
 ];
 const GROUP: Record<number, StageGroup> = { 1: 'award', 2: 'award', 3: 'signed', 4: 'signed', 5: 'signed', 6: 'open', 7: 'open', 8: 'award', 9: 'award', 10: 'signed', 11: 'signed', 12: 'open' };
 export const stageGroup = (t: Tender): StageGroup => GROUP[t.n];

@@ -94,10 +94,10 @@
   margin-inline: 24px;
 }
 
-/* indicator library: the five stages as a strip, then sixteen cards in a 4 × 4 grid */
+/* indicator library: the six stages as a strip, then the indicator cards four to a row */
 .fb-phases {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: var(--gap);
 }

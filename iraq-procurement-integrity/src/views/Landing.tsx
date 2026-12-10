@@ -16,12 +16,12 @@ import { L, tr } from '../lib/i18n';
 const PLANE = { w: 1700, h: 1500, pad: [430, 530, 430, 530] as [number, number, number, number] };
 
 const BLURB: Record<Section, string> = {
-  oversight: tr('How much is at risk, where it sits and which awards can still be stopped.'),
-  tender: tr('Every flagged tender in one worklist: why it was flagged, what is at stake and what can be done.'),
-  networks: tr('Who really stands behind a bid: shared owners, addresses and accounts, and who wins in turn.'),
-  cases: tr('The decisions waiting for an officer, the evidence behind them and a record of every step.'),
-  ministries: tr('What leadership needs to know: competition, pricing, speed and where risk is rising.'),
-  fabric: tr('What is checked, which records it rests on and how far each indicator can be trusted.'),
+  oversight: tr('Contract value, flagged tenders and open cases by ministry and governorate.'),
+  tender: tr('Worklist of flagged tenders with risk score, primary indicator and available action.'),
+  networks: tr('Supplier risk register, ownership and account links, and award rotation analysis.'),
+  cases: tr('Pending decisions, review observations and the activity log for each case.'),
+  analytics: tr('Ministry benchmarking, root cause analysis and scenario simulation.'),
+  fabric: tr('Indicator library, data coverage by ministry, models and architecture.'),
 };
 
 export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; pending: number }) {
@@ -36,12 +36,12 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
   }, []);
 
   const figure: Record<Section, { v: React.ReactNode; l: string }> = {
-    oversight: { v: <Money bn={TOTALS.value} />, l: tr('under watch') },
-    tender: { v: fmtInt(TOTALS.flagged), l: tr('tenders flagged') },
-    networks: { v: RINGS.length, l: tr('rings detected') },
-    cases: { v: pending, l: tr('awaiting an officer') },
-    ministries: { v: MINISTRIES.length, l: tr('ministries compared') },
-    fabric: { v: INDICATORS.length, l: tr('indicators checked') },
+    oversight: { v: <Money bn={TOTALS.value} />, l: tr('monitored') },
+    tender: { v: fmtInt(TOTALS.flagged), l: tr('flagged tenders') },
+    networks: { v: RINGS.length, l: tr('supplier groups under review') },
+    cases: { v: pending, l: tr('decisions pending') },
+    analytics: { v: MINISTRIES.length, l: tr('ministries benchmarked') },
+    fabric: { v: INDICATORS.length, l: tr('indicators') },
   };
 
   return (
@@ -76,7 +76,7 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
       <main className="l-hero">
         <div className="l-kicker">
           <Sparkles size={14} />
-          {tr('Government contracts oversight')}
+          {tr('Public procurement oversight')}
         </div>
         <h1 className="display">
           {tr('National procurement')}
@@ -86,7 +86,7 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
         <div className="l-alt" lang={L('ar', 'en')}>
           {L('المنصة الوطنية لنزاهة العقود الحكومية', 'National Procurement Integrity Platform')}
         </div>
-        <p className="l-sub">{tr('Every tender, award and payment across the ministries, in one line of sight.')}</p>
+        <p className="l-sub">{tr('Risk monitoring, investigation and case management for tenders, awards and contracts across the ministries.')}</p>
 
         <div className="l-cta">
           <button className="btn primary lg" onClick={() => onEnter('oversight')}>
@@ -95,15 +95,15 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
           <div className="l-brief">
             <span className="l-brief-tag">{tr('Today')}</span>
             <span>
-              <b className="num">{fmtInt(TOTALS.flagged)}</b> {tr('tenders flagged')}
+              <b className="num">{fmtInt(TOTALS.flagged)}</b> {tr('flagged tenders')}
             </span>
             <i />
             <span>
-              <b className="num">{TOTALS.pausable}</b> {tr('risky awards not yet signed')}
+              <b className="num">{TOTALS.pausable}</b> {tr('high-risk awards pending signature')}
             </span>
             <i />
             <span>
-              <b className="num">{pending}</b> {tr('decisions waiting')}
+              <b className="num">{pending}</b> {tr('decisions pending')}
             </span>
           </div>
         </div>

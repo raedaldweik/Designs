@@ -6,7 +6,7 @@ import { Tenders } from './views/Tenders';
 import { TenderFile } from './views/TenderFile';
 import { Networks } from './views/Networks';
 import { CaseDesk } from './views/CaseDesk';
-import { Ministries } from './views/Ministries';
+import { Analytics, ANALYTICS_VIEWS, type AnalyticsView } from './views/Analytics';
 import { Fabric } from './views/Fabric';
 import { Assistant } from './components/Assistant';
 import { Emblem } from './components/ministry';
@@ -15,23 +15,25 @@ import { APPROVALS } from './data/cases';
 import { HERO_ID, tenderById } from './data/tenders';
 import { L, tr } from './lib/i18n';
 
-export type Tab = 'home' | 'oversight' | 'tender' | 'networks' | 'cases' | 'ministries' | 'fabric';
+export type Tab = 'home' | 'oversight' | 'tender' | 'networks' | 'cases' | 'analytics' | 'fabric';
 export type Section = Exclude<Tab, 'home'>;
 export type Decision = 'approved' | 'returned';
 export type Decisions = Partial<Record<string, Decision>>;
 
 export const SECTIONS: { id: Section; label: string; title: string; icon: typeof Radar }[] = [
-  { id: 'oversight', label: tr('Overview'), title: tr('National Overview'), icon: Radar },
-  { id: 'tender', label: tr('Tenders'), title: tr('Flagged Tenders'), icon: FileSearch },
-  { id: 'networks', label: tr('Suppliers'), title: tr('Supplier Networks'), icon: Waypoints },
-  { id: 'cases', label: tr('Cases'), title: tr('Case Desk'), icon: Gavel },
-  { id: 'ministries', label: tr('Ministries'), title: tr('Ministries Brief'), icon: ChartColumn },
-  { id: 'fabric', label: L('Method', 'المنهجية'), title: tr('Method and Data'), icon: Layers },
+  { id: 'oversight', label: tr('Overview'), title: tr('National overview'), icon: Radar },
+  { id: 'tender', label: tr('Tenders'), title: tr('Flagged tenders'), icon: FileSearch },
+  { id: 'networks', label: tr('Suppliers'), title: tr('Supplier networks'), icon: Waypoints },
+  { id: 'cases', label: tr('Cases'), title: tr('Case management'), icon: Gavel },
+  { id: 'analytics', label: tr('Analytics'), title: tr('Analytics'), icon: ChartColumn },
+  { id: 'fabric', label: L('Method', 'المنهجية'), title: tr('Methodology and data'), icon: Layers },
 ];
 
 function readHash(): { tab: Tab; id: string | null } {
   const [t, id] = window.location.hash.replace(/^#\/?/, '').split('/');
   const tab: Tab = SECTIONS.find((x) => x.id === t)?.id ?? 'home';
+  if (tab === 'networks') return { tab, id: id === 'register' ? id : null };
+  if (tab === 'analytics') return { tab, id: ANALYTICS_VIEWS.includes(id as AnalyticsView) ? id : null };
   const keepsId = tab === 'oversight' || tab === 'tender';
   return { tab, id: keepsId && id && tenderById(id) ? id : null };
 }
@@ -107,7 +109,7 @@ export default function App() {
   }, []);
 
   const go = useCallback((t: Tab, tid?: string | null) => {
-    const keepsId = t === 'oversight' || t === 'tender';
+    const keepsId = t === 'oversight' || t === 'tender' || t === 'analytics' || t === 'networks';
     const next = `#${t}${keepsId && tid ? `/${tid}` : ''}`;
     if (window.location.hash !== next) window.history.pushState(null, '', next);
     setRoute({ tab: t, id: keepsId ? (tid ?? null) : null });
@@ -168,9 +170,11 @@ export default function App() {
             {tab === 'oversight' && <Oversight selectedId={id} onSelect={(tid) => go('oversight', tid)} onOpenFile={(tid) => go('tender', tid)} onOpenCases={() => go('cases')} onAsk={() => setAsking(true)} onOpenTenders={() => go('tender')} />}
             {tab === 'tender' && !id && <Tenders onOpen={(tid) => go('tender', tid)} onOpenCases={() => go('cases')} />}
             {tab === 'tender' && id && <TenderFile id={id} decisions={decisions} onSelect={(tid) => go('tender', tid)} onBack={() => go('tender')} onOpenNetwork={() => go('networks')} onOpenCase={() => go('cases')} />}
-            {tab === 'networks' && <Networks onOpenFile={() => go('tender', HERO_ID)} />}
+            {tab === 'networks' && <Networks view={id === 'register' ? 'register' : 'graph'} onView={(v) => go('networks', v === 'register' ? v : null)} onOpenFile={() => go('tender', HERO_ID)} />}
             {tab === 'cases' && <CaseDesk decisions={decisions} setDecisions={setDecisions} onOpenFile={(tid) => go('tender', tid)} onOpenNetwork={() => go('networks')} />}
-            {tab === 'ministries' && <Ministries onOpenFile={(tid) => go('tender', tid)} />}
+            {tab === 'analytics' && (
+              <Analytics view={(id as AnalyticsView) ?? 'benchmarking'} onView={(v) => go('analytics', v === 'benchmarking' ? null : v)} onOpenFile={(tid) => go('tender', tid)} onOpenNetwork={() => go('networks')} onOpenTenders={() => go('tender')} />
+            )}
             {tab === 'fabric' && <Fabric />}
           </main>
         </div>

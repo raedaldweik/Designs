@@ -4,9 +4,9 @@ import { L } from '../lib/i18n';
 export const PIPELINE: { n: string; name: string; what: string; metric: string; gcp: string }[] = [
   { n: '01', name: L('Ingest', 'الاستلام'), what: L('Notices, bids, awards, contracts and payments arrive from each ministry on their own cadence', 'الإعلانات والعطاءات والإحالات والعقود والدفعات ترد من كل وزارة وفق وتيرتها'), metric: L('2.4M records / 30 d', '2.4 مليون سجل / 30 يوماً'), gcp: 'Pub/Sub · Datastream · Cloud Storage' },
   { n: '02', name: L('Read', 'القراءة'), what: L('Scanned tender documents become structured clauses, bills of quantities and committee rosters', 'وثائق المناقصات الممسوحة تتحول إلى فقرات وجداول كميات وقوائم لجان منظَّمة'), metric: L('41.3K documents / 30 d', '41.3 ألف وثيقة / 30 يوماً'), gcp: 'Document AI · Gemini' },
-  { n: '03', name: L('Resolve', 'التوحيد'), what: L('One supplier, many spellings: Arabic, Kurdish and Latin names matched to a single entity', 'مورّد واحد بتهجئات عدة: أسماء بالعربية والكردية واللاتينية تُطابَق على جهة واحدة'), metric: L('63K suppliers · 9.1K merged', '63 ألف مورّد · 9.1 ألف مدموج'), gcp: 'BigQuery · embeddings · vector search' },
+  { n: '03', name: L('Resolve', 'التوحيد'), what: L('Supplier names in Arabic, Kurdish and Latin script are matched to a single entity', 'أسماء المورّدين بالعربية والكردية واللاتينية تُطابَق على جهة واحدة'), metric: L('63K suppliers · 9.1K merged', '63 ألف مورّد · 9.1 ألف مدموج'), gcp: 'BigQuery · embeddings · vector search' },
   { n: '04', name: L('Link', 'الربط'), what: L('Owners, addresses, accounts, bids and awards joined into one graph', 'المالكون والعناوين والحسابات والعطاءات والإحالات في شبكة واحدة'), metric: L('1.9M relationships', '1.9 مليون علاقة'), gcp: 'Spanner Graph · BigQuery' },
-  { n: '05', name: L('Score', 'التقييم'), what: L('Sixteen indicators from rules, statistics, models and graph patterns give one explained score', 'ستة عشر مؤشراً من القواعد والإحصاء والنماذج وأنماط الشبكة تعطي درجة واحدة مفسَّرة'), metric: L('2,140 tenders scored / 30 d', '2,140 مناقصة مقيَّمة / 30 يوماً'), gcp: 'BigQuery ML · Vertex AI' },
+  { n: '05', name: L('Score', 'التقييم'), what: L('Indicators from rules, statistics, models and graph patterns are combined into one explained score', 'مؤشرات من القواعد والإحصاء والنماذج وأنماط الشبكة تُجمع في درجة واحدة مفسَّرة'), metric: L('2,140 tenders scored / 30 d', '2,140 مناقصة مقيَّمة / 30 يوماً'), gcp: 'BigQuery ML · Vertex AI' },
   { n: '06', name: L('Reason and act', 'التحليل والإجراء'), what: L('Agents assemble the case and draft the paperwork; an officer approves every action', 'الوكلاء الآليون يجمعون الملف ويصوغون المخاطبات، والموظف المختص يوافق على كل إجراء'), metric: L('6 agents · 14 tools', '6 وكلاء · 14 أداة'), gcp: 'Gemini · Agent Development Kit' },
 ];
 
@@ -48,15 +48,15 @@ export const MODELS: { name: string; job: string; method: string; gcp: string; m
   { name: L('Bid pattern', 'نمط العطاءات'), job: L('Separates independent bids from coordinated ones', 'يميّز العطاءات المستقلة من المنسَّقة'), method: L('Classifier', 'مصنِّف'), gcp: 'Vertex AI', metric: L('Precision at 100', 'الدقة عند أول 100'), value: '0.84' },
   { name: L('Entity match', 'مطابقة الجهات'), job: L('Same supplier across scripts and spellings', 'المورّد نفسه على اختلاف الخطوط والتهجئات'), method: L('Embeddings', 'تمثيلات متجهة'), gcp: 'BigQuery vector search', metric: 'F1', value: '0.93' },
   { name: L('Clause reader', 'قارئ الفقرات'), job: L('Finds restrictive clauses in tender documents', 'يجد الفقرات المقيِّدة في وثائق المناقصات'), method: 'Gemini', gcp: 'Vertex AI', metric: L('Reviewer agreement', 'توافق المراجعين'), value: '91%' },
-  { name: L('Ring finder', 'كاشف الحلقات'), job: L('Groups of firms that bid together and win in turn', 'مجموعات شركات تتقدّم معاً وتفوز بالتناوب'), method: L('Community detection', 'كشف المجموعات'), gcp: 'Spanner Graph', metric: L('Rings confirmed', 'حلقات مؤكَّدة'), value: L('7 of 9', '7 من 9') },
+  { name: L('Group detection', 'كشف المجموعات'), job: L('Groups of firms that bid together and win in turn', 'مجموعات شركات تتقدّم معاً وتفوز بالتناوب'), method: L('Community detection', 'كشف المجموعات'), gcp: 'Spanner Graph', metric: L('Groups confirmed', 'مجموعات مؤكَّدة'), value: L('7 of 9', '7 من 9') },
   { name: L('Site progress', 'تقدّم المواقع'), job: L('Built progress from imagery against payments', 'نسبة الإنجاز من الصور الفضائية مقابل الدفعات'), method: L('Change detection', 'كشف التغيّر'), gcp: 'Earth Engine', metric: L('Sites covered', 'مواقع مشمولة'), value: L('1.2K', '1.2 ألف') },
 ];
 
 export const GUARDRAILS: { title: string; text: string }[] = [
-  { title: L('Leads, not findings', 'مؤشرات لا استنتاجات'), text: L('An indicator opens a review. Only an officer can reach a conclusion.', 'المؤشر يفتح مراجعة، والاستنتاج للموظف المختص وحده.') },
-  { title: L('A person approves every action', 'إنسان يوافق على كل إجراء'), text: L('Agents read, compare and draft. Letters, holds and referrals wait for a named officer.', 'الوكلاء الآليون يقرأون ويقارنون ويصوغون. أما الكتب والتريّث والرفع فتنتظر موظفاً مسمّى.') },
-  { title: L('Every figure has a source', 'لكل رقم مصدر'), text: L('Scores list their drivers; answers cite the tender, clause or record they came from.', 'الدرجات تُعرض مع أسبابها، والإجابات تذكر المناقصة أو الفقرة أو السجل الذي استندت إليه.') },
-  { title: L('Access is recorded', 'كل دخول مسجَّل'), text: L('Each view, query and decision is written to an audit trail.', 'كل اطلاع واستعلام وقرار يُدوَّن في سجل تدقيق.') },
+  { title: L('Review-only indicators', 'مؤشرات لأغراض المراجعة'), text: L('An indicator opens a review. Conclusions are reached by an officer.', 'المؤشر يفتح مراجعة، والاستنتاج يعود إلى الموظف المختص.') },
+  { title: L('Officer approval', 'موافقة الموظف المختص'), text: L('Agents read, compare and draft. Letters, holds and referrals require approval by a named officer.', 'الوكلاء الآليون يقرأون ويقارنون ويصوغون. الكتب والتريّث والرفع تتطلب موافقة موظف مسمّى.') },
+  { title: L('Source traceability', 'الإسناد إلى المصدر'), text: L('Scores list their drivers. Answers cite the tender, clause or record they are based on.', 'الدرجات تُعرض مع أسبابها، والإجابات تذكر المناقصة أو الفقرة أو السجل الذي استندت إليه.') },
+  { title: L('Audit trail', 'سجل التدقيق'), text: L('Every view, query and decision is logged.', 'كل اطلاع واستعلام وقرار يُدوَّن في سجل التدقيق.') },
 ];
 
 /** Which record types each ministry sends, and in what state. Synthetic; this is the first thing a data owner asks. */

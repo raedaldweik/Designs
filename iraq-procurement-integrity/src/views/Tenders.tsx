@@ -40,12 +40,11 @@ export function Tenders({ onOpen, onOpenCases }: { onOpen: (id: string) => void;
     <div className="view tenders">
       <PageHead
         icon={FileSearch}
-        crumb={[tr('Tenders'), tr('Flagged for review')]}
-        title={tr('{n} tenders need a second look.', { n: fmtInt(TOTALS.flagged) })}
-        quiet={tr('{n} are awarded but not yet signed.', { n: award.n })}
-        stack
+        crumb={[tr('Tenders'), tr('Worklist')]}
+        title={tr('Flagged tenders')}
+        lede={tr('{n} tenders with one or more indicators in 2026. {m} are awarded and pending signature.', { n: fmtInt(TOTALS.flagged), m: award.n })}
       >
-        <Metric label={tr('Value with indicators')} value={<Money bn={TOTALS.flaggedValue} />} />
+        <Metric label={tr('Flagged value')} value={<Money bn={TOTALS.flaggedValue} />} />
         <Metric label={tr('Share of contract value')} value={fmtPct(TOTALS.flaggedValue / TOTALS.value, 1)} />
         <Metric label={tr('With an open case')} value={OPEN_CASES} />
       </PageHead>
@@ -93,9 +92,9 @@ export function Tenders({ onOpen, onOpenCases }: { onOpen: (id: string) => void;
         </header>
         <div className="tn-filters">
           <div className="tn-filter">
-            <span>{tr('Concern')}</span>
+            <span>{tr('Indicator family')}</span>
             <Seg
-              label={tr('Concern')}
+              label={tr('Indicator family')}
               value={family}
               onChange={setFamily}
               options={[{ v: 'all' as const, label: tr('All') }, ...FAMILY_ORDER.map((f) => ({ v: f, label: FAMILY_LABEL[f] }))]}
@@ -133,8 +132,8 @@ export function Tenders({ onOpen, onOpenCases }: { onOpen: (id: string) => void;
                 <th>{tr('Tender')}</th>
                 <th>{tr('Ministry')}</th>
                 <th className="r">{tr('Value')}</th>
-                <th>{tr('Main concern')}</th>
-                <th>{tr('What can be done')}</th>
+                <th>{tr('Primary indicator')}</th>
+                <th>{tr('Available action')}</th>
                 <th>{tr('Case')}</th>
                 <th />
               </tr>
@@ -214,7 +213,7 @@ export function Tenders({ onOpen, onOpenCases }: { onOpen: (id: string) => void;
           </span>
           <span className="sp" />
           <button className="btn ghost sm" onClick={onOpenCases}>
-            {tr('Go to the case desk')} <ChevronRight size={13} className="flip" />
+            {tr('Go to cases')} <ChevronRight size={13} className="flip" />
           </button>
         </footer>
       </section>

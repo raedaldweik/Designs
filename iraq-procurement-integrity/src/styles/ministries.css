@@ -525,3 +525,19 @@
     position: static;
   }
 }
+
+/* the weekly brief: dateline, headline, three short paragraphs */
+.mb-lede-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.mb-lede h2 {
+  margin-bottom: 14px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  text-wrap: balance;
+}

@@ -8,20 +8,20 @@ export const TURNS: Record<string, Turn> = {
   pause: {
     q: L('Which awards should be paused this week?', 'ما الإحالات التي ينبغي التريّث فيها هذا الأسبوع؟'),
     a: {
-      lead: L('23 high-risk awards are recommended but not yet signed, worth IQD 612 bn. Three matter most:', 'هناك 23 إحالة عالية الخطورة موصى بها ولم تُوقَّع بعد، قيمتها 612 مليار د.ع. أهمها ثلاث:'),
+      lead: L('23 high-risk awards are recommended but not yet signed, with a total value of IQD 612 bn. The three highest-priority awards:', 'هناك 23 إحالة عالية الخطورة موصى بها ولم تُوقَّع بعد، قيمتها الإجمالية 612 مليار د.ع. أعلاها أولوية ثلاث:'),
       points: [
         L('**Basra North substations**, IQD 186.4 bn, score 94. The specification admits one model and two rival bidders share a director. The objection period closes in three days.', '**محطات شمال البصرة**، 186.4 مليار د.ع، الدرجة 94. المواصفة لا تقبل إلا طرازاً واحداً، ومتنافسان يشتركان في مدير مفوّض. مدة الاعتراض تنتهي بعد ثلاثة أيام.'),
-        L('**MRI and CT systems**, IQD 64.2 bn, score 88. Unit prices are 42% above comparable contracts and one distributor stands behind all three bids.', '**أجهزة الرنين والمفراس**، 64.2 مليار د.ع، الدرجة 88. أسعار الوحدات أعلى بنسبة 42% من العقود المماثلة، وموزّع واحد يقف خلف العطاءات الثلاثة.'),
+        L('**MRI and CT systems**, IQD 64.2 bn, score 88. Unit prices are 42% above comparable contracts and all three bids are linked to one distributor.', '**أجهزة الرنين والمفراس**، 64.2 مليار د.ع، الدرجة 88. أسعار الوحدات أعلى بنسبة 42% من العقود المماثلة، وموزّع واحد يقف خلف العطاءات الثلاثة.'),
         L('**Dhi Qar pumping stations**, IQD 28.3 bn, score 77. Four firms have rotated wins across nine tenders.', '**محطات ضخ ذي قار**، 28.3 مليار د.ع، الدرجة 77. أربع شركات تناوبت على الفوز في تسع مناقصات.'),
       ],
-      close: L('These are leads for review. A hold on the first is drafted and waiting for an officer.', 'هذه مؤشرات تستدعي المراجعة. كتاب التريّث في الأولى مُعدّ وينتظر الموظف المختص.'),
+      close: L('These are indicators for review. A hold on the first has been drafted and is pending officer approval.', 'هذه مؤشرات تستدعي المراجعة. كتاب التريّث في الأولى مُعدّ وينتظر الموظف المختص.'),
     },
     cites: [HERO_ID, 'MOH-2026-T-1162', 'MOWR-2026-T-0388'],
   },
   why: {
     q: L('Why is the Basra substation tender scored 94?', 'لماذا درجة مناقصة محطات البصرة 94؟'),
     a: {
-      lead: L('Six indicators from four independent methods point the same way:', 'ستة مؤشرات من أربع طرائق مستقلة تشير إلى الاتجاه نفسه:'),
+      lead: L('Six indicators were raised by four detection methods:', 'ستة مؤشرات صدرت عن أربع طرائق كشف:'),
       points: [
         L('**Document.** Clauses 4.2.3 and 4.2.4 require one model and one laboratory.', '**الوثيقة.** الفقرتان 4.2.3 و4.2.4 تشترطان طرازاً واحداً ومختبراً واحداً.'),
         L('**Network.** The winner and the second bidder share a director and an address.', '**الشبكة.** الفائز وصاحب العطاء الثاني يشتركان في المدير المفوّض والعنوان.'),
@@ -29,7 +29,7 @@ export const TURNS: Record<string, Turn> = {
         L('**Timeline.** Nine days to bid and one day to evaluate; the winner was registered five months earlier.', '**التوقيتات.** تسعة أيام للتقديم ويوم واحد للتحليل، والشركة الفائزة سُجّلت قبل خمسة أشهر.'),
       ],
     },
-    cites: [HERO_ID, L('Clause 4.2.3', 'الفقرة 4.2.3'), L('Ring · Southern substations', 'حلقة · محطات الجنوب')],
+    cites: [HERO_ID, L('Clause 4.2.3', 'الفقرة 4.2.3'), L('Group · Southern substations', 'مجموعة · محطات الجنوب')],
   },
   /** the same question in the other language, to show that the assistant answers in the language it is asked in */
   other: {
@@ -42,7 +42,7 @@ export const TURNS: Record<string, Turn> = {
         L('**نمط تناوب** بين أربع شركات فازت بست إحالات في البصرة وميسان وذي قار منذ آذار 2025.', '**A rotation pattern** among four firms that have won six awards in Basra, Maysan and Dhi Qar since March 2025.'),
         L('**مدد تقديم قصيرة**: 14 مناقصة أُعطيت أقل من نصف المدة المعتادة.', '**Short submission windows**: 14 tenders allowed less than half the usual time.'),
       ],
-      close: L('هذه مؤشرات تستدعي المراجعة وليست استنتاجات.', 'These are leads for review, not findings.'),
+      close: L('هذه مؤشرات تستدعي المراجعة وليست استنتاجات.', 'These are indicators for review and do not establish wrongdoing.'),
     },
     cites: [HERO_ID, L('MOE · November', 'الكهرباء · تشرين الثاني')],
   },

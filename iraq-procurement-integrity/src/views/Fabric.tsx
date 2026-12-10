@@ -30,10 +30,9 @@ export function Fabric() {
     <div className="view fabric">
       <PageHead
         icon={Layers}
-        crumb={[tr('Method and data'), tr('What is checked')]}
-        title={tr('What is checked,')}
-        quiet={tr('and how far to trust it.')}
-        lede={tr('Sixteen indicators run on the records the ministries send. This page shows what each one looks for, how often officers agreed with it, and where the records are incomplete.')}
+        crumb={[tr('Methodology'), tr('Indicators and data')]}
+        title={tr('Methodology and data')}
+        lede={tr('{n} indicators across six procurement stages, with review outcomes, data coverage by ministry and the processing architecture.', { n: INDICATORS.length })}
       >
         <Metric label={tr('Indicators')} value={INDICATORS.length} />
         <Metric label={tr('Upheld on review')} value={fmtPct(UPHELD_OVERALL)} />
@@ -55,7 +54,7 @@ export function Fabric() {
       <Panel
         className="fb-card"
         serif
-        title={tr('What it checks')}
+        title={tr('Indicator library')}
         sub={tr('{a} indicators · {b} raised in 2026 · {c} upheld on review', { a: INDICATORS.length, b: fmtInt(TOTAL_FLAGS), c: fmtPct(UPHELD_OVERALL) })}
         right={
           <Seg
@@ -66,7 +65,7 @@ export function Fabric() {
           />
         }
       >
-        {/* the five stages a tender passes through; click one to isolate its indicators */}
+        {/* the six stages a tender passes through; click one to isolate its indicators */}
         <ol className="fb-phases">
           {PHASES.map((p, pi) => {
             const n = INDICATORS.filter((i) => i.phase === p).reduce((a, i) => a + i.count, 0);
@@ -112,7 +111,7 @@ export function Fabric() {
         </ul>
         <p className="fb-fine">
           <Info size={13} />
-          {tr('Upheld means the reviewing officer agreed the indicator was a fair reason to look. It is not a finding of wrongdoing.')}
+          {tr('Upheld: the reviewing officer confirmed the indicator as valid grounds for review. It does not mean wrongdoing was established.')}
         </p>
       </Panel>
 
@@ -121,7 +120,7 @@ export function Fabric() {
         <Panel
           className="fb-cov"
           serif
-          title={tr('Which records are connected')}
+          title={tr('Data coverage by ministry')}
           sub={tr('{n} ministries · six record types', { n: COVERAGE.length })}
         >
           <div className="pb">
@@ -201,13 +200,13 @@ export function Fabric() {
             </table>
             <p className="fb-fine">
               <Info size={13} />
-              {tr('Where a record type is missing, the indicators that need it do not run. A low score there means less was checked, not that less is wrong.')}
+              {tr('Indicators that depend on a missing record type are not calculated. A low score in those ministries reflects reduced coverage.')}
             </p>
           </div>
           {tip.el}
         </Panel>
 
-        <Panel title={tr('Sources')} sub={tr('{n} feeds, each owned by the body that keeps the record', { n: SOURCES.length })}>
+        <Panel title={tr('Data sources')} sub={tr('{n} feeds, each owned by the body that keeps the record', { n: SOURCES.length })}>
           <div className="pb">
             <table className="fb-table">
               <thead>
@@ -241,8 +240,8 @@ export function Fabric() {
       {/* ── how it is built ── */}
       <header className="fb-sechead">
         <div>
-          <h2 className="display">{tr('How it is built')}</h2>
-          <p>{tr('Six stages turn ministry records into leads an officer can act on.')}</p>
+          <h2 className="display">{tr('Architecture')}</h2>
+          <p>{tr('Six processing stages, from ingestion to case preparation.')}</p>
         </div>
         <Seg
           label={tr('Pipeline view')}
@@ -277,7 +276,7 @@ export function Fabric() {
       </ol>
 
       <div className="fb-two built">
-        <Panel title={tr('Models')} sub={tr('What each one is for, and how it is judged')} right={<SimTag label={tr('Illustrative metrics')} />}>
+        <Panel title={tr('Models')} sub={tr('Purpose and evaluation metric')} right={<SimTag label={tr('Illustrative metrics')} />}>
           <ul className="fb-models">
             {MODELS.map((m) => (
               <li key={m.name}>
@@ -296,7 +295,7 @@ export function Fabric() {
             ))}
           </ul>
         </Panel>
-        <Panel serif title={tr('What is real in this demonstration')} sub={tr('{a} running · {b} scripted', { a: live, b: LEDGER.length - live })}>
+        <Panel serif title={tr('Demonstration scope')} sub={tr('{a} running · {b} scripted', { a: live, b: LEDGER.length - live })}>
           <div className="pb">
             <table className="fb-table led">
               <thead>

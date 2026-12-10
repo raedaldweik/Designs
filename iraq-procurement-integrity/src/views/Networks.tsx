@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
-import { ArrowUpRight, Building2, FileText, Info, Landmark, MapPin, Phone, User, Waypoints } from 'lucide-react';
+import { ArrowUpRight, Building2, FileText, Info, Landmark, ListChecks, MapPin, Phone, User, Waypoints } from 'lucide-react';
 import { AiTag, ImplTag, Metric, Money, PageHead, Score, useSize, useTip } from '../components/ui';
 import { EVIDENCE, LINK_LABEL, LINKS, NODES, RINGS, ROTATION, VARIANTS, type GNode, type LinkKind, type NodeKind } from '../data/network';
 import { fmtCompact, fmtPct, iqdBare } from '../lib/format';
 import { tr } from '../lib/i18n';
+import { SupplierRegister } from './SupplierRegister';
+
+export type SupplierView = 'graph' | 'register';
 
 type SimNode = GNode & SimulationNodeDatum;
 type SimLink = SimulationLinkDatum<SimNode> & { kind: LinkKind };
@@ -56,7 +59,7 @@ function layout(w: number, h: number): { nodes: Placed[]; links: { a: Placed; b:
   };
 }
 
-export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
+export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onView: (v: SupplierView) => void; onOpenFile: () => void }) {
   const [ringId, setRingId] = useState('south');
   const [hover, setHover] = useState<string | null>(null);
   const [ref, { w, h }] = useSize<HTMLDivElement>();
@@ -85,20 +88,39 @@ export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
   const lit = (n: GNode) => (near ? near.has(n.id) : n.ring === ringId);
 
   return (
-    <div className="view networks">
+    <div className={`view networks ${view === 'register' ? 'is-register' : ''}`}>
       <PageHead
         icon={Waypoints}
-        crumb={[tr('Supplier networks'), tr('Entity graph')]}
-        title={tr('Who stands behind')}
-        quiet={tr('the bids')}
-        lede={tr('Owners, addresses, phone numbers and bank accounts joined across every source. Firms that look like rivals on paper sometimes turn out to be one group.')}
+        crumb={[tr('Suppliers'), view === 'register' ? tr('Risk register') : tr('Networks')]}
+        title={tr('Supplier networks')}
+        lede={tr('Ownership, address, phone and bank account links between suppliers, resolved across all data sources.')}
       >
         <Metric label={tr('Suppliers resolved')} value={fmtCompact(63000)} />
         <Metric label={tr('Relationships')} value={fmtCompact(1900000)} />
-        <Metric label={tr('Rings under review')} value={9} />
+        <Metric label={tr('Groups under review')} value={9} />
       </PageHead>
 
-      <div className="nw-body">
+      <div className="an-tabs" role="tablist" aria-label={tr('Supplier views')}>
+        <button role="tab" aria-selected={view === 'graph'} onClick={() => onView('graph')}>
+          <Waypoints size={15} strokeWidth={1.9} />
+          {tr('Networks')}
+        </button>
+        <button role="tab" aria-selected={view === 'register'} onClick={() => onView('register')}>
+          <ListChecks size={15} strokeWidth={1.9} />
+          {tr('Risk register')}
+        </button>
+      </div>
+
+      {view === 'register' && (
+        <SupplierRegister
+          onOpenGroup={(id) => {
+            setRingId(id);
+            onView('graph');
+          }}
+        />
+      )}
+
+      <div className="nw-body" hidden={view === 'register'}>
         <div className="nw-canvas" ref={ref}>
           {g && hull && (
             <svg width={w} height={h} role="group" aria-label={tr('Graph of suppliers, people, shared attributes and tenders')}>
@@ -111,8 +133,8 @@ export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
               </defs>
               <circle cx={hull.cx} cy={hull.cy} r={hull.r} fill="url(#nw-hull)" className="nw-hull" />
               <circle cx={hull.cx} cy={hull.cy} r={hull.r - 10} className="nw-hull-ring" />
-              <text x={hull.cx} y={hull.cy - hull.r + 4} className="nw-hull-label">
-                {tr('{name} ring', { name: ring.name })}
+              <text x={hull.cx} y={Math.max(84, hull.cy - hull.r + 4)} className="nw-hull-label">
+                {tr('{name} group', { name: ring.name })}
               </text>
 
               <g className="nw-links">
@@ -165,7 +187,7 @@ export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
             </svg>
           )}
 
-          <div className="nw-chips" role="group" aria-label={tr('Rings')}>
+          <div className="nw-chips" role="group" aria-label={tr('Connected groups')}>
             {RINGS.map((r) => (
               <button key={r.id} aria-pressed={r.id === ringId} onClick={() => setRingId(r.id)}>
                 {r.name}
@@ -224,7 +246,7 @@ export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
             <div className="nw-d-scroll">
               <section>
                 <h4>
-                  {tr('Six awards, taken in turn')} <AiTag kind="graph" label={tr('Rotation')} />
+                  {tr('Award rotation')} <AiTag kind="graph" label={tr('Rotation')} />
                 </h4>
                 <table className="rot">
                   <thead>
@@ -264,7 +286,7 @@ export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
 
               <section>
                 <h4>
-                  {tr('What links them')} <AiTag kind="sql" label={tr('Sources')} />
+                  {tr('Link evidence')} <AiTag kind="sql" label={tr('Sources')} />
                 </h4>
                 <ul className="ev">
                   {EVIDENCE.map((e) => (
@@ -284,7 +306,7 @@ export function Networks({ onOpenFile }: { onOpenFile: () => void }) {
 
               <section>
                 <h4>
-                  {tr('One firm, five spellings')} <AiTag kind="ml" label={tr('Entity match')} />
+                  {tr('Name matching')} <AiTag kind="ml" label={tr('Entity match')} />
                 </h4>
                 <ul className="variants">
                   {VARIANTS.map((v) => (

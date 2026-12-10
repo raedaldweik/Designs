@@ -4,7 +4,7 @@
   flex-direction: column;
   flex: none;
   height: calc(100vh - var(--bar) - 10px - var(--pad));
-  min-height: 800px;
+  min-height: 850px;
 }
 .networks .pagehead {
   padding-block: 8px 18px;
@@ -519,4 +519,83 @@
   .nw-body {
     grid-template-columns: minmax(0, 1fr) 380px;
   }
+}
+
+/* ── the two views of the page: the graph and the register ── */
+.networks .an-tabs {
+  margin-bottom: var(--gap);
+}
+.networks.is-register {
+  height: auto;
+  min-height: 0;
+}
+.nw-body[hidden] {
+  display: none;
+}
+.sr-panel {
+  padding-bottom: 4px;
+}
+.sr-table {
+  width: calc(100% - 36px);
+  margin-inline: 18px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+.sr-table th {
+  padding: 8px 12px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: start;
+  color: var(--text-3);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.sr-table td {
+  padding: 10px 12px;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sr-table .r {
+  text-align: end;
+}
+.sr-table tbody tr.link {
+  cursor: pointer;
+}
+.sr-table tbody tr.link:hover td,
+.sr-table tbody tr.link:focus-visible td {
+  background: rgba(255, 250, 240, 0.04);
+}
+.sr-table tbody tr:focus-visible {
+  outline: 0;
+}
+.sr-name b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.sr-name span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.sr-table td small {
+  margin-inline-start: 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.sr-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 420px;
+}
+.sr-go {
+  width: 24px;
+  color: var(--text-3);
+}
+.sr-table tbody tr.link:hover .sr-go {
+  color: var(--gold-hi);
 }

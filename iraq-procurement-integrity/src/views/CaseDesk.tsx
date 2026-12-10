@@ -13,8 +13,8 @@ const ICON = { workflow: Workflow, radar: Radar, scan: ScanText, scale: Scale, n
 const STEP_ICON: Record<string, typeof Workflow> = Object.fromEntries(AGENTS.map((a) => [a.name, ICON[a.icon as keyof typeof ICON]]));
 type Case = (typeof REGISTER)[number];
 
-const decisionsLine = (n: number) =>
-  AR ? `${arCount(n, 'قرار واحد', 'قراران', 'قرارات', 'قراراً')} بانتظارك.` : n === 1 ? 'One decision is waiting for you.' : `${n} decisions are waiting for you.`;
+const pendingLine = (n: number, d: string) =>
+  AR ? `${arCount(n, 'قرار واحد', 'قراران', 'قرارات', 'قراراً')} بانتظار البتّ. أقرب موعد خلال ${d}.` : `${n} ${n === 1 ? 'decision' : 'decisions'} pending. Nearest deadline in ${d}.`;
 const waiting = (n: number) =>
   n === 0 ? tr('All decisions taken') : AR ? `بانتظار ${arCount(n, 'قرار واحد', 'قرارين', 'قرارات', 'قراراً')}` : `Waiting on ${n} ${n === 1 ? 'decision' : 'decisions'}`;
 
@@ -30,17 +30,16 @@ export function CaseDesk({
   const pending = APPROVALS.filter((a) => !decisions[a.id]);
   const [sel, setSel] = useState(REGISTER[0].id);
   const c = REGISTER.find((x) => x.id === sel)!;
-  const pipe = [...STAGE_COUNTS.map((s, i) => ({ label: s.stage, n: s.n, note: tr('median {d} here', { d: daysShort(PIPELINE_DAYS[i]) }), done: false })), { label: tr('Resolved in 2026'), n: RESOLVED_YTD, note: tr('median {d} from detection', { d: daysShort(MEDIAN_DAYS_TO_RESOLVE) }), done: true }];
+  const pipe = [...STAGE_COUNTS.map((s, i) => ({ label: s.stage, n: s.n, note: tr('median {d} in stage', { d: daysShort(PIPELINE_DAYS[i]) }), done: false })), { label: tr('Resolved in 2026'), n: RESOLVED_YTD, note: tr('median {d} from detection', { d: daysShort(MEDIAN_DAYS_TO_RESOLVE) }), done: true }];
   const maxN = Math.max(...pipe.map((s) => s.n));
 
   return (
     <div className="view cases">
       <PageHead
         icon={Gavel}
-        crumb={[tr('Case desk'), tr('Duty officer')]}
-        title={pending.length ? decisionsLine(pending.length) : tr('Nothing is waiting for your decision.')}
-        quiet={pending.length ? tr('The first closes in {d}.', { d: daysLong(left.d) }) : tr('The queue is clear.')}
-        stack
+        crumb={[tr('Cases'), tr('Duty officer')]}
+        title={tr('Case management')}
+        lede={pending.length ? pendingLine(pending.length, daysLong(left.d)) : tr('No decisions pending.')}
       >
         <Metric label={tr('Open cases')} value={OPEN_CASES} />
         <Metric label={tr('Median days to resolve')} value={MEDIAN_DAYS_TO_RESOLVE} />
@@ -69,7 +68,7 @@ export function CaseDesk({
         <aside className="panel cd-queue">
           <header className="ph">
             <h3>
-              {tr('Queue')}
+              {tr('Case queue')}
               <span className="sub">{tr('{a} sample cases of {b}', { a: REGISTER.length, b: OPEN_CASES })}</span>
             </h3>
           </header>
@@ -192,7 +191,7 @@ function HeroCase({
         {/* ── decisions ── */}
         <section className="panel raised cd-dec">
           <header className="ph">
-            <h3 className="serif">{tr('Awaiting your decision')}</h3>
+            <h3 className="serif">{tr('Pending decisions')}</h3>
             <span className="sp" />
             <span className={`chip ${pending.length ? 'warn' : 'ok'}`}>{pending.length ? tr('{n} pending', { n: pending.length }) : tr('All decided')}</span>
           </header>
@@ -225,9 +224,9 @@ function HeroCase({
         {/* ── findings ── */}
         <section className="panel cd-found">
           <header className="ph">
-            <h3 className="serif">{tr('What the review found')}</h3>
+            <h3 className="serif">{tr('Review observations')}</h3>
             <span className="sp" />
-            <span className="muted small">{tr('Three observations, each with its source')}</span>
+            <span className="muted small">{tr('3 observations with source references')}</span>
           </header>
           <ul>
             {found.map(({ step, to, go }) => {
@@ -258,7 +257,7 @@ function HeroCase({
           <p className="lead-note cd-hitl">
             <ShieldCheck size={14} />
             <span>
-              <b>{tr('An officer decides.')}</b> {tr('Agents read, compare and draft. Anything that leaves the platform, a letter, a hold or a referral, waits for a named officer.')}
+              <b>{tr('Officer approval required.')}</b> {tr('Agents read, compare and draft. Letters, holds and referrals are issued only after approval by a named officer.')}
             </span>
           </p>
         </section>
@@ -268,8 +267,8 @@ function HeroCase({
       <Panel
         className="cd-run"
         serif
-        title={tr('How the review was done')}
-        sub={tr('{n} steps · 21 minutes · every step recorded', { n: STEPS.length })}
+        title={tr('Activity log')}
+        sub={tr('{n} steps · 21 minutes', { n: STEPS.length })}
         right={
           <>
             <SimTag label={tr('Scripted run')} />
@@ -378,7 +377,7 @@ function SampleCase({ c, onOpenFile, onOpenHero }: { c: Case; onOpenFile: (tende
         </div>
         {t && (
           <div className="wide">
-            <span>{tr('Main concern')}</span>
+            <span>{tr('Primary indicator')}</span>
             <b>{t.lead}</b>
           </div>
         )}

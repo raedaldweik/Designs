@@ -11,6 +11,7 @@ import './styles/tender.css';
 import './styles/network.css';
 import './styles/cases.css';
 import './styles/ministries.css';
+import './styles/analytics.css';
 import './styles/fabric.css';
 
 createRoot(document.getElementById('root')!).render(

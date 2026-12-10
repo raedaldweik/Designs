@@ -21,8 +21,8 @@ const METHOD_KIND = { rule: 'sql', stat: 'sql', ml: 'ml', graph: 'graph', genai:
 function whyText(t: Tender): string {
   if (t.id === HERO_ID)
     return L(
-      'Four independent methods agree. The specification admits a single model, the two losing bids track the winner line by line, and two of the three bidders share a director. The contract is not yet signed.',
-      'أربع طرائق مستقلة تتفق على النتيجة. المواصفة الفنية لا تقبل إلا طرازاً واحداً، والعطاءان الخاسران يتبعان عطاء الفائز بنداً بنداً، واثنان من المتقدمين الثلاثة يشتركان في مدير مفوّض واحد. العقد لم يُوقَّع بعد.',
+      'Six indicators from four detection methods. The specification admits a single model, the two losing bids follow the winning bid line by line, and two of the three bidders share a director. The contract has not been signed.',
+      'ستة مؤشرات من أربع طرائق كشف. المواصفة الفنية لا تقبل إلا طرازاً واحداً، والعطاءان الخاسران يتبعان العطاء الفائز بنداً بنداً، واثنان من المتقدمين الثلاثة يشتركان في مدير مفوّض واحد. العقد لم يُوقَّع بعد.',
     );
   const names = t.flags.map((f) => indicatorById(f).name);
   if (AR) return `${t.lead}. في الملف ${arCount(names.length, 'مؤشر واحد', 'مؤشران', 'مؤشرات', 'مؤشراً')}: ${names.join('، ')}.`;
@@ -121,14 +121,14 @@ export function Oversight({
       <section className="ov-kpis">
         <div className="panel kpi">
           <Stat
-            label={tr('Contract value under watch')}
+            label={tr('Contract value monitored')}
             value={<Money bn={TOTALS.value} />}
             note={`${usd(TOTALS.value)} · ${tr('{n} tenders', { n: fmtInt(TOTALS.tenders) })} · ${tr('2026 to date')}`}
           />
         </div>
         <div className="panel kpi">
           <Stat
-            label={tr('Flagged for review')}
+            label={tr('Flagged tenders')}
             value={fmtInt(TOTALS.flagged)}
             aside={
               <span className="delta bad">
@@ -143,12 +143,12 @@ export function Oversight({
           <Stat
             label={
               <>
-                <Hourglass size={13} strokeWidth={2.2} /> {tr('Can still be paused')}
+                <Hourglass size={13} strokeWidth={2.2} /> {tr('High-risk awards pending signature')}
               </>
             }
             value={TOTALS.pausable}
-            aside={<span className="delta gold">{tr('risky awards, not yet signed')}</span>}
-            note={tr('{v} before any commitment is made', { v: iqd(TOTALS.pausableValue) })}
+            aside={<span className="delta gold">{tr('score 70 or above')}</span>}
+            note={tr('{v} not yet committed', { v: iqd(TOTALS.pausableValue) })}
           />
         </div>
         <div className="panel kpi">
@@ -270,7 +270,7 @@ export function Oversight({
                 </div>
               ) : (
                 <div className="br-clock quiet">
-                  {tr('Last signal')} {ago(sel.mins)}
+                  {tr('Latest alert')} {ago(sel.mins)}
                 </div>
               )}
             </div>
@@ -279,7 +279,7 @@ export function Oversight({
           <div className="br-scroll">
             <div className="br-why">
               <div className="br-why-head">
-                <span className="label">{tr('Why it is flagged')}</span>
+                <span className="label">{tr('Risk summary')}</span>
                 <AiTag kind="genai" />
               </div>
               <p>{whyText(sel)}</p>
@@ -315,7 +315,7 @@ export function Oversight({
           <p className="lead-note">
             <Info size={13} />
             <span>
-              <b>{tr('Leads, not findings.')}</b> {tr('Only an officer reaches a conclusion.')}
+              <b>{tr('For review only.')}</b> {tr('Indicators do not establish wrongdoing.')}
             </span>
           </p>
         </section>
@@ -325,7 +325,7 @@ export function Oversight({
       <section className="ov-low">
         <div className="panel low-cell">
           <header>
-            <h4>{tr('Indicator mix')}</h4>
+            <h4>{tr('Flags by indicator')}</h4>
             <span className="muted small num">{tr('{a} flags on {b} tenders', { a: fmtInt(TOTAL_FLAGS), b: fmtInt(TOTALS.flagged) })}</span>
           </header>
           <BarList rows={topIndicators.map((i) => ({ key: i.id, label: i.name, value: i.count }))} fmt={fmtInt} />
@@ -380,9 +380,9 @@ export function Oversight({
         </div>
         <div className="panel low-cell">
           <header>
-            <h4>{tr('Latest signals')}</h4>
+            <h4>{tr('Recent alerts')}</h4>
             <button className="btn ghost sm" onClick={onOpenCases}>
-              {tr('Case desk')} <ArrowRight size={12} className="flip" />
+              {tr('Cases')} <ArrowRight size={12} className="flip" />
             </button>
           </header>
           <ul className="low-signals">

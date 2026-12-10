@@ -133,8 +133,8 @@ function FullFile({ decisions, onOpenNetwork, onOpenCase }: { decisions: Decisio
     <>
       <Assessment decisions={decisions} onOpenCase={onOpenCase} />
       <div className="tf-evhead">
-        <h2>{tr('The evidence')}</h2>
-        <span>{tr('Four sections, in the order the tender ran. Each indicator above points to the one that supports it.')}</span>
+        <h2>{tr('Evidence')}</h2>
+        <span>{tr('Sections follow the procurement timeline. Each risk driver links to its supporting section.')}</span>
       </div>
       <Lifecycle />
       <Bids />
@@ -143,7 +143,7 @@ function FullFile({ decisions, onOpenNetwork, onOpenCase }: { decisions: Decisio
       <p className="lead-note tf-fine">
         <Info size={13} />
         <span>
-          <b>{tr('Leads, not findings.')}</b> {tr('Every indicator here is a reason to look closer. None of them is a conclusion about any company or person.')}
+          <b>{tr('For review only.')}</b> {tr('Indicators identify matters for review. They do not establish wrongdoing by any company or person.')}
         </span>
       </p>
     </>
@@ -168,11 +168,11 @@ function Assessment({ decisions, onOpenCase }: { decisions: Decisions; onOpenCas
     <section className="tf-assess">
       <div className="panel raised as-card as-why">
         <header>
-          <h3>{tr('Why it is flagged')}</h3>
+          <h3>{tr('Risk drivers')}</h3>
           <span className="sp" />
           <AiTag kind="ml" label={tr('Explained')} />
         </header>
-        <p className="as-lead">{tr('Six indicators from four independent methods point the same way.')}</p>
+        <p className="as-lead">{tr('6 indicators raised by 4 detection methods')}</p>
         <ul className="as-drivers">
           {HERO.drivers.map((d) => {
             const ind = indicatorById(d.id);
@@ -198,21 +198,21 @@ function Assessment({ decisions, onOpenCase }: { decisions: Decisions; onOpenCas
           })}
         </ul>
         <footer className="as-total">
-          <span>{tr('Starting point {a} for this ministry and value band, plus {b} from indicators', { a: HERO.base, b: added })}</span>
+          <span>{tr('Baseline {a} for the ministry and value band, plus {b} from indicators', { a: HERO.base, b: added })}</span>
           <Score value={HERO.base + added} size={24} />
         </footer>
       </div>
 
       <div className="panel as-card as-stake">
         <header>
-          <h3>{tr('What is at stake')}</h3>
+          <h3>{tr('Financial exposure')}</h3>
           <span className="sp" />
           <AiTag kind="ml" label={tr('Price benchmark')} />
         </header>
         <div className="as-big">
           <Money bn={over} />
         </div>
-        <p className="as-lead">{tr('possible overpayment if the contract is signed at the recommended price')}</p>
+        <p className="as-lead">{tr('Estimated overpayment at the recommended bid price')}</p>
         <ul className="as-prices">
           {prices.map((p) => (
             <li key={p.label} className={p.tone}>
@@ -239,15 +239,15 @@ function Assessment({ decisions, onOpenCase }: { decisions: Decisions; onOpenCas
 
       <div className="panel as-card as-do">
         <header>
-          <h3>{tr('What can be done')}</h3>
+          <h3>{tr('Recommended actions')}</h3>
           <span className="sp" />
           <AiTag kind="agent" label={tr('Prepared')} />
         </header>
         <div className="as-window">
           <Hourglass size={15} />
           <span>
-            <b>{held ? tr('The signature is on hold.') : tr('The award can still be paused.')}</b>
-            {held ? tr('The hold is recorded in this file. The review can finish before any commitment.') : tr('Signature is planned for {d}. After that, the remedy is recovery.', { d: HERO.signature })}
+            <b>{held ? tr('Signature on hold') : tr('Hold available until signature')}</b>
+            {held ? tr('The hold is recorded in this file. No commitment is made until the review is complete.') : tr('Signature is planned for {d}. After signature, only recovery remains available.', { d: HERO.signature })}
           </span>
         </div>
         <ul className="tf-next">
@@ -280,9 +280,9 @@ function Lifecycle() {
     <section className="panel tf-life" id="ev-process">
       <header className="tf-sec">
         <h2>
-          <Ev id="process">{tr('From plan to signature')}</Ev>
+          <Ev id="process">{tr('Procurement timeline')}</Ev>
         </h2>
-        <span className="muted">{tr('117 days so far. Three steps carry an indicator.')}</span>
+        <span className="muted">{tr('117 days elapsed · 3 steps flagged')}</span>
         <span className="sp" />
         <AiTag kind="sql" label={tr('Timeline')} />
       </header>
@@ -340,7 +340,7 @@ function Lifecycle() {
 function Bids() {
   const win = HERO.bids[0].price;
   return (
-    <Panel id="ev-bids" className="tf-card" serif title={<Ev id="bids">{tr('Three bids, one pattern')}</Ev>} sub={tr('Prices in IQD bn')} right={<AiTag kind="ml" label={tr('Bid pattern')} />}>
+    <Panel id="ev-bids" className="tf-card" serif title={<Ev id="bids">{tr('Bid analysis')}</Ev>} sub={tr('Prices in IQD bn')} right={<AiTag kind="ml" label={tr('Bid pattern')} />}>
       <div className="tf-tablewrap">
         <table className="tf-table">
           <thead>
@@ -388,17 +388,17 @@ function Bids() {
       <div className="tf-charts">
         <figure>
           <figcaption>
-            <b>{tr('Unit prices, line by line')}</b>
+            <b>{tr('Unit price comparison')}</b>
             <span>{tr('Bidder B against the winner across {n} lines of the bill of quantities', { n: HERO.lineItems })}</span>
           </figcaption>
           <LineItemScatter />
           <p className="fig-note">
-            <Rich text={tr('Independent bids scatter. These sit on one line: B is **{p}** above A on almost every item, correlation **{r}**.', { p: fmtPct(HERO.ratioB - 1, 1), r: HERO.corr })} />
+            <Rich text={tr('Bidder B is **{p}** above bidder A on almost every line item (correlation **{r}**). Independent bids normally show wider variation.', { p: fmtPct(HERO.ratioB - 1, 1), r: HERO.corr })} />
           </p>
         </figure>
         <figure>
           <figcaption>
-            <b>{tr('Price against comparable contracts')}</b>
+            <b>{tr('Comparable contract prices')}</b>
             <span>{tr('Cost per MVA for twelve 132 kV substations since 2023, benchmark = 100')}</span>
           </figcaption>
           <Comparables />
@@ -537,7 +537,7 @@ function Evidence() {
       id="ev-doc"
       className="tf-card"
       serif
-      title={<Ev id="doc">{tr('What the document says')}</Ev>}
+      title={<Ev id="doc">{tr('Document analysis')}</Ev>}
       sub={tr('{n} pages read in Arabic', { n: HERO.docPages })}
       right={
         <>
@@ -606,7 +606,7 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
   const edge = (a: keyof typeof N, b: keyof typeof N) => <line x1={N[a][0]} y1={N[a][1]} x2={N[b][0]} y2={N[b][1]} />;
   const ring = RINGS[0];
   return (
-    <Panel id="ev-parties" className="tf-card" serif title={<Ev id="parties">{tr('Who the bidders are')}</Ev>} sub={tr('Three bidders, one group')} right={<AiTag kind="graph" />}>
+    <Panel id="ev-parties" className="tf-card" serif title={<Ev id="parties">{tr('Bidder relationships')}</Ev>} sub={tr('3 bidders · 1 connected group')} right={<AiTag kind="graph" />}>
       <div className="tf-parties">
         <div className="tf-graph">
           <svg className="mini-graph" viewBox="0 0 328 170" role="img" aria-label={tr('Bidders A and B share a director and an address; B and C share a phone number')}>
@@ -692,7 +692,7 @@ function SummaryFile({ t, onOpenHero, onOpenCase }: { t: Tender; onOpenHero: () 
   return (
     <div className="tf-summary">
       <div className="tf-sumgrid">
-        <Panel className="tf-card" serif title={tr('Why it is flagged')} sub={t.lead}>
+        <Panel className="tf-card" serif title={tr('Risk drivers')} sub={t.lead}>
           <ul className="sum-flags">
             {t.flags.map((f) => {
               const ind = indicatorById(f);
@@ -712,7 +712,7 @@ function SummaryFile({ t, onOpenHero, onOpenCase }: { t: Tender; onOpenHero: () 
         </Panel>
         <div className="panel as-card as-do">
           <header>
-            <h3>{tr('What can be done')}</h3>
+            <h3>{tr('Recommended actions')}</h3>
           </header>
           <div className="as-window">
             <Hourglass size={15} />
@@ -723,7 +723,7 @@ function SummaryFile({ t, onOpenHero, onOpenCase }: { t: Tender; onOpenHero: () 
           </div>
           <p className="as-lead">{c ? tr('Case {id} is open and sits with {who}.', { id: c.id, who: c.owner.replace(/\.$/, '') }) : tr('No case has been opened for this tender yet.')}</p>
           <button className="btn" onClick={onOpenCase}>
-            {tr('Go to the case desk')} <ArrowRight size={14} className="flip" />
+            {tr('Go to cases')} <ArrowRight size={14} className="flip" />
           </button>
         </div>
       </div>

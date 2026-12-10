@@ -76,7 +76,7 @@ export const METHODS = [L('Open tender', 'مناقصة عامة'), L('Limited in
 
 /** Flagged value by month and indicator family, IQD bn. Sums to TOTALS.flaggedValue. */
 export const MONTHS = [L('Jan', 'ك2'), L('Feb', 'شباط'), L('Mar', 'آذار'), L('Apr', 'نيسان'), L('May', 'أيار'), L('Jun', 'حزيران'), L('Jul', 'تموز'), L('Aug', 'آب'), L('Sep', 'أيلول'), L('Oct', 'ت1'), L('Nov', 'ت2')];
-export const FAMILIES = [L('Competition', 'المنافسة'), L('Pricing', 'التسعير'), L('Connected parties', 'الأطراف المرتبطة'), L('Contract changes', 'تغييرات العقود')];
+export const FAMILIES = [L('Competition', 'المنافسة'), L('Pricing', 'التسعير'), L('Connected parties', 'الأطراف المرتبطة'), L('Contract and payment', 'العقود والدفعات')];
 export const FLAGGED_BY_MONTH: number[][] = (() => {
   const shape = [0.066, 0.071, 0.078, 0.083, 0.088, 0.086, 0.092, 0.097, 0.104, 0.112, 0.123];
   const fam = [0.36, 0.27, 0.15, 0.22];
