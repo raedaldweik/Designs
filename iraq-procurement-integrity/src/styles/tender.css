@@ -1,68 +1,13 @@
 /* Tender File: one tender from notice to signature. An editorial page; the evidence is the design. */
 .tender {
-  display: grid;
-  grid-template-columns: 286px minmax(0, 1fr);
-  gap: 22px;
-  align-items: start;
-}
-
-/* ── the register on the left ── */
-.tf-list {
-  position: sticky;
-  top: calc(var(--bar) + 10px);
-  max-height: calc(100vh - var(--bar) - 10px - var(--pad));
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.tf-list ol {
-  overflow-y: auto;
-  padding: 0 8px 8px;
-}
-.tf-list li + li {
-  margin-top: 2px;
-}
-.tf-list button {
-  position: relative;
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  padding: 9px 10px;
-  border-radius: 14px;
-  transition: background 0.2s;
-}
-.tf-list button:hover {
-  background: rgba(255, 250, 240, 0.05);
-}
-.tf-list button.on {
-  background: rgba(201, 164, 92, 0.13);
-  box-shadow: inset 0 0 0 1px rgba(201, 164, 92, 0.34);
-}
-.tf-list button span {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.tf-list button b,
-.tf-list button em {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tf-list button span b {
-  font-size: 12.5px;
-  font-weight: 600;
-}
-.tf-list button em {
-  font-style: normal;
-  font-size: 11.5px;
-  color: var(--text-3);
+  display: block;
 }
 
 /* ── header ── */
 .tf-file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
   min-width: 0;
   animation: viewin 0.5s var(--ease) both;
 }
@@ -70,7 +15,7 @@
   display: flex;
   align-items: flex-end;
   gap: 32px;
-  padding: 18px 0 22px;
+  padding: 10px 0 14px;
 }
 .tf-title {
   flex: 1;
@@ -165,7 +110,6 @@
 /* ── lifecycle ── */
 .tf-life {
   padding: 20px 24px 24px;
-  margin-bottom: var(--gap);
 }
 .life {
   display: grid;
@@ -353,26 +297,7 @@
   background: var(--text);
 }
 
-/* ── body grid ── */
-.tf-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 372px;
-  gap: var(--gap);
-  align-items: start;
-}
-.tf-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  min-width: 0;
-}
-.tf-side {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  position: sticky;
-  top: calc(var(--bar) + 10px);
-}
+/* ── evidence cards ── */
 .tf-card {
   padding-bottom: 24px;
 }
@@ -685,75 +610,6 @@
   letter-spacing: -0.02em;
 }
 
-/* drivers */
-.drivers {
-  padding: 0 18px 16px;
-}
-.drivers li {
-  padding: 10px 0;
-  border-top: 1px solid var(--line-soft);
-}
-.drivers li.base,
-.drivers li.total {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.drivers li.base b {
-  font-size: 14px;
-  color: var(--text);
-}
-.drivers li.total {
-  padding-bottom: 0;
-  border-top: 1px solid var(--line-2);
-  font-weight: 600;
-  color: var(--text);
-}
-.drv-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.drv-top > b {
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.drv-top .pts {
-  font-size: 14px;
-  color: var(--sev-high);
-}
-.drv-top .aitag {
-  font-size: 11px;
-}
-.drv-bar {
-  height: 4px;
-  margin-top: 7px;
-  border-radius: 2px;
-  background: rgba(255, 244, 224, 0.07);
-}
-.drv-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--sev-high), var(--sev-critical));
-  animation: grow 0.9s var(--ease) both;
-  transform-origin: 0 50%;
-}
-[dir='rtl'] .drv-bar i {
-  background: linear-gradient(270deg, var(--sev-high), var(--sev-critical));
-  transform-origin: 100% 50%;
-}
-.drv-note {
-  display: block;
-  margin-top: 6px;
-  font-size: 11.5px;
-  color: var(--text-2);
-}
-
 /* mini graph */
 .mini-graph {
   display: block;
@@ -794,9 +650,9 @@
   font-weight: 500;
 }
 .mg-note {
-  margin: 10px 0 14px;
-  font-size: 12px;
-  line-height: 1.55;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+  line-height: 1.6;
   color: var(--text-2);
 }
 .mg-note b {
@@ -804,11 +660,11 @@
 }
 
 .tf-next {
-  padding: 0 18px 14px;
+  padding: 0;
 }
 .tf-next li {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr) auto;
   gap: 10px;
   padding: 9px 0;
   border-top: 1px solid var(--line-soft);
@@ -822,9 +678,18 @@
   font-size: 12.5px;
   font-weight: 600;
 }
-.tf-next span {
+.tf-next div span {
   font-size: 11.5px;
   color: var(--text-2);
+}
+.tf-next .chip {
+  align-self: start;
+}
+.tf-next li.approved svg {
+  color: var(--sev-low);
+}
+.tf-next li.returned svg {
+  color: var(--text-3);
 }
 
 /* summary records */
@@ -832,7 +697,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  max-width: 980px;
 }
 .sum-flags li {
   display: grid;
@@ -877,33 +741,6 @@
   color: var(--text-2);
 }
 
-@media (max-width: 1500px) {
-  .tender {
-    grid-template-columns: 244px minmax(0, 1fr);
-    gap: 16px;
-  }
-  .tf-grid {
-    grid-template-columns: minmax(0, 1fr) 330px;
-  }
-}
-@media (max-width: 1280px) {
-  .tender {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tf-list {
-    display: none;
-  }
-  .tf-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tf-side {
-    position: static;
-  }
-  .tf-head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
 .bid-name .alt {
   font-size: 12px;
   color: var(--text-3);
@@ -917,16 +754,445 @@
   font-family: 'Geist Variable', sans-serif;
 }
 
-/* The register heading stacks, so neither language wraps mid-phrase. */
-.tf-list .ph {
+/* ── the way back, and through the queue ── */
+.tf-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tf-back {
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.tf-back:hover {
+  border-color: var(--line-gold);
+  color: var(--text);
+}
+.tf-pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.tf-pager .num {
+  margin-inline-end: 6px;
+}
+.tf-pager .bar-btn[disabled] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* ── the assessment: why, how much, what now ── */
+.tf-assess {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: var(--gap);
+  align-items: stretch;
+}
+.as-card {
+  display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  padding: 20px 22px 20px;
+}
+.as-card > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.as-card > header h3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.as-why > header h3 {
+  color: var(--gold-hi);
+}
+.as-lead {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.as-why .as-lead {
+  font-size: 19px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  color: var(--text);
+}
+.as-drivers {
+  margin-top: 14px;
+}
+.as-drivers li {
+  border-top: 1px solid var(--line-soft);
+}
+.as-drivers button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 34px 40px;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 8px;
+  margin-inline: -8px;
+  width: calc(100% + 16px);
+  border-radius: 10px;
+  text-align: start;
+  transition: background 0.2s;
+}
+.as-drivers button:hover {
+  background: rgba(255, 250, 240, 0.05);
+}
+.as-name b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.as-name span {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.as-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 244, 224, 0.07);
+}
+.as-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--sev-high), var(--sev-critical));
+  animation: grow 0.9s var(--ease) both;
+  transform-origin: 0 50%;
+}
+[dir='rtl'] .as-bar i {
+  background: linear-gradient(270deg, var(--sev-high), var(--sev-critical));
+  transform-origin: 100% 50%;
+}
+.as-pts {
+  font-size: 14px;
+  text-align: end;
+  color: var(--sev-high);
+}
+.as-to {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  border-radius: var(--pill);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  background: rgba(255, 250, 240, 0.06);
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.as-drivers button:hover .as-to {
+  color: var(--ink);
+  background: var(--gold-hi);
+}
+.as-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-2);
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.as-big {
+  margin-top: 6px;
+  font-size: 46px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  color: var(--sev-critical);
+}
+.as-big small {
+  font-size: 0.4em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.as-big small:first-child {
+  margin-inline-end: 7px;
+}
+.as-big small.unit {
+  margin-inline-start: 6px;
+}
+.as-stake .as-lead {
+  margin-top: 6px;
+}
+.as-prices {
+  margin-top: 20px;
+}
+.as-prices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: baseline;
+  padding: 9px 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.as-prices li b {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.as-prices .as-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+}
+.as-prices .as-bar i {
+  border-radius: 3px;
+  background: #b6b2a8;
+}
+.as-prices li.hot b {
+  color: var(--sev-critical);
+}
+.as-prices li.hot .as-bar i {
+  background: var(--sev-critical);
+}
+.as-deltas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.as-deltas div {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 250, 240, 0.04);
 }
-.tf-list .ph .sp {
-  display: none;
+.as-deltas b {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
-.tf-list .ph h3,
-.tf-list .ph .num {
-  white-space: nowrap;
+.as-deltas span {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.as-fine {
+  margin-top: auto;
+  padding-top: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.as-fine b {
+  color: var(--text);
+}
+
+.as-window {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+  color: var(--gold-hi);
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.14), rgba(201, 164, 92, 0.05));
+  border: 1px solid rgba(201, 164, 92, 0.26);
+}
+.as-window svg {
+  flex: none;
+  margin-top: 3px;
+}
+.as-window span {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.as-window b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.as-do .tf-next {
+  margin-bottom: 14px;
+}
+.as-do .tf-next li:first-child {
+  border-top: 0;
+}
+.as-do .btn {
+  margin-top: auto;
+  width: 100%;
+}
+.as-do > .as-lead {
+  margin: 10px 0 16px;
+}
+
+/* ── the evidence, numbered ── */
+.tf-evhead {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 22px 4px 4px;
+}
+.tf-evhead h2 {
+  font-size: 24px;
+  font-weight: 580;
+  letter-spacing: -0.03em;
+}
+.tf-evhead span {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.ev-n {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-inline-end: 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--gold-hi);
+  background: rgba(201, 164, 92, 0.16);
+  border: 1px solid rgba(201, 164, 92, 0.28);
+  vertical-align: 2px;
+}
+[id^='ev-'] {
+  scroll-margin-top: calc(var(--bar) + 22px);
+}
+.tf-sec h2,
+.tf-card > .ph h3 {
+  display: flex;
+  align-items: center;
+}
+.tf-card > .ph h3 .sub {
+  margin-inline-start: 12px;
+}
+.tf-fine {
+  padding: 4px 6px 0;
+}
+
+/* who the bidders are */
+.tf-parties {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 32px;
+  align-items: start;
+}
+.tf-graph .mini-graph {
+  max-width: 400px;
+  margin-inline: auto;
+}
+.tf-graph {
+  padding: 16px 18px 18px;
+  border-radius: 16px;
+  background: rgba(255, 250, 240, 0.03);
+  border: 1px solid var(--line-soft);
+}
+.tf-links {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tf-ringfacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.tf-ringfacts > div {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 250, 240, 0.04);
+}
+.tf-ringfacts b {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.tf-ringfacts b small {
+  font-size: 0.5em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.tf-ringfacts b small:first-child {
+  margin-inline-end: 5px;
+}
+.tf-ringfacts span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.tf-records li {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.tf-records li:first-child {
+  border-top: 0;
+}
+.tf-records .chip {
+  justify-self: start;
+}
+.tf-rec-text b {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.tf-rec-text span {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.tf-rec-conf {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.tf-links .btn {
+  align-self: flex-start;
+}
+
+/* summary records */
+.tf-sumgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: stretch;
+}
+
+@media (max-width: 1240px) {
+  .tf-assess {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .as-why {
+    grid-column: 1 / -1;
+  }
+  .tf-parties {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tf-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.tf-nav .crumb {
+  margin-bottom: 0;
 }

@@ -25,12 +25,12 @@ export function Assistant({ onClose, onOpenFile }: { onClose: () => void; onOpen
   return (
     <>
       <div className="drawer-scrim" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label={tr('Ask Mizan')}>
+      <aside className="drawer" role="dialog" aria-label={tr('Assistant')}>
         <header className="drawer-head">
           <span className="spark-badge">
             <Sparkles size={15} />
           </span>
-          <h3>{tr('Ask Mizan')}</h3>
+          <h3>{tr('Assistant')}</h3>
           <SimTag label={tr('Scripted')} />
           <span className="sp" />
           <button className="bar-btn icon" onClick={onClose} aria-label={tr('Close')}>
@@ -90,7 +90,7 @@ export function Assistant({ onClose, onOpenFile }: { onClose: () => void; onOpen
             ))}
           </div>
           <label className="ask-input">
-            <input placeholder={tr('Ask in Arabic or English')} aria-label={tr('Ask Mizan')} />
+            <input placeholder={tr('Ask in Arabic or English')} aria-label={tr('Assistant')} />
             <button className="send" aria-label={tr('Send')}>
               <Send size={14} className="flip" />
             </button>

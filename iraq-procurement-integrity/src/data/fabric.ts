@@ -58,3 +58,34 @@ export const GUARDRAILS: { title: string; text: string }[] = [
   { title: L('Every figure has a source', 'لكل رقم مصدر'), text: L('Scores list their drivers; answers cite the tender, clause or record they came from.', 'الدرجات تُعرض مع أسبابها، والإجابات تذكر المناقصة أو الفقرة أو السجل الذي استندت إليه.') },
   { title: L('Access is recorded', 'كل دخول مسجَّل'), text: L('Each view, query and decision is written to an audit trail.', 'كل اطلاع واستعلام وقرار يُدوَّن في سجل تدقيق.') },
 ];
+
+/** Which record types each ministry sends, and in what state. Synthetic; this is the first thing a data owner asks. */
+export type FeedState = 'ok' | 'late' | 'part' | 'none';
+export const FEEDS = [L('Notices', 'الإعلانات'), L('Bids', 'العطاءات'), L('Documents', 'الوثائق'), L('Committees', 'اللجان'), L('Contracts', 'العقود'), L('Amendments', 'الملاحق')];
+export const FEED_STATE: Record<FeedState, string> = {
+  ok: L('Up to date', 'محدَّث'), late: L('Delayed', 'متأخر'), part: L('Partial', 'جزئي'), none: L('Not connected', 'غير مربوط'),
+};
+export const FEED_NOTE: Record<FeedState, string> = {
+  ok: L('Arriving on schedule and complete', 'يرد في موعده وكاملاً'),
+  late: L('Complete, but arriving behind schedule', 'كامل، لكنه يرد متأخراً عن موعده'),
+  part: L('Some directorates or periods are missing', 'بعض الدوائر أو المدد غير مشمولة'),
+  none: L('No feed yet; indicators that need it do not run', 'لا ربط بعد، والمؤشرات التي تعتمد عليه لا تعمل'),
+};
+const WEIGHT: Record<FeedState, number> = { ok: 1, late: 0.85, part: 0.5, none: 0 };
+const o = 'ok', l = 'late', p = 'part', x = 'none';
+export const COVERAGE: { ministry: string; feeds: FeedState[]; lastMins: number }[] = [
+  { ministry: 'moo', feeds: [o, o, o, o, o, o], lastMins: 8 },
+  { ministry: 'moe', feeds: [o, o, o, o, o, l], lastMins: 12 },
+  { ministry: 'moh', feeds: [o, o, o, l, o, o], lastMins: 35 },
+  { ministry: 'mot', feeds: [o, o, p, o, o, l], lastMins: 180 },
+  { ministry: 'mohe', feeds: [o, o, o, o, l, p], lastMins: 1500 },
+  { ministry: 'mowr', feeds: [o, o, p, o, o, p], lastMins: 240 },
+  { ministry: 'moch', feeds: [o, o, o, p, l, p], lastMins: 1440 },
+  { ministry: 'motr', feeds: [o, o, l, o, o, x], lastMins: 95 },
+  { ministry: 'moed', feeds: [o, o, p, p, l, x], lastMins: 4320 },
+  { ministry: 'moc', feeds: [o, l, o, x, o, x], lastMins: 2880 },
+  { ministry: 'moa', feeds: [o, o, l, x, p, x], lastMins: 5760 },
+  { ministry: 'moim', feeds: [o, p, p, x, o, x], lastMins: 7200 },
+];
+export const coverageOf = (feeds: FeedState[]) => feeds.reduce((a, f) => a + WEIGHT[f], 0) / feeds.length;
+export const COVERAGE_OVERALL = COVERAGE.reduce((a, c) => a + coverageOf(c.feeds), 0) / COVERAGE.length;

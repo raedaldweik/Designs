@@ -95,12 +95,12 @@ export function Stat({ label, value, note, aside }: { label: ReactNode; value: R
 }
 
 export function Panel({
-  title, sub, right, children, className = '', style, plain, serif,
+  title, sub, right, children, className = '', style, plain, serif, id,
 }: {
-  title?: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string; style?: CSSProperties; plain?: boolean; serif?: boolean;
+  title?: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string; style?: CSSProperties; plain?: boolean; serif?: boolean; id?: string;
 }) {
   return (
-    <section className={`panel ${className}`} style={style}>
+    <section id={id} className={`panel ${className}`} style={style}>
       {title && (
         <header className="ph">
           <h3 className={serif ? 'serif' : plain ? 'plain' : ''}>
@@ -202,9 +202,9 @@ export function LangButton() {
 
 /** The top of a page: where you are, the one thing the page says, and its figures. */
 export function PageHead({
-  icon: Icon, crumb, title, quiet, lede, children,
+  icon: Icon, crumb, title, quiet, lede, stack, children,
 }: {
-  icon?: typeof Languages; crumb: ReactNode[]; title: ReactNode; quiet?: ReactNode; lede?: ReactNode; children?: ReactNode;
+  icon?: typeof Languages; crumb: ReactNode[]; title: ReactNode; quiet?: ReactNode; lede?: ReactNode; stack?: boolean; children?: ReactNode;
 }) {
   return (
     <header className="pagehead">
@@ -218,7 +218,7 @@ export function PageHead({
             </span>
           ))}
         </div>
-        <h1>
+        <h1 className={stack ? 'stack' : undefined}>
           {title}
           {quiet && (
             <>

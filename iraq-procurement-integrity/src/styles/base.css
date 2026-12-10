@@ -1,7 +1,7 @@
 @import './fonts.css';
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   Mizan design system, "Sawad"
+   Design system, "Sawad"
    Iraq seen from orbit at night. Near-black surfaces, ivory type, one accent: gold.
    Red, orange and amber appear only as risk. Type is one modern grotesk (Geist) with
    its Arabic partner (Readex Pro); labels are sentence case, never tracked capitals.
@@ -549,6 +549,12 @@ ul {
   line-height: 1.04;
   text-wrap: balance;
 }
+.pagehead h1.stack {
+  text-wrap: wrap;
+}
+.pagehead h1.stack em {
+  display: block;
+}
 /* the second half of a headline, said more quietly */
 .pagehead h1 em,
 .quiet {
@@ -592,6 +598,16 @@ ul {
   letter-spacing: -0.035em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
+}
+.metric b small {
+  font-size: 0.56em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-3);
+  margin-inline: 0 5px;
+}
+.metric b small.unit {
+  margin-inline: 5px 0;
 }
 /* ───────────────────────── Surfaces ───────────────────────── */
 /* a card: soft fill, hairline edge, and a light that follows the pointer */

@@ -53,9 +53,38 @@ export const TENDERS: Tender[] = [
   T(11, 'MOA-2026-C-0418', L('Sprinkler irrigation systems, Wasit', 'منظومات الري بالرش، واسط'), 'moa', 'IQ.WA', L('Kut', 'الكوت'), 45.82, 32.5, 9.4, 62,
     ['prepay'], L('Imagery shows 31% complete against 70% paid', 'الصور الفضائية تُظهر إنجاز 31% مقابل صرف 70%'), L('In delivery', 'قيد التنفيذ'), 2950),
   T(12, 'MOIM-2026-T-0071', L('Spare parts for the fertiliser plant', 'مواد احتياطية لمعمل الأسمدة'), 'moim', 'IQ.BA', L('Khor Al-Zubair', 'خور الزبير'), 47.72, 30.2, 14.2, 58,
-    ['spec'], L('Specification revised after bids were opened', 'عُدّلت المواصفة بعد فتح العطاءات'), L('Evaluation', 'قيد التحليل'), 4100),
+    ['spec'], L('Specification revised after bids were opened', 'عُدّلت المواصفة بعد فتح العطاءات'), L('Evaluation', 'قيد التحليل'), 4100, true),
 ];
 export const tenderById = (id: string) => TENDERS.find((t) => t.id === id);
+
+/**
+ * Where a flagged tender sits in the process decides what can still be done about it.
+ * The three groups add up to the 1,204 flagged tenders and IQD 3,920 bn in TOTALS.
+ */
+export type StageGroup = 'open' | 'award' | 'signed';
+export const STAGE_SPLIT: { id: StageGroup; label: string; can: string; n: number; value: number }[] = [
+  { id: 'open', label: L('Tendering and evaluation', 'الإعلان والتحليل'), can: L('Can still be corrected', 'التصحيح ما زال ممكناً'), n: 434, value: 1150 },
+  { id: 'award', label: L('Awarded, not yet signed', 'أُحيلت ولم تُوقَّع بعد'), can: L('Can still be paused', 'التريّث ما زال ممكناً'), n: 71, value: 890 },
+  { id: 'signed', label: L('Signed, in delivery', 'موقّعة وقيد التنفيذ'), can: L('Monitor and recover', 'متابعة واسترداد'), n: 699, value: 1880 },
+];
+const GROUP: Record<number, StageGroup> = { 1: 'award', 2: 'award', 3: 'signed', 4: 'signed', 5: 'signed', 6: 'open', 7: 'open', 8: 'award', 9: 'award', 10: 'signed', 11: 'signed', 12: 'open' };
+export const stageGroup = (t: Tender): StageGroup => GROUP[t.n];
+/** The next date or fact that matters for each sample tender. */
+const NEXT: Record<number, string> = {
+  1: L('Objection period closes in 3 days', 'مدة الاعتراض تنتهي خلال 3 أيام'),
+  2: L('Signature due in 6 days', 'التوقيع خلال 6 أيام'),
+  3: L('Five variation orders so far', 'خمسة أوامر غيار حتى الآن'),
+  4: L('Signed in October', 'وُقّع في تشرين الأول'),
+  5: L('23 orders already placed', '23 أمر شراء صدرت'),
+  6: L('Evaluation report due in 11 days', 'محضر التحليل خلال 11 يوماً'),
+  7: L('Evaluation report due in 9 days', 'محضر التحليل خلال 9 أيام'),
+  8: L('Signature due in 14 days', 'التوقيع خلال 14 يوماً'),
+  9: L('Signature due in 12 days', 'التوقيع خلال 12 يوماً'),
+  10: L('Three amendments so far', 'ثلاثة ملاحق حتى الآن'),
+  11: L('70% of the value paid', 'صُرف 70% من القيمة'),
+  12: L('Evaluation under way', 'التحليل جارٍ'),
+};
+export const nextStep = (t: Tender) => NEXT[t.n];
 
 export const SEV_COUNTS = (['critical', 'high', 'medium', 'low'] as Severity[]).map((s) => ({ sev: s, n: TENDERS.filter((t) => t.sev === s).length }));
 
@@ -70,6 +99,7 @@ export const HERO = {
   estimate: 148.0, // ministry cost estimate, IQD bn
   benchmark: 142.3, // model benchmark for comparable scope, IQD bn
   caseId: 'IQ-2026-0417',
+  signature: L('13 Dec', '13 كانون الأول'),
   /** time left before the objection period closes; kept relative so the demo always has a live clock */
   deadline: Date.now() + (3 * 86400 + 4 * 3600 + 12 * 60) * 1000,
   base: 12, // score before any indicator fires

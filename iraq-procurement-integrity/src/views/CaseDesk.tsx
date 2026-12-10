@@ -1,54 +1,163 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, ChevronDown, Gavel, PenLine, Radar, RotateCcw, Scale, ScanText, ShieldCheck, Undo2, UserCheck, Waypoints, Workflow } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gavel, Info, PenLine, Radar, RotateCcw, Scale, ScanText, ShieldCheck, Undo2, UserCheck, Waypoints, Workflow, Wrench } from 'lucide-react';
 import type { Decisions } from '../App';
 import { MinistryLogo } from '../components/ministry';
-import { AiTag, Money, Panel, Score, SevChip, SimTag, useNow, type AiKind } from '../components/ui';
-import { ACTIVE_STAGE, AGENTS, APPROVALS, OPEN_CASES, REGISTER, RESOLVED_YTD, STAGE_COUNTS, STAGES, STEPS, type Approval } from '../data/cases';
-import { ministryById } from '../data/ministries';
-import { HERO, HERO_ID, tenderById } from '../data/tenders';
-import { arCount, baghdadTime, countdown, daysLong, daysShort, iqd, SEV_LABEL } from '../lib/format';
+import { AiTag, Metric, Money, PageHead, Panel, Score, SevChip, SimTag, useNow, type AiKind } from '../components/ui';
+import { ACTIVE_STAGE, AGENTS, APPROVALS, MEDIAN_DAYS_TO_RESOLVE, OPEN_CASES, PIPELINE_DAYS, REGISTER, RESOLVED_YTD, STAGE_COUNTS, STAGES, STEPS, type Approval } from '../data/cases';
+import { ministryById, TOTALS } from '../data/ministries';
+import { HERO, tenderById } from '../data/tenders';
+import { arCount, baghdadTime, countdown, daysLong, daysShort, iqd, SEV_LABEL, sevOf } from '../lib/format';
 import { AR, tr } from '../lib/i18n';
 
 const ICON = { workflow: Workflow, radar: Radar, scan: ScanText, scale: Scale, network: Waypoints, pen: PenLine } as const;
 const STEP_ICON: Record<string, typeof Workflow> = Object.fromEntries(AGENTS.map((a) => [a.name, ICON[a.icon as keyof typeof ICON]]));
+type Case = (typeof REGISTER)[number];
 
+const decisionsLine = (n: number) =>
+  AR ? `${arCount(n, 'قرار واحد', 'قراران', 'قرارات', 'قراراً')} بانتظارك.` : n === 1 ? 'One decision is waiting for you.' : `${n} decisions are waiting for you.`;
 const waiting = (n: number) =>
   n === 0 ? tr('All decisions taken') : AR ? `بانتظار ${arCount(n, 'قرار واحد', 'قرارين', 'قرارات', 'قراراً')}` : `Waiting on ${n} ${n === 1 ? 'decision' : 'decisions'}`;
 
-export function CaseDesk({ decisions, setDecisions, onOpenFile }: { decisions: Decisions; setDecisions: (f: (d: Decisions) => Decisions) => void; onOpenFile: () => void }) {
+/**
+ * The case desk. An officer asks three things here, in this order: what needs my decision,
+ * where does every case stand, and what was found on the one I have open.
+ */
+export function CaseDesk({
+  decisions, setDecisions, onOpenFile, onOpenNetwork,
+}: { decisions: Decisions; setDecisions: (f: (d: Decisions) => Decisions) => void; onOpenFile: (tenderId: string) => void; onOpenNetwork: () => void }) {
   const now = useNow();
-  const t = tenderById(HERO_ID)!;
+  const left = countdown((HERO.deadline - now) / 1000);
+  const pending = APPROVALS.filter((a) => !decisions[a.id]);
+  const [sel, setSel] = useState(REGISTER[0].id);
+  const c = REGISTER.find((x) => x.id === sel)!;
+  const pipe = [...STAGE_COUNTS.map((s, i) => ({ label: s.stage, n: s.n, note: tr('median {d} here', { d: daysShort(PIPELINE_DAYS[i]) }), done: false })), { label: tr('Resolved in 2026'), n: RESOLVED_YTD, note: tr('median {d} from detection', { d: daysShort(MEDIAN_DAYS_TO_RESOLVE) }), done: true }];
+  const maxN = Math.max(...pipe.map((s) => s.n));
+
+  return (
+    <div className="view cases">
+      <PageHead
+        icon={Gavel}
+        crumb={[tr('Case desk'), tr('Duty officer')]}
+        title={pending.length ? decisionsLine(pending.length) : tr('Nothing is waiting for your decision.')}
+        quiet={pending.length ? tr('The first closes in {d}.', { d: daysLong(left.d) }) : tr('The queue is clear.')}
+        stack
+      >
+        <Metric label={tr('Open cases')} value={OPEN_CASES} />
+        <Metric label={tr('Median days to resolve')} value={MEDIAN_DAYS_TO_RESOLVE} />
+        <Metric label={tr('Value protected in 2026')} value={<Money bn={TOTALS.protectedValue} />} />
+      </PageHead>
+
+      {/* ── where every case stands ── */}
+      <ol className="cd-pipe">
+        {pipe.map((s, i) => (
+          <li key={s.label} className={`panel ${s.done ? 'done' : ''}`}>
+            <span className="cd-pipe-top">
+              <span>{s.label}</span>
+              {i < pipe.length - 1 && <ArrowRight size={14} className="flip" />}
+            </span>
+            <b className="num">{s.n}</b>
+            <span className="cd-pipe-note">{s.note}</span>
+            <span className="cd-pipe-bar">
+              <i style={{ width: `${(s.n / maxN) * 100}%` }} />
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="cd-body">
+        {/* ── the queue ── */}
+        <aside className="panel cd-queue">
+          <header className="ph">
+            <h3>
+              {tr('Queue')}
+              <span className="sub">{tr('{a} sample cases of {b}', { a: REGISTER.length, b: OPEN_CASES })}</span>
+            </h3>
+          </header>
+          <ul>
+            {REGISTER.map((r) => (
+              <li key={r.id}>
+                <button className={r.id === sel ? 'on' : ''} onClick={() => setSel(r.id)}>
+                  <MinistryLogo id={r.ministry} size={30} />
+                  <span className="cq-main">
+                    <b>{r.title}</b>
+                    <span>
+                      <span className="mono">{r.id}</span> · {r.owner}
+                    </span>
+                    <span className="cq-tags">
+                      <span className={`chip ${r.referred ? 'blue' : ''}`}>{r.stage}</span>
+                      {r.id === HERO.caseId && pending.length > 0 && <span className="chip warn">{tr('{n} to decide', { n: pending.length })}</span>}
+                    </span>
+                  </span>
+                  <span className={`cq-due ${r.urgent ? 'bad' : ''}`}>
+                    <Score value={r.score} size={15} />
+                    <span>{r.due}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </aside>
+
+        {/* ── the open case ── */}
+        <div className="cd-file" key={c.id}>
+          {c.id === HERO.caseId ? (
+            <HeroCase c={c} now={now} decisions={decisions} setDecisions={setDecisions} onOpenFile={onOpenFile} onOpenNetwork={onOpenNetwork} />
+          ) : (
+            <SampleCase c={c} onOpenFile={onOpenFile} onOpenHero={() => setSel(REGISTER[0].id)} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CaseHead({ c, children }: { c: Case; children?: React.ReactNode }) {
+  return (
+    <section className="panel raised cd-casehead">
+      <div className="cd-title">
+        <div className="cd-id">
+          <span className="mono">{c.id}</span>
+          <i />
+          <span>{c.stage}</span>
+          <i />
+          <span>{tr('Officer {name}', { name: c.owner })}</span>
+        </div>
+        <h2 className="display">{c.title}</h2>
+        <div className="cd-meta">
+          <MinistryLogo id={c.ministry} size={28} />
+          <span>
+            {ministryById(c.ministry).name} · {iqd(c.value)}
+          </span>
+          <SevChip sev={sevOf(c.score)} label={`${SEV_LABEL[sevOf(c.score)]} · ${c.score}`} />
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function HeroCase({
+  c, now, decisions, setDecisions, onOpenFile, onOpenNetwork,
+}: { c: Case; now: number; decisions: Decisions; setDecisions: (f: (d: Decisions) => Decisions) => void; onOpenFile: (tenderId: string) => void; onOpenNetwork: () => void }) {
   const left = countdown((HERO.deadline - now) / 1000);
   const pending = APPROVALS.filter((a) => !decisions[a.id]);
   const [open, setOpen] = useState<string>(APPROVALS[0].id);
   const [steps, setSteps] = useState(STEPS.length);
-
+  const [tech, setTech] = useState(false);
   const replay = () => {
     setSteps(0);
     STEPS.forEach((_, i) => setTimeout(() => setSteps(i + 1), 450 * (i + 1)));
   };
+  /* what the specialists reported, each with the place to check it */
+  const found = [
+    { step: STEPS[2], to: tr('See the document'), go: () => onOpenFile(c.tender) },
+    { step: STEPS[3], to: tr('See the prices'), go: () => onOpenFile(c.tender) },
+    { step: STEPS[4], to: tr('Open the network'), go: onOpenNetwork },
+  ];
 
   return (
-    <div className="view cases">
-      <header className="cd-head">
-        <div className="cd-title">
-          <div className="crumb">
-            <Gavel size={14} />
-            <span>{tr('Active case')}</span>
-            <i />
-            <span className="mono">{HERO.caseId}</span>
-            <i />
-            <span>{tr('Pre-signature playbook')}</span>
-          </div>
-          <h1 className="display">{REGISTER[0].title}</h1>
-          <div className="cd-meta">
-            <MinistryLogo id={t.ministry} size={30} />
-            <span>
-              {ministryById(t.ministry).name} · {iqd(t.value)}
-            </span>
-            <SevChip sev={t.sev} label={`${SEV_LABEL[t.sev]} · ${t.score}`} />
-          </div>
-        </div>
+    <>
+      <CaseHead c={c}>
         <div className="cd-clock">
           <span className="label">{tr('Objection period closes in')}</span>
           <b className="num">
@@ -63,7 +172,6 @@ export function CaseDesk({ decisions, setDecisions, onOpenFile }: { decisions: D
               </>
             )}
           </b>
-          <span className="muted small">{tr('Signature planned 13 Dec · a hold keeps every option open')}</span>
         </div>
         <div className="cd-stage">
           <ol>
@@ -74,112 +182,13 @@ export function CaseDesk({ decisions, setDecisions, onOpenFile }: { decisions: D
               </li>
             ))}
           </ol>
-          <button className="btn gold" onClick={onOpenFile}>
+          <button className="btn gold" onClick={() => onOpenFile(c.tender)}>
             {tr('Open tender file')} <ArrowUpRight size={14} className="flip" />
           </button>
         </div>
-      </header>
+      </CaseHead>
 
-      <div className="cd-grid">
-        {/* ── agent team ── */}
-        <aside className="panel cd-team">
-          <header className="ph">
-            <h3>{tr('Agent team')}</h3>
-            <span className="sp" />
-            <AiTag kind="agent" label={tr('{n} agents', { n: AGENTS.length })} />
-          </header>
-          <ul>
-            {AGENTS.map((a) => {
-              const I = ICON[a.icon as keyof typeof ICON];
-              return (
-                <li key={a.id} className={a.tone}>
-                  <span className="ag-ico">
-                    <I size={15} strokeWidth={1.8} />
-                  </span>
-                  <div>
-                    <div className="ag-top">
-                      <b>{a.name}</b>
-                      <span className={`ag-state ${a.tone}`}>{a.state}</span>
-                    </div>
-                    <p>{a.role}</p>
-                    <div className="tools">
-                      {a.tools.map((x) => (
-                        <code key={x}>{x}</code>
-                      ))}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="lead-note cd-hitl">
-            <ShieldCheck size={14} />
-            <span>
-              <b>{tr('An officer decides.')}</b> {tr('Agents read, compare and draft. Anything that leaves the platform, a letter, a hold or a referral, waits for a named officer.')}
-            </span>
-          </p>
-        </aside>
-
-        {/* ── the run ── */}
-        <Panel
-          className="cd-run"
-          title={tr('Agent run')}
-          sub={tr('{n} steps · 14 tool calls · 21 minutes', { n: STEPS.length })}
-          right={
-            <>
-              <SimTag label={tr('Scripted run')} />
-              <button className="btn sm" onClick={replay}>
-                <RotateCcw size={12} /> {tr('Replay')}
-              </button>
-            </>
-          }
-        >
-          <ol className="run-list">
-            {STEPS.slice(0, steps).map((s) => {
-              const I = STEP_ICON[s.agent] ?? Workflow;
-              return (
-                <li key={s.t}>
-                  <time className="mono">{s.t}</time>
-                  <span className={`run-ico ${s.kind}`}>
-                    <I size={14} strokeWidth={1.8} />
-                  </span>
-                  <div className="run-body">
-                    <div className="run-who">
-                      <span className="label">{s.agent}</span>
-                      <AiTag kind={s.kind as AiKind} />
-                      {s.needs && <span className="chip warn">{tr('Needs approval')}</span>}
-                    </div>
-                    <b>{s.title}</b>
-                    <p>{s.body}</p>
-                    <div className="tools">
-                      {s.tools.map((x) => (
-                        <code key={x}>{x}</code>
-                      ))}
-                      {s.facts?.map((f) => (
-                        <span key={f.k} className="fact">
-                          {f.k} <b className="num">{f.v}</b>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-            {steps === STEPS.length && (
-              <li className="wait">
-                <time className="mono">{tr('now')}</time>
-                <span className="run-ico agent">
-                  <UserCheck size={14} strokeWidth={1.8} />
-                </span>
-                <div className="run-body run-wait">
-                  <b>{waiting(pending.length)}</b>
-                  <p>{pending.length ? tr('No letter, hold or referral will be issued until an officer approves it.') : tr('The hold, the letter and the referral are recorded in the tender file.')}</p>
-                </div>
-              </li>
-            )}
-          </ol>
-        </Panel>
-
+      <div className="cd-two">
         {/* ── decisions ── */}
         <section className="panel raised cd-dec">
           <header className="ph">
@@ -212,66 +221,179 @@ export function CaseDesk({ decisions, setDecisions, onOpenFile }: { decisions: D
             ))}
           </div>
         </section>
+
+        {/* ── findings ── */}
+        <section className="panel cd-found">
+          <header className="ph">
+            <h3 className="serif">{tr('What the review found')}</h3>
+            <span className="sp" />
+            <span className="muted small">{tr('Three observations, each with its source')}</span>
+          </header>
+          <ul>
+            {found.map(({ step, to, go }) => {
+              const I = STEP_ICON[step.agent] ?? Workflow;
+              return (
+                <li key={step.t}>
+                  <span className={`run-ico ${step.kind}`}>
+                    <I size={15} strokeWidth={1.8} />
+                  </span>
+                  <div>
+                    <b>{step.title}</b>
+                    <p>{step.body}</p>
+                    <div className="tools">
+                      {step.facts?.map((f) => (
+                        <span key={f.k} className="fact">
+                          {f.k} <b className="num">{f.v}</b>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <button className="btn ghost sm" onClick={go}>
+                    {to} <ArrowUpRight size={12} className="flip" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="lead-note cd-hitl">
+            <ShieldCheck size={14} />
+            <span>
+              <b>{tr('An officer decides.')}</b> {tr('Agents read, compare and draft. Anything that leaves the platform, a letter, a hold or a referral, waits for a named officer.')}
+            </span>
+          </p>
+        </section>
       </div>
 
-      {/* ── register ── */}
-      <Panel className="cd-reg" serif title={tr('Case register')} sub={tr('{a} open · {b} resolved in 2026', { a: OPEN_CASES, b: RESOLVED_YTD })} right={<AiTag kind="sql" label={tr('Register')} />}>
-        <div className="reg-stages">
-          {STAGE_COUNTS.map((s) => (
-            <div key={s.stage}>
-              <b className="num">{s.n}</b>
-              <span>{s.stage}</span>
-              <i style={{ width: `${(s.n / 58) * 100}%` }} />
-            </div>
-          ))}
-        </div>
-        <div className="tf-tablewrap">
-          <table className="tf-table reg-table">
-            <thead>
-              <tr>
-                <th>{tr('Case')}</th>
-                <th>{tr('Subject')}</th>
-                <th>{tr('Ministry')}</th>
-                <th>{tr('Stage')}</th>
-                <th>{tr('Officer')}</th>
-                <th className="r">{tr('Open for')}</th>
-                <th className="r">{tr('Value')}</th>
-                <th className="r">{tr('Score')}</th>
-                <th>{tr('Deadline')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {REGISTER.map((c, i) => (
-                <tr key={c.id} className={i === 0 ? 'win' : ''}>
-                  <td className="mono">{c.id}</td>
-                  <td>
-                    <b style={{ fontWeight: 600 }}>{c.title}</b>
-                  </td>
-                  <td>
-                    <span className="reg-min">
-                      <MinistryLogo id={c.ministry} size={24} />
-                      {ministryById(c.ministry).short}
-                    </span>
-                  </td>
-                  <td>
-                    <span className={`chip ${c.referred ? 'blue' : ''}`}>{c.stage}</span>
-                  </td>
-                  <td>{c.owner}</td>
-                  <td className="r num">{daysShort(c.age)}</td>
-                  <td className="r num">
-                    <Money bn={c.value} prefix={false} />
-                  </td>
-                  <td className="r">
-                    <Score value={c.score} size={14} />
-                  </td>
-                  <td className={c.urgent ? 'bad' : ''}>{c.due}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {/* ── the record of the review ── */}
+      <Panel
+        className="cd-run"
+        serif
+        title={tr('How the review was done')}
+        sub={tr('{n} steps · 21 minutes · every step recorded', { n: STEPS.length })}
+        right={
+          <>
+            <SimTag label={tr('Scripted run')} />
+            <button className="btn sm" aria-pressed={tech} onClick={() => setTech((t) => !t)}>
+              <Wrench size={12} /> {tech ? tr('Hide tools') : tr('Show tools')}
+            </button>
+            <button className="btn sm" onClick={replay}>
+              <RotateCcw size={12} /> {tr('Replay')}
+            </button>
+          </>
+        }
+      >
+        <ul className="cd-team">
+          {AGENTS.map((a) => {
+            const I = ICON[a.icon as keyof typeof ICON];
+            return (
+              <li key={a.id} className={a.tone} title={a.role}>
+                <span className="ag-ico">
+                  <I size={14} strokeWidth={1.8} />
+                </span>
+                <span>
+                  <b>{a.name}</b>
+                  <span className={`ag-state ${a.tone}`}>{a.state}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <ol className="run-list">
+          {STEPS.slice(0, steps).map((s) => {
+            const I = STEP_ICON[s.agent] ?? Workflow;
+            return (
+              <li key={s.t}>
+                <time className="mono">{s.t}</time>
+                <span className={`run-ico ${s.kind}`}>
+                  <I size={14} strokeWidth={1.8} />
+                </span>
+                <div className="run-body">
+                  <div className="run-who">
+                    <span className="label">{s.agent}</span>
+                    <AiTag kind={s.kind as AiKind} />
+                    {s.needs && <span className="chip warn">{tr('Needs approval')}</span>}
+                  </div>
+                  <b>{s.title}</b>
+                  <p>{s.body}</p>
+                  {(tech || s.facts) && (
+                    <div className="tools">
+                      {tech && s.tools.map((x) => <code key={x}>{x}</code>)}
+                      {s.facts?.map((f) => (
+                        <span key={f.k} className="fact">
+                          {f.k} <b className="num">{f.v}</b>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+          {steps === STEPS.length && (
+            <li className="wait">
+              <time className="mono">{tr('now')}</time>
+              <span className="run-ico agent">
+                <UserCheck size={14} strokeWidth={1.8} />
+              </span>
+              <div className="run-body run-wait">
+                <b>{waiting(pending.length)}</b>
+                <p>{pending.length ? tr('No letter, hold or referral will be issued until an officer approves it.') : tr('The hold, the letter and the referral are recorded in the tender file.')}</p>
+              </div>
+            </li>
+          )}
+        </ol>
       </Panel>
-    </div>
+    </>
+  );
+}
+
+/** The other sample cases: enough to show where each one stands. */
+function SampleCase({ c, onOpenFile, onOpenHero }: { c: Case; onOpenFile: (tenderId: string) => void; onOpenHero: () => void }) {
+  const t = tenderById(c.tender);
+  return (
+    <>
+      <CaseHead c={c}>
+        <div className="cd-stage">
+          <button className="btn gold" onClick={() => onOpenFile(c.tender)}>
+            {tr('Open tender file')} <ArrowUpRight size={14} className="flip" />
+          </button>
+        </div>
+      </CaseHead>
+      <section className="panel cd-facts">
+        <div>
+          <span>{tr('Stage')}</span>
+          <b>{c.stage}</b>
+        </div>
+        <div>
+          <span>{tr('Officer')}</span>
+          <b>{c.owner}</b>
+        </div>
+        <div>
+          <span>{tr('Open for')}</span>
+          <b className="num">{daysLong(c.age)}</b>
+        </div>
+        <div>
+          <span>{tr('Deadline')}</span>
+          <b className={c.urgent ? 'bad' : ''}>{c.due}</b>
+        </div>
+        {t && (
+          <div className="wide">
+            <span>{tr('Main concern')}</span>
+            <b>{t.lead}</b>
+          </div>
+        )}
+      </section>
+      <div className="panel sum-note">
+        <Info size={15} />
+        <div>
+          <b>{tr('This is a short sample case.')}</b>
+          <span>{tr('Decisions, observations and the record of each step are built out for one case in this demonstration.')}</span>
+        </div>
+        <button className="btn gold" onClick={onOpenHero}>
+          {tr('Open the full case')} <ArrowRight size={14} className="flip" />
+        </button>
+      </div>
+    </>
   );
 }
 

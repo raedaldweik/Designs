@@ -100,12 +100,17 @@ export const APPROVALS: Approval[] = [
 const ST = { review: L('Under review', 'قيد المراجعة'), triage: L('In triage', 'قيد الفرز'), referred: L('Referred', 'مرفوعة') };
 const days = (n: number) => L(`${n} days`, n <= 10 ? `${n} أيام` : `${n} يوماً`);
 const OPEN = L('Open', 'مفتوح');
-export const REGISTER: { id: string; title: string; ministry: string; stage: string; referred?: boolean; owner: string; age: number; value: number; score: number; due: string; urgent?: boolean }[] = [
-  { id: 'IQ-2026-0417', title: L('132 kV GIS substations, Basra North', 'محطات غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', stage: ST.review, owner: L('R. A.', 'ر. ع.'), age: 3, value: 186.4, score: 94, due: days(3), urgent: true },
-  { id: 'IQ-2026-0409', title: L('MRI and CT systems, teaching hospitals', 'أجهزة رنين ومفراس، المستشفيات التعليمية'), ministry: 'moh', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 5, value: 64.2, score: 88, due: days(6), urgent: true },
-  { id: 'IQ-2026-0377', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', stage: ST.review, owner: L('H. K.', 'ح. ك.'), age: 19, value: 97.5, score: 86, due: OPEN },
-  { id: 'IQ-2026-0362', title: L('Umm Qasr maintenance dredging', 'حفر وصيانة قناة أم قصر'), ministry: 'mot', stage: ST.referred, referred: true, owner: L('R. A.', 'ر. ع.'), age: 27, value: 41.0, score: 81, due: L('With oversight body', 'لدى الجهة الرقابية') },
-  { id: 'IQ-2026-0358', title: L('School furniture, 14 directorates', 'أثاث مدرسي، 14 مديرية'), ministry: 'moed', stage: ST.review, owner: L('Z. F.', 'ز. ف.'), age: 31, value: 12.8, score: 79, due: OPEN },
-  { id: 'IQ-2026-0341', title: L('Pumping stations, Dhi Qar', 'محطات الضخ، ذي قار'), ministry: 'mowr', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 8, value: 28.3, score: 77, due: days(11) },
-  { id: 'IQ-2026-0339', title: L('Flour milling and transport', 'طحن ونقل الطحين'), ministry: 'motr', stage: ST.triage, owner: L('H. K.', 'ح. ك.'), age: 12, value: 33.6, score: 74, due: days(9) },
+export const REGISTER: { id: string; tender: string; title: string; ministry: string; stage: string; referred?: boolean; owner: string; age: number; value: number; score: number; due: string; urgent?: boolean }[] = [
+  { id: 'IQ-2026-0417', tender: 'MOE-2026-T-0417', title: L('132 kV GIS substations, Basra North', 'محطات غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', stage: ST.review, owner: L('R. A.', 'ر. ع.'), age: 3, value: 186.4, score: 94, due: days(3), urgent: true },
+  { id: 'IQ-2026-0409', tender: 'MOH-2026-T-1162', title: L('MRI and CT systems, teaching hospitals', 'أجهزة رنين ومفراس، المستشفيات التعليمية'), ministry: 'moh', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 5, value: 64.2, score: 88, due: days(6), urgent: true },
+  { id: 'IQ-2026-0377', tender: 'MOCH-2025-C-0731', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', stage: ST.review, owner: L('H. K.', 'ح. ك.'), age: 19, value: 97.5, score: 86, due: OPEN },
+  { id: 'IQ-2026-0362', tender: 'MOT-2026-D-0214', title: L('Umm Qasr maintenance dredging', 'حفر وصيانة قناة أم قصر'), ministry: 'mot', stage: ST.referred, referred: true, owner: L('R. A.', 'ر. ع.'), age: 27, value: 41.0, score: 81, due: L('With oversight body', 'لدى الجهة الرقابية') },
+  { id: 'IQ-2026-0358', tender: 'MOED-2026-P-2209', title: L('School furniture, 14 directorates', 'أثاث مدرسي، 14 مديرية'), ministry: 'moed', stage: ST.review, owner: L('Z. F.', 'ز. ف.'), age: 31, value: 12.8, score: 79, due: OPEN },
+  { id: 'IQ-2026-0341', tender: 'MOWR-2026-T-0388', title: L('Pumping stations, Dhi Qar', 'محطات الضخ، ذي قار'), ministry: 'mowr', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 8, value: 28.3, score: 77, due: days(11) },
+  { id: 'IQ-2026-0339', tender: 'MOTR-2026-T-0096', title: L('Flour milling and transport', 'طحن ونقل الطحين'), ministry: 'motr', stage: ST.triage, owner: L('H. K.', 'ح. ك.'), age: 12, value: 33.6, score: 74, due: days(9) },
 ];
+export const caseByTender = (tenderId: string) => REGISTER.find((c) => c.tender === tenderId);
+
+/** How long a case spends at each step, for the pipeline strip. Synthetic. */
+export const PIPELINE_DAYS = [2, 6, 14, 31];
+export const MEDIAN_DAYS_TO_RESOLVE = 38;

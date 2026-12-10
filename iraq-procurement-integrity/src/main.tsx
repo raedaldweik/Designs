@@ -6,6 +6,7 @@ import './styles/charts.css';
 import './styles/map.css';
 import './styles/landing.css';
 import './styles/oversight.css';
+import './styles/tenders.css';
 import './styles/tender.css';
 import './styles/network.css';
 import './styles/cases.css';

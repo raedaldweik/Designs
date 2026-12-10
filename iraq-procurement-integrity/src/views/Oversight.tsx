@@ -1,14 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Flag, Hourglass, Info, Sparkles, TrendingUp } from 'lucide-react';
-import { BarList, Funnel, ScoreRing } from '../components/charts/Charts';
+import { BarList, ScoreRing } from '../components/charts/Charts';
 import { IraqMap, type MapPin } from '../components/IraqMap';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, Money, Panel, Score, Seg, SevChip, Stat, useNow, useTip } from '../components/ui';
 import { OPEN_CASES, STAGE_COUNTS } from '../data/cases';
 import { GOVERNORATES, govById, MAX_SHARE } from '../data/governorates';
-import { FUNNEL, indicatorById, INDICATORS, METHOD_LABEL, TOTAL_FLAGS } from '../data/indicators';
+import { indicatorById, INDICATORS, METHOD_LABEL, TOTAL_FLAGS } from '../data/indicators';
 import { MINISTRIES, ministryById, TOTALS } from '../data/ministries';
-import { HERO, HERO_ID, SEV_COUNTS, SIGNALS, tenderById, TENDERS, type Tender } from '../data/tenders';
+import { HERO, HERO_ID, SEV_COUNTS, SIGNALS, STAGE_SPLIT, tenderById, TENDERS, type Tender } from '../data/tenders';
 import { ago, arCount, countdown, daysLong, fmtInt, fmtPct, iqd, SEV_LABEL, usd } from '../lib/format';
 import { AR, L, tr } from '../lib/i18n';
 
@@ -30,12 +30,13 @@ function whyText(t: Tender): string {
 }
 
 export function Oversight({
-  selectedId, onSelect, onOpenFile, onOpenCases, onAsk,
+  selectedId, onSelect, onOpenFile, onOpenCases, onOpenTenders, onAsk,
 }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onOpenFile: (id: string) => void;
   onOpenCases: () => void;
+  onOpenTenders: () => void;
   onAsk: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>('all');
@@ -331,12 +332,44 @@ export function Oversight({
         </div>
         <div className="panel low-cell">
           <header>
-            <h4>{tr('From documents to cases')}</h4>
-            <span className="muted small">{tr('Last 30 days')}</span>
+            <h4>{tr('Flagged value by stage')}</h4>
+            <button className="btn ghost sm" onClick={onOpenTenders}>
+              {tr('Worklist')} <ArrowRight size={12} className="flip" />
+            </button>
           </header>
-          <div className="low-funnel">
-            <Funnel steps={FUNNEL} />
+          <div className="low-stage" role="img" aria-label={STAGE_SPLIT.map((g) => `${g.label}: ${iqd(g.value)}`).join(' · ')}>
+            {STAGE_SPLIT.map((g) => (
+              <i
+                key={g.id}
+                className={g.id}
+                style={{ flexGrow: g.value }}
+                onMouseMove={(e) =>
+                  tip.show(
+                    e,
+                    <>
+                      <b>{g.label}</b>
+                      <div className="tip-row"><span>{tr('Flagged tenders')}</span><span>{fmtInt(g.n)}</span></div>
+                      <div className="tip-row"><span>{tr('Value')}</span><span>{iqd(g.value)}</span></div>
+                      <div>{g.can}</div>
+                    </>,
+                  )
+                }
+                onMouseLeave={tip.hide}
+              />
+            ))}
           </div>
+          <ul className="low-stages">
+            {STAGE_SPLIT.map((g) => (
+              <li key={g.id}>
+                <i className={g.id} />
+                <span>
+                  <b>{g.label}</b>
+                  <span>{g.can}</span>
+                </span>
+                <b className="num">{iqd(g.value)}</b>
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="panel low-cell">
           <header>

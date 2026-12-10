@@ -52,22 +52,6 @@ export function BarList({
   );
 }
 
-/** A funnel as stepped columns: each stage's height is its share of the first, on a compressed scale. */
-export function Funnel({ steps }: { steps: { n: number; label: string; note?: string }[] }) {
-  const top = Math.log10(steps[0].n);
-  return (
-    <div className="funnel">
-      {steps.map((s, i) => (
-        <div key={s.label} className="fn-col" style={{ height: `${50 + 50 * (Math.log10(s.n) / top) ** 1.8}%` }}>
-          <b className="num">{fmtCompact(s.n)}</b>
-          <span>{s.label}</span>
-          {i === steps.length - 1 && <i className="fn-end" />}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function Spark({ values, w = 84, h = 24, color = 'var(--text-2)' }: { values: number[]; w?: number; h?: number; color?: string }) {
   const min = Math.min(...values);
   const max = Math.max(...values);

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Bell, ChartColumn, FileSearch, Gavel, Layers, Radar, Sparkles, Waypoints } from 'lucide-react';
 import { Landing } from './views/Landing';
 import { Oversight } from './views/Oversight';
+import { Tenders } from './views/Tenders';
 import { TenderFile } from './views/TenderFile';
 import { Networks } from './views/Networks';
 import { CaseDesk } from './views/CaseDesk';
@@ -20,12 +21,12 @@ export type Decision = 'approved' | 'returned';
 export type Decisions = Partial<Record<string, Decision>>;
 
 export const SECTIONS: { id: Section; label: string; title: string; icon: typeof Radar }[] = [
-  { id: 'oversight', label: tr('Oversight'), title: tr('National Oversight'), icon: Radar },
-  { id: 'tender', label: tr('Tenders'), title: tr('Tender Files'), icon: FileSearch },
-  { id: 'networks', label: tr('Networks'), title: tr('Supplier Networks'), icon: Waypoints },
+  { id: 'oversight', label: tr('Overview'), title: tr('National Overview'), icon: Radar },
+  { id: 'tender', label: tr('Tenders'), title: tr('Flagged Tenders'), icon: FileSearch },
+  { id: 'networks', label: tr('Suppliers'), title: tr('Supplier Networks'), icon: Waypoints },
   { id: 'cases', label: tr('Cases'), title: tr('Case Desk'), icon: Gavel },
   { id: 'ministries', label: tr('Ministries'), title: tr('Ministries Brief'), icon: ChartColumn },
-  { id: 'fabric', label: tr('Data'), title: tr('Data and Models'), icon: Layers },
+  { id: 'fabric', label: L('Method', 'المنهجية'), title: tr('Method and Data'), icon: Layers },
 ];
 
 function readHash(): { tab: Tab; id: string | null } {
@@ -135,7 +136,7 @@ export default function App() {
             <button className="brand" onClick={() => go('home')} title={tr('Back to the entrance')}>
               <Emblem size={36} />
               <span className="brand-name">
-                <b>{tr('Mizan')}</b>
+                <b>{tr('Procurement integrity')}</b>
                 <small>{tr('Republic of Iraq')}</small>
               </span>
             </button>
@@ -150,7 +151,7 @@ export default function App() {
             <Clock />
             <button className="bar-btn ask" onClick={() => setAsking(true)}>
               <Sparkles size={15} />
-              <span>{tr('Ask Mizan')}</span>
+              <span>{tr('Assistant')}</span>
               <kbd>⌘K</kbd>
             </button>
             <LangButton />
@@ -164,10 +165,11 @@ export default function App() {
 
         <div className="stage">
           <main className="main">
-            {tab === 'oversight' && <Oversight selectedId={id} onSelect={(tid) => go('oversight', tid)} onOpenFile={(tid) => go('tender', tid)} onOpenCases={() => go('cases')} onAsk={() => setAsking(true)} />}
-            {tab === 'tender' && <TenderFile id={id ?? HERO_ID} onSelect={(tid) => go('tender', tid)} onOpenNetwork={() => go('networks')} onOpenCase={() => go('cases')} />}
+            {tab === 'oversight' && <Oversight selectedId={id} onSelect={(tid) => go('oversight', tid)} onOpenFile={(tid) => go('tender', tid)} onOpenCases={() => go('cases')} onAsk={() => setAsking(true)} onOpenTenders={() => go('tender')} />}
+            {tab === 'tender' && !id && <Tenders onOpen={(tid) => go('tender', tid)} onOpenCases={() => go('cases')} />}
+            {tab === 'tender' && id && <TenderFile id={id} decisions={decisions} onSelect={(tid) => go('tender', tid)} onBack={() => go('tender')} onOpenNetwork={() => go('networks')} onOpenCase={() => go('cases')} />}
             {tab === 'networks' && <Networks onOpenFile={() => go('tender', HERO_ID)} />}
-            {tab === 'cases' && <CaseDesk decisions={decisions} setDecisions={setDecisions} onOpenFile={() => go('tender', HERO_ID)} />}
+            {tab === 'cases' && <CaseDesk decisions={decisions} setDecisions={setDecisions} onOpenFile={(tid) => go('tender', tid)} onOpenNetwork={() => go('networks')} />}
             {tab === 'ministries' && <Ministries onOpenFile={(tid) => go('tender', tid)} />}
             {tab === 'fabric' && <Fabric />}
           </main>

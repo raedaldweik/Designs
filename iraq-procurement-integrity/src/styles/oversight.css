@@ -336,6 +336,13 @@
   align-items: baseline;
   gap: 9px;
 }
+.br-value > * {
+  white-space: nowrap;
+}
+.br-value {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
 .br-stage {
   display: flex;
   gap: 6px;
@@ -442,9 +449,71 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.low-funnel {
-  flex: 1;
-  min-height: 88px;
+/* flagged value by stage: one bar, three parts, the pausable part in gold */
+.low-stage {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  direction: ltr;
+}
+.low-stage i {
+  flex-basis: 0;
+  border-radius: 3px;
+  transition: opacity 0.2s;
+}
+.low-stage:hover i:not(:hover) {
+  opacity: 0.45;
+}
+.low-stage .open,
+.low-stages .open {
+  background: #9a937f;
+}
+.low-stage .award,
+.low-stages .award {
+  background: var(--gold-hi);
+}
+.low-stage .signed,
+.low-stages .signed {
+  background: #66625a;
+}
+.low-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 9px;
+}
+.low-stages li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: baseline;
+  font-size: 12px;
+}
+.low-stages li > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.low-stages li > span {
+  overflow: hidden;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.low-stages b {
+  font-weight: 550;
+}
+.low-stages span > span {
+  font-size: 11px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.low-stages b.num {
+  font-weight: 600;
+  white-space: nowrap;
 }
 .ov-low .barlist {
   row-gap: 7px;

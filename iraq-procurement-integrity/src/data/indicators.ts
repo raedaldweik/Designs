@@ -32,13 +32,26 @@ export const INDICATORS: Indicator[] = [
   { id: 'prepay', name: L('Payment ahead of delivery', 'صرف يسبق الإنجاز'), phase: 'Contract', method: 'rule', count: 192, what: L('Payments released before milestones are certified', 'دفعات تُصرف قبل تأييد إنجاز المراحل') },
 ];
 export const indicatorById = (id: string) => INDICATORS.find((i) => i.id === id)!;
-export const TOTAL_FLAGS = INDICATORS.reduce((a, i) => a + i.count, 0); // 2,870
 
-/** Monitoring funnel, last 30 days. */
-export const FUNNEL = [
-  { n: 41300, label: L('Documents read', 'وثائق مقروءة'), note: L('Arabic, Kurdish, English', 'العربية والكردية والإنجليزية') },
-  { n: 2140, label: L('Tenders scored', 'مناقصات مقيَّمة'), note: L('16 indicators', '16 مؤشراً') },
-  { n: 212, label: L('Flagged', 'عليها مؤشرات'), note: L('At least one indicator', 'مؤشر واحد على الأقل') },
-  { n: 86, label: L('High risk', 'عالية الخطورة'), note: L('Score 70 or more', 'درجة 70 فأكثر') },
-  { n: 37, label: L('Cases opened', 'ملفات مفتوحة'), note: L('After officer triage', 'بعد فرز الموظف المختص') },
-];
+/** The four kinds of concern an officer filters by. */
+export type Family = 'competition' | 'pricing' | 'parties' | 'changes';
+export const FAMILY_ORDER: Family[] = ['competition', 'pricing', 'parties', 'changes'];
+export const FAMILY_LABEL: Record<Family, string> = {
+  competition: L('Competition', 'المنافسة'), pricing: L('Pricing', 'التسعير'), parties: L('Connected parties', 'الأطراف المرتبطة'), changes: L('Contract changes', 'تغييرات العقود'),
+};
+const FAMILY: Record<string, Family> = {
+  split: 'competition', spec: 'competition', window: 'competition', single: 'competition', direct: 'competition', late: 'competition',
+  cover: 'pricing', lowball: 'pricing', price: 'pricing',
+  rotation: 'parties', linked: 'parties', coi: 'parties', debar: 'parties', newco: 'parties',
+  amend: 'changes', prepay: 'changes',
+};
+export const familyOf = (id: string): Family => FAMILY[id];
+
+/** Share of reviewed leads where the officer agreed the indicator was a fair reason to look. Synthetic. */
+const UPHELD: Record<string, number> = {
+  split: 0.58, spec: 0.71, window: 0.49, single: 0.44, direct: 0.62, cover: 0.81, rotation: 0.78, late: 0.92,
+  lowball: 0.52, price: 0.66, linked: 0.74, coi: 0.69, debar: 0.88, newco: 0.41, amend: 0.55, prepay: 0.63,
+};
+export const upheldOf = (id: string) => UPHELD[id];
+export const UPHELD_OVERALL = INDICATORS.reduce((a, i) => a + i.count * UPHELD[i.id], 0) / INDICATORS.reduce((a, i) => a + i.count, 0);
+export const TOTAL_FLAGS = INDICATORS.reduce((a, i) => a + i.count, 0); // 2,870

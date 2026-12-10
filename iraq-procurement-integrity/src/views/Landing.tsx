@@ -8,7 +8,6 @@ import { GOVERNORATES } from '../data/governorates';
 import { INDICATORS } from '../data/indicators';
 import { MINISTRIES, TOTALS } from '../data/ministries';
 import { RINGS } from '../data/network';
-import { MODELS, SOURCES } from '../data/fabric';
 import { fmtInt } from '../lib/format';
 import { makeProjection } from '../lib/geo';
 import { L, tr } from '../lib/i18n';
@@ -17,12 +16,12 @@ import { L, tr } from '../lib/i18n';
 const PLANE = { w: 1700, h: 1500, pad: [430, 530, 430, 530] as [number, number, number, number] };
 
 const BLURB: Record<Section, string> = {
-  oversight: tr('Every ministry and governorate in one picture: value, flags and what needs attention first.'),
-  tender: tr('One tender from notice to payment, with each indicator pinned to the evidence behind it.'),
+  oversight: tr('How much is at risk, where it sits and which awards can still be stopped.'),
+  tender: tr('Every flagged tender in one worklist: why it was flagged, what is at stake and what can be done.'),
   networks: tr('Who really stands behind a bid: shared owners, addresses and accounts, and who wins in turn.'),
-  cases: tr('Agents assemble the case and draft the paperwork. An officer takes every decision.'),
+  cases: tr('The decisions waiting for an officer, the evidence behind them and a record of every step.'),
   ministries: tr('What leadership needs to know: competition, pricing, speed and where risk is rising.'),
-  fabric: tr('Where each figure comes from, how each score is built and how far it can be trusted.'),
+  fabric: tr('What is checked, which records it rests on and how far each indicator can be trusted.'),
 };
 
 export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; pending: number }) {
@@ -42,7 +41,7 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
     networks: { v: RINGS.length, l: tr('rings detected') },
     cases: { v: pending, l: tr('awaiting an officer') },
     ministries: { v: MINISTRIES.length, l: tr('ministries compared') },
-    fabric: { v: SOURCES.length + MODELS.length, l: tr('sources and models') },
+    fabric: { v: INDICATORS.length, l: tr('indicators checked') },
   };
 
   return (
@@ -65,7 +64,7 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
           <Emblem size={46} />
           <span className="brand-name">
             <b>{tr('Republic of Iraq')}</b>
-            <small>{tr('Mizan · Procurement integrity')}</small>
+            <small>{tr('Procurement integrity platform')}</small>
           </span>
         </div>
         <span className="sp" />

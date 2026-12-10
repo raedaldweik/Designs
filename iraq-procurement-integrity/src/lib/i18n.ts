@@ -10,7 +10,7 @@ function initial(): Lang {
   try {
     const q = new URLSearchParams(window.location.search).get('lang');
     if (q === 'ar' || q === 'en') return q;
-    const s = window.localStorage.getItem('mizan.lang');
+    const s = window.localStorage.getItem('pi.lang');
     if (s === 'ar' || s === 'en') return s;
   } catch {
     /* storage can be unavailable when the file is opened from disk */
@@ -44,7 +44,7 @@ export function tr(en: string, vars?: Record<string, string | number>): string {
 
 export function switchLang(to: Lang) {
   try {
-    window.localStorage.setItem('mizan.lang', to);
+    window.localStorage.setItem('pi.lang', to);
   } catch {
     /* ignore */
   }

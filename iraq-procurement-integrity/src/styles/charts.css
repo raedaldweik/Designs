@@ -136,47 +136,6 @@
   white-space: nowrap;
 }
 
-.funnel {
-  display: flex;
-  align-items: flex-end;
-  gap: 4px;
-  height: 100%;
-}
-.fn-col {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding-block: 0 8px;
-  padding-inline: 10px 0;
-  border-radius: 10px 10px 4px 4px;
-  border-top: 1.5px solid var(--gold);
-  background: linear-gradient(180deg, rgba(201, 164, 92, 0.2), rgba(201, 164, 92, 0.02));
-}
-.fn-col b {
-  font-size: 15px;
-  font-weight: 620;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-}
-[dir='rtl'] .fn-col b {
-  font-size: 13px;
-}
-[dir='rtl'] .fn-col {
-  padding-inline: 8px 0;
-}
-.fn-col span {
-  font-size: 10.5px;
-  line-height: 1.25;
-  color: var(--text-3);
-}
-.fn-col:last-child {
-  border-top-color: var(--gold-hi);
-  background: linear-gradient(180deg, rgba(201, 164, 92, 0.3), rgba(201, 164, 92, 0.04));
-}
-
 .mixbar {
   display: flex;
   gap: 2px;

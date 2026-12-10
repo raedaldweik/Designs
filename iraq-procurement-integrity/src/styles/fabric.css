@@ -1,11 +1,8 @@
-/* Data and Models: the one reference page. A pipeline to read left to right, then tables. */
+/* Method and data: what is checked, which records it rests on, how it is built. */
 .fabric {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-}
-.fabric .pagehead {
-  align-items: flex-end;
 }
 /* pipeline: six numbered stations on one gold line */
 .fb-pipe {
@@ -97,68 +94,98 @@
   margin-inline: 24px;
 }
 
-/* indicator library: five lifecycle phases side by side */
-.fb-ind {
+/* indicator library: the five stages as a strip, then sixteen cards in a 4 × 4 grid */
+.fb-phases {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--gap);
+  gap: 8px;
+  margin-bottom: var(--gap);
 }
-.fb-ind section {
-  padding: 14px 16px 6px;
-  border-radius: 16px;
-  background: rgba(255, 250, 240, 0.035);
-}
-.fb-ind section > header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-.fb-ind section > header > span {
+.fb-phases button {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 14px 13px;
+  border-radius: 14px;
+  text-align: start;
+  background: rgba(255, 250, 240, 0.035);
+  border: 1px solid transparent;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.fb-phases button:hover {
+  background: rgba(255, 250, 240, 0.06);
+}
+.fb-phases button[aria-pressed='true'] {
+  background: rgba(201, 164, 92, 0.1);
+  border-color: rgba(201, 164, 92, 0.32);
+}
+.fb-pn {
+  display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ink);
   background: var(--gold);
 }
-.fb-ind h4 {
-  flex: 1;
+.fb-pt {
   font-size: 13.5px;
   font-weight: 600;
 }
-.fb-ind section > header b {
+.fb-phases b {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-2);
 }
-.fb-ind li {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line-soft);
-  transition: opacity 0.3s;
+.fb-phases .ind-bar {
+  grid-column: 1 / -1;
+  height: 3px;
 }
-.fb-ind li:last-child {
-  border-bottom: 0;
+.fb-ind {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.fb-ind li {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 15px;
+  border-radius: 16px;
+  background: rgba(255, 250, 240, 0.035);
+  transition: opacity 0.3s;
 }
 .fb-ind li.dim {
   opacity: 0.22;
 }
-.ind-top {
+.ind-phase {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-3);
 }
-.ind-top b {
-  font-size: 13px;
-  font-weight: 600;
+.ind-phase > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
-.ind-top span {
-  font-size: 13px;
+.ind-phase .fb-pn {
+  width: 17px;
+  height: 17px;
+  font-size: 10px;
+  color: var(--gold-hi);
+  background: rgba(201, 164, 92, 0.16);
+}
+.fb-ind li > b {
+  margin-top: 10px;
+  font-size: 14px;
   font-weight: 600;
 }
 .fb-ind li p {
@@ -166,13 +193,23 @@
   font-size: 12px;
   line-height: 1.45;
   color: var(--text-3);
-  min-height: 2.9em;
 }
 .ind-foot {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+.ind-stat {
+  font-size: 11.5px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.ind-stat b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
 }
 .ind-bar {
   flex: 1;
@@ -194,8 +231,11 @@
   gap: var(--gap);
   align-items: start;
 }
-.fb-two.ledger {
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+.fb-two.built {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+.fb-two:not(.built) {
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
 }
 
 /* models */
@@ -297,32 +337,6 @@
   font-size: 12px;
 }
 
-/* guardrails */
-.fb-guard {
-  padding: 20px 22px 18px;
-}
-.fb-guard header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--gold-hi);
-}
-.fb-guard h3 {
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  color: var(--text);
-}
-.fb-guard ol {
-  margin-top: 8px;
-}
-.fb-guard li {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line-soft);
-}
 .fb-n {
   display: grid;
   place-items: center;
@@ -334,20 +348,18 @@
   color: var(--gold-hi);
   background: rgba(201, 164, 92, 0.14);
 }
-.fb-guard b {
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.fb-guard li p {
-  margin-top: 2px;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--text-2);
-}
 .fb-fine {
-  margin-top: 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
   font-size: 12px;
+  line-height: 1.5;
   color: var(--text-3);
+}
+.fb-fine svg {
+  flex: none;
+  margin-top: 2px;
 }
 
 @media (max-width: 1500px) {
@@ -360,14 +372,144 @@
 }
 @media (max-width: 1180px) {
   .fb-two,
-  .fb-two.ledger {
+  .fb-two.built,
+  .fb-two:not(.built) {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .fb-rules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .fb-pipe {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     row-gap: 28px;
   }
   .fb-ind {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* the four rules of use */
+.fb-rules {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.fb-rules li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px 20px 20px;
+}
+.fb-rules b {
+  margin-top: 14px;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+[dir='rtl'] .fb-rules b {
+  letter-spacing: 0;
+}
+.fb-rules p {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+/* coverage matrix: state by icon shape first, colour second */
+.cov-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.cov-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.cov {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+}
+.cov-legend .cov {
+  width: auto;
+  height: auto;
+}
+.cov.ok {
+  color: var(--sev-low);
+}
+.cov.late {
+  color: var(--sev-medium);
+}
+.cov.part {
+  color: var(--sev-high);
+}
+.cov.none {
+  color: var(--text-3);
+}
+.cov-table td .cov {
+  cursor: default;
+  transition: background 0.2s;
+}
+.cov-table td .cov:hover {
+  background: rgba(255, 250, 240, 0.08);
+}
+.cov-table .c {
+  text-align: center;
+  padding-inline: 6px;
+}
+.cov-table td {
+  padding-block: 7px;
+}
+.cov-min {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.cov-pct {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 96px;
+}
+.cov-pct b {
+  width: 3.2ch;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* section heading between the business half and the build half */
+.fb-sechead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 26px 4px 4px;
+}
+.fb-sechead h2 {
+  font-size: clamp(24px, 2vw, 32px);
+  font-weight: 580;
+  letter-spacing: -0.03em;
+}
+[dir='rtl'] .fb-sechead h2 {
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+.fb-sechead p {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.cov-table th:nth-last-child(2),
+.cov-table td:nth-last-child(2) {
+  padding-inline-start: 16px;
 }
