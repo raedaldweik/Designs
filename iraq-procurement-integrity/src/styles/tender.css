@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: var(--gap);
   min-width: 0;
-  animation: viewin 0.5s var(--ease) both;
+  animation: viewin 0.2s ease-out both;
 }
 .tf-head {
   display: flex;
@@ -196,7 +196,7 @@
 }
 .life-gap {
   top: -18px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .life li.flagged .life-gap {
@@ -210,7 +210,7 @@
   align-items: center;
   gap: 5px;
   height: 22px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #ff9aa5;
 }
@@ -251,7 +251,7 @@
   justify-content: space-between;
   gap: 10px;
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -265,7 +265,7 @@
   color: var(--sev-critical);
 }
 .norm-row > b small {
-  font-size: 0.5em;
+  font-size: max(12px, 0.5em);
   font-weight: 500;
   margin-inline-start: 2px;
   color: var(--text-2);
@@ -396,7 +396,7 @@
   padding-top: 2px;
   padding-bottom: 2px;
   border-radius: 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
   white-space: normal;
@@ -435,7 +435,7 @@
   bottom: 34px;
   flex-direction: column;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .fig-note {
   margin-top: 8px;
@@ -489,7 +489,7 @@
 .paper-head span {
   font-size: 15px;
 }
-.paper h4 {
+.paper h3 {
   margin: 10px 0 4px;
   font-size: 17px;
   font-weight: 700;
@@ -552,7 +552,7 @@
 }
 .finding-head .chip {
   height: 21px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .finding blockquote {
   margin: 9px 0 0;
@@ -587,7 +587,7 @@
 .match span {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .match-bar {
@@ -646,7 +646,7 @@
 }
 .mg-at text.s {
   fill: var(--text);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
 }
 .mg-note {
@@ -679,7 +679,7 @@
   font-weight: 600;
 }
 .tf-next div span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .tf-next .chip {
@@ -812,12 +812,12 @@
   gap: 10px;
   margin-bottom: 10px;
 }
-.as-card > header h3 {
+.as-card > header :is(h2, h3) {
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
 }
-.as-why > header h3 {
+.as-why > header :is(h2, h3) {
   color: var(--gold-hi);
 }
 .as-lead {
@@ -877,7 +877,7 @@
   height: 100%;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--sev-high), var(--sev-critical));
-  animation: grow 0.9s var(--ease) both;
+  animation: grow 0.4s var(--ease) both;
   transform-origin: 0 50%;
 }
 [dir='rtl'] .as-bar i {
@@ -896,7 +896,7 @@
   gap: 3px;
   height: 22px;
   border-radius: var(--pill);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
   background: rgba(255, 250, 240, 0.06);
@@ -929,7 +929,7 @@
   color: var(--sev-critical);
 }
 .as-big small {
-  font-size: 0.4em;
+  font-size: max(12px, 0.4em);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--text-3);
@@ -995,7 +995,7 @@
   letter-spacing: -0.03em;
 }
 .as-deltas span {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--text-3);
 }
@@ -1084,11 +1084,11 @@
   scroll-margin-top: calc(var(--bar) + 22px);
 }
 .tf-sec h2,
-.tf-card > .ph h3 {
+.tf-card > .ph :is(h2, h3) {
   display: flex;
   align-items: center;
 }
-.tf-card > .ph h3 .sub {
+.tf-card > .ph :is(h2, h3) .sub {
   margin-inline-start: 12px;
 }
 .tf-fine {
@@ -1134,7 +1134,7 @@
   letter-spacing: -0.035em;
 }
 .tf-ringfacts b small {
-  font-size: 0.5em;
+  font-size: max(12px, 0.5em);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--text-3);
@@ -1167,7 +1167,7 @@
   line-height: 1.4;
 }
 .tf-rec-text span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .tf-rec-conf {

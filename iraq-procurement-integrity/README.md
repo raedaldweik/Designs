@@ -55,6 +55,16 @@ Tigris and the Euphrates. Everything else stays out of the way of that picture.
   boundaries and river centre lines, so pins, flows and the choropleth register exactly.
 - **Position** — indicators are for review only. An indicator opens a review; conclusions are reached by
   an officer, and letters, holds and referrals are issued only after a named officer approves them.
+- **Legibility and access** — checked against WCAG 2.2 AA with an automated scan and a pixel contrast
+  measurement, in both languages. No text is below 12 px, map and chart labels included; muted text
+  holds 5:1 or better on every surface. Each screen has one `h1`, headings in order, its own browser-tab
+  title and a skip control. Map pins are 24 px targets that ease apart where they share a city, and
+  governorate names give way to them. Nothing in a list or a figure tile is cut with an ellipsis where
+  wrapping would show it.
+- **Decisions** — on the case screen no option is selected in advance. The recommendation is labelled
+  and its score explained; the approve button stays inactive until the officer chooses.
+- **Motion** — a change of view fades in over about 0.2 s and nothing slides or lifts on hover. Reduced
+  motion is respected.
 
 ## Arabic
 
@@ -122,7 +132,7 @@ coverage.
 
 | Capability | Who has it (as described publicly) | In this demo |
 | --- | --- | --- |
-| Red-flag indicator library across the procurement cycle | World Bank GRAS (about 60 main red flags), Open Contracting Partnership guide (73), EU Arachne (100+ in 7 categories), ProZorro (35 automatic indicators), SAS (predefined scenarios and rules) | 24 indicators in six stages, each with its method and upheld rate. Fewer than the leaders; the layout takes more |
+| Red-flag indicator library across the procurement cycle | World Bank GRAS (about 60 main red flags), Open Contracting Partnership guide (73), EU Arachne+ (78 indicators since April 2026), ProZorro (35 automatic indicators), SAS (predefined scenarios and rules) | 24 indicators in six stages, each with its method and upheld rate. Fewer than the leaders; the layout takes more |
 | Hybrid scoring: rules, anomaly detection, predictive models, link analysis | SAS Payment Integrity for Procurement, Quantexa | Shown: every indicator is tagged rule, statistics, ML model, graph or Gemini, and the score lists its drivers |
 | Entity resolution and network analysis | SAS, Quantexa, Arachne (company links) | Supplier networks, name matching, link evidence |
 | Supplier-level risk score and screening | SAS, Quantexa, Arachne (reputational and fraud alerts) | Supplier risk register with debarment, sanctions and PEP screening result |
@@ -167,25 +177,53 @@ Routes are hash-based (`#oversight`, `#tender` for the worklist, `#tender/MOE-20
 
 ## Moving it to Google Cloud
 
-The data layer is shaped so each file can be replaced by a query without touching the interface.
+The data layer is shaped so each file can be replaced by a query without touching the interface. Product
+names and availability below were checked against Google's documentation in December 2026; several
+products were renamed during 2026 (Vertex AI is now Gemini Enterprise Agent Platform, Agent Engine is
+Agent Runtime, Dataplex Universal Catalog is Knowledge Catalog, BigQuery GIS is "geospatial analytics in
+BigQuery"). The full findings, with sources, are in `reports/Google Cloud for procurement integrity.md`
+(kept out of git).
 
-| Demo piece | Replace with |
-| --- | --- |
-| `data/tenders.ts`, `ministries.ts`, `governorates.ts` | BigQuery tables and views fed by Pub/Sub and Datastream from ministry systems |
-| The Arabic document page and extracted clauses | Document AI for layout and OCR; Gemini on Vertex AI for clause extraction and comparison |
-| Name variants in `data/network.ts` | Embeddings and BigQuery vector search for entity resolution across Arabic, Kurdish and Latin scripts |
-| Supplier graph and connected groups | Spanner Graph (or BigQuery graph queries) with community detection |
-| Supplier risk register (`data/suppliers.ts`) | A supplier-level score table in BigQuery; debarment, sanctions and PEP screening by name matching against the published lists |
-| Root cause breakdown (`data/analytics.ts`) | BigQuery ML contribution analysis over the flagged-value fact table (check the current BigQuery ML reference for the model type) |
-| Scenario simulation (`data/analytics.ts`) | The same model as a BigQuery table function or a Cloud Run service, calibrated on officer dispositions and case timestamps |
-| Scores and drivers in `data/indicators.ts`, `tenders.ts` | SQL rules plus BigQuery ML and Vertex AI models, with per-indicator contributions stored beside the score |
-| Upheld-on-review rates in `data/indicators.ts` | Officer dispositions from the case system, joined back to the indicators that opened each case |
-| Record coverage in `data/fabric.ts` | Dataplex data-quality scans and feed freshness from the ingestion logs |
-| Map values | BigQuery GIS; Google Maps Platform if a basemap is wanted |
-| Site-progress indicator | Earth Engine change detection against payment milestones |
-| Assistant answers (`data/assistant.ts`) | Gemini on Vertex AI, grounded with SQL and document tools, answering in Arabic or English |
-| Agent run and approvals (`data/cases.ts`) | Agent Development Kit agents on Vertex AI Agent Engine, with approvals as tool confirmations |
-| Hosting | Cloud Run behind Identity-Aware Proxy, with audit logging |
+| Demo piece | Replace with | State |
+| --- | --- | --- |
+| `data/tenders.ts`, `ministries.ts`, `governorates.ts` | BigQuery tables and views fed by Pub/Sub and Datastream from ministry systems | Available |
+| The Arabic document page and extracted clauses | Document AI for OCR and layout (Arabic print and handwriting are listed); Gemini for clause extraction and comparison. Document AI's generative extractor is documented for English only, and no processor lists Kurdish | Available, Arabic accuracy to be tested |
+| Name variants in `data/network.ts` | BigQuery embeddings and vector search to propose candidates, plus matching rules written for Arabic and Latin spellings. Google has no generally available matcher for organisation names | Custom build |
+| Supplier graph and connected groups | Spanner Graph, or BigQuery Graph, for the links. Community detection exists only as Spanner Graph algorithms | Links available, algorithms in Preview |
+| Supplier risk register (`data/suppliers.ts`) | A supplier-level score table in BigQuery; debarment, sanctions and PEP screening by name matching against the published lists, which are not supplied through Google | Custom build |
+| Root cause breakdown (`data/analytics.ts`) | BigQuery contribution analysis (`CONTRIBUTION_ANALYSIS` model with `ML.GET_INSIGHTS`, or `AI.KEY_DRIVERS`) over the flagged-value fact table | Available |
+| Scenario simulation (`data/analytics.ts`) | The same model as a BigQuery table function or a Cloud Run service, calibrated on officer dispositions and case timestamps. There is no native what-if product | Custom build |
+| Scores and drivers in `data/indicators.ts`, `tenders.ts` | SQL rules plus BigQuery ML boosted trees, with drivers from `ML.EXPLAIN_PREDICT` stored beside the score. Vertex Explainable AI is being retired, so the explanations stay in BigQuery ML | Available |
+| Anomalies and trends | `AI.DETECT_ANOMALIES` and `AI.FORECAST` in BigQuery | Available |
+| Upheld-on-review rates in `data/indicators.ts` | Officer dispositions from the case system, joined back to the indicators that opened each case | Custom build |
+| Record coverage in `data/fabric.ts` | Knowledge Catalog data-quality scans and feed freshness from the ingestion logs | Available |
+| Map values | Geospatial analytics in BigQuery; Google Maps Platform tiles and geocoding if a basemap is wanted (address validation does not cover Iraq) | Available |
+| Site-progress indicator | Change detection written on Earth Engine imagery against payment milestones | Custom build |
+| Assistant answers (`data/assistant.ts`) | Gemini on Gemini Enterprise Agent Platform, grounded with SQL and document tools, answering in Arabic or English with a citation per statement | Available |
+| Agent run and approvals (`data/cases.ts`) | Agent Development Kit agents on Agent Runtime, with approvals as tool confirmations (test confirmation support on the chosen session service) | Available |
+| Interface | This front end on Cloud Run behind Identity-Aware Proxy, with audit logging. Looker has no Arabic or right-to-left locale, so the custom interface stays | Available |
+
+### Hosting and data residency
+
+Google Cloud has no region, edge site or interconnect in Iraq. The Method page shows the two routes when
+its pipeline is switched to "On Google Cloud":
+
+- **Regional cloud.** The Doha region under the Qatar Data Boundary, with encryption keys held outside
+  Google. BigQuery, Spanner, Cloud Run and Cloud KMS run there. No Gemini model and no Document AI
+  processor is served from a Middle East region, so document reading and drafting would be processed on
+  EU endpoints. Google's boundary page and its location pages disagree on this point; confirm it in a
+  live console or with Google.
+- **In-country.** Google Distributed Cloud in a data centre inside Iraq, connected or air-gapped. Gemini,
+  OCR, translation and embeddings are offered there; BigQuery, Spanner and Looker are not, so PostgreSQL
+  (AlloyDB Omni) takes their place and the analytics are rebuilt on it.
+
+Two things to settle before design: whether Google will contract with an Iraqi public body directly or
+through a partner (Iraq is reported missing from self-service sign-up), and what Iraq's data-governance
+framework will require on domestic hosting.
+
+Google sells no procurement-integrity product, and no national red-flag system was found documented on
+Google Cloud. The indicator library, the scoring, the matching, the screening and the case workflow are
+built for the client; the architecture has precedent, the cloud does not.
 
 ## Before any client-facing use
 
@@ -197,7 +235,8 @@ The data layer is shaped so each file can be replaced by a query without touchin
 - Review the ministry scorecard: the order is invented, and a real ministry ranked first can read as a
   claim. Consider reordering it or using placeholder names.
 - Supplier and personal names are fictional. Any resemblance to a real company or person is coincidental.
-- Have a native speaker review the Arabic, and add Kurdish if the audience needs it.
+- Have a native speaker review the Arabic. Arabic and Kurdish are both official languages of Iraq, so plan
+  for Kurdish (Sorani) before a federal audience sees it.
 
 ## Credits
 

@@ -4,21 +4,26 @@ import { L } from '../lib/i18n';
 export const PIPELINE: { n: string; name: string; what: string; metric: string; gcp: string }[] = [
   { n: '01', name: L('Ingest', 'الاستلام'), what: L('Notices, bids, awards, contracts and payments arrive from each ministry on their own cadence', 'الإعلانات والعطاءات والإحالات والعقود والدفعات ترد من كل وزارة وفق وتيرتها'), metric: L('2.4M records / 30 d', '2.4 مليون سجل / 30 يوماً'), gcp: 'Pub/Sub · Datastream · Cloud Storage' },
   { n: '02', name: L('Read', 'القراءة'), what: L('Scanned tender documents become structured clauses, bills of quantities and committee rosters', 'وثائق المناقصات الممسوحة تتحول إلى فقرات وجداول كميات وقوائم لجان منظَّمة'), metric: L('41.3K documents / 30 d', '41.3 ألف وثيقة / 30 يوماً'), gcp: 'Document AI · Gemini' },
-  { n: '03', name: L('Resolve', 'التوحيد'), what: L('Supplier names in Arabic, Kurdish and Latin script are matched to a single entity', 'أسماء المورّدين بالعربية والكردية واللاتينية تُطابَق على جهة واحدة'), metric: L('63K suppliers · 9.1K merged', '63 ألف مورّد · 9.1 ألف مدموج'), gcp: 'BigQuery · embeddings · vector search' },
-  { n: '04', name: L('Link', 'الربط'), what: L('Owners, addresses, accounts, bids and awards joined into one graph', 'المالكون والعناوين والحسابات والعطاءات والإحالات في شبكة واحدة'), metric: L('1.9M relationships', '1.9 مليون علاقة'), gcp: 'Spanner Graph · BigQuery' },
-  { n: '05', name: L('Score', 'التقييم'), what: L('Indicators from rules, statistics, models and graph patterns are combined into one explained score', 'مؤشرات من القواعد والإحصاء والنماذج وأنماط الشبكة تُجمع في درجة واحدة مفسَّرة'), metric: L('2,140 tenders scored / 30 d', '2,140 مناقصة مقيَّمة / 30 يوماً'), gcp: 'BigQuery ML · Vertex AI' },
-  { n: '06', name: L('Reason and act', 'التحليل والإجراء'), what: L('Agents assemble the case and draft the paperwork; an officer approves every action', 'الوكلاء الآليون يجمعون الملف ويصوغون المخاطبات، والموظف المختص يوافق على كل إجراء'), metric: L('6 agents · 14 tools', '6 وكلاء · 14 أداة'), gcp: 'Gemini · Agent Development Kit' },
+  { n: '03', name: L('Resolve', 'التوحيد'), what: L('Supplier names in Arabic and Latin script are matched to a single entity; Kurdish follows after evaluation', 'أسماء المورّدين بالعربية واللاتينية تُطابَق على جهة واحدة، وتُضاف الكردية بعد التقييم'), metric: L('63K suppliers · 9.1K merged', '63 ألف مورّد · 9.1 ألف مدموج'), gcp: 'BigQuery embeddings · Vector search · Custom matcher' },
+  { n: '04', name: L('Link', 'الربط'), what: L('Owners, addresses, accounts, bids and awards joined into one graph', 'المالكون والعناوين والحسابات والعطاءات والإحالات في شبكة واحدة'), metric: L('1.9M relationships', '1.9 مليون علاقة'), gcp: 'Spanner Graph · BigQuery Graph' },
+  { n: '05', name: L('Score', 'التقييم'), what: L('Indicators from rules, statistics, models and graph patterns are combined into one explained score', 'مؤشرات من القواعد والإحصاء والنماذج وأنماط الشبكة تُجمع في درجة واحدة مفسَّرة'), metric: L('2,140 tenders scored / 30 d', '2,140 مناقصة مقيَّمة / 30 يوماً'), gcp: 'BigQuery ML · Contribution analysis' },
+  { n: '06', name: L('Reason and act', 'التحليل والإجراء'), what: L('Agents assemble the case and draft the paperwork; an officer approves every action', 'الوكلاء الآليون يجمعون الملف ويصوغون المخاطبات، والموظف المختص يوافق على كل إجراء'), metric: L('6 agents · 14 tools', '6 وكلاء · 14 أداة'), gcp: 'Gemini · Agent Development Kit · Agent Runtime' },
 ];
 
-export const LEDGER: { cap: string; here: string; live: boolean; path: string }[] = [
-  { cap: L('Interface and workflows', 'الواجهة ومسارات العمل'), here: L('Navigation, selection, approvals, Arabic and English throughout', 'التنقل والاختيار والموافقات، بالعربية والإنجليزية كاملتين'), live: true, path: 'Cloud Run · Identity-Aware Proxy' },
-  { cap: L('Map of Iraq', 'خريطة العراق'), here: L('Night-lights imagery with real governorate boundaries and rivers, projected in the browser', 'صور الأضواء الليلية مع حدود المحافظات والأنهار الحقيقية، تُسقَط داخل المتصفح'), live: true, path: 'BigQuery GIS · Google Maps Platform' },
-  { cap: L('Network layout', 'رسم الشبكة'), here: L('Force-directed layout computed live from the sample graph', 'توزيع يُحسب مباشرة من بيانات الشبكة النموذجية'), live: true, path: 'Spanner Graph' },
-  { cap: L('Tender, award and payment feeds', 'بيانات المناقصات والإحالات والدفعات'), here: L('Sample records written for the demonstration', 'سجلات نموذجية أُعدّت للعرض'), live: false, path: 'Pub/Sub · Datastream · BigQuery' },
-  { cap: L('Document reading', 'قراءة الوثائق'), here: L('One scripted page and three scripted clauses', 'صفحة واحدة وثلاث فقرات معدّة مسبقاً'), live: false, path: 'Document AI · Gemini' },
-  { cap: L('Entity resolution', 'توحيد أسماء الجهات'), here: L('Name variants are authored, not matched', 'تهجئات الأسماء مكتوبة يدوياً لا مطابَقة آلياً'), live: false, path: 'BigQuery vector search' },
-  { cap: L('Risk scores and drivers', 'درجات الخطورة وأسبابها'), here: L('Authored figures, not model output', 'أرقام موضوعة يدوياً لا ناتج نماذج'), live: false, path: 'BigQuery ML · Vertex AI' },
-  { cap: L('Assistant and agents', 'المساعد والوكلاء الآليون'), here: L('Scripted answers and a scripted run', 'إجابات وتشغيل معدّان مسبقاً'), live: false, path: 'Gemini · Agent Development Kit' },
+/** how far along each production path is on Google Cloud, as read in December 2026 */
+export const AVAIL = { ga: L('Available', 'متاح'), preview: L('Preview', 'معاينة'), custom: L('Custom build', 'بناء خاص') };
+export const LEDGER: { cap: string; here: string; live: boolean; path: string; avail: keyof typeof AVAIL }[] = [
+  { cap: L('Interface and workflows', 'الواجهة ومسارات العمل'), here: L('Navigation, selection, approvals, Arabic and English throughout', 'التنقل والاختيار والموافقات، بالعربية والإنجليزية كاملتين'), live: true, path: 'Cloud Run · Identity-Aware Proxy', avail: 'ga' },
+  { cap: L('Map of Iraq', 'خريطة العراق'), here: L('Night-lights imagery with real governorate boundaries and rivers, projected in the browser', 'صور الأضواء الليلية مع حدود المحافظات والأنهار الحقيقية، تُسقَط داخل المتصفح'), live: true, path: 'BigQuery geospatial · Google Maps Platform', avail: 'ga' },
+  { cap: L('Network layout', 'رسم الشبكة'), here: L('Force-directed layout computed live from the sample graph', 'توزيع يُحسب مباشرة من بيانات الشبكة النموذجية'), live: true, path: 'Spanner Graph', avail: 'ga' },
+  { cap: L('Tender, award and payment feeds', 'بيانات المناقصات والإحالات والدفعات'), here: L('Sample records written for the demonstration', 'سجلات نموذجية أُعدّت للعرض'), live: false, path: 'Pub/Sub · Datastream · BigQuery', avail: 'ga' },
+  { cap: L('Document reading', 'قراءة الوثائق'), here: L('One scripted page and three scripted clauses', 'صفحة واحدة وثلاث فقرات معدّة مسبقاً'), live: false, path: 'Document AI · Gemini', avail: 'ga' },
+  { cap: L('Entity resolution', 'توحيد أسماء الجهات'), here: L('Name variants are authored, not matched', 'تهجئات الأسماء مكتوبة يدوياً لا مطابَقة آلياً'), live: false, path: 'BigQuery vector search · custom matcher', avail: 'custom' },
+  { cap: L('Connected group detection', 'كشف المجموعات المرتبطة'), here: L('Groups are authored on the sample graph', 'المجموعات موضوعة يدوياً على الشبكة النموذجية'), live: false, path: 'Spanner Graph algorithms', avail: 'preview' },
+  { cap: L('Risk scores and drivers', 'درجات الخطورة وأسبابها'), here: L('Authored figures, not model output', 'أرقام موضوعة يدوياً لا ناتج نماذج'), live: false, path: 'BigQuery ML, with its own explanations', avail: 'ga' },
+  { cap: L('Root cause analysis', 'تحليل الأسباب'), here: L('Authored breakdown of the sample figures', 'تفصيل موضوع يدوياً للأرقام النموذجية'), live: false, path: 'BigQuery contribution analysis', avail: 'ga' },
+  { cap: L('Scenario simulation', 'محاكاة السيناريوهات'), here: L('Illustrative model computed live in the browser', 'نموذج توضيحي يُحسب مباشرة داخل المتصفح'), live: true, path: 'Custom model · Cloud Run', avail: 'custom' },
+  { cap: L('Assistant and agents', 'المساعد والوكلاء الآليون'), here: L('Scripted answers and a scripted run', 'إجابات وتشغيل معدّان مسبقاً'), live: false, path: 'Gemini · Agent Development Kit · Agent Runtime', avail: 'ga' },
 ];
 
 const K = {
@@ -39,17 +44,36 @@ export const SOURCES: { name: string; kind: string; cadence: string; owner: stri
   { name: L('Treasury payments', 'مدفوعات الخزينة'), kind: K.fin, cadence: C.daily, owner: L('Finance', 'المالية'), n: L('1.1M payments', '1.1 مليون دفعة') },
   { name: L('Investment budget allocations', 'تخصيصات الموازنة الاستثمارية'), kind: K.fin, cadence: C.monthly, owner: L('Planning', 'التخطيط'), n: L('6.8K projects', '6.8 ألف مشروع') },
   { name: L('Customs declarations', 'التصاريح الكمركية'), kind: K.fin, cadence: C.daily, owner: L('Customs', 'الهيئة العامة للكمارك'), n: L('340K lines', '340 ألف فقرة') },
-  { name: L('Satellite imagery of project sites', 'صور فضائية لمواقع المشاريع'), kind: K.field, cadence: C.weekly, owner: 'Earth Engine', n: L('1.2K sites', '1.2 ألف موقع') },
+  { name: L('Satellite imagery of project sites', 'صور فضائية لمواقع المشاريع'), kind: K.field, cadence: C.monthly, owner: 'Earth Engine', n: L('1.2K sites', '1.2 ألف موقع') },
   { name: L('Reference prices and indices', 'الأسعار والمؤشرات المرجعية'), kind: K.market, cadence: C.weekly, owner: L('Public sources', 'مصادر علنية'), n: L('9.4K items', '9.4 ألف مادة') },
 ];
 
 export const MODELS: { name: string; job: string; method: string; gcp: string; metric: string; value: string }[] = [
   { name: L('Price benchmark', 'السعر المرجعي'), job: L('Expected unit price for a scope, place and year', 'سعر الوحدة المتوقع بحسب نطاق العمل والمكان والسنة'), method: L('Boosted trees', 'أشجار معزَّزة'), gcp: 'BigQuery ML', metric: L('Median error', 'الخطأ الوسيط'), value: '6.8%' },
-  { name: L('Bid pattern', 'نمط العطاءات'), job: L('Separates independent bids from coordinated ones', 'يميّز العطاءات المستقلة من المنسَّقة'), method: L('Classifier', 'مصنِّف'), gcp: 'Vertex AI', metric: L('Precision at 100', 'الدقة عند أول 100'), value: '0.84' },
+  { name: L('Bid pattern', 'نمط العطاءات'), job: L('Separates independent bids from coordinated ones', 'يميّز العطاءات المستقلة من المنسَّقة'), method: L('Classifier', 'مصنِّف'), gcp: 'BigQuery ML', metric: L('Precision at 100', 'الدقة عند أول 100'), value: '0.84' },
   { name: L('Entity match', 'مطابقة الجهات'), job: L('Same supplier across scripts and spellings', 'المورّد نفسه على اختلاف الخطوط والتهجئات'), method: L('Embeddings', 'تمثيلات متجهة'), gcp: 'BigQuery vector search', metric: 'F1', value: '0.93' },
-  { name: L('Clause reader', 'قارئ الفقرات'), job: L('Finds restrictive clauses in tender documents', 'يجد الفقرات المقيِّدة في وثائق المناقصات'), method: 'Gemini', gcp: 'Vertex AI', metric: L('Reviewer agreement', 'توافق المراجعين'), value: '91%' },
-  { name: L('Group detection', 'كشف المجموعات'), job: L('Groups of firms that bid together and win in turn', 'مجموعات شركات تتقدّم معاً وتفوز بالتناوب'), method: L('Community detection', 'كشف المجموعات'), gcp: 'Spanner Graph', metric: L('Groups confirmed', 'مجموعات مؤكَّدة'), value: L('7 of 9', '7 من 9') },
-  { name: L('Site progress', 'تقدّم المواقع'), job: L('Built progress from imagery against payments', 'نسبة الإنجاز من الصور الفضائية مقابل الدفعات'), method: L('Change detection', 'كشف التغيّر'), gcp: 'Earth Engine', metric: L('Sites covered', 'مواقع مشمولة'), value: L('1.2K', '1.2 ألف') },
+  { name: L('Clause reader', 'قارئ الفقرات'), job: L('Finds restrictive clauses in tender documents', 'يجد الفقرات المقيِّدة في وثائق المناقصات'), method: 'Gemini', gcp: 'Gemini Enterprise Agent Platform', metric: L('Reviewer agreement', 'توافق المراجعين'), value: '91%' },
+  { name: L('Group detection', 'كشف المجموعات'), job: L('Groups of firms that bid together and win in turn', 'مجموعات شركات تتقدّم معاً وتفوز بالتناوب'), method: L('Community detection', 'كشف المجموعات'), gcp: L('Spanner Graph algorithms (Preview)', 'Spanner Graph algorithms (معاينة)'), metric: L('Groups confirmed', 'مجموعات مؤكَّدة'), value: L('7 of 9', '7 من 9') },
+  { name: L('Site progress', 'تقدّم المواقع'), job: L('Built progress from imagery against payments', 'نسبة الإنجاز من الصور الفضائية مقابل الدفعات'), method: L('Change detection', 'كشف التغيّر'), gcp: L('Earth Engine, custom analysis', 'Earth Engine، تحليل خاص'), metric: L('Sites covered', 'مواقع مشمولة'), value: L('1.2K', '1.2 ألف') },
+];
+
+/**
+ * Where it could run. Google Cloud has no region in Iraq, so residency is a design decision, not a default.
+ * Availability as read from Google's location pages in December 2026; to be confirmed with Google before design.
+ */
+export const HOSTING: { name: string; where: string; runs: string; limit: string }[] = [
+  {
+    name: L('Regional cloud', 'سحابة إقليمية'),
+    where: L('Doha region under the Qatar Data Boundary, with encryption keys held outside Google', 'منطقة الدوحة ضمن حدود بيانات قطر، ومفاتيح التشفير محفوظة خارج Google'),
+    runs: 'BigQuery · Spanner Graph · Cloud Run · Cloud KMS',
+    limit: L('Gemini and Document AI are not served from Middle East regions; document reading and drafting would be processed in the EU', 'لا يُقدَّم Gemini ولا Document AI من مناطق الشرق الأوسط، فتُعالَج قراءة الوثائق والصياغة في الاتحاد الأوروبي'),
+  },
+  {
+    name: L('In-country', 'داخل العراق'),
+    where: L('Google Distributed Cloud in a data centre inside Iraq, connected or air-gapped', 'Google Distributed Cloud في مركز بيانات داخل العراق، متصلاً بالشبكة أو معزولاً عنها'),
+    runs: 'Gemini · OCR · Translation · Embeddings · AlloyDB Omni',
+    limit: L('BigQuery and Spanner Graph are not offered there; PostgreSQL takes their place and the analytics are rebuilt on it', 'لا يتوفر فيه BigQuery ولا Spanner Graph، فيحلّ PostgreSQL محلهما ويُعاد بناء التحليلات عليه'),
+  },
 ];
 
 export const GUARDRAILS: { title: string; text: string }[] = [

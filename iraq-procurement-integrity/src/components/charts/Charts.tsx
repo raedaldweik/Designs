@@ -20,7 +20,7 @@ export function ScoreRing({ score, size = 92, label = tr('Risk score') }: { scor
         <b className="num" style={{ fontSize: size * 0.36 }}>
           {score}
         </b>
-        <span style={{ fontSize: Math.max(8, size * 0.095) }}>{tr('of 100')}</span>
+        <span style={{ fontSize: Math.max(11, size * 0.095) }}>{tr('of 100')}</span>
       </div>
     </div>
   );

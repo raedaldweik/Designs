@@ -22,14 +22,14 @@ export function Analytics({
   return (
     <div className="view analytics">
       <PageHead icon={ChartColumn} crumb={[tr('Analytics'), tab.label]} title={tr('Analytics')} lede={tab.lede} />
-      <div className="an-tabs" role="tablist" aria-label={tr('Analytics views')}>
+      <nav className="an-tabs" aria-label={tr('Analytics views')}>
         {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={t.id === tab.id} onClick={() => onView(t.id)}>
+          <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => onView(t.id)}>
             <t.icon size={15} strokeWidth={1.9} />
             {t.label}
           </button>
         ))}
-      </div>
+      </nav>
       {tab.id === 'benchmarking' && <Ministries onOpenFile={onOpenFile} />}
       {tab.id === 'rootcause' && <RootCause onOpenFile={onOpenFile} onOpenNetwork={onOpenNetwork} onOpenTenders={onOpenTenders} />}
       {tab.id === 'simulation' && <Simulation />}

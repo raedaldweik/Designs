@@ -46,7 +46,7 @@
 .fb-node svg {
   color: var(--text-3);
 }
-.fb-pipe h4 {
+.fb-pipe :is(h3, h4) {
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -69,7 +69,68 @@
   flex-wrap: wrap;
   gap: 5px;
   margin-top: 10px;
-  animation: viewin 0.4s var(--ease) both;
+  animation: viewin 0.2s ease-out both;
+}
+/* where it could run: shown with the Google Cloud view of the pipeline */
+.fb-host {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.1fr);
+  gap: 28px;
+  margin-top: var(--gap);
+  padding: 20px 22px;
+  animation: viewin 0.2s ease-out both;
+}
+.fb-host h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.fb-host header p {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.fb-host ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.fb-host li + li {
+  padding-inline-start: 28px;
+  border-inline-start: 1px solid var(--line-soft);
+}
+.fb-host li > b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.fb-host li > p {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.fb-host dl {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.fb-host dt {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.fb-host dd {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.fb-host dd.fb-gcp {
+  margin-top: 5px;
+  animation: none;
+}
+@media (max-width: 1180px) {
+  .fb-host {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .fb-gcp span {
   height: 23px;
@@ -77,7 +138,7 @@
   display: inline-flex;
   align-items: center;
   border-radius: var(--pill);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--gold-hi);
   background: rgba(201, 164, 92, 0.14);
@@ -129,7 +190,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink);
   background: var(--gold);
@@ -168,7 +229,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .ind-phase > span:first-child {
@@ -177,9 +238,9 @@
   gap: 7px;
 }
 .ind-phase .fb-pn {
-  width: 17px;
-  height: 17px;
-  font-size: 10px;
+  width: 19px;
+  height: 19px;
+  font-size: 12px;
   color: var(--gold-hi);
   background: rgba(201, 164, 92, 0.16);
 }
@@ -202,7 +263,7 @@
   padding-top: 12px;
 }
 .ind-stat {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -262,7 +323,7 @@
 .fb-how {
   display: block;
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .fb-how em {
@@ -280,7 +341,7 @@
   letter-spacing: -0.02em;
 }
 .fb-val span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 
@@ -336,6 +397,32 @@
   color: var(--gold-hi);
   font-size: 12px;
 }
+.fb-table .avail {
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.fb-table .avail.preview,
+.fb-table .avail.custom {
+  color: var(--text);
+}
+.fb-table .avail::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.fb-table .avail.preview::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+.fb-table .avail.custom::before {
+  border-radius: 2px;
+  background: var(--gold);
+}
 
 .fb-n {
   display: grid;
@@ -366,7 +453,7 @@
   .fb-pipe li {
     padding-inline-end: 16px;
   }
-  .fb-pipe h4 {
+  .fb-pipe :is(h3, h4) {
     font-size: 19px;
   }
 }
@@ -422,7 +509,7 @@
   flex-wrap: wrap;
   gap: 4px 18px;
   margin-bottom: 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
 }
 .cov-legend li {

@@ -65,6 +65,76 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
   const origin = P(BAGHDAD);
   const sel = pins.find((p) => p.id === selected);
 
+  // Pins that share a city are eased apart so that every number can be read and clicked.
+  const spots = pins.map((p) => ({ p, at: P([p.lon, p.lat]) as [number, number] }));
+  const reach = 22 * pk + 2;
+  for (let pass = 0; pass < 8; pass++) {
+    for (let i = 0; i < spots.length; i++) {
+      for (let j = i + 1; j < spots.length; j++) {
+        const a = spots[i].at;
+        const b = spots[j].at;
+        const dx = b[0] - a[0] || 0.01;
+        const dy = b[1] - a[1] || 0.01;
+        const d = Math.hypot(dx, dy);
+        if (d >= reach) continue;
+        const push = (reach - d) / 2;
+        a[0] -= (dx / d) * push;
+        a[1] -= (dy / d) * push;
+        b[0] += (dx / d) * push;
+        b[1] += (dy / d) * push;
+      }
+    }
+  }
+  const at = (id: string) => spots.find((s) => s.p.id === id)!.at;
+
+  // The label of the selected pin opens beside it, on the side that stays between the panes and covers the fewest other pins.
+  const title = sel?.title ? (sel.title.length > 36 ? sel.title.slice(0, sel.title.lastIndexOf(' ', 35)) + (AR ? '…\u200F' : '…') : sel.title) : '';
+  const tip = (() => {
+    if (!sel?.title) return null;
+    const [x, y] = at(sel.id);
+    const tw = Math.min(260, Math.max(160, title.length * 6.6 + 28));
+    const [pt, pr, pb, pl] = typeof pad === 'number' ? [pad, pad, pad, pad] : pad;
+    const off = 20 * pk;
+    const sides = [
+      { x: x + off, y: y - 23 },
+      { x: x - off - tw, y: y - 23 },
+      { x: x - off - tw, y: y - 46 - off * 0.6 },
+      { x: x + off, y: y - 46 - off * 0.6 },
+      { x: x - off - tw, y: y + off * 0.6 },
+      { x: x + off, y: y + off * 0.6 },
+    ].filter((c) => c.x >= pl && c.x + tw <= w - pr && c.y >= pt && c.y + 46 <= h - pb);
+    const covered = (c: { x: number; y: number }) =>
+      spots.filter((s) => s.p.id !== sel.id && s.at[0] > c.x - 12 * pk && s.at[0] < c.x + tw + 12 * pk && s.at[1] > c.y - 12 * pk && s.at[1] < c.y + 46 + 12 * pk).length;
+    const best = sides.sort((a, b) => covered(a) - covered(b))[0] ?? { x: x - off - tw, y: y - 23 };
+    return { ...best, w: tw, h: 46 };
+  })();
+
+  // Governorate names give way to pins, to the open pin label and to each other.
+  // Each tries a few spots near its centroid; one with no free spot is left off (hover still names it).
+  const fs = Math.max(12, Math.min(13, 12 * k));
+  const names: { id: string; name: string; x: number; y: number }[] = [];
+  if (labels) {
+    const discs = art ? [] : spots.map((s) => [...s.at, 13 * pk + 3] as [number, number, number]);
+    const taken: [number, number, number, number][] = tip ? [[tip.x - 4, tip.y - 4, tip.x + tip.w + 4, tip.y + tip.h + 4]] : [];
+    const big = govs.filter((g) => g.area > scale * scale * 0.012).sort((a, b) => b.area - a.area);
+    for (const g of big) {
+      const half = (g.name.length * fs * (AR ? 0.5 : 0.56)) / 2 + 3;
+      const step = fs * 1.45;
+      const tries = [[0, 0], [0, step], [0, -step], [half * 0.9, 0], [-half * 0.9, 0], [half * 0.9, step], [-half * 0.9, step], [half * 0.9, -step], [-half * 0.9, -step], [0, step * 1.9], [0, -step * 1.9]];
+      for (const [dx, dy] of tries) {
+        const x = g.c[0] + dx;
+        const y = g.c[1] + dy;
+        const box: [number, number, number, number] = [x - half, y - fs, x + half, y + fs * 0.35];
+        const hitsDisc = discs.some(([cx, cy, r]) => Math.hypot(cx - Math.max(box[0], Math.min(cx, box[2])), cy - Math.max(box[1], Math.min(cy, box[3]))) < r);
+        const hitsBox = taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]);
+        if (hitsDisc || hitsBox) continue;
+        taken.push(box);
+        names.push({ id: g.id, name: g.name, x, y });
+        break;
+      }
+    }
+  }
+
   return (
     <div className={`iraq-wrap ${art ? 'is-art' : ''}`} style={{ width: w, height: h }}>
       <svg className="iraq" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role={art ? 'presentation' : 'group'} aria-label={art ? undefined : tr('Map of Iraq by governorate')}>
@@ -141,20 +211,18 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
 
         {labels && (
           <g className="gov-labels" pointerEvents="none">
-            {govs
-              .filter((g) => g.area > scale * scale * 0.012)
-              .map((g) => (
-                <text key={g.id} x={g.c[0]} y={g.c[1]} fontSize={Math.max(7.5, Math.min(10, 8.5 * k))}>
-                  {g.name}
-                </text>
-              ))}
+            {names.map((g) => (
+              <text key={g.id} x={g.x} y={g.y} fontSize={fs}>
+                {g.name}
+              </text>
+            ))}
           </g>
         )}
 
         {flows && (
           <g className="flows" pointerEvents="none">
             {pins.map((p) => {
-              const to = P([p.lon, p.lat]);
+              const to = at(p.id);
               if (Math.hypot(to[0] - origin[0], to[1] - origin[1]) < 14) return null;
               return <path key={p.id} d={arc(origin, to, to[0] < origin[0] ? -0.2 : 0.2)} className={p.id === selected ? 'on' : ''} />;
             })}
@@ -166,7 +234,7 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
             {[...pins]
               .sort((a, b) => (a.id === selected ? 1 : b.id === selected ? -1 : (b.n ?? 0) - (a.n ?? 0)))
               .map((p) => {
-                const [x, y] = P([p.lon, p.lat]);
+                const [x, y] = at(p.id);
                 const on = p.id === selected;
                 return (
                   <g
@@ -176,12 +244,13 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
                     onClick={() => onSelect?.(p.id)}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${p.title ?? p.id}, ${SEV_LABEL[p.sev]}`}
+                    aria-label={`${p.n}. ${p.title ?? p.id}, ${SEV_LABEL[p.sev]}`}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect?.(p.id)}
                   >
                     {(p.sev === 'critical' || on) && <circle r={10 * pk} className="pulse" />}
-                    <circle r={(on ? 13 : 10.5) * pk} className="disc" />
-                    <text dy="0.36em" fontSize={(on ? 12 : 10.5) * pk}>
+                    <circle r={13 * pk} className="hit" />
+                    <circle r={(on ? 13 : 11) * pk} className="disc" />
+                    <text dy="0.36em" fontSize={(on ? 12.5 : 11.5) * pk}>
                       {p.n}
                     </text>
                   </g>
@@ -190,26 +259,17 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
           </g>
         )}
 
-        {sel?.title &&
-          (() => {
-            const [x, y] = P([sel.lon, sel.lat]);
-            const tw = Math.min(260, Math.max(160, sel.title.length * 6.6 + 28));
-            // the label opens towards whichever side has room between the panes
-            const padRight = typeof pad === 'number' ? pad : pad[1];
-            const left = x + 22 * pk + tw > w - padRight;
-            const tx = left ? x - 22 * pk - tw : x + 22 * pk;
-            return (
-              <g className="pin-label" transform={`translate(${tx} ${y - 23})`} pointerEvents="none">
-                <rect width={tw} height={46} rx={10} />
-                <text x={AR ? tw - 13 : 13} y={19} className="t" textAnchor={AR ? 'end' : 'start'}>
-                  {sel.title.length > 36 ? sel.title.slice(0, 35) + '…' : sel.title}
-                </text>
-                <text x={AR ? tw - 13 : 13} y={34} className="s" textAnchor={AR ? 'end' : 'start'}>
-                  {sel.sub}
-                </text>
-              </g>
-            );
-          })()}
+        {sel?.title && tip && (
+          <g className="pin-label" transform={`translate(${tip.x} ${tip.y})`} pointerEvents="none">
+            <rect width={tip.w} height={tip.h} rx={10} />
+            <text x={AR ? tip.w - 13 : 13} y={19} className="t" textAnchor={AR ? 'end' : 'start'}>
+              {title}
+            </text>
+            <text x={AR ? tip.w - 13 : 13} y={34} className="s" textAnchor={AR ? 'end' : 'start'}>
+              {sel.sub}
+            </text>
+          </g>
+        )}
       </svg>
     </div>
   );

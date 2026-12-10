@@ -80,10 +80,10 @@ export function Tenders({ onOpen, onOpenCases }: { onOpen: (id: string) => void;
       {/* ── the worklist ── */}
       <section className="panel tn-list">
         <header className="tn-tools">
-          <h3>
+          <h2>
             {tr('Worklist')}
             <span className="sub">{tr('{a} sample records of {b}', { a: TENDERS.length, b: fmtInt(TOTALS.flagged) })}</span>
-          </h3>
+          </h2>
           <span className="sp" />
           <label className="tn-search">
             <Search size={14} />
@@ -135,7 +135,9 @@ export function Tenders({ onOpen, onOpenCases }: { onOpen: (id: string) => void;
                 <th>{tr('Primary indicator')}</th>
                 <th>{tr('Available action')}</th>
                 <th>{tr('Case')}</th>
-                <th />
+                <th>
+                  <span className="vh">{tr('Open')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>

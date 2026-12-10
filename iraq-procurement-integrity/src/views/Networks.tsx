@@ -100,16 +100,16 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
         <Metric label={tr('Groups under review')} value={9} />
       </PageHead>
 
-      <div className="an-tabs" role="tablist" aria-label={tr('Supplier views')}>
-        <button role="tab" aria-selected={view === 'graph'} onClick={() => onView('graph')}>
+      <nav className="an-tabs" aria-label={tr('Supplier views')}>
+        <button aria-current={view === 'graph' ? 'page' : undefined} onClick={() => onView('graph')}>
           <Waypoints size={15} strokeWidth={1.9} />
           {tr('Networks')}
         </button>
-        <button role="tab" aria-selected={view === 'register'} onClick={() => onView('register')}>
+        <button aria-current={view === 'register' ? 'page' : undefined} onClick={() => onView('register')}>
           <ListChecks size={15} strokeWidth={1.9} />
           {tr('Risk register')}
         </button>
-      </div>
+      </nav>
 
       {view === 'register' && (
         <SupplierRegister
@@ -123,7 +123,7 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
       <div className="nw-body" hidden={view === 'register'}>
         <div className="nw-canvas" ref={ref}>
           {g && hull && (
-            <svg width={w} height={h} role="group" aria-label={tr('Graph of suppliers, people, shared attributes and tenders')}>
+            <svg width={w} height={h} role="img" aria-label={tr('Graph of suppliers, people, shared attributes and tenders')}>
               <defs>
                 <radialGradient id="nw-hull">
                   <stop offset="0" stopColor="#f3f0e8" stopOpacity="0.2" />
@@ -243,11 +243,11 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
           </dl>
 
           {ringId === 'south' ? (
-            <div className="nw-d-scroll">
+            <div className="nw-d-scroll" tabIndex={0} role="region" aria-label={ring.name}>
               <section>
-                <h4>
+                <h3>
                   {tr('Award rotation')} <AiTag kind="graph" label={tr('Rotation')} />
-                </h4>
+                </h3>
                 <table className="rot">
                   <thead>
                     <tr>
@@ -285,9 +285,9 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
               </section>
 
               <section>
-                <h4>
+                <h3>
                   {tr('Link evidence')} <AiTag kind="sql" label={tr('Sources')} />
-                </h4>
+                </h3>
                 <ul className="ev">
                   {EVIDENCE.map((e) => (
                     <li key={e.text}>
@@ -305,9 +305,9 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
               </section>
 
               <section>
-                <h4>
+                <h3>
                   {tr('Name matching')} <AiTag kind="ml" label={tr('Entity match')} />
-                </h4>
+                </h3>
                 <ul className="variants">
                   {VARIANTS.map((v) => (
                     <li key={v.text}>
@@ -322,7 +322,7 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
               </section>
             </div>
           ) : (
-            <div className="nw-d-scroll">
+            <div className="nw-d-scroll" tabIndex={0} role="region" aria-label={ring.name}>
               <p className="nw-sample">
                 <Info size={14} />
                 <span>

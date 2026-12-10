@@ -48,7 +48,9 @@ export function SupplierRegister({ onOpenGroup }: { onOpenGroup: (ringId: string
             <th className="r">{tr('Awarded value')}</th>
             <th>{tr('Indicators')}</th>
             <th>{tr('Screening')}</th>
-            <th />
+            <th>
+                  <span className="vh">{tr('Open')}</span>
+                </th>
           </tr>
         </thead>
         <tbody>

@@ -37,7 +37,7 @@
   line-height: 1.15;
 }
 .cd-pipe-note {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .cd-pipe-bar {
@@ -103,11 +103,11 @@
   line-height: 1.35;
 }
 .cq-main > span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .cq-main .mono {
-  font-size: 11px;
+  font-size: 12px;
 }
 .cq-tags {
   display: flex;
@@ -120,7 +120,7 @@
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -132,7 +132,7 @@
   flex-direction: column;
   gap: var(--gap);
   min-width: 0;
-  animation: viewin 0.4s var(--ease) both;
+  animation: viewin 0.2s ease-out both;
 }
 
 /* the open case */
@@ -209,7 +209,7 @@
   line-height: 1.4;
 }
 .cd-clock b small {
-  font-size: 0.5em;
+  font-size: max(12px, 0.5em);
   font-weight: 500;
   color: var(--text-2);
   margin-inline-end: 4px;
@@ -230,7 +230,7 @@
   align-items: center;
   gap: 8px;
   width: 64px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .cd-stage li i {
@@ -291,7 +291,7 @@
   align-items: center;
   border-radius: var(--pill);
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-2);
   background: rgba(255, 250, 240, 0.06);
   direction: ltr;
@@ -303,7 +303,7 @@
   align-items: center;
   gap: 6px;
   border-radius: var(--pill);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   border: 1px solid var(--line);
 }
@@ -322,7 +322,7 @@
   grid-template-columns: 54px 32px minmax(0, 1fr);
   gap: 12px;
   padding-bottom: 18px;
-  animation: viewin 0.45s var(--ease) both;
+  animation: viewin 0.2s ease-out both;
 }
 .run-list li:not(:last-child)::before {
   content: '';
@@ -335,7 +335,7 @@
 }
 .run-list time {
   padding-top: 9px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-3);
   text-align: end;
   white-space: nowrap;
@@ -423,7 +423,7 @@
 }
 .dec-head span,
 .dec.done span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .dec-head svg {
@@ -462,6 +462,12 @@
 .opts button:hover {
   border-color: var(--line-2);
 }
+.opts-note {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
 .opts button.on {
   border-color: rgba(201, 164, 92, 0.6);
   background: rgba(201, 164, 92, 0.16);
@@ -490,7 +496,7 @@
 }
 .opts em {
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   padding: 1px 8px;
   border-radius: var(--pill);
@@ -500,7 +506,7 @@
 .opts span span {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--text-3);
 }
@@ -508,7 +514,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-3);
 }
@@ -550,6 +556,14 @@
 }
 .dec-actions .btn.primary {
   flex: 1;
+}
+/* before a choice is made the button states what is needed, and stays readable */
+.dec-actions .btn.primary[disabled] {
+  opacity: 1;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px dashed var(--line-2);
+  box-shadow: none;
 }
 .dec.done {
   display: grid;
@@ -662,7 +676,7 @@
   background: rgba(201, 164, 92, 0.16);
 }
 .ag-state {
-  font-size: 10.5px;
+  font-size: 12px;
   padding: 0 7px;
   border-radius: var(--pill);
   color: var(--text-3);
@@ -697,7 +711,7 @@
   border-top: 1px solid var(--line);
 }
 .cd-facts span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .cd-facts b {

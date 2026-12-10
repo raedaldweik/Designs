@@ -67,10 +67,10 @@ export function CaseDesk({
         {/* ── the queue ── */}
         <aside className="panel cd-queue">
           <header className="ph">
-            <h3>
+            <h2>
               {tr('Case queue')}
               <span className="sub">{tr('{a} sample cases of {b}', { a: REGISTER.length, b: OPEN_CASES })}</span>
-            </h3>
+            </h2>
           </header>
           <ul>
             {REGISTER.map((r) => (
@@ -399,7 +399,9 @@ function SampleCase({ c, onOpenFile, onOpenHero }: { c: Case; onOpenFile: (tende
 function DecisionCard({
   a, open, onToggle, state, onDecide, onUndo, now,
 }: { a: Approval; open: boolean; onToggle: () => void; state?: 'approved' | 'returned'; onDecide: (s: 'approved' | 'returned') => void; onUndo: () => void; now: number }) {
-  const [pick, setPick] = useState(a.options?.find((o) => o.rec)?.k ?? '');
+  // nothing is chosen for the officer: the recommendation is shown, the choice is theirs
+  const [pick, setPick] = useState('');
+  const unchosen = !!a.options && !pick;
   if (state) {
     return (
       <div className={`dec done ${state}`}>
@@ -444,6 +446,7 @@ function DecisionCard({
                   </span>
                 </button>
               ))}
+              <p className="opts-note">{tr('Fit rates each option from 0 to 100 against review time, cost to the ministry and legal exposure.')}</p>
             </div>
           )}
           {a.ar && (
@@ -457,9 +460,15 @@ function DecisionCard({
             {a.effect}
           </div>
           <div className="dec-actions">
-            <button className="btn primary" onClick={() => onDecide('approved')}>
-              <Check size={14} /> {a.cta}
-              {a.options ? ` ${pick}` : ''}
+            <button className="btn primary" disabled={unchosen} onClick={() => onDecide('approved')}>
+              {unchosen ? (
+                tr('Select an option to approve')
+              ) : (
+                <>
+                  <Check size={14} /> {a.cta}
+                  {a.options ? ` ${pick}` : ''}
+                </>
+              )}
             </button>
             <button className="btn" onClick={() => onDecide('returned')}>
               {tr('Send back')}

@@ -168,7 +168,7 @@ function Assessment({ decisions, onOpenCase }: { decisions: Decisions; onOpenCas
     <section className="tf-assess">
       <div className="panel raised as-card as-why">
         <header>
-          <h3>{tr('Risk drivers')}</h3>
+          <h2>{tr('Risk drivers')}</h2>
           <span className="sp" />
           <AiTag kind="ml" label={tr('Explained')} />
         </header>
@@ -205,7 +205,7 @@ function Assessment({ decisions, onOpenCase }: { decisions: Decisions; onOpenCas
 
       <div className="panel as-card as-stake">
         <header>
-          <h3>{tr('Financial exposure')}</h3>
+          <h2>{tr('Financial exposure')}</h2>
           <span className="sp" />
           <AiTag kind="ml" label={tr('Price benchmark')} />
         </header>
@@ -239,7 +239,7 @@ function Assessment({ decisions, onOpenCase }: { decisions: Decisions; onOpenCas
 
       <div className="panel as-card as-do">
         <header>
-          <h3>{tr('Recommended actions')}</h3>
+          <h2>{tr('Recommended actions')}</h2>
           <span className="sp" />
           <AiTag kind="agent" label={tr('Prepared')} />
         </header>
@@ -554,7 +554,7 @@ function Evidence() {
               <b>وزارة الكهرباء</b>
               <span>وثيقة المناقصة العامة رقم (٤١٧) لسنة ٢٠٢٦</span>
             </div>
-            <h4>القسم الرابع — المواصفات الفنية</h4>
+            <h3>القسم الرابع — المواصفات الفنية</h3>
             {CLAUSES.map((c) => (
               <p key={c.n} className={c.mark ? `hl ${c.mark}` : ''}>
                 <span className="cl-n">{c.n}</span>
@@ -712,7 +712,7 @@ function SummaryFile({ t, onOpenHero, onOpenCase }: { t: Tender; onOpenHero: () 
         </Panel>
         <div className="panel as-card as-do">
           <header>
-            <h3>{tr('Recommended actions')}</h3>
+            <h2>{tr('Recommended actions')}</h2>
           </header>
           <div className="as-window">
             <Hourglass size={15} />

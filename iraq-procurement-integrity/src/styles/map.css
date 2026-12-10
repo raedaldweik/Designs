@@ -13,8 +13,12 @@
 .iraq .veil {
   fill: rgba(6, 6, 7, 0.6);
 }
+.iraq .pin .hit {
+  fill: transparent;
+  stroke: none;
+}
 .iraq .ctx text {
-  fill: rgba(255, 244, 224, 0.3);
+  fill: rgba(255, 244, 224, 0.52);
   font-size: 12px;
   font-weight: 500;
   text-anchor: middle;
@@ -26,7 +30,7 @@
   stroke-width: 0.7;
   stroke-linejoin: round;
   transition:
-    fill-opacity 0.5s var(--ease),
+    fill-opacity 0.3s var(--ease),
     stroke 0.2s;
 }
 .iraq .govs path.on {
@@ -67,7 +71,7 @@
   opacity: 0.4;
 }
 .iraq .gov-labels text {
-  fill: rgba(255, 246, 232, 0.62);
+  fill: rgba(255, 246, 232, 0.84);
   font-weight: 500;
   text-anchor: middle;
   paint-order: stroke;
@@ -166,5 +170,5 @@
 }
 .iraq .pin-label .s {
   fill: var(--text-2);
-  font-size: 10.5px;
+  font-size: 12px;
 }

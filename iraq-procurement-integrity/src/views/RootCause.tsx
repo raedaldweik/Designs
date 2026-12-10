@@ -263,7 +263,7 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
                 </div>
                 <b className="num en rc-item-v">{delta(c.v)}</b>
                 {c.tender ? (
-                  <button className="btn sm" onClick={() => onOpenFile(c.tender!)} aria-label={`${tr('Open tender file')}: ${c.title}`} title={`${iqd(c.v)} · ${c.tender}`}>
+                  <button className="btn sm" onClick={() => onOpenFile(c.tender!)} aria-label={`${tr('Open file')}: ${c.title}`} title={`${iqd(c.v)} · ${c.tender}`}>
                     {tr('Open file')} <ArrowUpRight size={12} className="flip" />
                   </button>
                 ) : (

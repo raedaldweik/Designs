@@ -12,9 +12,33 @@ const OTHER = L('ar', 'en');
 export function Assistant({ onClose, onOpenFile }: { onClose: () => void; onOpenFile: (id: string) => void }) {
   const [turns, setTurns] = useState<Turn[]>([TURNS.pause]);
   const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLElement>(null);
 
+  // focus moves into the drawer when it opens and back to where it was when it closes
   useEffect(() => {
-    const on = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const from = document.activeElement as HTMLElement | null;
+    box.current?.focus();
+    return () => from?.focus?.();
+  }, []);
+  // Escape closes; Tab stays inside while the drawer is open
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return onClose();
+      const el = box.current;
+      if (e.key !== 'Tab' || !el) return;
+      const stops = el.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), [href]');
+      if (!stops.length) return;
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === el)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (at === last || !el.contains(at))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   }, [onClose]);
@@ -25,12 +49,12 @@ export function Assistant({ onClose, onOpenFile }: { onClose: () => void; onOpen
   return (
     <>
       <div className="drawer-scrim" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label={tr('Assistant')}>
+      <aside className="drawer" role="dialog" aria-modal="true" aria-label={tr('Assistant')} tabIndex={-1} ref={box}>
         <header className="drawer-head">
           <span className="spark-badge">
             <Sparkles size={15} />
           </span>
-          <h3>{tr('Assistant')}</h3>
+          <h2>{tr('Assistant')}</h2>
           <SimTag label={tr('Scripted')} />
           <span className="sp" />
           <button className="bar-btn icon" onClick={onClose} aria-label={tr('Close')}>

@@ -99,7 +99,9 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
           <table className="sc-table">
             <thead>
               <tr>
-                <th className="c-rank" />
+                <th className="c-rank">
+                  <span className="vh">{tr('Rank')}</span>
+                </th>
                 <th>{tr('Ministry')}</th>
                 <th className="r">{tr('Monitored')}</th>
                 <th>{tr('Flagged value')}</th>
@@ -115,7 +117,9 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
                 </th>
                 <th>{tr('12 months')}</th>
                 <th className="r">{tr('Index')}</th>
-                <th />
+                <th>
+                  <span className="vh">{tr('Open')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -259,7 +263,7 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
           <Spark values={m.trend} w={150} h={30} color={SEV_COLOR[sevOf(m.risk)]} />
         </div>
       </div>
-      <dl className="mp-compare">
+      <div className="mp-compare" role="list">
         <div className="mp-cap">
           <span className="label">{tr('Compared with the national average')}</span>
           <span className="nat-key">
@@ -267,9 +271,9 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
           </span>
         </div>
         {compare.map((r) => (
-          <div key={r.k} className="mp-row">
-            <dt>{r.k}</dt>
-            <dd className={`num ${r.worse ? 'worse' : ''}`}>{r.fmt(r.v)}</dd>
+          <div key={r.k} className="mp-row" role="listitem">
+            <span className="k">{r.k}</span>
+            <span className={`v num ${r.worse ? 'worse' : ''}`}>{r.fmt(r.v)}</span>
             <span className="mp-track">
               <i style={{ width: `${Math.min(100, (r.v / r.max) * 100)}%` }} className={r.worse ? 'worse' : ''} />
               <em style={{ insetInlineStart: `${Math.min(100, (r.nat / r.max) * 100)}%` }} title={`${tr('National')} ${r.fmt(r.nat)}`} />
@@ -277,7 +281,7 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
             <span className="mp-nat num">{r.fmt(r.nat)}</span>
           </div>
         ))}
-      </dl>
+      </div>
       <div className="mp-files">
         <span className="label">{tr('Priority tenders this week')}</span>
         {files.length ? (

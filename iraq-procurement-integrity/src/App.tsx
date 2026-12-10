@@ -129,6 +129,11 @@ export default function App() {
   const pending = APPROVALS.filter((a) => !decisions[a.id]).length;
   const section = SECTIONS.find((s) => s.id === tab);
 
+  // each section names the browser tab
+  useEffect(() => {
+    document.title = section ? `${section.title} · ${tr('Procurement integrity')}` : tr('National procurement integrity platform');
+  }, [section]);
+
   if (tab === 'home' || !section) {
     return (
       <>
@@ -142,6 +147,9 @@ export default function App() {
     <>
       <div className="backdrop" />
       <div className="app">
+        <button className="skip" onClick={() => document.getElementById('main')?.focus()}>
+          {tr('Skip to content')}
+        </button>
         <header className={`bar ${scrolled ? 'is-scrolled' : ''}`}>
           <div className="bar-in panel">
             <div className="bar-start">
@@ -179,7 +187,7 @@ export default function App() {
         </header>
 
         <div className="stage">
-          <main className="main">
+          <main className="main" id="main" tabIndex={-1}>
             {tab === 'oversight' && <Oversight selectedId={id} onSelect={(tid) => go('oversight', tid)} onOpenFile={(tid) => go('tender', tid)} onOpenCases={() => go('cases')} onAsk={() => setAsking(true)} onOpenTenders={() => go('tender')} />}
             {tab === 'tender' && !id && <Tenders onOpen={(tid) => go('tender', tid)} onOpenCases={() => go('cases')} />}
             {tab === 'tender' && id && <TenderFile id={id} decisions={decisions} onSelect={(tid) => go('tender', tid)} onBack={() => go('tender')} onOpenNetwork={() => go('networks')} onOpenCase={() => go('cases')} />}

@@ -95,18 +95,21 @@ export function Stat({ label, value, note, aside }: { label: ReactNode; value: R
 }
 
 export function Panel({
-  title, sub, right, children, className = '', style, plain, serif, id,
+  title, sub, right, children, className = '', style, plain, serif, id, level = 2,
 }: {
   title?: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string; style?: CSSProperties; plain?: boolean; serif?: boolean; id?: string;
+  /** heading level of the title: 2 directly under the page title, 3 inside a titled section */
+  level?: 2 | 3;
 }) {
+  const H = level === 3 ? 'h3' : 'h2';
   return (
     <section id={id} className={`panel ${className}`} style={style}>
       {title && (
         <header className="ph">
-          <h3 className={serif ? 'serif' : plain ? 'plain' : ''}>
+          <H className={serif ? 'serif' : plain ? 'plain' : ''}>
             {title}
             {sub && <span className="sub">{sub}</span>}
-          </h3>
+          </H>
           <span className="sp" />
           {right}
         </header>

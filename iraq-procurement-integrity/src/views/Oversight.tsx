@@ -85,6 +85,7 @@ export function Oversight({
 
   return (
     <div className="view oversight">
+      <h1 className="vh">{tr('National overview')}</h1>
       {/* ── Iraq at night, behind everything ── */}
       <div className="ov-bg" ref={bgRef}>
         <IraqMap
@@ -186,7 +187,6 @@ export function Oversight({
                       {ministryById(t.ministry).short} · {iqd(t.value)}
                     </span>
                     <span className="q-meta">
-                      <SevChip sev={t.sev} />
                       <span>{indicatorById(t.flags[0]).name}</span>
                       {t.flags.length > 1 && <em className="num en">+{t.flags.length - 1}</em>}
                     </span>
@@ -276,7 +276,7 @@ export function Oversight({
             </div>
           </div>
 
-          <div className="br-scroll">
+          <div className="br-scroll" tabIndex={0} role="region" aria-label={tr('Risk summary')}>
             <div className="br-why">
               <div className="br-why-head">
                 <span className="label">{tr('Risk summary')}</span>
@@ -325,14 +325,14 @@ export function Oversight({
       <section className="ov-low">
         <div className="panel low-cell">
           <header>
-            <h4>{tr('Flags by indicator')}</h4>
+            <h2>{tr('Flags by indicator')}</h2>
             <span className="muted small num">{tr('{a} flags on {b} tenders', { a: fmtInt(TOTAL_FLAGS), b: fmtInt(TOTALS.flagged) })}</span>
           </header>
           <BarList rows={topIndicators.map((i) => ({ key: i.id, label: i.name, value: i.count }))} fmt={fmtInt} />
         </div>
         <div className="panel low-cell">
           <header>
-            <h4>{tr('Flagged value by stage')}</h4>
+            <h2>{tr('Flagged value by stage')}</h2>
             <button className="btn ghost sm" onClick={onOpenTenders}>
               {tr('Worklist')} <ArrowRight size={12} className="flip" />
             </button>
@@ -373,14 +373,14 @@ export function Oversight({
         </div>
         <div className="panel low-cell">
           <header>
-            <h4>{tr('Flagged value by ministry')}</h4>
+            <h2>{tr('Flagged value by ministry')}</h2>
             <span className="muted small">{tr('IQD bn')}</span>
           </header>
           <BarList rows={topMinistries.map((m) => ({ key: m.id, label: m.short, value: m.flaggedValue }))} fmt={fmtInt} color="var(--gold)" />
         </div>
         <div className="panel low-cell">
           <header>
-            <h4>{tr('Recent alerts')}</h4>
+            <h2>{tr('Recent alerts')}</h2>
             <button className="btn ghost sm" onClick={onOpenCases}>
               {tr('Cases')} <ArrowRight size={12} className="flip" />
             </button>

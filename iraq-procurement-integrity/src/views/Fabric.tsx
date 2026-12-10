@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Check, CircleCheck, CircleDashed, Clock3, Contrast, Info, Layers } from 'lucide-react';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, ImplTag, Metric, PageHead, Panel, Seg, SimTag, useTip, type AiKind } from '../components/ui';
-import { COVERAGE, COVERAGE_OVERALL, coverageOf, FEED_NOTE, FEED_STATE, FEEDS, GUARDRAILS, LEDGER, MODELS, PIPELINE, SOURCES, type FeedState } from '../data/fabric';
+import { COVERAGE, COVERAGE_OVERALL, coverageOf, FEED_NOTE, FEED_STATE, FEEDS, GUARDRAILS, LEDGER, MODELS, PIPELINE, SOURCES, type FeedState, HOSTING, AVAIL } from '../data/fabric';
 import { INDICATORS, METHOD_LABEL, PHASE_LABEL, PHASES, TOTAL_FLAGS, UPHELD_OVERALL, upheldOf, type Method, type Phase } from '../data/indicators';
 import { ministryById } from '../data/ministries';
 import { ago, fmtInt, fmtPct } from '../lib/format';
@@ -261,7 +261,7 @@ export function Fabric() {
               <span className="num">{s.n}</span>
               {i < PIPELINE.length - 1 && <ArrowRight size={14} className="flip" />}
             </div>
-            <h4>{s.name}</h4>
+            <h3>{s.name}</h3>
             <p>{s.what}</p>
             <div className="fb-metric num">{s.metric}</div>
             {mode === 'gcp' && (
@@ -274,6 +274,37 @@ export function Fabric() {
           </li>
         ))}
       </ol>
+
+      {mode === 'gcp' && (
+        <section className="fb-host panel" aria-label={tr('Hosting and data residency')}>
+          <header>
+            <h3>{tr('Hosting and data residency')}</h3>
+            <p>{tr('Google Cloud has no region in Iraq. Two routes are open as of December 2026; availability is confirmed with Google before design.')}</p>
+          </header>
+          <ul>
+            {HOSTING.map((h) => (
+              <li key={h.name}>
+                <b>{h.name}</b>
+                <p>{h.where}</p>
+                <dl>
+                  <div>
+                    <dt>{tr('Runs there')}</dt>
+                    <dd className="fb-gcp">
+                      {h.runs.split(' · ').map((g) => (
+                        <span key={g}>{g}</span>
+                      ))}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{tr('Constraint')}</dt>
+                    <dd>{h.limit}</dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="fb-two built">
         <Panel title={tr('Models')} sub={tr('Purpose and evaluation metric')} right={<SimTag label={tr('Illustrative metrics')} />}>
@@ -302,8 +333,11 @@ export function Fabric() {
                 <tr>
                   <th>{tr('Capability')}</th>
                   <th>{tr('In this build')}</th>
-                  <th />
+                  <th>
+                  <span className="vh">{tr('Status')}</span>
+                </th>
                   <th>{tr('Production path')}</th>
+                  <th>{tr('Availability')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -315,13 +349,14 @@ export function Fabric() {
                     <td className="t2 wrap">{l.here}</td>
                     <td>{l.live ? <ImplTag label={tr('Running')} /> : <SimTag label={tr('Scripted')} />}</td>
                     <td className="path">{l.path}</td>
+                    <td className={`avail ${l.avail}`}>{AVAIL[l.avail]}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <p className="fb-fine">
               <Check size={13} />
-              {tr('Product names describe the proposed build. Nothing on this page calls a cloud service.')}
+              {tr('Product names and availability describe the proposed build on Google Cloud as of December 2026. Nothing on this page calls a cloud service.')}
             </p>
           </div>
         </Panel>

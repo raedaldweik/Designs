@@ -174,7 +174,7 @@
   justify-content: center;
   max-width: 860px;
   padding: 8px 0 30px;
-  animation: viewin 1s var(--ease) both 0.15s;
+  animation: viewin 0.5s ease-out both 0.1s;
 }
 .l-kicker {
   display: inline-flex;
@@ -298,7 +298,7 @@
 .l-index {
   position: relative;
   flex: none;
-  animation: viewin 1s var(--ease) both 0.3s;
+  animation: viewin 0.5s ease-out both 0.2s;
 }
 .l-index ol {
   display: grid;
@@ -322,7 +322,7 @@
   backdrop-filter: blur(20px) saturate(1.2);
   -webkit-backdrop-filter: blur(20px) saturate(1.2);
   transition:
-    transform 0.45s var(--ease),
+    transform 0.25s var(--ease),
     border-color 0.3s;
 }
 .l-card::before {
@@ -406,7 +406,7 @@
   color: var(--text);
 }
 .l-f b small {
-  font-size: 0.55em;
+  font-size: max(12px, 0.55em);
   font-weight: 500;
   color: var(--text-3);
   margin-inline: 0 4px;

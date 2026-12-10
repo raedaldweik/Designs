@@ -28,7 +28,7 @@
 .nw-body {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-columns: minmax(0, 1fr) 440px;
   grid-template-rows: minmax(0, 1fr);
   gap: var(--gap);
   min-height: 0;
@@ -153,7 +153,7 @@
 }
 .nw-label {
   fill: var(--text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   text-anchor: middle;
   paint-order: stroke;
@@ -163,7 +163,7 @@
 }
 .nw-node.tender .nw-label {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   fill: var(--text-2);
 }
@@ -224,7 +224,7 @@
   height: 36px;
   padding: 0 16px;
   border-radius: var(--pill);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-2);
   background: rgba(18, 18, 20, 0.8);
   border: 1px solid var(--line);
@@ -298,7 +298,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  animation: viewin 0.5s var(--ease) both;
+  animation: viewin 0.2s ease-out both;
 }
 .nw-d-head {
   padding: 20px 22px 0;
@@ -327,7 +327,7 @@
   white-space: nowrap;
 }
 .nw-facts dd small {
-  font-size: 0.55em;
+  font-size: max(12px, 0.55em);
   font-weight: 500;
   color: var(--text-2);
   margin-inline: 0 4px;
@@ -347,7 +347,7 @@
 .nw-d-scroll section + section {
   border-top: 1px solid var(--line);
 }
-.nw-d-scroll h4 {
+.nw-d-scroll :is(h3, h4) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -371,10 +371,10 @@
 }
 .rot .c {
   text-align: center;
-  width: 54px;
+  width: 60px;
 }
 .rot th.c {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 .rot .r {
   text-align: end;
@@ -386,22 +386,22 @@
 }
 .rot td:first-child b {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text);
 }
 .rot td:first-child span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .rot td i {
   display: inline-grid;
   place-items: center;
-  width: 44px;
+  width: 46px;
   height: 22px;
   border-radius: var(--pill);
   font-style: normal;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .rot td i.w {
@@ -448,13 +448,13 @@
   line-height: 1.4;
 }
 .ev span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .ev em,
 .variants em {
   font-style: normal;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
 }
@@ -479,7 +479,7 @@
   font-family: var(--font-ar);
 }
 .variants span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -517,7 +517,10 @@
     display: none;
   }
   .nw-body {
-    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-columns: minmax(0, 1fr) 430px;
+  }
+  .rot .c {
+    width: 58px;
   }
 }
 
@@ -583,7 +586,7 @@
 }
 .sr-table td small {
   margin-inline-start: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-3);
 }
 .sr-flags {
