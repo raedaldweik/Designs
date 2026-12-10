@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { AiTag, ImplTag, Panel, Seg, SimTag, type AiKind } from '../components/ui';
+import { ArrowRight, Layers, ShieldCheck } from 'lucide-react';
+import { AiTag, ImplTag, PageHead, Panel, Seg, SimTag, type AiKind } from '../components/ui';
 import { GUARDRAILS, LEDGER, MODELS, PIPELINE, SOURCES } from '../data/fabric';
-import { INDICATORS, METHOD_LABEL, PHASES, TOTAL_FLAGS, type Method } from '../data/indicators';
+import { INDICATORS, METHOD_LABEL, PHASE_LABEL, PHASES, TOTAL_FLAGS, type Method } from '../data/indicators';
 import { fmtInt } from '../lib/format';
+import { tr } from '../lib/i18n';
 
 const KIND: Record<Method, AiKind> = { rule: 'sql', stat: 'sql', ml: 'ml', graph: 'graph', genai: 'genai' };
 const METHOD_ORDER: Method[] = ['rule', 'stat', 'ml', 'graph', 'genai'];
@@ -17,33 +18,31 @@ export function Fabric() {
 
   return (
     <div className="view fabric">
-      <header className="pagehead">
-        <div>
-          <div className="eyebrow">
-            Data and models · <span className="ar">البيانات والنماذج</span>
-          </div>
-          <h1>From a scanned page to an explained score</h1>
-          <p>Six stages turn ministry records into leads an officer can act on. This page also states plainly which parts of the demonstration are running and which are scripted.</p>
-        </div>
-        <span className="sp" />
+      <PageHead
+        icon={Layers}
+        crumb={[tr('Data and models'), tr('How a score is made')]}
+        title={tr('From a scanned page')}
+        quiet={tr('to an explained score')}
+        lede={tr('Six stages turn ministry records into leads an officer can act on. This page also states plainly which parts of the demonstration are running and which are scripted.')}
+      >
         <Seg
-          label="Pipeline view"
+          label={tr('Pipeline view')}
           value={mode}
           onChange={setMode}
           options={[
-            { v: 'what', label: 'What it does' },
-            { v: 'gcp', label: 'On Google Cloud' },
+            { v: 'what', label: tr('What it does') },
+            { v: 'gcp', label: tr('On Google Cloud') },
           ]}
         />
-      </header>
+      </PageHead>
 
       {/* ── pipeline ── */}
       <ol className={`fb-pipe ${mode}`}>
         {PIPELINE.map((s, i) => (
-          <li key={s.n} className={i === PIPELINE.length - 1 ? 'last' : ''}>
+          <li key={s.n} className={`panel ${i === PIPELINE.length - 1 ? 'last' : ''}`}>
             <div className="fb-node">
               <span className="num">{s.n}</span>
-              {i < PIPELINE.length - 1 && <ArrowRight size={13} />}
+              {i < PIPELINE.length - 1 && <ArrowRight size={14} className="flip" />}
             </div>
             <h4>{s.name}</h4>
             <p>{s.what}</p>
@@ -61,16 +60,16 @@ export function Fabric() {
 
       {/* ── indicator library ── */}
       <Panel
-        className="bare"
+        className="fb-card"
         serif
-        title="Indicator library"
-        sub={`${INDICATORS.length} indicators · ${fmtInt(TOTAL_FLAGS)} raised in 2026`}
+        title={tr('Indicator library')}
+        sub={tr('{a} indicators · {b} raised in 2026', { a: INDICATORS.length, b: fmtInt(TOTAL_FLAGS) })}
         right={
           <Seg
-            label="Method"
+            label={tr('Method')}
             value={method}
             onChange={setMethod}
-            options={[{ v: 'all' as const, label: 'All methods' }, ...METHOD_ORDER.map((m) => ({ v: m, label: METHOD_LABEL[m] }))]}
+            options={[{ v: 'all' as const, label: tr('All methods') }, ...METHOD_ORDER.map((m) => ({ v: m, label: METHOD_LABEL[m] }))]}
           />
         }
       >
@@ -81,7 +80,7 @@ export function Fabric() {
               <section key={p}>
                 <header>
                   <span className="num">{pi + 1}</span>
-                  <h4>{p}</h4>
+                  <h4>{PHASE_LABEL[p]}</h4>
                   <b className="num">{fmtInt(list.reduce((a, i) => a + i.count, 0))}</b>
                 </header>
                 <ul>
@@ -109,7 +108,7 @@ export function Fabric() {
 
       {/* ── models and sources ── */}
       <div className="fb-two">
-        <Panel title="Models" sub="What each one is for, and how it is judged" right={<SimTag label="Illustrative metrics" />}>
+        <Panel title={tr('Models')} sub={tr('What each one is for, and how it is judged')} right={<SimTag label={tr('Illustrative metrics')} />}>
           <ul className="fb-models">
             {MODELS.map((m) => (
               <li key={m.name}>
@@ -128,15 +127,15 @@ export function Fabric() {
             ))}
           </ul>
         </Panel>
-        <Panel title="Sources" sub={`${SOURCES.length} feeds, each owned by the body that keeps the record`}>
+        <Panel title={tr('Sources')} sub={tr('{n} feeds, each owned by the body that keeps the record', { n: SOURCES.length })}>
           <div className="pb">
             <table className="fb-table">
               <thead>
                 <tr>
-                  <th>Feed</th>
-                  <th>Held by</th>
-                  <th>Arrives</th>
-                  <th className="r">Volume</th>
+                  <th>{tr('Feed')}</th>
+                  <th>{tr('Held by')}</th>
+                  <th>{tr('Arrives')}</th>
+                  <th className="r">{tr('Volume')}</th>
                 </tr>
               </thead>
               {KINDS.map((k) => (
@@ -161,15 +160,15 @@ export function Fabric() {
 
       {/* ── honesty ledger and guardrails ── */}
       <div className="fb-two ledger">
-        <Panel serif title="What is real in this demonstration" sub={`${live} running · ${LEDGER.length - live} scripted`}>
+        <Panel serif title={tr('What is real in this demonstration')} sub={tr('{a} running · {b} scripted', { a: live, b: LEDGER.length - live })}>
           <div className="pb">
             <table className="fb-table led">
               <thead>
                 <tr>
-                  <th>Capability</th>
-                  <th>In this build</th>
+                  <th>{tr('Capability')}</th>
+                  <th>{tr('In this build')}</th>
                   <th />
-                  <th>Production path</th>
+                  <th>{tr('Production path')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -179,7 +178,7 @@ export function Fabric() {
                       <b>{l.cap}</b>
                     </td>
                     <td className="t2 wrap">{l.here}</td>
-                    <td>{l.live ? <ImplTag label="Running" /> : <SimTag label="Scripted" />}</td>
+                    <td>{l.live ? <ImplTag label={tr('Running')} /> : <SimTag label={tr('Scripted')} />}</td>
                     <td className="path">{l.path}</td>
                   </tr>
                 ))}
@@ -187,15 +186,15 @@ export function Fabric() {
             </table>
           </div>
         </Panel>
-        <section className="fb-guard">
+        <section className="panel raised fb-guard">
           <header>
             <ShieldCheck size={18} strokeWidth={1.7} />
-            <h3>How the platform is meant to be used</h3>
+            <h3>{tr('How the platform is meant to be used')}</h3>
           </header>
           <ol>
             {GUARDRAILS.map((g, i) => (
               <li key={g.title}>
-                <span className="ask-n">{i + 1}</span>
+                <span className="fb-n num">{i + 1}</span>
                 <div>
                   <b>{g.title}</b>
                   <p>{g.text}</p>
@@ -203,7 +202,7 @@ export function Fabric() {
               </li>
             ))}
           </ol>
-          <p className="fb-fine">Product names describe the proposed build. Nothing on this page calls a cloud service.</p>
+          <p className="fb-fine">{tr('Product names describe the proposed build. Nothing on this page calls a cloud service.')}</p>
         </section>
       </div>
     </div>

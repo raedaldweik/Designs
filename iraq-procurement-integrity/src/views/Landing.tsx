@@ -2,32 +2,30 @@ import { useMemo } from 'react';
 import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react';
 import { SECTIONS, type Section } from '../App';
 import { IraqMap } from '../components/IraqMap';
-import { Seal } from '../components/Seal';
-import { Money, useNow } from '../components/ui';
+import { Emblem } from '../components/ministry';
+import { Clock, LangButton, Money } from '../components/ui';
 import { GOVERNORATES } from '../data/governorates';
 import { INDICATORS } from '../data/indicators';
 import { MINISTRIES, TOTALS } from '../data/ministries';
 import { RINGS } from '../data/network';
 import { MODELS, SOURCES } from '../data/fabric';
-import { baghdadTime, fmtInt } from '../lib/format';
+import { fmtInt } from '../lib/format';
 import { makeProjection } from '../lib/geo';
+import { L, tr } from '../lib/i18n';
 
 /* the tilted plane: wide enough that the imagery around Iraq fills the frame */
 const PLANE = { w: 1700, h: 1500, pad: [430, 530, 430, 530] as [number, number, number, number] };
 
 const BLURB: Record<Section, string> = {
-  oversight: 'Every ministry and governorate in one picture: value, flags and what needs attention first.',
-  tender: 'One tender from notice to payment, with each indicator pinned to the evidence behind it.',
-  networks: 'Who really stands behind a bid: shared owners, addresses and accounts, and who wins in turn.',
-  cases: 'Agents assemble the case and draft the paperwork. An officer takes every decision.',
-  ministries: 'What leadership needs to know: competition, pricing, speed and where risk is rising.',
-  fabric: 'Where each figure comes from, how each score is built and how far it can be trusted.',
+  oversight: tr('Every ministry and governorate in one picture: value, flags and what needs attention first.'),
+  tender: tr('One tender from notice to payment, with each indicator pinned to the evidence behind it.'),
+  networks: tr('Who really stands behind a bid: shared owners, addresses and accounts, and who wins in turn.'),
+  cases: tr('Agents assemble the case and draft the paperwork. An officer takes every decision.'),
+  ministries: tr('What leadership needs to know: competition, pricing, speed and where risk is rising.'),
+  fabric: tr('Where each figure comes from, how each score is built and how far it can be trusted.'),
 };
 
 export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; pending: number }) {
-  const now = useNow();
-  const { time, long } = baghdadTime(new Date(now));
-
   // one beam of light per governorate, as tall as its flagged value
   const beams = useMemo(() => {
     const P = makeProjection(PLANE.w, PLANE.h, PLANE.pad);
@@ -39,12 +37,12 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
   }, []);
 
   const figure: Record<Section, { v: React.ReactNode; l: string }> = {
-    oversight: { v: <Money bn={TOTALS.value} />, l: 'under watch' },
-    tender: { v: fmtInt(TOTALS.flagged), l: 'tenders flagged' },
-    networks: { v: RINGS.length, l: 'rings detected' },
-    cases: { v: pending, l: 'decisions awaiting an officer' },
-    ministries: { v: MINISTRIES.length, l: 'ministries compared' },
-    fabric: { v: `${SOURCES.length} · ${MODELS.length}`, l: 'sources · models' },
+    oversight: { v: <Money bn={TOTALS.value} />, l: tr('under watch') },
+    tender: { v: fmtInt(TOTALS.flagged), l: tr('tenders flagged') },
+    networks: { v: RINGS.length, l: tr('rings detected') },
+    cases: { v: pending, l: tr('awaiting an officer') },
+    ministries: { v: MINISTRIES.length, l: tr('ministries compared') },
+    fabric: { v: SOURCES.length + MODELS.length, l: tr('sources and models') },
   };
 
   return (
@@ -63,61 +61,67 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
       </div>
 
       <header className="l-top">
-        <div className="l-brand">
-          <Seal size={44} />
-          <div>
-            <div className="l-brand-ar" lang="ar">جمهورية العراق</div>
-            <div className="l-brand-en">Republic of Iraq</div>
-          </div>
+        <div className="brand">
+          <Emblem size={46} />
+          <span className="brand-name">
+            <b>{tr('Republic of Iraq')}</b>
+            <small>{tr('Mizan · Procurement integrity')}</small>
+          </span>
         </div>
         <span className="sp" />
-        <span className="sim-flag">Simulated environment</span>
-        <div className="clock">
-          <b className="num">{time}</b>
-          <small>Baghdad · {long}</small>
-        </div>
+        <span className="sim-flag">{tr('Demonstration environment')}</span>
+        <Clock />
+        <LangButton />
       </header>
 
       <main className="l-hero">
-        <div className="eyebrow">Mizan · Government contracts oversight</div>
-        <div className="l-ar naskh" lang="ar">المنصة الوطنية لنزاهة العقود الحكومية</div>
-        <h1 className="display">
-          National Procurement
-          <br />
-          Integrity Platform
-        </h1>
-        <p className="l-sub">Every tender, award and payment across the ministries, in one line of sight.</p>
-
-        <div className="l-brief">
-          <span className="l-brief-tag">
-            <Sparkles size={12} /> Today
-          </span>
-          <span>
-            <b className="num">{fmtInt(TOTALS.flagged)}</b> tenders flagged · <b className="num">{TOTALS.pausable}</b> high-risk awards not yet signed ·{' '}
-            <b className="num">{pending}</b> decisions awaiting an officer
-          </span>
+        <div className="l-kicker">
+          <Sparkles size={14} />
+          {tr('Government contracts oversight')}
         </div>
+        <h1 className="display">
+          {tr('National procurement')}
+          <br />
+          <em>{tr('integrity platform')}</em>
+        </h1>
+        <div className="l-alt" lang={L('ar', 'en')}>
+          {L('المنصة الوطنية لنزاهة العقود الحكومية', 'National Procurement Integrity Platform')}
+        </div>
+        <p className="l-sub">{tr('Every tender, award and payment across the ministries, in one line of sight.')}</p>
 
         <div className="l-cta">
           <button className="btn primary lg" onClick={() => onEnter('oversight')}>
-            Enter the platform <ArrowRight size={17} />
+            {tr('Enter the platform')} <ArrowRight size={17} className="flip" />
           </button>
-          <span className="l-cta-note">
-            {MINISTRIES.length} ministries · {GOVERNORATES.length} governorates · {INDICATORS.length} indicators
-          </span>
+          <div className="l-brief">
+            <span className="l-brief-tag">{tr('Today')}</span>
+            <span>
+              <b className="num">{fmtInt(TOTALS.flagged)}</b> {tr('tenders flagged')}
+            </span>
+            <i />
+            <span>
+              <b className="num">{TOTALS.pausable}</b> {tr('risky awards not yet signed')}
+            </span>
+            <i />
+            <span>
+              <b className="num">{pending}</b> {tr('decisions waiting')}
+            </span>
+          </div>
         </div>
       </main>
 
-      <nav className="l-index" aria-label="Sections">
+      <nav className="l-index" aria-label={tr('Sections')}>
         <ol>
-          {SECTIONS.map((s, i) => (
+          {SECTIONS.map((s) => (
             <li key={s.id}>
-              <button onClick={() => onEnter(s.id)}>
-                <span className="l-n mono">0{i + 1}</span>
-                <span className="l-t">
-                  {s.title}
-                  <ArrowUpRight size={14} />
+              <button className="l-card" onClick={() => onEnter(s.id)}>
+                <span className="l-card-top">
+                  <span className="l-ico">
+                    <s.icon size={17} strokeWidth={1.8} />
+                  </span>
+                  <ArrowUpRight size={16} className="l-go flip" />
                 </span>
+                <span className="l-t">{s.title}</span>
                 <span className="l-d">{BLURB[s.id]}</span>
                 <span className="l-f">
                   <b className="num">{figure[s.id].v}</b>
@@ -130,11 +134,11 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
       </nav>
 
       <footer className="l-foot">
-        <b>Demonstration environment</b>
-        <i />
-        All tenders, suppliers, people and figures shown are synthetic
-        <i />
-        Not an official system of the Republic of Iraq
+        <span>
+          {MINISTRIES.length} {tr('ministries')} · {GOVERNORATES.length} {tr('governorates')} · {INDICATORS.length} {tr('indicators')}
+        </span>
+        <span className="sp" />
+        <span>{tr('All tenders, suppliers, people and figures shown are synthetic. Not an official system of the Republic of Iraq.')}</span>
       </footer>
     </div>
   );

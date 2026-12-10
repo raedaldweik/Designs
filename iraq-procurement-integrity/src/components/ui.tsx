@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BrainCircuit, CircleAlert, Database, ScanText, ShieldCheck, Sparkles, TriangleAlert, UserCheck, Waypoints, Workflow } from 'lucide-react';
-import { iqdParts, SEV_LABEL, sevOf, type Severity } from '../lib/format';
+import { BrainCircuit, CircleAlert, Database, Languages, ScanText, ShieldCheck, Sparkles, TriangleAlert, UserCheck, Waypoints, Workflow } from 'lucide-react';
+import { baghdadTime, iqdParts, SEV_LABEL, sevOf, type Severity } from '../lib/format';
+import { AR, switchLang, tr } from '../lib/i18n';
 
 const SEV_ICON = { critical: TriangleAlert, high: TriangleAlert, medium: CircleAlert, low: ShieldCheck } as const;
 export function SevChip({ sev, label }: { sev: Severity; label?: string }) {
@@ -23,26 +24,33 @@ export function Score({ value, size = 22 }: { value: number; size?: number }) {
   );
 }
 
-/** IQD amount with the unit set small: IQD 186.4 bn */
+/** An IQD amount with the unit set small: IQD 186.4 bn · 186.4 مليار د.ع */
 export function Money({ bn, prefix = true }: { bn: number; prefix?: boolean }) {
   const p = iqdParts(bn);
+  if (AR)
+    return (
+      <>
+        {p.v}
+        <small className="unit">{p.unit}{prefix ? ' د.ع' : ''}</small>
+      </>
+    );
   return (
     <>
       {prefix && <small>IQD</small>}
       {p.v}
-      <small style={{ marginLeft: 4, marginRight: 0 }}>{p.unit}</small>
+      <small className="unit">{p.unit}</small>
     </>
   );
 }
 
 const AI_META = {
-  genai: { label: 'Gemini', icon: Sparkles },
-  agent: { label: 'Agent', icon: Workflow },
-  ml: { label: 'ML model', icon: BrainCircuit },
-  graph: { label: 'Graph', icon: Waypoints },
-  sql: { label: 'Analytics', icon: Database },
-  doc: { label: 'Document AI', icon: ScanText },
-  human: { label: 'Officer', icon: UserCheck },
+  genai: { label: tr('Gemini'), icon: Sparkles },
+  agent: { label: tr('Agent'), icon: Workflow },
+  ml: { label: tr('ML model'), icon: BrainCircuit },
+  graph: { label: tr('Graph'), icon: Waypoints },
+  sql: { label: tr('Analytics'), icon: Database },
+  doc: { label: tr('Document AI'), icon: ScanText },
+  human: { label: tr('Officer'), icon: UserCheck },
 } as const;
 export type AiKind = keyof typeof AI_META;
 /** Provenance tag: which capability produced this component. */
@@ -57,16 +65,16 @@ export function AiTag({ kind, label }: { kind: AiKind; label?: string }) {
   );
 }
 /** Marks a capability as simulated in this build. */
-export function SimTag({ label = 'Simulated' }: { label?: string }) {
+export function SimTag({ label = tr('Simulated') }: { label?: string }) {
   return (
-    <span className="chip sim" title="Simulated in this build: scripted or authored, not a live integration">
+    <span className="chip sim" title={tr('Simulated in this build: scripted or authored, not a live integration')}>
       {label}
     </span>
   );
 }
-export function ImplTag({ label = 'Implemented' }: { label?: string }) {
+export function ImplTag({ label = tr('Implemented') }: { label?: string }) {
   return (
-    <span className="chip impl" title="Implemented and running in this build">
+    <span className="chip impl" title={tr('Implemented and running in this build')}>
       {label}
     </span>
   );
@@ -166,4 +174,71 @@ export function useNow(intervalMs = 1000) {
 /** Renders **bold** spans from scripted copy. */
 export function Rich({ text }: { text: string }) {
   return <>{text.split('**').map((s, i) => (i % 2 ? <b key={i}>{s}</b> : s))}</>;
+}
+
+export function Clock() {
+  const now = useNow();
+  const { time, date } = baghdadTime(new Date(now));
+  return (
+    <div className="clock">
+      <b className="num">{time}</b>
+      <small>
+        {tr('Baghdad')} · {date}
+      </small>
+    </div>
+  );
+}
+
+/** Switches the whole interface between English and Arabic. It is labelled in the language it switches to. */
+export function LangButton() {
+  const to = AR ? 'en' : 'ar';
+  return (
+    <button className="bar-btn lang" lang={to} onClick={() => switchLang(to)} title={AR ? 'Switch to English' : 'التحويل إلى العربية'}>
+      <Languages size={15} />
+      {AR ? 'English' : 'العربية'}
+    </button>
+  );
+}
+
+/** The top of a page: where you are, the one thing the page says, and its figures. */
+export function PageHead({
+  icon: Icon, crumb, title, quiet, lede, children,
+}: {
+  icon?: typeof Languages; crumb: ReactNode[]; title: ReactNode; quiet?: ReactNode; lede?: ReactNode; children?: ReactNode;
+}) {
+  return (
+    <header className="pagehead">
+      <div className="ph-main">
+        <div className="crumb">
+          {Icon && <Icon size={14} />}
+          {crumb.map((c, i) => (
+            <span key={i} style={{ display: 'contents' }}>
+              {i > 0 && <i />}
+              <span>{c}</span>
+            </span>
+          ))}
+        </div>
+        <h1>
+          {title}
+          {quiet && (
+            <>
+              {' '}
+              <em>{quiet}</em>
+            </>
+          )}
+        </h1>
+        {lede && <p>{lede}</p>}
+      </div>
+      {children && <div className="ph-side">{children}</div>}
+    </header>
+  );
+}
+/** A figure beside a page title. */
+export function Metric({ label, value }: { label: ReactNode; value: ReactNode }) {
+  return (
+    <div className="metric">
+      <span>{label}</span>
+      <b>{value}</b>
+    </div>
+  );
 }

@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { fmtCompact, sevOf } from '../../lib/format';
 import { useSize, useTip } from '../ui';
+import { tr } from '../../lib/i18n';
 
 /** The risk score as a dial. The numeral is the point; the ring is the band. */
-export function ScoreRing({ score, size = 92, label = 'Risk score' }: { score: number; size?: number; label?: string }) {
+export function ScoreRing({ score, size = 92, label = tr('Risk score') }: { score: number; size?: number; label?: string }) {
   const r = size / 2 - 6;
   const c = 2 * Math.PI * r;
   const span = 0.76; // leave a gap at the bottom
   return (
-    <div className={`score-ring ${sevOf(score)}`} style={{ width: size, height: size }} role="img" aria-label={`${label}: ${score} of 100`}>
+    <div className={`score-ring ${sevOf(score)}`} style={{ width: size, height: size }} role="img" aria-label={`${label}: ${score} ${tr('of 100')}`}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <g transform={`rotate(${90 + (1 - span) * 180} ${size / 2} ${size / 2})`} fill="none" strokeLinecap="round" strokeWidth={5}>
           <circle cx={size / 2} cy={size / 2} r={r} className="track" strokeDasharray={`${c * span} ${c}`} />
@@ -19,7 +20,7 @@ export function ScoreRing({ score, size = 92, label = 'Risk score' }: { score: n
         <b className="num" style={{ fontSize: size * 0.36 }}>
           {score}
         </b>
-        <span style={{ fontSize: Math.max(8, size * 0.095) }}>of 100</span>
+        <span style={{ fontSize: Math.max(8, size * 0.095) }}>{tr('of 100')}</span>
       </div>
     </div>
   );
@@ -110,7 +111,7 @@ export function StackedColumns({
   return (
     <div ref={ref} className="chart" style={{ height }}>
       {w > 0 && (
-        <svg width={w} height={height} role="img" aria-label="Stacked columns by month">
+        <svg width={w} height={height} role="img" aria-label={tr('Stacked columns by month')}>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} className={t === 0 ? 'axis' : 'grid'} />

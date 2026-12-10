@@ -1,5 +1,6 @@
 import type { Severity } from '../lib/format';
 import { sevOf } from '../lib/format';
+import { L } from '../lib/i18n';
 
 /** Synthetic. Tenders, suppliers and people are fictional; any resemblance to real entities is coincidental. */
 export type Tender = {
@@ -29,30 +30,30 @@ const T = (
 export const HERO_ID = 'MOE-2026-T-0417';
 
 export const TENDERS: Tender[] = [
-  T(1, HERO_ID, '132 kV GIS substations, Basra North · Package 4', 'moe', 'IQ.BA', 'Basra North', 47.62, 30.72, 186.4, 94,
-    ['spec', 'linked', 'cover', 'price', 'window', 'newco'], 'Specification fits one model; two rival bidders share a director', 'Award recommended', 38, true),
-  T(2, 'MOH-2026-T-1162', 'MRI and CT systems for six teaching hospitals', 'moh', 'IQ.BG', 'Baghdad', 44.37, 33.31, 64.2, 88,
-    ['price', 'single', 'spec'], 'Unit prices 42% above comparable contracts', 'Award recommended', 126, true),
-  T(3, 'MOCH-2025-C-0731', 'Mosul to Duhok highway rehabilitation · Section 3', 'moch', 'IQ.NI', 'Mosul', 43.13, 36.34, 97.5, 86,
-    ['amend', 'lowball'], 'Value up 38% through five variation orders', 'In delivery', 204),
-  T(4, 'MOT-2026-D-0214', 'Maintenance dredging, Umm Qasr approach channel', 'mot', 'IQ.BA', 'Umm Qasr', 47.93, 30.03, 41.0, 81,
-    ['direct', 'single'], 'Fourth consecutive direct award to one contractor', 'Contract signed', 318),
-  T(5, 'MOED-2026-P-2209', 'School furniture for 14 education directorates', 'moed', 'IQ.KA', 'Karbala', 44.02, 32.62, 12.8, 79,
-    ['split', 'linked'], '23 orders placed just under the approval threshold', 'Ordering', 402),
-  T(6, 'MOWR-2026-T-0388', 'Pumping station rehabilitation, Dhi Qar', 'mowr', 'IQ.DQ', 'Nasiriyah', 46.26, 31.04, 28.3, 77,
-    ['rotation', 'cover'], 'Four firms have rotated wins across nine tenders', 'Evaluation', 515, true),
-  T(7, 'MOTR-2026-T-0096', 'Flour milling and transport, public distribution', 'motr', 'IQ.BB', 'Hillah', 44.43, 32.48, 33.6, 74,
-    ['coi', 'window'], 'A committee member is linked to the lead bidder', 'Evaluation', 760, true),
-  T(8, 'MOO-2026-T-0553', 'Pipeline corrosion inspection services', 'moo', 'IQ.TS', 'Kirkuk', 44.39, 35.47, 22.1, 71,
-    ['late', 'single'], 'Winning bid logged 3 h 40 min after closing', 'Award recommended', 1130, true),
-  T(9, 'MOHE-2026-T-0127', 'University dormitories, Najaf', 'mohe', 'IQ.NA', 'Najaf', 44.34, 32.0, 18.9, 69,
-    ['debar', 'newco'], 'Winner matches a debarred firm under a variant name', 'Award recommended', 1480, true),
-  T(10, 'MOC-2025-C-0342', 'Fibre backbone extension, western corridor', 'moc', 'IQ.AN', 'Ramadi', 43.3, 33.43, 26.7, 66,
-    ['lowball', 'amend'], 'Bid 36% below estimate, then three amendments', 'In delivery', 2210),
-  T(11, 'MOA-2026-C-0418', 'Sprinkler irrigation systems, Wasit', 'moa', 'IQ.WA', 'Kut', 45.82, 32.5, 9.4, 62,
-    ['prepay'], 'Imagery shows 31% complete against 70% paid', 'In delivery', 2950),
-  T(12, 'MOIM-2026-T-0071', 'Spare parts for the fertiliser plant', 'moim', 'IQ.BA', 'Khor Al-Zubair', 47.72, 30.2, 14.2, 58,
-    ['spec'], 'Specification revised after bids were opened', 'Evaluation', 4100),
+  T(1, HERO_ID, L('132 kV GIS substations, Basra North · Package 4', 'محطات ثانوية غازية 132 ك.ف، شمال البصرة · الحزمة الرابعة'), 'moe', 'IQ.BA', L('Basra North', 'شمال البصرة'), 47.62, 30.72, 186.4, 94,
+    ['spec', 'linked', 'cover', 'price', 'window', 'newco'], L('Specification fits one model; two rival bidders share a director', 'المواصفة تنطبق على طراز واحد، ومتنافسان يشتركان في مدير مفوّض'), L('Award recommended', 'أُوصي بالإحالة'), 38, true),
+  T(2, 'MOH-2026-T-1162', L('MRI and CT systems for six teaching hospitals', 'أجهزة رنين مغناطيسي ومفراس لستة مستشفيات تعليمية'), 'moh', 'IQ.BG', L('Baghdad', 'بغداد'), 44.37, 33.31, 64.2, 88,
+    ['price', 'single', 'spec'], L('Unit prices 42% above comparable contracts', 'أسعار الوحدات أعلى بنسبة 42% من العقود المماثلة'), L('Award recommended', 'أُوصي بالإحالة'), 126, true),
+  T(3, 'MOCH-2025-C-0731', L('Mosul to Duhok highway rehabilitation · Section 3', 'تأهيل طريق الموصل – دهوك · المقطع الثالث'), 'moch', 'IQ.NI', L('Mosul', 'الموصل'), 43.13, 36.34, 97.5, 86,
+    ['amend', 'lowball'], L('Value up 38% through five variation orders', 'ارتفعت القيمة 38% عبر خمسة أوامر غيار'), L('In delivery', 'قيد التنفيذ'), 204),
+  T(4, 'MOT-2026-D-0214', L('Maintenance dredging, Umm Qasr approach channel', 'حفر وصيانة القناة الملاحية لميناء أم قصر'), 'mot', 'IQ.BA', L('Umm Qasr', 'أم قصر'), 47.93, 30.03, 41.0, 81,
+    ['direct', 'single'], L('Fourth consecutive direct award to one contractor', 'رابع دعوة مباشرة على التوالي للمقاول نفسه'), L('Contract signed', 'وُقّع العقد'), 318),
+  T(5, 'MOED-2026-P-2209', L('School furniture for 14 education directorates', 'أثاث مدرسي لأربع عشرة مديرية تربية'), 'moed', 'IQ.KA', L('Karbala', 'كربلاء'), 44.02, 32.62, 12.8, 79,
+    ['split', 'linked'], L('23 orders placed just under the approval threshold', '23 أمر شراء بقيمة تقل قليلاً عن سقف الصلاحية'), L('Ordering', 'قيد الشراء'), 402),
+  T(6, 'MOWR-2026-T-0388', L('Pumping station rehabilitation, Dhi Qar', 'تأهيل محطات الضخ في ذي قار'), 'mowr', 'IQ.DQ', L('Nasiriyah', 'الناصرية'), 46.26, 31.04, 28.3, 77,
+    ['rotation', 'cover'], L('Four firms have rotated wins across nine tenders', 'أربع شركات تناوبت على الفوز في تسع مناقصات'), L('Evaluation', 'قيد التحليل'), 515, true),
+  T(7, 'MOTR-2026-T-0096', L('Flour milling and transport, public distribution', 'طحن ونقل الطحين لنظام البطاقة التموينية'), 'motr', 'IQ.BB', L('Hillah', 'الحلة'), 44.43, 32.48, 33.6, 74,
+    ['coi', 'window'], L('A committee member is linked to the lead bidder', 'عضو في لجنة التحليل تربطه صلة بالمتقدّم الأول'), L('Evaluation', 'قيد التحليل'), 760, true),
+  T(8, 'MOO-2026-T-0553', L('Pipeline corrosion inspection services', 'خدمات فحص تآكل الأنابيب'), 'moo', 'IQ.TS', L('Kirkuk', 'كركوك'), 44.39, 35.47, 22.1, 71,
+    ['late', 'single'], L('Winning bid logged 3 h 40 min after closing', 'سُجّل العطاء الفائز بعد الغلق بثلاث ساعات و40 دقيقة'), L('Award recommended', 'أُوصي بالإحالة'), 1130, true),
+  T(9, 'MOHE-2026-T-0127', L('University dormitories, Najaf', 'أقسام داخلية جامعية، النجف'), 'mohe', 'IQ.NA', L('Najaf', 'النجف'), 44.34, 32.0, 18.9, 69,
+    ['debar', 'newco'], L('Winner matches a debarred firm under a variant name', 'الشركة الفائزة تطابق شركة مدرجة في القائمة السوداء باسم مختلف'), L('Award recommended', 'أُوصي بالإحالة'), 1480, true),
+  T(10, 'MOC-2025-C-0342', L('Fibre backbone extension, western corridor', 'توسعة شبكة الكابل الضوئي، المحور الغربي'), 'moc', 'IQ.AN', L('Ramadi', 'الرمادي'), 43.3, 33.43, 26.7, 66,
+    ['lowball', 'amend'], L('Bid 36% below estimate, then three amendments', 'عطاء أقل من الكلفة التخمينية بنسبة 36% ثم ثلاثة ملاحق'), L('In delivery', 'قيد التنفيذ'), 2210),
+  T(11, 'MOA-2026-C-0418', L('Sprinkler irrigation systems, Wasit', 'منظومات الري بالرش، واسط'), 'moa', 'IQ.WA', L('Kut', 'الكوت'), 45.82, 32.5, 9.4, 62,
+    ['prepay'], L('Imagery shows 31% complete against 70% paid', 'الصور الفضائية تُظهر إنجاز 31% مقابل صرف 70%'), L('In delivery', 'قيد التنفيذ'), 2950),
+  T(12, 'MOIM-2026-T-0071', L('Spare parts for the fertiliser plant', 'مواد احتياطية لمعمل الأسمدة'), 'moim', 'IQ.BA', L('Khor Al-Zubair', 'خور الزبير'), 47.72, 30.2, 14.2, 58,
+    ['spec'], L('Specification revised after bids were opened', 'عُدّلت المواصفة بعد فتح العطاءات'), L('Evaluation', 'قيد التحليل'), 4100),
 ];
 export const tenderById = (id: string) => TENDERS.find((t) => t.id === id);
 
@@ -61,8 +62,11 @@ export const SEV_COUNTS = (['critical', 'high', 'medium', 'low'] as Severity[]).
 /* ───────────────────────── The hero file ───────────────────────── */
 
 export const HERO = {
+  /** the title as it appears on the Arabic tender document */
   ar: 'تجهيز ونصب محطات ثانوية غازية ١٣٢ ك.ف — شمال البصرة / الحزمة الرابعة',
-  method: 'Open tender',
+  /** the same title in the other language, shown under the headline */
+  alt: L('تجهيز ونصب محطات ثانوية غازية ١٣٢ ك.ف — شمال البصرة / الحزمة الرابعة', 'Supply and installation of 132 kV GIS substations — Basra North / Package 4'),
+  method: L('Open tender', 'مناقصة عامة'),
   estimate: 148.0, // ministry cost estimate, IQD bn
   benchmark: 142.3, // model benchmark for comparable scope, IQD bn
   caseId: 'IQ-2026-0417',
@@ -70,32 +74,32 @@ export const HERO = {
   deadline: Date.now() + (3 * 86400 + 4 * 3600 + 12 * 60) * 1000,
   base: 12, // score before any indicator fires
   drivers: [
-    { id: 'spec', pts: 19, note: 'Clauses 4.2.3 and 4.2.4 admit a single model' },
-    { id: 'linked', pts: 18, note: 'Winner and second bidder share a director and an address' },
-    { id: 'cover', pts: 16, note: 'Line-item prices move in lockstep, r = 0.998' },
-    { id: 'price', pts: 13, note: '31% above 12 comparable substations' },
-    { id: 'window', pts: 9, note: '9 days to bid; comparable tenders allow 34' },
-    { id: 'newco', pts: 7, note: 'Winner registered five months before the notice' },
+    { id: 'spec', pts: 19, note: L('Clauses 4.2.3 and 4.2.4 admit a single model', 'الفقرتان 4.2.3 و4.2.4 لا تقبلان إلا طرازاً واحداً') },
+    { id: 'linked', pts: 18, note: L('Winner and second bidder share a director and an address', 'الفائز وصاحب العطاء الثاني يشتركان في المدير المفوّض والعنوان') },
+    { id: 'cover', pts: 16, note: L('Line-item prices move in lockstep, r = 0.998', 'أسعار الفقرات تتحرك معاً، معامل الارتباط 0.998') },
+    { id: 'price', pts: 13, note: L('31% above 12 comparable substations', 'أعلى بنسبة 31% من 12 محطة مماثلة') },
+    { id: 'window', pts: 9, note: L('9 days to bid; comparable tenders allow 34', '9 أيام للتقديم، والمعتاد في المناقصات المماثلة 34') },
+    { id: 'newco', pts: 7, note: L('Winner registered five months before the notice', 'سُجّلت الشركة الفائزة قبل الإعلان بخمسة أشهر') },
   ],
   timeline: [
-    { at: '18 Aug', label: 'Plan approved', day: 0 },
-    { at: '02 Nov', label: 'Notice published', day: 76 },
-    { at: '11 Nov', label: 'Bids closed and opened', day: 85, flag: 'window', flagText: '9 days to bid' },
-    { at: '12 Nov', label: 'Evaluation signed', day: 86, flag: 'cover', flagText: 'Evaluated in 1 day' },
-    { at: '06 Dec', label: 'Award recommended', day: 110, flag: 'price', flagText: '31% over benchmark', atNode: true },
-    { at: '12 Dec', label: 'Objection period closes', day: 116, now: true },
-    { at: '13 Dec', label: 'Signature planned', day: 117, future: true },
+    { at: L('18 Aug', '18 آب'), label: L('Plan approved', 'إقرار الخطة'), day: 0 },
+    { at: L('02 Nov', '2 تشرين الثاني'), label: L('Notice published', 'نشر الإعلان'), day: 76 },
+    { at: L('11 Nov', '11 تشرين الثاني'), label: L('Bids closed and opened', 'غلق المناقصة وفتح العطاءات'), day: 85, flag: 'window', flagText: L('9 days to bid', '9 أيام للتقديم') },
+    { at: L('12 Nov', '12 تشرين الثاني'), label: L('Evaluation signed', 'توقيع محضر التحليل'), day: 86, flag: 'cover', flagText: L('Evaluated in 1 day', 'تحليل في يوم واحد') },
+    { at: L('06 Dec', '6 كانون الأول'), label: L('Award recommended', 'التوصية بالإحالة'), day: 110, flag: 'price', flagText: L('31% over benchmark', 'أعلى من السعر المرجعي بـ31%'), atNode: true },
+    { at: L('12 Dec', '12 كانون الأول'), label: L('Objection period closes', 'انتهاء مدة الاعتراض'), day: 116, now: true },
+    { at: L('13 Dec', '13 كانون الأول'), label: L('Signature planned', 'موعد التوقيع'), day: 117, future: true },
   ],
   norms: [
-    { label: 'Days to bid', here: 9, norm: 34, unit: 'd' },
-    { label: 'Days to evaluate', here: 1, norm: 21, unit: 'd' },
-    { label: 'Bids received', here: 3, norm: 6.2, unit: '' },
-    { label: 'Price against benchmark', here: 131, norm: 100, unit: '%' },
+    { label: L('Days to bid', 'أيام التقديم'), here: 9, norm: 34, unit: L('d', ' يوم'), highIsWorse: false },
+    { label: L('Days to evaluate', 'أيام التحليل'), here: 1, norm: 21, unit: L('d', ' يوم'), highIsWorse: false },
+    { label: L('Bids received', 'العطاءات المستلمة'), here: 3, norm: 6.2, unit: '', highIsWorse: false },
+    { label: L('Price against benchmark', 'السعر مقابل المرجعي'), here: 131, norm: 100, unit: '%', highIsWorse: true },
   ],
   bids: [
-    { id: 'A', name: 'Zaqurah Power Engineering', ar: 'زقورة لهندسة الطاقة', price: 186.4, tech: 91, registered: 'Jun 2026', result: 'Recommended', notes: ['New company', 'Shares director with B'] },
-    { id: 'B', name: 'Sawari Al-Khaleej Contracting', ar: 'صواري الخليج للمقاولات', price: 195.5, tech: 78, registered: 'Mar 2019', result: 'Second', notes: ['Shares director and address with A'] },
-    { id: 'C', name: 'Barq Al-Janoub Electrical Works', ar: 'برق الجنوب للأعمال الكهربائية', price: 195.9, tech: 74, registered: 'Sep 2017', result: 'Third', notes: ['Shares phone number with B'] },
+    { id: 'A', name: L('Zaqurah Power Engineering', 'زقورة لهندسة الطاقة'), alt: L('زقورة لهندسة الطاقة', 'Zaqurah Power Engineering'), price: 186.4, tech: 91, registered: L('Jun 2026', 'حزيران 2026'), fresh: true, win: true, result: L('Recommended', 'موصى بها'), notes: [L('New company', 'شركة حديثة'), L('Shares director with B', 'مدير مفوّض مشترك مع ب')] },
+    { id: 'B', name: L('Sawari Al-Khaleej Contracting', 'صواري الخليج للمقاولات'), alt: L('صواري الخليج للمقاولات', 'Sawari Al-Khaleej Contracting'), price: 195.5, tech: 78, registered: L('Mar 2019', 'آذار 2019'), fresh: false, win: false, result: L('Second', 'الثاني'), notes: [L('Shares director and address with A', 'مدير مفوّض وعنوان مشتركان مع أ')] },
+    { id: 'C', name: L('Barq Al-Janoub Electrical Works', 'برق الجنوب للأعمال الكهربائية'), alt: L('برق الجنوب للأعمال الكهربائية', 'Barq Al-Janoub Electrical Works'), price: 195.9, tech: 74, registered: L('Sep 2017', 'أيلول 2017'), fresh: false, win: false, result: L('Third', 'الثالث'), notes: [L('Shares phone number with B', 'رقم هاتف مشترك مع ب')] },
   ],
   lineItems: 212,
   ratioB: 1.049,
@@ -141,9 +145,9 @@ export function independentPoints(seed: number, n = 120) {
 
 /** Latest signals for the oversight page. */
 export const SIGNALS: { text: string; mins: number; sev: Severity }[] = [
-  { text: 'Award recommended on MOE-2026-T-0417; objection period closes Saturday', mins: 38, sev: 'critical' },
-  { text: 'Fifth variation order filed on the Mosul to Duhok highway contract', mins: 204, sev: 'high' },
-  { text: 'New company registration shares an address with three active bidders', mins: 251, sev: 'medium' },
-  { text: 'Payment certificate issued ahead of a site milestone in Wasit', mins: 412, sev: 'medium' },
-  { text: 'Debarment list updated: 4 entities added, 1 name variant matched', mins: 655, sev: 'low' },
+  { text: L('Award recommended on MOE-2026-T-0417; objection period closes Saturday', 'توصية بالإحالة في MOE-2026-T-0417، ومدة الاعتراض تنتهي السبت'), mins: 38, sev: 'critical' },
+  { text: L('Fifth variation order filed on the Mosul to Duhok highway contract', 'أمر غيار خامس على عقد طريق الموصل – دهوك'), mins: 204, sev: 'high' },
+  { text: L('New company registration shares an address with three active bidders', 'شركة مسجّلة حديثاً تشترك في العنوان مع ثلاثة متنافسين'), mins: 251, sev: 'medium' },
+  { text: L('Payment certificate issued ahead of a site milestone in Wasit', 'شهادة صرف صدرت قبل إنجاز مرحلة في موقع بواسط'), mins: 412, sev: 'medium' },
+  { text: L('Debarment list updated: 4 entities added, 1 name variant matched', 'تحديث القائمة السوداء: أُضيفت 4 جهات وطوبق اسم واحد مشابه'), mins: 655, sev: 'low' },
 ];

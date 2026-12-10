@@ -1,51 +1,44 @@
 /* Tender File: one tender from notice to signature. An editorial page; the evidence is the design. */
 .tender {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 26px;
+  grid-template-columns: 286px minmax(0, 1fr);
+  gap: 22px;
   align-items: start;
 }
 
 /* ── the register on the left ── */
 .tf-list {
   position: sticky;
-  top: 72px;
-  max-height: calc(100vh - 72px - var(--pad));
+  top: calc(var(--bar) + 10px);
+  max-height: calc(100vh - var(--bar) - 10px - var(--pad));
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 .tf-list ol {
   overflow-y: auto;
-  border-top: 1px solid var(--line-soft);
+  padding: 0 8px 8px;
 }
 .tf-list li + li {
-  border-top: 1px solid var(--line-soft);
+  margin-top: 2px;
 }
 .tf-list button {
   position: relative;
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr);
   gap: 10px;
   align-items: center;
   width: 100%;
-  padding: 10px 14px;
+  padding: 9px 10px;
+  border-radius: 14px;
   transition: background 0.2s;
 }
 .tf-list button:hover {
-  background: rgba(255, 244, 224, 0.045);
+  background: rgba(255, 250, 240, 0.05);
 }
 .tf-list button.on {
-  background: linear-gradient(90deg, rgba(201, 164, 92, 0.18), rgba(201, 164, 92, 0.03));
-}
-.tf-list button.on::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--gold-hi);
+  background: rgba(201, 164, 92, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(201, 164, 92, 0.34);
 }
 .tf-list button span {
   min-width: 0;
@@ -59,12 +52,12 @@
   text-overflow: ellipsis;
 }
 .tf-list button span b {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
 }
 .tf-list button em {
   font-style: normal;
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 
@@ -77,52 +70,59 @@
   display: flex;
   align-items: flex-end;
   gap: 32px;
-  padding: 12px 0 20px;
+  padding: 18px 0 22px;
 }
 .tf-title {
   flex: 1;
   min-width: 0;
 }
-.tf-title .eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.tf-title .eyebrow .mono {
-  color: var(--text-2);
-  letter-spacing: 0.02em;
-}
 .tf-title h1 {
-  margin-top: 10px;
-  font-size: clamp(30px, 2.9vw, 46px);
+  font-size: clamp(32px, 3vw, 50px);
+  font-weight: 560;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
-.tf-ar {
-  margin-top: 6px;
-  font-size: 16px;
-  color: var(--text-2);
-  text-align: left;
+[dir='rtl'] .tf-title h1 {
+  font-size: clamp(28px, 2.5vw, 42px);
+  line-height: 1.4;
+}
+.tf-title .crumb .mono {
+  font-size: 12px;
+  color: var(--text);
+}
+.tf-alt {
+  margin-top: 10px;
+  font-size: 15.5px;
+  color: var(--text-3);
+  text-align: start;
+}
+.tf-alt[lang='ar'] {
+  font-family: var(--font-ar);
+}
+.tf-alt[lang='en'] {
+  font-family: 'Geist Variable', sans-serif;
 }
 .tf-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 10px;
-  margin-top: 14px;
-  font-size: 12.5px;
+  margin-top: 18px;
+  font-size: 13px;
   color: var(--text-2);
 }
 .tf-score {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 14px 18px 14px 14px;
-  border-radius: 20px;
-  background: linear-gradient(180deg, rgba(26, 26, 28, 0.8), rgba(12, 12, 13, 0.88));
-  border: 1px solid var(--line-2);
+  padding-block: 16px;
+  padding-inline: 16px 20px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(201, 164, 92, 0.1), rgba(255, 250, 240, 0.025) 60%);
+  border: 1px solid rgba(201, 164, 92, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 30px 60px -36px rgba(0, 0, 0, 0.95);
+  inset 0 1px 0 rgba(255, 255, 255, 0.07),
+  0 30px 60px -36px rgba(0, 0, 0, 0.95);
   flex: none;
 }
 .tf-score-figs .stat-val {
@@ -133,15 +133,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-  font-size: 11.5px;
+  margin-top: 10px;
+  font-size: 12px;
   color: var(--gold-hi);
   white-space: nowrap;
 }
 .tf-clock b {
-  margin-left: 7px;
+  margin-inline-start: 7px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
@@ -157,21 +155,23 @@
 }
 .tf-sec h2 {
   font-size: 21px;
-  letter-spacing: -0.012em;
+  font-weight: 580;
+  letter-spacing: -0.03em;
 }
 .tf-sec .muted {
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 /* ── lifecycle ── */
 .tf-life {
-  padding: 22px 0 26px;
+  padding: 20px 24px 24px;
+  margin-bottom: var(--gap);
 }
 .life {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-top: 62px;
-  padding-right: 4px;
+  padding-inline-end: 4px;
 }
 .life li {
   position: relative;
@@ -179,16 +179,16 @@
   flex-direction: column;
   gap: 2px;
   padding-top: 24px;
-  padding-right: 10px;
+  padding-inline-end: 10px;
   min-width: 0;
 }
 .life li:not(:first-child)::before {
   content: '';
   position: absolute;
   top: 5px;
-  right: 100%;
+  inset-inline-end: 100%;
   width: calc(100% - 16px);
-  margin-right: 2px;
+  margin-inline-end: 2px;
   height: 2px;
   border-radius: 2px;
   background: var(--gold);
@@ -206,7 +206,7 @@
 .life-dot {
   position: absolute;
   top: 0;
-  left: 0;
+  inset-inline-start: 0;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -219,8 +219,8 @@
   box-shadow: 0 0 0 4px rgba(242, 97, 111, 0.18);
 }
 .life-flag.at-node {
-  right: auto;
-  left: -4px;
+  inset-inline-end: auto;
+  inset-inline-start: -4px;
   width: auto;
   margin: 0;
   justify-content: flex-start;
@@ -244,15 +244,15 @@
 .life-gap,
 .life-flag {
   position: absolute;
-  right: 100%;
+  inset-inline-end: 100%;
   width: calc(100% - 16px);
-  margin-right: 2px;
+  margin-inline-end: 2px;
   text-align: center;
   white-space: nowrap;
 }
 .life-gap {
-  top: -17px;
-  font-size: 11px;
+  top: -18px;
+  font-size: 11.5px;
   color: var(--text-3);
 }
 .life li.flagged .life-gap {
@@ -274,10 +274,11 @@
   flex: none;
 }
 .life time {
+  font-size: 12px;
   color: var(--text-3);
 }
 .life li b {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
 }
@@ -292,16 +293,13 @@
 .norms {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
   margin-top: 28px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
 }
 .norm {
-  padding: 14px 20px 16px 0;
-}
-.norm + .norm {
-  padding-left: 20px;
-  border-left: 1px solid var(--line);
+  padding: 14px 16px 16px;
+  border-radius: 16px;
+  background: rgba(255, 250, 240, 0.04);
 }
 .norm-row {
   display: flex;
@@ -314,9 +312,9 @@
   white-space: nowrap;
 }
 .norm-row > b {
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.025em;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   color: var(--text);
 }
 .norm-row > b.bad {
@@ -325,7 +323,7 @@
 .norm-row > b small {
   font-size: 0.5em;
   font-weight: 500;
-  margin-left: 2px;
+  margin-inline-start: 2px;
   color: var(--text-2);
 }
 .norm-row span b {
@@ -350,6 +348,7 @@
   top: -4px;
   width: 2px;
   height: 13px;
+  margin-inline-start: -1px;
   border-radius: 1px;
   background: var(--text);
 }
@@ -358,13 +357,13 @@
 .tf-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 372px;
-  gap: 30px;
+  gap: var(--gap);
   align-items: start;
 }
 .tf-main {
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: var(--gap);
   min-width: 0;
 }
 .tf-side {
@@ -372,7 +371,16 @@
   flex-direction: column;
   gap: var(--gap);
   position: sticky;
-  top: 72px;
+  top: calc(var(--bar) + 10px);
+}
+.tf-card {
+  padding-bottom: 24px;
+}
+.tf-card > .ph {
+  padding: 20px 24px 14px;
+}
+.tf-card > :not(.ph) {
+  margin-inline: 24px;
 }
 
 /* bids */
@@ -385,39 +393,47 @@
   font-size: 12.5px;
 }
 .tf-table th {
-  padding: 0 12px 9px 0;
-  text-align: left;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  padding-block: 0 9px;
+  padding-inline: 10px 12px;
+  text-align: start;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-3);
   white-space: nowrap;
-  border-bottom: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line);
 }
 .tf-table td {
-  padding: 12px 12px 12px 0;
+  padding-block: 12px;
+  padding-inline: 10px 12px;
   border-bottom: 1px solid var(--line-soft);
   vertical-align: middle;
   white-space: nowrap;
 }
 .tf-table .r {
-  text-align: right;
+  text-align: end;
 }
 .tf-table .bad {
   color: #ff9aa5;
 }
 .tf-table td.wrap {
   white-space: normal;
-  padding-right: 0;
+  padding-inline-end: 0;
 }
-.tf-table td:first-child {
+.bid-cell {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.tf-table tr.win {
-  background: rgba(201, 164, 92, 0.06);
+.tf-table tr.win td {
+  background: rgba(201, 164, 92, 0.07);
+}
+.tf-table tr.win td:first-child {
+  border-start-start-radius: 12px;
+  border-end-start-radius: 12px;
+}
+.tf-table tr.win td:last-child {
+  border-start-end-radius: 12px;
+  border-end-end-radius: 12px;
 }
 .bid-id {
   width: 30px;
@@ -444,12 +460,6 @@
 .bid-name b {
   font-weight: 600;
 }
-.bid-name .ar {
-  font-size: 12px;
-  color: var(--text-3);
-  text-align: left;
-  line-height: 1.5;
-}
 .bid-notes {
   display: flex;
   gap: 5px;
@@ -457,24 +467,27 @@
 }
 .bid-notes .chip {
   height: auto;
-  min-height: 20px;
+  min-height: 21px;
   padding-top: 2px;
   padding-bottom: 2px;
   border-radius: 10px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.35;
   white-space: normal;
 }
 .tf-charts {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 34px;
-  margin-top: 24px;
+  gap: var(--gap);
+  margin-top: 22px;
 }
 .tf-charts figure {
   margin: 0;
   min-width: 0;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(255, 250, 240, 0.035);
 }
 .tf-charts figcaption {
   display: flex;
@@ -483,13 +496,14 @@
   margin-bottom: 10px;
 }
 .tf-charts figcaption b {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
 }
 .tf-charts figcaption span {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-3);
 }
+/* The plot is never mirrored, so its legend stays in the empty lower-right corner in both languages. */
 .fig-legend {
   position: absolute;
   right: 6px;
@@ -513,7 +527,7 @@
 .tf-evidence {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 34px;
+  gap: 30px;
   align-items: start;
   padding-top: 6px;
 }
@@ -584,52 +598,57 @@
   padding-top: 7px;
   border-top: 1px solid rgba(31, 27, 20, 0.3);
   font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: #5f5747;
 }
 .finding {
-  padding: 13px 0 13px 14px;
-  border-left: 3px solid var(--sev-critical);
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(242, 97, 111, 0.07);
+  border: 1px solid rgba(242, 97, 111, 0.2);
 }
 .finding.time {
-  border-left-color: var(--sev-high);
+  background: rgba(240, 144, 79, 0.07);
+  border-color: rgba(240, 144, 79, 0.22);
 }
 .finding + .finding {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .finding-head {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
-.finding-head .mono {
+.finding-n {
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-2);
 }
 .finding-head .chip {
-  height: 20px;
-  font-size: 10.5px;
+  height: 21px;
+  font-size: 11px;
 }
 .finding blockquote {
-  margin: 8px 0 0;
-  font-family: var(--serif);
-  font-size: 16px;
-  line-height: 1.4;
+  margin: 9px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.012em;
 }
 .finding p {
-  margin-top: 5px;
-  font-size: 12px;
+  margin-top: 6px;
+  font-size: 12.5px;
   color: var(--text-2);
 }
 .match {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) auto;
   gap: 12px;
-  margin-top: 18px;
+  margin-top: 10px;
   padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(255, 244, 224, 0.045);
+  border-radius: 16px;
+  background: rgba(255, 250, 240, 0.045);
   border: 1px solid var(--line);
 }
 .match > svg {
@@ -657,6 +676,9 @@
   height: 100%;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi));
+}
+[dir='rtl'] .match-bar i {
+  background: linear-gradient(270deg, var(--gold-lo), var(--gold-hi));
 }
 .match-n {
   font-size: 22px !important;
@@ -705,8 +727,7 @@
   color: var(--sev-high);
 }
 .drv-top .aitag {
-  height: 18px;
-  font-size: 8.5px;
+  font-size: 11px;
 }
 .drv-bar {
   height: 4px;
@@ -720,7 +741,11 @@
   border-radius: 2px;
   background: linear-gradient(90deg, var(--sev-high), var(--sev-critical));
   animation: grow 0.9s var(--ease) both;
-  transform-origin: left;
+  transform-origin: 0 50%;
+}
+[dir='rtl'] .drv-bar i {
+  background: linear-gradient(270deg, var(--sev-high), var(--sev-critical));
+  transform-origin: 100% 50%;
 }
 .drv-note {
   display: block;
@@ -734,6 +759,7 @@
   display: block;
   width: 100%;
   height: auto;
+  direction: ltr;
 }
 .mg-edges line {
   stroke: var(--gold);
@@ -754,22 +780,18 @@
 .mg-at rect {
   fill: var(--ink);
   stroke: var(--gold);
-  stroke-opacity: 0.7;
+  stroke-opacity: 0.5;
 }
 .mg-at text {
   fill: var(--gold-hi);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   text-anchor: middle;
 }
 .mg-at text.s {
   fill: var(--text);
   font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
 }
 .mg-note {
   margin: 10px 0 14px;
@@ -809,9 +831,8 @@
 .tf-summary {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding-top: 22px;
-  max-width: 920px;
+  gap: var(--gap);
+  max-width: 980px;
 }
 .sum-flags li {
   display: grid;
@@ -820,6 +841,9 @@
   align-items: center;
   padding: 14px 0;
   border-top: 1px solid var(--line-soft);
+}
+.sum-flags li:first-child {
+  border-top: 0;
 }
 .sum-flags li > svg {
   color: var(--sev-high);
@@ -855,12 +879,11 @@
 
 @media (max-width: 1500px) {
   .tender {
-    grid-template-columns: 240px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: 244px minmax(0, 1fr);
+    gap: 16px;
   }
   .tf-grid {
     grid-template-columns: minmax(0, 1fr) 330px;
-    gap: 22px;
   }
 }
 @media (max-width: 1280px) {
@@ -880,4 +903,30 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+.bid-name .alt {
+  font-size: 12px;
+  color: var(--text-3);
+  text-align: start;
+  line-height: 1.5;
+}
+.bid-name .alt[lang='ar'] {
+  font-family: var(--font-ar);
+}
+.bid-name .alt[lang='en'] {
+  font-family: 'Geist Variable', sans-serif;
+}
+
+/* The register heading stacks, so neither language wraps mid-phrase. */
+.tf-list .ph {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.tf-list .ph .sp {
+  display: none;
+}
+.tf-list .ph h3,
+.tf-list .ph .num {
+  white-space: nowrap;
 }

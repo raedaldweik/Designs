@@ -1,152 +1,107 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ChartColumn, ChevronRight } from 'lucide-react';
 import { MixBar, ScoreRing, Spark, StackedColumns } from '../components/charts/Charts';
-import { MinistryGlyph } from '../components/ministry';
-import { RosetteBand } from '../components/Seal';
-import { AiTag, Money, Panel, Score, Seg } from '../components/ui';
-import { FAMILIES, FLAGGED_BY_MONTH, METHODS, MINISTRIES, MONTHS, TOTALS, type Ministry } from '../data/ministries';
+import { MinistryLogo } from '../components/ministry';
+import { AiTag, Money, Panel, Rich, Score, Seg } from '../components/ui';
+import { FAMILIES, FLAGGED_BY_MONTH, METHODS, MINISTRIES, ministryById, MONTHS, TOTALS, type Ministry } from '../data/ministries';
 import { HERO_ID, TENDERS } from '../data/tenders';
-import { fmtInt, iqd, sevOf } from '../lib/format';
+import { daysShort, fmtInt, fmtPct, iqd, sevOf } from '../lib/format';
+import { L, tr } from '../lib/i18n';
 
-type Lang = 'en' | 'ar';
 type SortKey = 'risk' | 'flaggedValue' | 'singleBid';
 
 // how a ministry buys is an ordered scale, open to closed, so it steps along one ramp
 const MIX_COLORS = ['var(--o1)', 'var(--o2)', 'var(--o3)', 'var(--o4)'];
 const FAMILY_COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
 const SEV_COLOR = { critical: 'var(--sev-critical)', high: 'var(--sev-high)', medium: 'var(--sev-medium)', low: 'var(--sev-low)' } as const;
-const share = TOTALS.flaggedValue / TOTALS.value;
+const share = fmtPct(TOTALS.flaggedValue / TOTALS.value, 1);
 
-const COPY = {
-  en: {
-    kicker: 'Weekly integrity brief · Week of 6 December 2026',
-    head: 'Thirty-seven new leads this week. Twenty-three awards can still be paused.',
-    paras: [
-      <>
-        Across twelve ministries the platform is following <b>{iqd(TOTALS.value)}</b> of contracts in 2026. Indicators are raised on <b>{iqd(TOTALS.flaggedValue)}</b> of that, {(share * 100).toFixed(1)}% by value.
-      </>,
-      <>
-        The most urgent file is at the Ministry of Electricity: a <b>IQD 186.4 bn</b> substation award whose objection period closes in three days. A ten-day hold is drafted and waits for an officer.
-      </>,
-      <>
-        Single-bid tenders are rising in Transport and Electricity. Education and Higher Education keep improving as more of their purchasing moves to open tender.
-      </>,
-    ],
-    by: 'Drafted by Case Writer · checked by R. A., duty officer',
-    figs: [
-      { label: 'Contract value followed', note: `${fmtInt(TOTALS.tenders)} tenders · 12 ministries` },
-      { label: 'Value with indicators', note: `${(share * 100).toFixed(1)}% of value · ${fmtInt(TOTALS.flagged)} tenders` },
-      { label: 'Awards that can still be paused', note: `${iqd(TOTALS.pausableValue)}, before signature` },
-      { label: 'Protected after review', note: 'Paused, re-tendered or repriced in 2026' },
-    ],
-  },
-  ar: {
-    kicker: 'الموجز الأسبوعي للنزاهة · أسبوع 6 كانون الأول 2026',
-    head: '37 حالة جديدة تستدعي المراجعة هذا الأسبوع، و23 إحالة ما زال إيقافها ممكناً.',
-    paras: [
-      <>
-        تتابع المنصة عقوداً بقيمة <b>48.6 تريليون دينار</b> في اثنتي عشرة وزارة خلال عام 2026. ظهرت مؤشرات على عقود قيمتها <b>3.92 تريليون دينار</b>، أي {(share * 100).toFixed(1)}٪ من القيمة.
-      </>,
-      <>
-        الملف الأكثر إلحاحاً في وزارة الكهرباء: إحالة محطات تحويل بقيمة <b>186.4 مليار دينار</b> تنتهي فترة الاعتراض عليها خلال ثلاثة أيام. قرار التريث لعشرة أيام عمل جاهز بانتظار الموظف المختص.
-      </>,
-      <>
-        ترتفع نسبة المناقصات ذات العطاء الواحد في وزارتي النقل والكهرباء، ويستمر التحسن في وزارتي التربية والتعليم العالي مع التوسع في المناقصات العامة.
-      </>,
-    ],
-    by: 'أعدّه كاتب القضايا · راجعه ر. ع.، الموظف المناوب',
-    figs: [
-      { label: 'قيمة العقود تحت المتابعة', note: `${fmtInt(TOTALS.tenders)} مناقصة · 12 وزارة` },
-      { label: 'عقود عليها مؤشرات', note: `${(share * 100).toFixed(1)}٪ من القيمة · ${fmtInt(TOTALS.flagged)} مناقصة` },
-      { label: 'إحالات يمكن إيقافها', note: '612 مليار دينار، قبل التوقيع' },
-      { label: 'مبالغ حُفظت بعد المراجعة', note: 'إيقاف أو إعادة إعلان أو إعادة تسعير خلال 2026' },
-    ],
-  },
-} as const;
+/** The weekly brief, written for a minister's office. */
+const PARAS = [
+  tr('Across twelve ministries the platform is following **{v}** of contracts in 2026. Indicators are raised on **{f}** of that, {p} by value.', { v: iqd(TOTALS.value), f: iqd(TOTALS.flaggedValue), p: share }),
+  tr('The most urgent file is at the Ministry of Electricity: a **{v}** substation award whose objection period closes in three days. A ten-day hold is drafted and waits for an officer.', { v: iqd(186.4) }),
+  tr('Single-bid tenders are rising in Transport and Electricity. Education and Higher Education keep improving as more of their purchasing moves to open tender.'),
+];
+const FIGS = [
+  { label: tr('Contract value followed'), value: <Money bn={TOTALS.value} />, note: tr('{n} tenders · 12 ministries', { n: fmtInt(TOTALS.tenders) }) },
+  { label: tr('Value with indicators'), value: <Money bn={TOTALS.flaggedValue} />, note: tr('{p} of value · {n} tenders', { p: share, n: fmtInt(TOTALS.flagged) }) },
+  { label: tr('Awards that can still be paused'), value: <>{TOTALS.pausable}</>, note: tr('{v}, before signature', { v: iqd(TOTALS.pausableValue) }), key: true },
+  { label: tr('Protected after review'), value: <Money bn={TOTALS.protectedValue} />, note: tr('Paused, re-tendered or repriced in 2026') },
+];
 
 const ASKS = [
-  { n: '1', title: 'Hold the Basra North substation award', who: 'Electricity', why: 'IQD 186.4 bn · the objection period closes in three days', id: HERO_ID },
-  { n: '2', title: 'Re-benchmark imaging prices before signature', who: 'Health', why: 'IQD 64.2 bn · unit prices 42% above comparable contracts', id: 'MOH-2026-T-1162' },
-  { n: '3', title: 'Review repeat direct awards for dredging', who: 'Transport', why: 'IQD 41 bn · fourth consecutive direct award to one contractor', id: 'MOT-2026-D-0214' },
+  { n: '1', title: tr('Hold the Basra North substation award'), ministry: 'moe', why: L('IQD 186.4 bn · the objection period closes in three days', '186.4 مليار د.ع · تنتهي مدة الاعتراض خلال ثلاثة أيام'), id: HERO_ID },
+  { n: '2', title: tr('Re-benchmark imaging prices before signature'), ministry: 'moh', why: L('IQD 64.2 bn · unit prices 42% above comparable contracts', '64.2 مليار د.ع · أسعار الوحدات أعلى بـ42% من العقود المماثلة'), id: 'MOH-2026-T-1162' },
+  { n: '3', title: tr('Review repeat direct awards for dredging'), ministry: 'mot', why: L('IQD 41 bn · fourth consecutive direct award to one contractor', '41 مليار د.ع · رابع دعوة مباشرة متتالية للمقاول نفسه'), id: 'MOT-2026-D-0214' },
 ];
 
 export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }) {
-  const [lang, setLang] = useState<Lang>('en');
   const [sort, setSort] = useState<SortKey>('risk');
   const [sel, setSel] = useState('moe');
-  const c = COPY[lang];
   const rows = useMemo(() => [...MINISTRIES].sort((a, b) => b[sort] - a[sort]), [sort]);
   const maxFlagged = Math.max(...MINISTRIES.map((m) => m.flaggedValue));
   const m = MINISTRIES.find((x) => x.id === sel)!;
 
-  const figVals = [
-    <Money bn={TOTALS.value} />,
-    <Money bn={TOTALS.flaggedValue} />,
-    <>{TOTALS.pausable}</>,
-    <Money bn={TOTALS.protectedValue} />,
-  ];
-
   return (
     <div className="view ministries">
-      <section className="mb-top">
-        <article className={`mb-lede ${lang}`} dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
-          <div className="mb-kicker">
-            <span className="eyebrow">{c.kicker}</span>
+      <header className="pagehead mb-head">
+        <div className="ph-main">
+          <div className="crumb">
+            <ChartColumn size={14} />
+            <span>{tr('Weekly integrity brief')}</span>
+            <i />
+            <span>{tr('Week of 6 December 2026')}</span>
           </div>
-          <h1 className={lang === 'ar' ? 'naskh' : 'display'}>{c.head}</h1>
+          <h1>
+            {tr('Thirty-seven new leads this week.')}
+            <br />
+            <em>{tr('Twenty-three awards can still be paused.')}</em>
+          </h1>
+        </div>
+      </header>
+
+      <section className="mb-top">
+        <article className="panel mb-lede">
           <div className="mb-body">
-            {c.paras.map((p, i) => (
-              <p key={i}>{p}</p>
+            {PARAS.map((p, i) => (
+              <p key={i}>
+                <Rich text={p} />
+              </p>
             ))}
           </div>
           <footer>
-            <AiTag kind="genai" label={lang === 'ar' ? 'صياغة Gemini' : 'Drafted with Gemini'} />
-            <span>{c.by}</span>
+            <AiTag kind="genai" label={tr('Drafted with Gemini')} />
+            <span>{tr('Drafted by Case Writer · checked by R. A., duty officer')}</span>
           </footer>
         </article>
-        <aside className={`mb-figs ${lang}`} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-          <div className="mb-tools" dir="ltr">
-            <Seg
-              label="Language"
-              value={lang}
-              onChange={setLang}
-              options={[
-                { v: 'en', label: 'English' },
-                { v: 'ar', label: <span className="ar">عربي</span> },
-              ]}
-            />
-          </div>
-          {c.figs.map((f, i) => (
-            <div key={i} className="mb-fig">
+        <div className="mb-figs">
+          {FIGS.map((f, i) => (
+            <div key={i} className={`panel mb-fig ${f.key ? 'is-key' : ''}`}>
               <span className="mb-fig-label">{f.label}</span>
-              <b className="num" dir="ltr">
-                {figVals[i]}
-              </b>
+              <b className="num">{f.value}</b>
               <span className="mb-fig-note">{f.note}</span>
             </div>
           ))}
-        </aside>
+        </div>
       </section>
-
-      <RosetteBand />
 
       <section className="mb-grid">
         <Panel
-          className="bare mb-score"
+          className="mb-score"
           serif
-          title="Ministry scorecard"
-          sub="2026 to date · twelve ministries"
+          title={tr('Ministry scorecard')}
+          sub={tr('2026 to date · twelve ministries')}
           right={
             <>
-              <span className="label">Sort</span>
+              <span className="label">{tr('Sort')}</span>
               <Seg
-                label="Sort by"
+                label={tr('Sort by')}
                 value={sort}
                 onChange={setSort}
                 options={[
-                  { v: 'risk', label: 'Risk index' },
-                  { v: 'flaggedValue', label: 'Flagged value' },
-                  { v: 'singleBid', label: 'Single bid' },
+                  { v: 'risk', label: tr('Risk index') },
+                  { v: 'flaggedValue', label: tr('Flagged value') },
+                  { v: 'singleBid', label: tr('Single bid') },
                 ]}
               />
             </>
@@ -156,21 +111,21 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
             <thead>
               <tr>
                 <th className="c-rank" />
-                <th>Ministry</th>
-                <th className="r">Followed</th>
-                <th>Value with indicators</th>
-                <th className="r">Single bid</th>
-                <th className="r">Bidders</th>
+                <th>{tr('Ministry')}</th>
+                <th className="r">{tr('Followed')}</th>
+                <th>{tr('Value with indicators')}</th>
+                <th className="r">{tr('Single bid')}</th>
+                <th className="r">{tr('Bidders')}</th>
                 <th>
-                  How it buys
+                  {tr('How it buys')}
                   <span className="mix-key">
                     {METHODS.map((x, i) => (
                       <i key={x} title={x} style={{ background: MIX_COLORS[i] }} />
                     ))}
                   </span>
                 </th>
-                <th>12 months</th>
-                <th className="r">Index</th>
+                <th>{tr('12 months')}</th>
+                <th className="r">{tr('Index')}</th>
                 <th />
               </tr>
             </thead>
@@ -182,10 +137,10 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
                     <td className="c-rank num">{i + 1}</td>
                     <td>
                       <div className="sc-name">
-                        <MinistryGlyph id={r.id} size={30} />
+                        <MinistryLogo id={r.id} size={34} />
                         <div>
                           <b>{r.short}</b>
-                          <span className="ar">{r.ar.replace('وزارة ', '')}</span>
+                          <span className="alt" lang={L('ar', 'en')}>{r.altShort}</span>
                         </div>
                       </div>
                     </td>
@@ -200,7 +155,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
                         <b className="num">
                           <Money bn={r.flaggedValue} prefix={false} />
                         </b>
-                        <span className="num muted">{((r.flaggedValue / r.value) * 100).toFixed(1)}%</span>
+                        <span className="num muted">{fmtPct(r.flaggedValue / r.value, 1)}</span>
                       </div>
                     </td>
                     <td className={`r num ${r.singleBid >= 30 ? 'hot' : ''}`}>{r.singleBid}%</td>
@@ -211,7 +166,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
                     <td>
                       <div className="sc-trend">
                         <Spark values={r.trend} w={72} h={22} color={d > 2 ? 'var(--sev-high)' : d < -2 ? 'var(--sev-low)' : 'var(--text-3)'} />
-                        <span className={`num ${d > 2 ? 'up' : d < -2 ? 'down' : ''}`}>
+                        <span className={`num en ${d > 2 ? 'up' : d < -2 ? 'down' : ''}`}>
                           {d > 0 ? '+' : d < 0 ? '−' : ''}
                           {Math.abs(d)}
                         </span>
@@ -221,7 +176,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
                       <Score value={r.risk} size={17} />
                     </td>
                     <td className="c-go">
-                      <ChevronRight size={15} />
+                      <ChevronRight size={15} className="flip" />
                     </td>
                   </tr>
                 );
@@ -236,7 +191,7 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
               </span>
             ))}
             <span className="sp" />
-            <span className="muted">The index combines indicator rate, value at risk and competition. It ranks where to look first, not who is at fault.</span>
+            <span className="muted">{tr('The index combines indicator rate, value at risk and competition. It ranks where to look first, not who is at fault.')}</span>
           </div>
         </Panel>
 
@@ -245,8 +200,8 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
 
       <section className="mb-lower">
         <Panel
-          title="Value with indicators, by month"
-          sub="IQD bn · 2026"
+          title={tr('Value with indicators, by month')}
+          sub={tr('IQD bn · 2026')}
           right={
             <div className="fam-legend">
               {FAMILIES.map((f, i) => (
@@ -259,27 +214,27 @@ export function Ministries({ onOpenFile }: { onOpenFile: (tid: string) => void }
           }
         >
           <div className="pb">
-            <StackedColumns labels={MONTHS} series={FAMILIES} data={FLAGGED_BY_MONTH} colors={FAMILY_COLORS} unit=" bn" height={236} />
+            <StackedColumns labels={MONTHS} series={FAMILIES} data={FLAGGED_BY_MONTH} colors={FAMILY_COLORS} unit={tr('bn')} height={236} />
           </div>
         </Panel>
-        <Panel className="mb-asks" serif title="For decision this week">
+        <Panel className="mb-asks" serif title={tr('For decision this week')}>
           <ol>
             {ASKS.map((a) => (
               <li key={a.n}>
-                <span className="ask-n">{a.n}</span>
+                <MinistryLogo id={a.ministry} size={36} />
                 <div>
                   <b>{a.title}</b>
                   <span>
-                    {a.who} · {a.why}
+                    {ministryById(a.ministry).short} · {a.why}
                   </span>
                 </div>
                 <button className="btn sm" onClick={() => onOpenFile(a.id)}>
-                  Open file <ArrowUpRight size={12} />
+                  {tr('Open file')} <ArrowUpRight size={12} className="flip" />
                 </button>
               </li>
             ))}
           </ol>
-          <p className="mb-fine">Ministry names are real. Every figure, ranking and case on this page is synthetic and written for the demonstration.</p>
+          <p className="mb-fine">{tr('Ministry names are real. Every figure, ranking and case on this page is synthetic and written for the demonstration.')}</p>
         </Panel>
       </section>
     </div>
@@ -291,39 +246,35 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
   const files = TENDERS.filter((t) => t.ministry === m.id);
   const direct = m.mix[2] + m.mix[3];
   const compare = [
-    { k: 'Single-bid tenders', v: m.singleBid, nat: TOTALS.singleBid, max: 40, fmt: (v: number) => `${Math.round(v)}%`, worse: m.singleBid > TOTALS.singleBid },
-    { k: 'Direct and single source', v: direct, nat: TOTALS.directShare, max: 40, fmt: (v: number) => `${Math.round(v)}%`, worse: direct > TOTALS.directShare },
-    { k: 'Average bidders', v: m.avgBidders, nat: TOTALS.avgBidders, max: 6, fmt: (v: number) => v.toFixed(1), worse: m.avgBidders < TOTALS.avgBidders },
-    { k: 'Median days to award', v: m.daysToAward, nat: TOTALS.daysToAward, max: 90, fmt: (v: number) => `${Math.round(v)} d`, worse: m.daysToAward > TOTALS.daysToAward },
+    { k: tr('Single-bid tenders'), v: m.singleBid, nat: TOTALS.singleBid, max: 40, fmt: (v: number) => `${Math.round(v)}%`, worse: m.singleBid > TOTALS.singleBid },
+    { k: tr('Direct and single source'), v: direct, nat: TOTALS.directShare, max: 40, fmt: (v: number) => `${Math.round(v)}%`, worse: direct > TOTALS.directShare },
+    { k: tr('Average bidders'), v: m.avgBidders, nat: TOTALS.avgBidders, max: 6, fmt: (v: number) => v.toFixed(1), worse: m.avgBidders < TOTALS.avgBidders },
+    { k: tr('Median days to award'), v: m.daysToAward, nat: TOTALS.daysToAward, max: 90, fmt: (v: number) => daysShort(Math.round(v)), worse: m.daysToAward > TOTALS.daysToAward },
   ];
   return (
     <aside className="panel raised mb-profile" key={m.id}>
       <header className="mp-head">
-        <MinistryGlyph id={m.id} size={42} />
+        <MinistryLogo id={m.id} size={52} />
         <div>
-          <h3>{m.en}</h3>
-          <div className="naskh" lang="ar" dir="rtl">
-            {m.ar}
+          <h3>{m.name}</h3>
+          <div className="mp-alt" lang={L('ar', 'en')}>
+            {m.alt}
           </div>
         </div>
       </header>
       <div className="mp-index">
-        <ScoreRing score={m.risk} size={86} label="Index" />
+        <ScoreRing score={m.risk} size={86} label={tr('Index')} />
         <div>
-          <b>
-            Rank {rank} of {MINISTRIES.length}
-          </b>
-          <span>
-            {d > 2 ? `Up ${d} points` : d < -2 ? `Down ${Math.abs(d)} points` : 'Steady'} over 12 months
-          </span>
+          <b>{tr('Rank {a} of {b}', { a: rank, b: MINISTRIES.length })}</b>
+          <span>{d > 2 ? tr('Up {n} points over 12 months', { n: d }) : d < -2 ? tr('Down {n} points over 12 months', { n: Math.abs(d) }) : tr('Steady over 12 months')}</span>
           <Spark values={m.trend} w={150} h={30} color={SEV_COLOR[sevOf(m.risk)]} />
         </div>
       </div>
       <dl className="mp-compare">
         <div className="mp-cap">
-          <span className="label">Against the national figure</span>
+          <span className="label">{tr('Against the national figure')}</span>
           <span className="nat-key">
-            <i /> National
+            <i /> {tr('National')}
           </span>
         </div>
         {compare.map((r) => (
@@ -332,14 +283,14 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
             <dd className={`num ${r.worse ? 'worse' : ''}`}>{r.fmt(r.v)}</dd>
             <span className="mp-track">
               <i style={{ width: `${Math.min(100, (r.v / r.max) * 100)}%` }} className={r.worse ? 'worse' : ''} />
-              <em style={{ left: `${Math.min(100, (r.nat / r.max) * 100)}%` }} title={`National ${r.fmt(r.nat)}`} />
+              <em style={{ insetInlineStart: `${Math.min(100, (r.nat / r.max) * 100)}%` }} title={`${tr('National')} ${r.fmt(r.nat)}`} />
             </span>
             <span className="mp-nat num">{r.fmt(r.nat)}</span>
           </div>
         ))}
       </dl>
       <div className="mp-files">
-        <span className="label">In this week's queue</span>
+        <span className="label">{tr("In this week's queue")}</span>
         {files.length ? (
           files.map((t) => (
             <button key={t.id} onClick={() => onOpenFile(t.id)}>
@@ -350,11 +301,11 @@ function Profile({ m, rank, onOpenFile }: { m: Ministry; rank: number; onOpenFil
                   {iqd(t.value)} · {t.lead}
                 </span>
               </span>
-              <ArrowUpRight size={14} />
+              <ArrowUpRight size={14} className="flip" />
             </button>
           ))
         ) : (
-          <p className="muted small">No tender from this ministry is in the priority queue this week.</p>
+          <p className="muted small">{tr('No tender from this ministry is in the priority queue this week.')}</p>
         )}
       </div>
     </aside>

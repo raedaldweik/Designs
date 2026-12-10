@@ -1,11 +1,16 @@
+import { L } from '../lib/i18n';
 import { walk } from '../lib/rng';
 
 /** Synthetic. Ministry names are real; every figure is generated for the demonstration. */
 export type Ministry = {
   id: string;
   en: string;
-  short: string;
   ar: string;
+  name: string; // full name in the interface language
+  alt: string; // full name in the other language
+  short: string; // short name in the interface language
+  brief: string; // the full name without its long tail, for a single line
+  altShort: string; // short name in the other language
   value: number; // IQD bn, contract value monitored, 2026 to date
   tenders: number;
   flagged: number; // tenders with at least one indicator
@@ -18,13 +23,18 @@ export type Ministry = {
   trend: number[]; // risk index, last 12 months
 };
 
+const SHORT_AR: Record<string, string> = {
+  moe: 'الكهرباء', moh: 'الصحة', mot: 'النقل', moch: 'الإعمار والإسكان', motr: 'التجارة', moo: 'النفط', mowr: 'الموارد المائية', moc: 'الاتصالات',
+  moed: 'التربية', moim: 'الصناعة والمعادن', moa: 'الزراعة', mohe: 'التعليم العالي',
+};
+
 const M = (
   id: string, en: string, short: string, ar: string, value: number, tenders: number, flagged: number, flaggedValue: number,
   avgBidders: number, singleBid: number, daysToAward: number, risk: number, mix: [number, number, number, number], seed: number, drift: number,
 ): Ministry => {
   const raw = walk(seed, 12, risk - drift * 11, drift, 2.2, 5);
   const off = risk - raw[11];
-  return { id, en, short, ar, value, tenders, flagged, flaggedValue, avgBidders, singleBid, daysToAward, risk, mix, trend: raw.map((v) => Math.round(v + off)) };
+  return { id, en, ar, name: L(en, ar), alt: L(ar, en), short: L(short, SHORT_AR[id]), altShort: L(SHORT_AR[id], short), brief: L(en.replace(', Municipalities and Public Works', ''), ar.replace(' والبلديات والأشغال العامة', '')), value, tenders, flagged, flaggedValue, avgBidders, singleBid, daysToAward, risk, mix, trend: raw.map((v) => Math.round(v + off)) };
 };
 
 export const MINISTRIES: Ministry[] = [
@@ -62,11 +72,11 @@ export const TOTALS = {
   daysToAward: 54,
 };
 
-export const METHODS = ['Open tender', 'Limited invitation', 'Direct invitation', 'Single source'] as const;
+export const METHODS = [L('Open tender', 'مناقصة عامة'), L('Limited invitation', 'مناقصة محدودة'), L('Direct invitation', 'دعوة مباشرة'), L('Single source', 'عرض وحيد')];
 
 /** Flagged value by month and indicator family, IQD bn. Sums to TOTALS.flaggedValue. */
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
-export const FAMILIES = ['Competition', 'Pricing', 'Connected parties', 'Contract changes'] as const;
+export const MONTHS = [L('Jan', 'ك2'), L('Feb', 'شباط'), L('Mar', 'آذار'), L('Apr', 'نيسان'), L('May', 'أيار'), L('Jun', 'حزيران'), L('Jul', 'تموز'), L('Aug', 'آب'), L('Sep', 'أيلول'), L('Oct', 'ت1'), L('Nov', 'ت2')];
+export const FAMILIES = [L('Competition', 'المنافسة'), L('Pricing', 'التسعير'), L('Connected parties', 'الأطراف المرتبطة'), L('Contract changes', 'تغييرات العقود')];
 export const FLAGGED_BY_MONTH: number[][] = (() => {
   const shape = [0.066, 0.071, 0.078, 0.083, 0.088, 0.086, 0.092, 0.097, 0.104, 0.112, 0.123];
   const fam = [0.36, 0.27, 0.15, 0.22];

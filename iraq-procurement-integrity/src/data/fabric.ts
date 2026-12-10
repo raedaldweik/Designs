@@ -1,51 +1,60 @@
+import { L } from '../lib/i18n';
+
 /** How the platform would be built. Volumes are synthetic; the Google Cloud mapping is the proposed production path. */
 export const PIPELINE: { n: string; name: string; what: string; metric: string; gcp: string }[] = [
-  { n: '01', name: 'Ingest', what: 'Notices, bids, awards, contracts and payments arrive from each ministry on their own cadence', metric: '2.4M records / 30 d', gcp: 'Pub/Sub · Datastream · Cloud Storage' },
-  { n: '02', name: 'Read', what: 'Scanned tender documents become structured clauses, bills of quantities and committee rosters', metric: '41.3K documents / 30 d', gcp: 'Document AI · Gemini' },
-  { n: '03', name: 'Resolve', what: 'One supplier, many spellings: Arabic, Kurdish and Latin names matched to a single entity', metric: '63K suppliers · 9.1K merged', gcp: 'BigQuery · embeddings · vector search' },
-  { n: '04', name: 'Link', what: 'Owners, addresses, accounts, bids and awards joined into one graph', metric: '1.9M relationships', gcp: 'Spanner Graph · BigQuery' },
-  { n: '05', name: 'Score', what: 'Sixteen indicators from rules, statistics, models and graph patterns give one explained score', metric: '2,140 tenders scored / 30 d', gcp: 'BigQuery ML · Vertex AI' },
-  { n: '06', name: 'Reason and act', what: 'Agents assemble the case and draft the paperwork; an officer approves every action', metric: '6 agents · 14 tools', gcp: 'Gemini · Agent Development Kit' },
+  { n: '01', name: L('Ingest', 'الاستلام'), what: L('Notices, bids, awards, contracts and payments arrive from each ministry on their own cadence', 'الإعلانات والعطاءات والإحالات والعقود والدفعات ترد من كل وزارة وفق وتيرتها'), metric: L('2.4M records / 30 d', '2.4 مليون سجل / 30 يوماً'), gcp: 'Pub/Sub · Datastream · Cloud Storage' },
+  { n: '02', name: L('Read', 'القراءة'), what: L('Scanned tender documents become structured clauses, bills of quantities and committee rosters', 'وثائق المناقصات الممسوحة تتحول إلى فقرات وجداول كميات وقوائم لجان منظَّمة'), metric: L('41.3K documents / 30 d', '41.3 ألف وثيقة / 30 يوماً'), gcp: 'Document AI · Gemini' },
+  { n: '03', name: L('Resolve', 'التوحيد'), what: L('One supplier, many spellings: Arabic, Kurdish and Latin names matched to a single entity', 'مورّد واحد بتهجئات عدة: أسماء بالعربية والكردية واللاتينية تُطابَق على جهة واحدة'), metric: L('63K suppliers · 9.1K merged', '63 ألف مورّد · 9.1 ألف مدموج'), gcp: 'BigQuery · embeddings · vector search' },
+  { n: '04', name: L('Link', 'الربط'), what: L('Owners, addresses, accounts, bids and awards joined into one graph', 'المالكون والعناوين والحسابات والعطاءات والإحالات في شبكة واحدة'), metric: L('1.9M relationships', '1.9 مليون علاقة'), gcp: 'Spanner Graph · BigQuery' },
+  { n: '05', name: L('Score', 'التقييم'), what: L('Sixteen indicators from rules, statistics, models and graph patterns give one explained score', 'ستة عشر مؤشراً من القواعد والإحصاء والنماذج وأنماط الشبكة تعطي درجة واحدة مفسَّرة'), metric: L('2,140 tenders scored / 30 d', '2,140 مناقصة مقيَّمة / 30 يوماً'), gcp: 'BigQuery ML · Vertex AI' },
+  { n: '06', name: L('Reason and act', 'التحليل والإجراء'), what: L('Agents assemble the case and draft the paperwork; an officer approves every action', 'الوكلاء الآليون يجمعون الملف ويصوغون المخاطبات، والموظف المختص يوافق على كل إجراء'), metric: L('6 agents · 14 tools', '6 وكلاء · 14 أداة'), gcp: 'Gemini · Agent Development Kit' },
 ];
 
 export const LEDGER: { cap: string; here: string; live: boolean; path: string }[] = [
-  { cap: 'Interface and workflows', here: 'Navigation, selection, approvals, Arabic and English text', live: true, path: 'Cloud Run behind Identity-Aware Proxy' },
-  { cap: 'Map of Iraq', here: 'Night-lights imagery with real governorate boundaries and rivers, projected in the browser', live: true, path: 'BigQuery GIS · Google Maps Platform' },
-  { cap: 'Network layout', here: 'Force-directed layout computed live from the sample graph', live: true, path: 'Spanner Graph queries' },
-  { cap: 'Tender, award and payment feeds', here: 'Sample records written for the demonstration', live: false, path: 'Pub/Sub · Datastream into BigQuery' },
-  { cap: 'Document reading', here: 'One scripted page and three scripted clauses', live: false, path: 'Document AI · Gemini' },
-  { cap: 'Entity resolution', here: 'Name variants are authored, not matched', live: false, path: 'BigQuery vector search' },
-  { cap: 'Risk scores and drivers', here: 'Authored figures, not model output', live: false, path: 'BigQuery ML · Vertex AI' },
-  { cap: 'Assistant and agents', here: 'Scripted answers and a scripted run', live: false, path: 'Gemini · Agent Development Kit on Vertex AI' },
+  { cap: L('Interface and workflows', 'الواجهة ومسارات العمل'), here: L('Navigation, selection, approvals, Arabic and English throughout', 'التنقل والاختيار والموافقات، بالعربية والإنجليزية كاملتين'), live: true, path: 'Cloud Run · Identity-Aware Proxy' },
+  { cap: L('Map of Iraq', 'خريطة العراق'), here: L('Night-lights imagery with real governorate boundaries and rivers, projected in the browser', 'صور الأضواء الليلية مع حدود المحافظات والأنهار الحقيقية، تُسقَط داخل المتصفح'), live: true, path: 'BigQuery GIS · Google Maps Platform' },
+  { cap: L('Network layout', 'رسم الشبكة'), here: L('Force-directed layout computed live from the sample graph', 'توزيع يُحسب مباشرة من بيانات الشبكة النموذجية'), live: true, path: 'Spanner Graph' },
+  { cap: L('Tender, award and payment feeds', 'بيانات المناقصات والإحالات والدفعات'), here: L('Sample records written for the demonstration', 'سجلات نموذجية أُعدّت للعرض'), live: false, path: 'Pub/Sub · Datastream · BigQuery' },
+  { cap: L('Document reading', 'قراءة الوثائق'), here: L('One scripted page and three scripted clauses', 'صفحة واحدة وثلاث فقرات معدّة مسبقاً'), live: false, path: 'Document AI · Gemini' },
+  { cap: L('Entity resolution', 'توحيد أسماء الجهات'), here: L('Name variants are authored, not matched', 'تهجئات الأسماء مكتوبة يدوياً لا مطابَقة آلياً'), live: false, path: 'BigQuery vector search' },
+  { cap: L('Risk scores and drivers', 'درجات الخطورة وأسبابها'), here: L('Authored figures, not model output', 'أرقام موضوعة يدوياً لا ناتج نماذج'), live: false, path: 'BigQuery ML · Vertex AI' },
+  { cap: L('Assistant and agents', 'المساعد والوكلاء الآليون'), here: L('Scripted answers and a scripted run', 'إجابات وتشغيل معدّان مسبقاً'), live: false, path: 'Gemini · Agent Development Kit' },
 ];
 
+const K = {
+  proc: L('Procurement', 'التعاقدات'), docs: L('Documents', 'الوثائق'), ent: L('Entities', 'الجهات'), fin: L('Finance', 'المالية'), field: L('Field', 'الميدان'), market: L('Market', 'السوق'),
+};
+const C = {
+  stream: L('Streaming', 'لحظي'), daily: L('Daily', 'يومي'), weekly: L('Weekly', 'أسبوعي'), monthly: L('Monthly', 'شهري'),
+};
+const EACH = L('Each ministry', 'كل وزارة');
 export const SOURCES: { name: string; kind: string; cadence: string; owner: string; n: string }[] = [
-  { name: 'Tender notices and bid records', kind: 'Procurement', cadence: 'Streaming', owner: 'Each ministry', n: '18.4K tenders' },
-  { name: 'Contract registers and amendments', kind: 'Procurement', cadence: 'Daily', owner: 'Each ministry', n: '31.2K contracts' },
-  { name: 'Tender documents and evaluation reports', kind: 'Documents', cadence: 'On publication', owner: 'Each ministry', n: '41.3K / 30 d' },
-  { name: 'Tender committee rosters', kind: 'Documents', cadence: 'On formation', owner: 'Each ministry', n: '2.9K committees' },
-  { name: 'Company registry', kind: 'Entities', cadence: 'Daily', owner: 'Companies registrar', n: '63K suppliers' },
-  { name: 'Debarred and suspended suppliers', kind: 'Entities', cadence: 'On change', owner: 'Planning', n: '412 entities' },
-  { name: 'Tax clearance', kind: 'Entities', cadence: 'Daily', owner: 'Tax authority', n: '58K files' },
-  { name: 'Treasury payments', kind: 'Finance', cadence: 'Daily', owner: 'Finance', n: '1.1M payments' },
-  { name: 'Investment budget allocations', kind: 'Finance', cadence: 'Monthly', owner: 'Planning', n: '6.8K projects' },
-  { name: 'Customs declarations', kind: 'Finance', cadence: 'Daily', owner: 'Customs', n: '340K lines' },
-  { name: 'Satellite imagery of project sites', kind: 'Field', cadence: 'Weekly', owner: 'Earth Engine', n: '1.2K sites' },
-  { name: 'Reference prices and indices', kind: 'Market', cadence: 'Weekly', owner: 'Public sources', n: '9.4K items' },
+  { name: L('Tender notices and bid records', 'إعلانات المناقصات وسجلات العطاءات'), kind: K.proc, cadence: C.stream, owner: EACH, n: L('18.4K tenders', '18.4 ألف مناقصة') },
+  { name: L('Contract registers and amendments', 'سجلات العقود وملاحقها'), kind: K.proc, cadence: C.daily, owner: EACH, n: L('31.2K contracts', '31.2 ألف عقد') },
+  { name: L('Tender documents and evaluation reports', 'وثائق المناقصات ومحاضر التحليل'), kind: K.docs, cadence: L('On publication', 'عند النشر'), owner: EACH, n: L('41.3K / 30 d', '41.3 ألف / 30 يوماً') },
+  { name: L('Tender committee rosters', 'أوامر تشكيل اللجان'), kind: K.docs, cadence: L('On formation', 'عند التشكيل'), owner: EACH, n: L('2.9K committees', '2.9 ألف لجنة') },
+  { name: L('Company registry', 'سجل الشركات'), kind: K.ent, cadence: C.daily, owner: L('Companies registrar', 'دائرة تسجيل الشركات'), n: L('63K suppliers', '63 ألف مورّد') },
+  { name: L('Debarred and suspended suppliers', 'الشركات المدرجة في القائمة السوداء والمعلّقة'), kind: K.ent, cadence: L('On change', 'عند التغيير'), owner: L('Planning', 'التخطيط'), n: L('412 entities', '412 جهة') },
+  { name: L('Tax clearance', 'براءة الذمة الضريبية'), kind: K.ent, cadence: C.daily, owner: L('Tax authority', 'الهيئة العامة للضرائب'), n: L('58K files', '58 ألف ملف') },
+  { name: L('Treasury payments', 'مدفوعات الخزينة'), kind: K.fin, cadence: C.daily, owner: L('Finance', 'المالية'), n: L('1.1M payments', '1.1 مليون دفعة') },
+  { name: L('Investment budget allocations', 'تخصيصات الموازنة الاستثمارية'), kind: K.fin, cadence: C.monthly, owner: L('Planning', 'التخطيط'), n: L('6.8K projects', '6.8 ألف مشروع') },
+  { name: L('Customs declarations', 'التصاريح الكمركية'), kind: K.fin, cadence: C.daily, owner: L('Customs', 'الهيئة العامة للكمارك'), n: L('340K lines', '340 ألف فقرة') },
+  { name: L('Satellite imagery of project sites', 'صور فضائية لمواقع المشاريع'), kind: K.field, cadence: C.weekly, owner: 'Earth Engine', n: L('1.2K sites', '1.2 ألف موقع') },
+  { name: L('Reference prices and indices', 'الأسعار والمؤشرات المرجعية'), kind: K.market, cadence: C.weekly, owner: L('Public sources', 'مصادر علنية'), n: L('9.4K items', '9.4 ألف مادة') },
 ];
 
 export const MODELS: { name: string; job: string; method: string; gcp: string; metric: string; value: string }[] = [
-  { name: 'Price benchmark', job: 'Expected unit price for a scope, place and year', method: 'Boosted trees', gcp: 'BigQuery ML', metric: 'Median error', value: '6.8%' },
-  { name: 'Bid pattern', job: 'Separates independent bids from coordinated ones', method: 'Classifier', gcp: 'Vertex AI', metric: 'Precision at 100', value: '0.84' },
-  { name: 'Entity match', job: 'Same supplier across scripts and spellings', method: 'Embeddings', gcp: 'BigQuery vector search', metric: 'F1', value: '0.93' },
-  { name: 'Clause reader', job: 'Finds restrictive clauses in tender documents', method: 'Gemini', gcp: 'Vertex AI', metric: 'Reviewer agreement', value: '91%' },
-  { name: 'Ring finder', job: 'Groups of firms that bid together and win in turn', method: 'Community detection', gcp: 'Spanner Graph', metric: 'Rings confirmed', value: '7 of 9' },
-  { name: 'Site progress', job: 'Built progress from imagery against payments', method: 'Change detection', gcp: 'Earth Engine', metric: 'Sites covered', value: '1.2K' },
+  { name: L('Price benchmark', 'السعر المرجعي'), job: L('Expected unit price for a scope, place and year', 'سعر الوحدة المتوقع بحسب نطاق العمل والمكان والسنة'), method: L('Boosted trees', 'أشجار معزَّزة'), gcp: 'BigQuery ML', metric: L('Median error', 'الخطأ الوسيط'), value: '6.8%' },
+  { name: L('Bid pattern', 'نمط العطاءات'), job: L('Separates independent bids from coordinated ones', 'يميّز العطاءات المستقلة من المنسَّقة'), method: L('Classifier', 'مصنِّف'), gcp: 'Vertex AI', metric: L('Precision at 100', 'الدقة عند أول 100'), value: '0.84' },
+  { name: L('Entity match', 'مطابقة الجهات'), job: L('Same supplier across scripts and spellings', 'المورّد نفسه على اختلاف الخطوط والتهجئات'), method: L('Embeddings', 'تمثيلات متجهة'), gcp: 'BigQuery vector search', metric: 'F1', value: '0.93' },
+  { name: L('Clause reader', 'قارئ الفقرات'), job: L('Finds restrictive clauses in tender documents', 'يجد الفقرات المقيِّدة في وثائق المناقصات'), method: 'Gemini', gcp: 'Vertex AI', metric: L('Reviewer agreement', 'توافق المراجعين'), value: '91%' },
+  { name: L('Ring finder', 'كاشف الحلقات'), job: L('Groups of firms that bid together and win in turn', 'مجموعات شركات تتقدّم معاً وتفوز بالتناوب'), method: L('Community detection', 'كشف المجموعات'), gcp: 'Spanner Graph', metric: L('Rings confirmed', 'حلقات مؤكَّدة'), value: L('7 of 9', '7 من 9') },
+  { name: L('Site progress', 'تقدّم المواقع'), job: L('Built progress from imagery against payments', 'نسبة الإنجاز من الصور الفضائية مقابل الدفعات'), method: L('Change detection', 'كشف التغيّر'), gcp: 'Earth Engine', metric: L('Sites covered', 'مواقع مشمولة'), value: L('1.2K', '1.2 ألف') },
 ];
 
 export const GUARDRAILS: { title: string; text: string }[] = [
-  { title: 'Leads, not findings', text: 'An indicator opens a review. Only an officer can reach a conclusion.' },
-  { title: 'A person approves every action', text: 'Agents read, compare and draft. Letters, holds and referrals wait for a named officer.' },
-  { title: 'Every figure has a source', text: 'Scores list their drivers; answers cite the tender, clause or record they came from.' },
-  { title: 'Access is recorded', text: 'Each view, query and decision is written to an audit trail.' },
+  { title: L('Leads, not findings', 'مؤشرات لا استنتاجات'), text: L('An indicator opens a review. Only an officer can reach a conclusion.', 'المؤشر يفتح مراجعة، والاستنتاج للموظف المختص وحده.') },
+  { title: L('A person approves every action', 'إنسان يوافق على كل إجراء'), text: L('Agents read, compare and draft. Letters, holds and referrals wait for a named officer.', 'الوكلاء الآليون يقرأون ويقارنون ويصوغون. أما الكتب والتريّث والرفع فتنتظر موظفاً مسمّى.') },
+  { title: L('Every figure has a source', 'لكل رقم مصدر'), text: L('Scores list their drivers; answers cite the tender, clause or record they came from.', 'الدرجات تُعرض مع أسبابها، والإجابات تذكر المناقصة أو الفقرة أو السجل الذي استندت إليه.') },
+  { title: L('Access is recorded', 'كل دخول مسجَّل'), text: L('Each view, query and decision is written to an audit trail.', 'كل اطلاع واستعلام وقرار يُدوَّن في سجل تدقيق.') },
 ];

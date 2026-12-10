@@ -3,7 +3,8 @@ import night from '../assets/geo/iraq-night.jpg';
 import { arc, COUNTRY, GOV_FEATURES, IMAGE_BOX, makeProjection, pathFor, polyline, tint } from '../lib/geo';
 import { GOVERNORATES, NEIGHBOURS } from '../data/governorates';
 import { RIVERS } from '../data/rivers';
-import type { Severity } from '../lib/format';
+import { SEV_LABEL, type Severity } from '../lib/format';
+import { AR, tr } from '../lib/i18n';
 
 export type MapPin = { id: string; n?: number; lon: number; lat: number; sev: Severity; title?: string; sub?: string };
 
@@ -43,7 +44,7 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
     const govs = GOV_FEATURES.map((f) => {
       const id = String(f.id);
       const g = GOVERNORATES.find((x) => x.id === id);
-      return { id, d: path(f) ?? '', c: path.centroid(f), area: path.area(f), en: g?.en ?? f.properties.name };
+      return { id, d: path(f) ?? '', c: path.centroid(f), area: path.area(f), name: g?.name ?? f.properties.name };
     });
     const [ix0, iy0] = P([IMAGE_BOX.west, IMAGE_BOX.north]);
     const [ix1, iy1] = P([IMAGE_BOX.east, IMAGE_BOX.south]);
@@ -66,7 +67,7 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
 
   return (
     <div className={`iraq-wrap ${art ? 'is-art' : ''}`} style={{ width: w, height: h }}>
-      <svg className="iraq" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role={art ? 'presentation' : 'group'} aria-label={art ? undefined : 'Map of Iraq by governorate'}>
+      <svg className="iraq" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role={art ? 'presentation' : 'group'} aria-label={art ? undefined : tr('Map of Iraq by governorate')}>
         <defs>
           {/* the imagery dissolves into the page instead of ending at an edge */}
           <radialGradient id={`${uid}fade`} cx="0.5" cy="0.5" r="0.5">
@@ -99,12 +100,12 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
             {NEIGHBOURS.map((n) => {
               const [x, y] = P([n.lon, n.lat]);
               // a label that would sit half under a pane is dropped rather than clipped
-              const half = n.en.length * 5.2;
+              const half = n.name.length * 5.2;
               const [pt, pr, pb, pl] = typeof pad === 'number' ? [pad, pad, pad, pad] : pad;
               if (x - half < pl || x + half > w - pr || y - 14 < pt - 30 || y > h - pb + 40) return null;
               return (
-                <text key={n.en} x={x} y={y}>
-                  {n.en}
+                <text key={n.name} x={x} y={y}>
+                  {n.name}
                 </text>
               );
             })}
@@ -144,7 +145,7 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
               .filter((g) => g.area > scale * scale * 0.012)
               .map((g) => (
                 <text key={g.id} x={g.c[0]} y={g.c[1]} fontSize={Math.max(7.5, Math.min(10, 8.5 * k))}>
-                  {g.en}
+                  {g.name}
                 </text>
               ))}
           </g>
@@ -175,7 +176,7 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
                     onClick={() => onSelect?.(p.id)}
                     role="button"
                     tabIndex={0}
-                    aria-label={`${p.title ?? p.id}, ${p.sev} risk`}
+                    aria-label={`${p.title ?? p.id}, ${SEV_LABEL[p.sev]}`}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelect?.(p.id)}
                   >
                     {(p.sev === 'critical' || on) && <circle r={10 * pk} className="pulse" />}
@@ -192,16 +193,18 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
         {sel?.title &&
           (() => {
             const [x, y] = P([sel.lon, sel.lat]);
-            const left = x > w * 0.6;
             const tw = Math.min(260, Math.max(160, sel.title.length * 6.6 + 28));
+            // the label opens towards whichever side has room between the panes
+            const padRight = typeof pad === 'number' ? pad : pad[1];
+            const left = x + 22 * pk + tw > w - padRight;
             const tx = left ? x - 22 * pk - tw : x + 22 * pk;
             return (
               <g className="pin-label" transform={`translate(${tx} ${y - 23})`} pointerEvents="none">
                 <rect width={tw} height={46} rx={10} />
-                <text x={13} y={19} className="t">
+                <text x={AR ? tw - 13 : 13} y={19} className="t" textAnchor={AR ? 'end' : 'start'}>
                   {sel.title.length > 36 ? sel.title.slice(0, 35) + '…' : sel.title}
                 </text>
-                <text x={13} y={34} className="s">
+                <text x={AR ? tw - 13 : 13} y={34} className="s" textAnchor={AR ? 'end' : 'start'}>
                   {sel.sub}
                 </text>
               </g>
