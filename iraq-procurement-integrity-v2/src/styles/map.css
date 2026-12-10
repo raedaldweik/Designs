@@ -10,7 +10,7 @@
   overflow: visible;
   direction: ltr; /* geography is never mirrored; labels are placed by coordinates */
 }
-/* the imagery is black with gold lights; screened over the theme's night colour, the black takes that colour */
+/* the imagery is black with gold lights; screened over the palette's night colour, the black takes that colour */
 .iraq .sea {
   fill: rgb(var(--deep));
 }
@@ -78,7 +78,7 @@
   opacity: 0.4;
 }
 .iraq .gov-labels text {
-  fill: rgb(var(--tint) / 0.84);
+  fill: rgb(var(--tint) / 0.95);
   font-weight: 500;
   text-anchor: middle;
   paint-order: stroke;

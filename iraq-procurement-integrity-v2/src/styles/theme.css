@@ -1,0 +1,63 @@
+/* The palette. Everything else in the interface reads these tokens, so the base colour is changed
+   here and nowhere else. A token holding three numbers is a colour used at several opacities:
+   rgb(var(--tint) / 0.07). */
+
+/* Graphite: a cool dark grey. Ivory type, gold accent. */
+:root {
+  color-scheme: dark;
+  --bg-0: #151619;
+  --bg-1: #1c1e21;
+  --bg-2: #26282b;
+  --bg-3: #343539;
+  --surface: #2a2b2f;
+  --deep: 22 23 26;
+  --page: 35 37 41;
+  --pane: 32 34 37;
+  --pane-hi: 40 42 46;
+  --float: 50 52 55;
+  --float-hi: 66 68 71;
+  --tint: 242 243 246;
+  --shade: 1 1 2;
+  --text: #f5f3ee;
+  --text-2: #c2c4c8;
+  --text-3: #aaacb1;
+  --ink: #0c0d0f;
+  --gold: #c9a45c;
+  --gold-hi: #ead7a4;
+  --gold-lo: #7d6331;
+  --key-a: 74 60 34;
+  --key-b: 46 42 36;
+  --sev-critical: #f77784;
+  --sev-high: #f0904f;
+  --sev-medium: #ecc452;
+  --sev-low: #7dbfae;
+  --crit-hi: #ff9aa5;
+  --high-hi: #ffb98a;
+  --med-hi: #f3d887;
+  --low-hi: #a9dccf;
+  --s1: #5b8ed6;
+  --s2: #d9773f;
+  --s3: #2aa58f;
+  --s4: #a97fd4;
+  --s-muted: #484a50;
+  --o1: #5d5442;
+  --o2: #7a6f55;
+  --o3: #a88c52;
+  --o4: #ead7a4;
+  --n-1: #787a7f;
+  --n-2: #93959a;
+  --n-3: #b2b4b8;
+  --node: #2f3034;
+  --node-hi: #3b3d41;
+  --node-lo: #232529;
+  --map-gold: #cf9440;
+  --river: #f1e2b6;
+  --glow: 242 243 246;
+  --map-gold-c: 207 148 64;
+  --gold-c: 201 164 92;
+  --gold-hi-c: 234 215 164;
+  --crit-c: 247 119 132;
+  --high-c: 240 144 79;
+  --med-c: 236 196 82;
+  --low-c: 125 191 174;
+}

@@ -1,9 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { BrainCircuit, Check, CircleAlert, Database, Languages, Palette, ScanText, ShieldCheck, Sparkles, TriangleAlert, UserCheck, Waypoints, Workflow } from 'lucide-react';
+import { BrainCircuit, CircleAlert, Database, Languages, ScanText, ShieldCheck, Sparkles, TriangleAlert, UserCheck, Waypoints, Workflow } from 'lucide-react';
 import { baghdadTime, iqdParts, SEV_LABEL, sevOf, type Severity } from '../lib/format';
 import { AR, switchLang, tr } from '../lib/i18n';
-import { getTheme, onTheme, setTheme, THEMES } from '../lib/theme';
 
 const SEV_ICON = { critical: TriangleAlert, high: TriangleAlert, medium: CircleAlert, low: ShieldCheck } as const;
 export function SevChip({ sev, label }: { sev: Severity; label?: string }) {
@@ -209,48 +208,6 @@ export function LangButton() {
       <Languages size={15} />
       {AR ? 'English' : 'العربية'}
     </button>
-  );
-}
-
-/** Chooses the colour theme. The list stays open so the themes can be compared one after another. */
-export function ThemeButton() {
-  const theme = useSyncExternalStore(onTheme, getTheme);
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      box.current?.querySelector('button')?.focus();
-    };
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('pointerdown', away);
-      document.removeEventListener('keydown', key);
-    };
-  }, [open]);
-  return (
-    <div className="theme" ref={box}>
-      <button className="bar-btn icon" aria-expanded={open} aria-label={tr('Colour theme')} title={tr('Colour theme')} onClick={() => setOpen((o) => !o)}>
-        <Palette size={16} />
-      </button>
-      {open && (
-        <div className="theme-menu" role="group" aria-label={tr('Colour theme')}>
-          {THEMES.map((t) => (
-            <button key={t.id} aria-pressed={t.id === theme} onClick={() => setTheme(t.id)}>
-              <i style={{ background: t.swatch }} />
-              {tr(t.name)}
-              {t.id === theme && <Check size={14} />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 

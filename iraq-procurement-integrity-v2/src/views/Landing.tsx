@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react';
 import { SECTIONS, type Section } from '../App';
 import { IraqMap } from '../components/IraqMap';
 import { Emblem } from '../components/ministry';
-import { Clock, LangButton, Money, ThemeButton } from '../components/ui';
+import { Clock, LangButton, Money } from '../components/ui';
 import { GOVERNORATES } from '../data/governorates';
 import { INDICATORS } from '../data/indicators';
 import { MINISTRIES, TOTALS } from '../data/ministries';
@@ -72,7 +72,6 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
           <span className="sim-flag">{tr('Demonstration environment')}</span>
           <Clock />
           <LangButton />
-          <ThemeButton />
         </div>
       </header>
 

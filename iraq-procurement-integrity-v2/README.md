@@ -1,8 +1,7 @@
-# Procurement integrity demo — Republic of Iraq (V2, colour themes)
+# Procurement integrity demo — Republic of Iraq (V2, dark grey)
 
 **Version 2.** The same screens as [`../iraq-procurement-integrity`](../iraq-procurement-integrity) (V1, black
-and gold), with the colour moved into themes so a base colour other than black can be chosen. Four are
-offered: navy, teal, green and purple. Black is kept in the list for comparison with V1.
+and gold) on a graphite grey. Ivory type and the gold accent are unchanged.
 
 A concept platform for following public procurement across the ministries of Iraq: it scores tenders
 against integrity indicators, shows the evidence behind each score, traces links between bidders, and
@@ -30,18 +29,21 @@ npm run build
 ```
 
 `npm run build:single` writes one self-contained HTML file to `dist-single/` (fonts, logos and map data
-are inlined, so it opens with no network). Add `?lang=ar` to the address to open it in Arabic, and
-`?theme=green` (or `navy`, `teal`, `purple`, `black`) to open it in a given colour.
+are inlined, so it opens with no network). Add `?lang=ar` to the address to open it in Arabic.
 
 ## Design direction
 
 Iraq the way it looks from orbit at night: a dark country with a line of light along the Tigris and the
 Euphrates. Everything else stays out of the way of that picture.
 
-- **Colour** — deep coloured surfaces and ivory type. **Gold is the only accent**: the border of Iraq,
-  city lights, the key figure on a page, the active state. Primary actions are ivory pills. Red, orange and
-  amber appear only as risk, always with a label. Charts use neutral marks unless colour carries identity.
-  The base colour is a theme; see *Colour themes* below.
+- **Colour** — graphite grey surfaces, a cool dark grey a clear step lighter than black, and ivory type.
+  Cards sit one step lighter than the page, with a hairline edge and a soft shadow. **Gold is the only
+  accent**: the border of Iraq, city lights, the key figure on a page, the active state. Primary actions
+  are ivory pills. Red, orange and amber appear only as risk, always with a label. Charts use neutral
+  marks unless colour carries identity.
+- **Palette** — every colour is a token in `src/styles/theme.css`: page and card greys, the tint laid on
+  surfaces for fills and hairlines, shadow, text greys, gold, the risk scale and the chart series. No other
+  stylesheet names a surface colour, so the base colour is changed in that one file.
 - **Type** — Geist for interface, titles and numerals; Geist Mono for identifiers; Readex Pro for Arabic.
   Amiri appears only in the facsimile of the tender document. Labels are sentence case, never tracked
   capitals. Page titles are large and tight.
@@ -54,10 +56,10 @@ Euphrates. Everything else stays out of the way of that picture.
   The state emblem and the demo-data marker sit at the start. No side rail.
 - **Surfaces** — rounded cards (20 px) with a hairline edge and a soft highlight that follows the pointer.
   Figures sit in their own tiles; one tile per page carries the gold "key" treatment. Chips and filters are
-  pills. Colour tokens live in `src/styles/themes.css`; sizes, radii and type in `src/styles/base.css`.
+  pills. Sizes, radii and type tokens live in `src/styles/base.css`.
 - **Imagery** — `assets/geo/iraq-night.jpg` is NASA night-lights imagery over shaded relief, regraded to
-  black and gold and screened over the theme's night colour, so the dark parts of the image take the
-  theme. The map (`components/IraqMap.tsx`) projects it in Web Mercator under real governorate
+  black and gold and screened over the palette's night colour, so the dark parts of the image take
+  the grey. The map (`components/IraqMap.tsx`) projects it in Web Mercator under real governorate
   boundaries and river centre lines, so pins, flows and the choropleth register exactly.
 - **Position** — indicators are for review only. An indicator opens a review; conclusions are reached by
   an officer, and letters, holds and referrals are issued only after a named officer approves them.
@@ -71,26 +73,6 @@ Euphrates. Everything else stays out of the way of that picture.
   and its score explained; the approve button stays inactive until the officer chooses.
 - **Motion** — a change of view fades in over about 0.2 s and nothing slides or lifts on hover. Reduced
   motion is respected.
-
-## Colour themes
-
-The palette button in the top bar (and on the entrance page) lists the themes. Choosing one changes every
-screen at once and is remembered; `?theme=navy`, `teal`, `green`, `purple` or `black` opens the demo in
-that colour.
-
-- **Where the colour is.** `src/styles/themes.css` has one block per theme, and every block sets the same
-  tokens: page and card colours, the tint laid on surfaces for fills and hairlines, shadow colour, text
-  greys, gold, the risk scale and the chart series. No other stylesheet names a surface colour, so a theme
-  is a change to that file only. `src/lib/theme.ts` lists the themes for the picker.
-- **What stays the same.** Ivory type, gold as the accent, the risk colours and the chart series are shared
-  by all themes. Text greys lean slightly toward each theme's hue.
-- **Checks.** In each of the four colours, the pixel contrast measurement finds no text below WCAG AA on
-  any screen, and the chart series pass the colour-vision separation and 3:1 contrast checks against the
-  card colour. In the black theme the screens match V1 apart from the picker button; a comparison of
-  screenshots finds no other difference above a few levels of brightness.
-- **Settling on one.** Move that theme's block to the top of `themes.css` under `:root`, delete the other
-  blocks, and remove `ThemeButton` from `src/App.tsx` and `src/views/Landing.tsx` along with
-  `src/lib/theme.ts`.
 
 ## Arabic
 
@@ -189,10 +171,10 @@ Sources: [SAS Payment Integrity for Procurement](https://www.sas.com/en_us/softw
 src/
   data/         sample data in both languages, one file per future table family
   i18n/ar.ts    the Arabic interface strings, keyed by their English text
-  lib/          language, colour theme, formatting, map projection, seeded random numbers
+  lib/          language, formatting, map projection, seeded random numbers
   components/   map of Iraq, chart kit, ministry marks, assistant drawer, shared UI
   views/        Landing, the six sections, the tender file, and the three Analytics views
-  styles/       themes.css holds the colours, base.css the other tokens; one stylesheet per screen
+  styles/       theme.css holds the colours, base.css the other tokens; one stylesheet per screen
   assets/geo/   governorate boundaries (TopoJSON), night-lights image
   assets/logos/ state emblem and ministry marks
 ```

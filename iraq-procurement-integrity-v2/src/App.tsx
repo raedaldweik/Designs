@@ -10,7 +10,7 @@ import { Analytics, ANALYTICS_VIEWS, type AnalyticsView } from './views/Analytic
 import { Fabric } from './views/Fabric';
 import { Assistant } from './components/Assistant';
 import { Emblem } from './components/ministry';
-import { Clock, LangButton, ThemeButton } from './components/ui';
+import { Clock, LangButton } from './components/ui';
 import { APPROVALS } from './data/cases';
 import { HERO_ID, tenderById } from './data/tenders';
 import { L, tr } from './lib/i18n';
@@ -175,7 +175,6 @@ export default function App() {
                 <kbd>⌘K</kbd>
               </button>
               <LangButton />
-              <ThemeButton />
               <button className="bar-btn icon" aria-label={tr('{n} decisions awaiting approval', { n: pending })} title={tr('{n} decisions awaiting approval', { n: pending })} onClick={() => go('cases')}>
                 <Bell size={16} />
                 {pending > 0 && <span className="dot num">{pending}</span>}

@@ -31,7 +31,7 @@ type Props = {
 const BAGHDAD: [number, number] = [44.37, 33.31];
 
 /**
- * Iraq at night. The base is NASA's Black Marble composite, toned to neutral black with gold lights and screened over the theme's night colour,
+ * Iraq at night. The base is NASA's Black Marble composite, toned to neutral black with gold lights and screened over the palette's night colour,
  * in the same Mercator projection as the vector layers drawn over it.
  */
 export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect, flows, labels, context, hoverGov, onHoverGov, art }: Props) {

@@ -523,10 +523,4 @@ export const DICT: Record<string, string> = {
   'Screening match': 'تطابق في التدقيق',
   '{n} sample suppliers, ranked by risk score · bids and awards in 2025 and 2026': 'عيّنة من {n} مجهّزاً مرتّبة بحسب درجة الخطورة · العطاءات والإحالات في 2025 و2026',
   'Supplier risk register, ownership and account links, and award rotation analysis.': 'سجل مخاطر المجهّزين وروابط الملكية والحسابات وتحليل تناوب الإحالات.',
-  'Colour theme': 'لون الواجهة',
-  Navy: 'كحلي',
-  Teal: 'أزرق مخضرّ',
-  Green: 'أخضر',
-  Purple: 'بنفسجي',
-  Black: 'أسود',
 };
