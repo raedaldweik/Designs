@@ -71,13 +71,49 @@ const TYPE_ICON: Record<string, LucideIcon> = {
   FREE_TEXT: FileText,
 };
 
-/** The line that carries data from a node into the agent, and out again. A light runs along it while the agent works. */
-/** The line between an end and the agent. It fills as the step runs and stays full once it has. */
-function Rail({ state, fill }: { state: 'idle' | 'on' | 'done'; fill: number }) {
+/** A stretch of the line between an end and the agent. It fills as the step runs and stays full once it has. */
+function Rail({ state, fill, part }: { state: 'idle' | 'on' | 'done'; fill: number; part: 'a' | 'b' }) {
   return (
-    <span className={cx('rt-rail', state)} style={{ '--p': state === 'idle' ? 0 : Math.max(0, Math.min(1, fill)) } as React.CSSProperties} aria-hidden>
+    <span className={cx('rt-rail', part, state)} style={{ '--p': state === 'idle' ? 0 : Math.max(0, Math.min(1, fill)) } as React.CSSProperties} aria-hidden>
       <i />
       <b />
+    </span>
+  );
+}
+
+/** One table of the dataset as a block of dots, one dot per column. */
+interface DotBlock {
+  name: string;
+  title: string;
+  /** wait: not reached yet · run: being worked on · plan: decided, not written · ghost: nothing known */
+  state?: 'wait' | 'run' | 'plan' | 'ghost';
+  /** '' plain · s sensitive · a method · MIXED several methods in one column */
+  dots: string[];
+}
+
+/** The dataset riding the line: what goes into the agent on one side, what comes out on the other. */
+function Matrix({ blocks, side, caption }: { blocks: DotBlock[]; side: 'from' | 'to'; caption?: React.ReactNode }) {
+  if (!blocks.some((b) => b.dots.length)) return null;
+  // as few rows as keep the whole dataset on the line
+  const width = (rows: number, list: DotBlock[]) => list.reduce((n, b) => n + Math.ceil(b.dots.length / rows), 0) + list.length - 1;
+  const rows = [3, 4, 5].find((r) => width(r, blocks) <= 24) ?? 5;
+  const shown: DotBlock[] = [];
+  for (const b of blocks) {
+    if (shown.length && width(rows, [...shown, b]) > 24) break;
+    shown.push(b);
+  }
+  const more = blocks.length - shown.length;
+  return (
+    <span className={cx('rt-mx', side)} style={{ '--rows': rows } as React.CSSProperties}>
+      {shown.map((b) => (
+        <span key={b.name} className={cx('rt-blk', b.state)} title={b.title}>
+          {b.dots.map((d, i) => (
+            <i key={i} className={d || undefined} />
+          ))}
+        </span>
+      ))}
+      {more > 0 && <small>+{more}</small>}
+      {caption && <em className="rt-cap tnum">{caption}</em>}
     </span>
   );
 }
@@ -558,6 +594,50 @@ export default function WorkspacePage() {
     const keptCols = allCols.filter((c) => c.action === 'RETAIN').length;
     const protectedCols = allCols.length - keptCols;
 
+    // the dataset as dots for the bar, one per column in the dataset's own order. Before a plan only the
+    // shape is known; with one, the source side marks what is sensitive and the copy side how it is protected.
+    const plannedCols = new Map<string, { sens: boolean; acts: Set<Action> }[]>();
+    if (hasPolicy && policy) {
+      const byCol = new Map<string, { sens: boolean; acts: Set<Action> }>();
+      for (const r of policy.rules) {
+        const key = `${r.table}.${r.column}`;
+        let c = byCol.get(key);
+        if (!c) {
+          c = { sens: false, acts: new Set() };
+          byCol.set(key, c);
+          plannedCols.set(r.table, [...(plannedCols.get(r.table) ?? []), c]);
+        }
+        if (sensitive(r)) {
+          c.sens = true;
+          if (r.action !== 'RETAIN') c.acts.add(r.action);
+        }
+      }
+    }
+    const colTotal = hasPolicy ? [...plannedCols.values()].reduce((n, c) => n + c.length, 0) : (source?.tables ?? []).reduce((n, t) => n + t.column_count, 0);
+    const dotBlocks = (side: 'from' | 'to'): DotBlock[] =>
+      tables.map((name) => {
+        const rt = setup ? undefined : run?.tables.find((t) => t.name === name);
+        const cols = plannedCols.get(name);
+        const n = cols?.length ?? source?.tables.find((t) => t.name === name)?.column_count ?? 0;
+        const count = (k: number, what: string) => `${k} column${k === 1 ? '' : 's'} ${what}`;
+        if (!cols) {
+          const state = side === 'to' ? 'ghost' : rt && reading ? (rt.scan_status === 'done' ? undefined : rt.scan_status === 'running' ? 'run' : 'wait') : undefined;
+          return { name, title: `${name} · ${count(n, '')}`.trim(), state, dots: Array.from({ length: n }, () => '') };
+        }
+        if (side === 'from') {
+          const k = cols.filter((c) => c.sens).length;
+          return { name, title: `${name} · ${k} of ${count(n, 'sensitive')}`, dots: cols.map((c) => (c.sens ? 's' : '')) };
+        }
+        const k = cols.filter((c) => c.acts.size).length;
+        const done = written || (writing && rt?.transform_status === 'done');
+        return {
+          name,
+          title: `${name} · ${count(k, written ? 'protected' : 'to protect')}`,
+          state: done ? undefined : writing && rt?.transform_status === 'running' ? 'run' : 'plan',
+          dots: cols.map((c) => (c.acts.size === 0 ? '' : c.acts.size === 1 ? [...c.acts][0] : 'MIXED')),
+        };
+      });
+
     // every table of the dataset, with what matters about it at this step; a row also switches the table shown
     const sideTables = (mode: 'setup' | 'scan' | 'ready' | 'write' | 'done') => {
       const list: { name: string; rows: number; cols?: number; scanned?: number; written?: number; scan?: string; tx?: string }[] = setup
@@ -650,9 +730,7 @@ export default function WorkspacePage() {
         ? `Reading ${num(stats?.records_scanned)} of ${num(stats?.records_total)} rows`
         : classifying
           ? 'Classifying columns'
-          : hasPolicy
-            ? `${num(stats?.records_total)} rows · ${num(stats?.fields_with_findings)} of ${num(stats?.fields_total)} columns sensitive`
-            : `${num(stats?.records_total)} rows · ${tableCount}`;
+          : `${num(stats?.records_total)} rows · ${tableCount}`;
     const toLine = written
       ? `Written · ${stats?.validation.passed}/${stats?.validation.total} checks passed`
       : failed
@@ -671,6 +749,11 @@ export default function WorkspacePage() {
             ? 'Waiting for approval'
             : 'Nothing written yet';
     const toTone = written ? 'ok' : failed ? 'bad' : writing ? 'run' : hasPolicy ? 'warn' : 'none';
+    // the two stretches of line: into the agent while it reads, out of it while it writes
+    const inState = reading || classifying ? 'on' : hasPolicy ? 'done' : 'idle';
+    const inFill = reading ? scanPct : 1;
+    const outState = writing ? 'on' : written ? 'done' : 'idle';
+    const outFill = run?.state === 'TRANSFORMING' ? writePct : run?.state === 'APPROVED' ? 0 : 1;
 
     return (
       <>
@@ -704,7 +787,24 @@ export default function WorkspacePage() {
                 <div className="rt-sub tnum">{fromLine}</div>
               </div>
             </div>
-            <Rail state={reading || classifying ? 'on' : hasPolicy ? 'done' : 'idle'} fill={reading ? scanPct : 1} />
+            <div className="rt-flow in">
+              <Rail part="a" state={inState} fill={inFill * 2} />
+              <Matrix
+                side="from"
+                blocks={dotBlocks('from')}
+                caption={
+                  hasPolicy ? (
+                    <>
+                      <b className="s">{num(allCols.length)}</b> of {num(colTotal)} sensitive
+                    </>
+                  ) : (
+                    `${num(colTotal)} columns`
+                  )
+                }
+              />
+              <Rail part="b" state={inState} fill={inFill * 2 - 1} />
+              <ChevronRight className="rt-arrow" size={14} strokeWidth={2.2} aria-hidden />
+            </div>
           </div>
 
           <div className={cx('orb', (reading || classifying || writing) && 'busy', written && 'done')} title={`Agent · ${agentName}`}>
@@ -712,7 +812,22 @@ export default function WorkspacePage() {
           </div>
 
           <div className="rt-half">
-            <Rail state={writing ? 'on' : written ? 'done' : 'idle'} fill={run?.state === 'TRANSFORMING' ? writePct : run?.state === 'APPROVED' ? 0 : 1} />
+            <div className="rt-flow out">
+              <Rail part="a" state={outState} fill={outFill * 2} />
+              <Matrix
+                side="to"
+                blocks={dotBlocks('to')}
+                caption={
+                  hasPolicy && (
+                    <>
+                      <b className={written ? 'ok' : undefined}>{num(protectedCols)}</b> {written ? 'protected' : 'to protect'}
+                    </>
+                  )
+                }
+              />
+              <Rail part="b" state={outState} fill={outFill * 2 - 1} />
+              <ChevronRight className="rt-arrow" size={14} strokeWidth={2.2} aria-hidden />
+            </div>
             <div className="rt-end rt-to">
               <div className="rt-txt">
                 <div className="rt-top">
