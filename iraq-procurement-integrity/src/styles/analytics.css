@@ -39,18 +39,14 @@
 .an-tabs button[aria-selected='true'] svg {
   color: var(--gold-hi);
 }
-/* the same filament that marks the current section in the bar */
 .an-tabs button[aria-selected='true']::after {
   content: '';
   position: absolute;
-  inset-inline: 10px;
+  inset-inline: 12px;
   bottom: -3px;
-  height: 1.5px;
+  height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--gold-hi) 22%, #fff3d2 50%, var(--gold-hi) 78%, transparent);
-  box-shadow:
-    0 0 8px rgba(234, 215, 164, 0.6),
-    0 0 20px 2px rgba(201, 164, 92, 0.35);
+  background: var(--gold);
 }
 
 /* figure tiles used by both analytical views */

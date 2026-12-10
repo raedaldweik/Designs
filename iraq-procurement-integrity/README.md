@@ -43,10 +43,10 @@ Tigris and the Euphrates. Everything else stays out of the way of that picture.
 - **Wording** — titles name the thing on the page ("Flagged tenders", "Risk drivers", "Bid analysis",
   "Data coverage by ministry"). No slogans, no questions as headings, no sentences as headlines. Figures
   are written as numerals. Body copy states what is shown and what it is based on.
-- **Shell** — one glass capsule across the top: the state emblem and the demo-data marker at one end, the
-  sections in the middle with a lit thumb and a gold filament that slide to the current one, then the
-  *Ask the assistant* field (⌘K / Ctrl+K), the EN / عربي switch, pending approvals and the officer. The bar
-  turns opaque once the page scrolls under it. No side rail.
+- **Shell** — the top bar is the first card on the page and is built from the same parts as the cards
+  below it: the panel surface, the segmented control (the sections, with a lit segment that slides), the
+  search field (*Ask the assistant*, ⌘K / Ctrl+K) and the standard buttons (language, pending approvals).
+  The state emblem and the demo-data marker sit at the start. No side rail.
 - **Surfaces** — rounded cards (20 px) with a hairline edge and a soft highlight that follows the pointer.
   Figures sit in their own tiles; one tile per page carries the gold "key" treatment. Chips and filters are
   pills. Tokens live in `src/styles/base.css`.
@@ -58,7 +58,7 @@ Tigris and the Euphrates. Everything else stays out of the way of that picture.
 
 ## Arabic
 
-The **EN / عربي** switch in the top bar changes the whole interface: navigation, headings, data,
+The **العربية / English** button in the top bar switches the whole interface: navigation, headings, data,
 charts, the assistant and the agent run. Arabic is laid out right to left.
 
 - The language is fixed for a page load. The button stores the choice and reloads with `?lang=ar` or

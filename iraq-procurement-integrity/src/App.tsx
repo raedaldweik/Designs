@@ -38,7 +38,7 @@ function readHash(): { tab: Tab; id: string | null } {
   return { tab, id: keepsId && id && tenderById(id) ? id : null };
 }
 
-/** The sections. A lit thumb and a gold filament on the bar's lower edge slide to the current one. */
+/** The sections, as the page's segmented control. The lit segment slides to the current one. */
 function Nav({ tab, go, pending }: { tab: Tab; go: (t: Tab) => void; pending: number }) {
   const ref = useRef<HTMLElement>(null);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
@@ -74,7 +74,7 @@ export default function App() {
   const [asking, setAsking] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // the bar turns opaque once the page moves under it
+  // the bar casts a deeper shadow once the page moves under it
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 4);
     on();
@@ -143,15 +143,13 @@ export default function App() {
       <div className="backdrop" />
       <div className="app">
         <header className={`bar ${scrolled ? 'is-scrolled' : ''}`}>
-          <div className="bar-in">
+          <div className="bar-in panel">
             <div className="bar-start">
               <button className="brand" onClick={() => go('home')} title={tr('Back to the entrance')}>
-                <span className="brand-mark">
-                  <Emblem size={31} />
-                </span>
+                <Emblem size={36} />
                 <span className="brand-name">
-                  <small>{tr('Republic of Iraq')}</small>
                   <b>{tr('Procurement integrity')}</b>
+                  <small>{tr('Republic of Iraq')}</small>
                 </span>
               </button>
               <span className="sim-flag" title={tr('Every tender, supplier, figure and agent action in this environment is synthetic.')}>
@@ -170,7 +168,7 @@ export default function App() {
               </button>
               <LangButton />
               <button className="bar-btn icon" aria-label={tr('{n} decisions awaiting approval', { n: pending })} title={tr('{n} decisions awaiting approval', { n: pending })} onClick={() => go('cases')}>
-                <Bell size={17} strokeWidth={1.8} />
+                <Bell size={16} />
                 {pending > 0 && <span className="dot num">{pending}</span>}
               </button>
               <span className="avatar" title={tr('Duty officer')}>

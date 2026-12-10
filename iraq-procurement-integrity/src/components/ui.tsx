@@ -189,18 +189,13 @@ export function Clock() {
   );
 }
 
-/** Switches the whole interface between English and Arabic. Both languages are shown; the current one is lit. */
+/** Switches the whole interface between English and Arabic. It is labelled in the language it switches to. */
 export function LangButton() {
   const to = AR ? 'en' : 'ar';
-  const label = AR ? 'Switch to English' : 'التحويل إلى العربية';
   return (
-    <button className="bar-btn lang" onClick={() => switchLang(to)} title={label} aria-label={label}>
-      <span lang="en" className={AR ? undefined : 'on'}>
-        EN
-      </span>
-      <span lang="ar" className={AR ? 'on' : undefined}>
-        عربي
-      </span>
+    <button className="bar-btn lang" lang={to} onClick={() => switchLang(to)} title={AR ? 'Switch to English' : 'التحويل إلى العربية'}>
+      <Languages size={15} />
+      {AR ? 'English' : 'العربية'}
     </button>
   );
 }
