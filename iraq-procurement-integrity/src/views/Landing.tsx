@@ -68,9 +68,11 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
           </span>
         </div>
         <span className="sp" />
-        <span className="sim-flag">{tr('Demonstration environment')}</span>
-        <Clock />
-        <LangButton />
+        <div className="l-tools">
+          <span className="sim-flag">{tr('Demonstration environment')}</span>
+          <Clock />
+          <LangButton />
+        </div>
       </header>
 
       <main className="l-hero">

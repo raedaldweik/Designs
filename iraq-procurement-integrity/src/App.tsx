@@ -38,7 +38,7 @@ function readHash(): { tab: Tab; id: string | null } {
   return { tab, id: keepsId && id && tenderById(id) ? id : null };
 }
 
-/** The sections in a capsule, with a lit thumb that slides to the current one. */
+/** The sections. A lit thumb and a gold filament on the bar's lower edge slide to the current one. */
 function Nav({ tab, go, pending }: { tab: Tab; go: (t: Tab) => void; pending: number }) {
   const ref = useRef<HTMLElement>(null);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
@@ -72,6 +72,15 @@ export default function App() {
   const [{ tab, id }, setRoute] = useState(readHash);
   const [decisions, setDecisions] = useState<Decisions>({});
   const [asking, setAsking] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  // the bar turns opaque once the page moves under it
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
 
   useEffect(() => {
     const on = () => setRoute(readHash());
@@ -133,35 +142,41 @@ export default function App() {
     <>
       <div className="backdrop" />
       <div className="app">
-        <header className="bar">
-          <div className="bar-start">
-            <button className="brand" onClick={() => go('home')} title={tr('Back to the entrance')}>
-              <Emblem size={36} />
-              <span className="brand-name">
-                <b>{tr('Procurement integrity')}</b>
-                <small>{tr('Republic of Iraq')}</small>
+        <header className={`bar ${scrolled ? 'is-scrolled' : ''}`}>
+          <div className="bar-in">
+            <div className="bar-start">
+              <button className="brand" onClick={() => go('home')} title={tr('Back to the entrance')}>
+                <span className="brand-mark">
+                  <Emblem size={31} />
+                </span>
+                <span className="brand-name">
+                  <small>{tr('Republic of Iraq')}</small>
+                  <b>{tr('Procurement integrity')}</b>
+                </span>
+              </button>
+              <span className="sim-flag" title={tr('Every tender, supplier, figure and agent action in this environment is synthetic.')}>
+                {tr('Demo data')}
               </span>
-            </button>
-            <span className="sim-flag" title={tr('Every tender, supplier, figure and agent action in this environment is synthetic.')}>
-              {tr('Demo data')}
-            </span>
-          </div>
+              <Clock />
+            </div>
 
-          <Nav tab={tab} go={go} pending={pending} />
+            <Nav tab={tab} go={go} pending={pending} />
 
-          <div className="bar-end">
-            <Clock />
-            <button className="bar-btn ask" onClick={() => setAsking(true)}>
-              <Sparkles size={15} />
-              <span>{tr('Assistant')}</span>
-              <kbd>⌘K</kbd>
-            </button>
-            <LangButton />
-            <button className="bar-btn icon" aria-label={tr('{n} decisions awaiting approval', { n: pending })} onClick={() => go('cases')}>
-              <Bell size={16} />
-              {pending > 0 && <span className="dot num">{pending}</span>}
-            </button>
-            <span className="avatar" title={tr('Duty officer')}>{L('RA', 'ر ع')}</span>
+            <div className="bar-end">
+              <button className="bar-btn ask" onClick={() => setAsking(true)} aria-label={tr('Ask the assistant')}>
+                <Sparkles size={15} />
+                <span>{tr('Ask the assistant')}</span>
+                <kbd>⌘K</kbd>
+              </button>
+              <LangButton />
+              <button className="bar-btn icon" aria-label={tr('{n} decisions awaiting approval', { n: pending })} title={tr('{n} decisions awaiting approval', { n: pending })} onClick={() => go('cases')}>
+                <Bell size={17} strokeWidth={1.8} />
+                {pending > 0 && <span className="dot num">{pending}</span>}
+              </button>
+              <span className="avatar" title={tr('Duty officer')}>
+                {L('RA', 'ر ع')}
+              </span>
+            </div>
           </div>
         </header>
 

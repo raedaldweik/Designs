@@ -252,6 +252,7 @@ export const DICT: Record<string, string> = {
   'Procurement integrity': 'نزاهة العقود الحكومية',
   'Procurement integrity platform': 'منصة نزاهة العقود الحكومية',
   'Assistant': 'المساعد',
+  'Ask the assistant': 'اسأل المساعد',
   'Flagged value by stage': 'القيمة المؤشَّرة حسب المرحلة',
   'Worklist': 'قائمة العمل',
   'Share of contract value': 'النسبة من قيمة العقود',

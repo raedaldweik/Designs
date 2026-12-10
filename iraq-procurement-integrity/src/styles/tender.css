@@ -760,11 +760,20 @@
   align-items: center;
   gap: 12px;
 }
+/* the way back to the worklist is a button, so it keeps a pill */
 .tf-back {
   cursor: pointer;
+  padding: 0 13px 0 11px;
+  border-radius: var(--pill);
+  color: var(--text-2);
+  background: var(--wash);
+  border: 1px solid var(--line);
   transition:
     border-color 0.2s,
     color 0.2s;
+}
+.tf-back i {
+  height: 11px;
 }
 .tf-back:hover {
   border-color: var(--line-gold);

@@ -189,13 +189,18 @@ export function Clock() {
   );
 }
 
-/** Switches the whole interface between English and Arabic. It is labelled in the language it switches to. */
+/** Switches the whole interface between English and Arabic. Both languages are shown; the current one is lit. */
 export function LangButton() {
   const to = AR ? 'en' : 'ar';
+  const label = AR ? 'Switch to English' : 'التحويل إلى العربية';
   return (
-    <button className="bar-btn lang" lang={to} onClick={() => switchLang(to)} title={AR ? 'Switch to English' : 'التحويل إلى العربية'}>
-      <Languages size={15} />
-      {AR ? 'English' : 'العربية'}
+    <button className="bar-btn lang" onClick={() => switchLang(to)} title={label} aria-label={label}>
+      <span lang="en" className={AR ? undefined : 'on'}>
+        EN
+      </span>
+      <span lang="ar" className={AR ? 'on' : undefined}>
+        عربي
+      </span>
     </button>
   );
 }
@@ -210,7 +215,11 @@ export function PageHead({
     <header className="pagehead">
       <div className="ph-main">
         <div className="crumb">
-          {Icon && <Icon size={14} />}
+          {Icon && (
+            <span className="crumb-ic">
+              <Icon size={14} />
+            </span>
+          )}
           {crumb.map((c, i) => (
             <span key={i} style={{ display: 'contents' }}>
               {i > 0 && <i />}
