@@ -1,5 +1,8 @@
 # Procurement integrity demo — Republic of Iraq
 
+**Version 1.** The black and gold design, kept as it was approved. Work on other colours continues in
+[`../iraq-procurement-integrity-v2`](../iraq-procurement-integrity-v2); this folder is not changed by it.
+
 A concept platform for following public procurement across the ministries of Iraq: it scores tenders
 against integrity indicators, shows the evidence behind each score, traces links between bidders, and
 prepares the paperwork for an officer to approve.
