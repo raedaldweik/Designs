@@ -421,13 +421,14 @@ export default function WorkspacePage() {
                       <dt>Policy</dt>
                       <dd>
                         v{passport.policy?.version ?? '—'}
-                        {passport.policy?.approved_by ? ' · approved' : ' · not approved yet'}
+                        {passport.policy?.approved_by ? ` · approved by ${passport.policy.approved_by}` : ' · not approved yet'}
                       </dd>
                     </div>
                     <div>
                       <dt>Keys</dt>
                       <dd className="mono">
                         {passport.engine.key_ids.encryption} · {passport.engine.key_ids.pseudonym}
+                        <span className="pp-note"> · kept on-prem</span>
                       </dd>
                     </div>
                   </dl>
@@ -568,7 +569,7 @@ export default function WorkspacePage() {
         : (run?.tables ?? []).map((t) => ({ name: t.name, rows: t.row_count, scanned: t.scanned_rows, written: t.transformed_rows, scan: t.scan_status, tx: t.transform_status }));
       if (!list.length) return null;
       return (
-        <ul className="wsx-tables" style={{ '--n': list.length } as React.CSSProperties} aria-label="Tables in this dataset">
+        <ul className={cx('wsx-tables', mode === 'done' && 'done')} style={{ '--n': list.length } as React.CSSProperties} aria-label="Tables in this dataset">
           {list.map((t) => {
             const fields = columnsOf(t.name).filter((c) => c.action !== 'RETAIN');
             const status = mode === 'scan' ? t.scan : t.tx;
@@ -657,7 +658,7 @@ export default function WorkspacePage() {
             ? `${num(stats?.records_total)} rows · ${num(stats?.fields_with_findings)} of ${num(stats?.fields_total)} columns sensitive`
             : `${num(stats?.records_total)} rows · ${tableCount}`;
     const toLine = written
-      ? `Written · ${stats?.validation.passed}/${stats?.validation.total} checks passed`
+      ? `${num(stats?.publish?.rows)} rows written`
       : failed
         ? run?.state === 'VALIDATION_FAILED'
           ? 'Validation failed · nothing written'
@@ -715,7 +716,7 @@ export default function WorkspacePage() {
           </div>
 
           <div className="rt-agent">
-            <span className="rt-stage">Agent</span>
+            <span className="rt-stage">Agent · on-prem</span>
             <div className={cx('orb', (reading || classifying || writing) && 'busy', written && 'done')} title={`Agent · ${agentName}`}>
               <div className="orb-art" aria-hidden />
             </div>
@@ -729,18 +730,10 @@ export default function WorkspacePage() {
                 <div className="rt-top">
                   <b className="rt-name">Protected copy</b>
                 </div>
-                {written ? (
-                  <button className="rt-sub rt-link tnum" onClick={() => setChecksOpen(true)} title="See the checks">
-                    <i className={cx('rt-dot', toTone)} aria-hidden />
-                    {toLine}
-                    <ChevronRight size={13} aria-hidden />
-                  </button>
-                ) : (
-                  <div className="rt-sub tnum">
-                    <i className={cx('rt-dot', toTone)} aria-hidden />
-                    {toLine}
-                  </div>
-                )}
+                <div className="rt-sub tnum">
+                  <i className={cx('rt-dot', toTone)} aria-hidden />
+                  {toLine}
+                </div>
               </div>
               <span className={cx('rt-ico', written && 'ok')}>{written ? <CloudCheck size={20} strokeWidth={1.7} /> : <Cloud size={20} strokeWidth={1.7} />}</span>
             </div>
@@ -945,9 +938,27 @@ export default function WorkspacePage() {
             ) : written ? (
               <>
                 <h2>Written</h2>
-                <p className="wsx-p">
-                  Approved {dateTime(run?.approval?.approved_at)} under policy v{run?.approval?.policy_version}.
+                <p className="wsx-p wsx-by" title={`Policy v${run?.approval?.policy_version}`}>
+                  <span>
+                    Approved by <b>{run?.approval?.reviewer}</b>
+                  </span>
+                  <span className="tnum">{dateTime(run?.approval?.approved_at)}</span>
                 </p>
+                {/* the proof leads: the copy was scanned again before it was written, and this is what the checks said */}
+                {validation && (
+                  <button className="wsx-proof" onClick={() => setChecksOpen(true)} title="The copy was scanned again before it was written. See the checks.">
+                    <i aria-hidden>
+                      <ShieldCheck size={19} strokeWidth={1.9} />
+                    </i>
+                    <span className="tnum">
+                      <b>{num(validation.residual.unprotected_findings)} unprotected values found</b>
+                      <em>
+                        {stats?.validation.passed} of {stats?.validation.total} checks passed
+                      </em>
+                    </span>
+                    <ChevronRight size={15} aria-hidden />
+                  </button>
+                )}
                 {stats?.transform && (
                   <dl className="tally" aria-label="Values protected">
                     {METHODS.map((m) => (
@@ -958,8 +969,21 @@ export default function WorkspacePage() {
                     ))}
                   </dl>
                 )}
+                {/* what the bar's count of sensitive columns became: it heads the list that breaks it down */}
+                <p className="wsx-cap tnum">
+                  <b>{num(protectedCols)}</b> column{protectedCols === 1 ? '' : 's'} protected
+                  {keptCols > 0 && (
+                    <>
+                      {' · '}
+                      <b>{num(keptCols)}</b> kept readable
+                    </>
+                  )}
+                </p>
                 {sideTables('done')}
                 <div className="grow" />
+                <p className="wsx-cap wsx-keys">
+                  <KeyRound size={12} aria-hidden /> Keys stay on-prem, never in the copy
+                </p>
                 <div className="wsx-dl">
                   <a className="btn btn-ghost btn-sm" href={api.exportUrl(run!.id, 'xlsx')} download>
                     <Download size={13} /> Excel

@@ -51,19 +51,19 @@ export default function HistoryPage() {
                       <th>Dataset</th>
                       <th>Status</th>
                       <th className="num">Rows</th>
-                      <th>Approved</th>
-                      <th>Started</th>
+                      <th>Approved by</th>
                       <th />
                     </tr>
                   </thead>
                   <tbody>
                     {runs.map((r) => (
                       <tr key={r.id} className={cx(shown === r.id && 'selected')} onClick={() => setFocus(r.id)} style={{ cursor: 'pointer' }}>
-                        <td className="mono strong" style={{ fontSize: 12 }}>
-                          {r.short_id}
+                        <td className="two-line">
+                          <b className="mono">{r.short_id}</b>
+                          <span>{dateTime(r.created_at)}</span>
                         </td>
-                        <td>
-                          <div className="cell-clip" style={{ maxWidth: 220 }}>
+                        <td className="fill">
+                          <div className="cell-clip" title={r.source.name}>
                             {r.source.name}
                           </div>
                         </td>
@@ -71,8 +71,16 @@ export default function HistoryPage() {
                           <Chip tone={stateTone(r.state)}>{STATE_LABEL[r.state]}</Chip>
                         </td>
                         <td className="num">{num(r.stats.records_total)}</td>
-                        <td className="muted">{r.approval ? `Policy v${r.approval.policy_version}` : '—'}</td>
-                        <td className="muted">{dateTime(r.created_at)}</td>
+                        <td className="two-line" title={r.approval ? `Approved ${dateTime(r.approval.approved_at)}` : undefined}>
+                          {r.approval ? (
+                            <>
+                              <b>{r.approval.reviewer}</b>
+                              <span>Policy v{r.approval.policy_version}</span>
+                            </>
+                          ) : (
+                            <span>—</span>
+                          )}
+                        </td>
                         <td>
                           <button
                             className="btn btn-ghost btn-sm"

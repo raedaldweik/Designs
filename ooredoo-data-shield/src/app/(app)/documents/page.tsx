@@ -270,7 +270,12 @@ export default function DocumentsPage() {
                 : doc.state === 'FAILED'
                   ? `Not written. ${doc.error?.message ?? ''}`
                 : written
-                  ? `${num(doc.findings_total)} values removed · ${doc.output?.checks.filter((c) => c.status === 'pass').length}/${doc.output?.checks.length} checks passed.`
+                  ? (
+                    <>
+                      {num(doc.findings_total)} values removed
+                      {doc.approval && <span className="say-by">Approved by {doc.approval.reviewer}</span>}
+                    </>
+                  )
                   : `${num(doc.findings_total)} sensitive values on ${doc.pages} page${doc.pages === 1 ? '' : 's'} · ${onPage} on this page.`}
           </p>
 

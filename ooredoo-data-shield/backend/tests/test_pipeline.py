@@ -789,7 +789,7 @@ def test_settings_and_health_report_real_integration_status(client):
     assert health["integrations"]["on_prem"]["status"] == "simulated"
     assert "gemini" not in json.dumps(health).lower()
     assert health["environment"] == {"label": "On-premises", "simulated_on_prem": True, "synthetic_only": True}
-    assert health["reviewer"] == {"name": "Data Steward", "role": "Privacy Office"}
+    assert health["reviewer"] == {"name": "Privacy Office", "role": "Approver"}
     assert health["limits"]["allowed_extensions"] == [".xlsx", ".csv"] and health["limits"]["max_upload_mb"] == 10
     r = client.patch("/api/settings", json={"ai_mode": "slm"})
     assert r.status_code == 422 and error_code(r) == "SLM_NOT_CONFIGURED"

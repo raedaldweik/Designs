@@ -113,10 +113,13 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   expect(done.state).toBe('PUBLISHED');
   expect(done.stats.publish.rows).toBe(52500);
   expect(done.stats.validation.failed).toBe(0);
-  await expect(page.getByRole('region', { name: 'Agent' }).getByRole('button', { name: /checks passed/i })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved/i);
-  // each count is in columns, and the written copy leads on to the Graph tab
-  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/6 columns protected/);
+  // the proof leads the panel: what the rescan found, the checks behind it, and who approved
+  await expect(page.getByRole('region', { name: 'Agent' })).toContainText(/52,500 rows written/);
+  await expect(page.getByRole('region', { name: 'Review' }).getByRole('button', { name: /16 of 16 checks passed/i })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/0 unprotected values found/i);
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved by/i);
+  // the count is in columns and accounts for every sensitive one; the written copy leads on to the Graph tab
+  await expect(page.getByRole('region', { name: 'Review' })).toContainText(/16 columns protected · 2 kept readable/);
   await expect(page.getByRole('link', { name: /explore as a graph/i })).toBeVisible();
 
   // the metadata passport describes what was done to every column
@@ -125,7 +128,7 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
 
   // a reload restores the same run
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Agent' }).getByRole('button', { name: /checks passed/i })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Review' }).getByRole('button', { name: /checks passed/i })).toBeVisible();
 });
 
 test('the protected copy reads as a graph that answers questions about relationships', async ({ page, request }) => {

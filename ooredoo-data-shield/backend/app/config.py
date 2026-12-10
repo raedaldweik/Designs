@@ -8,8 +8,9 @@ from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 VERSION = "0.1.0"
-DEFAULT_REVIEWER_NAME = "Data Steward"
-DEFAULT_REVIEWER_ROLE = "Privacy Office"
+# The name on every approval. A department by default; set a person's name per deployment.
+DEFAULT_REVIEWER_NAME = "Privacy Office"
+DEFAULT_REVIEWER_ROLE = "Approver"
 ENVIRONMENT_LABEL = "On-premises"
 SEEDED_SOURCE_ID = "seeded"
 SEEDED_SOURCE_NAME = "Ooredoo Customer Database"

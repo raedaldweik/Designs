@@ -41,8 +41,8 @@ python3 -m pytest -q                 # isolated temp data dir, fixture seed
 ```
 
 Environment variables are listed in `.env.example`. The reviewer shown on approvals and in the audit trail is
-one identity per deployment: `DATASHIELD_REVIEWER_NAME` (default "Data Steward") and
-`DATASHIELD_REVIEWER_ROLE` (default "Privacy Office"). There is no login; see *What is real*.
+one identity per deployment: `DATASHIELD_REVIEWER_NAME` (default "Privacy Office") and
+`DATASHIELD_REVIEWER_ROLE` (default "Approver"). There is no login; see *What is real*.
 
 ## The three methods
 

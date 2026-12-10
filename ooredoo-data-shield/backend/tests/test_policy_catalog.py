@@ -157,10 +157,10 @@ def test_changing_a_default_changes_the_next_proposal_and_recommended(client):
     r = patch(client, defaults=[{"info_type": "PHONE_NUMBER", "method": "HASH"}])
     assert r.status_code == 200, r.text
     cat = r.json()
-    assert cat["version"] == 2 and cat["updated_by"] == "Data Steward"
+    assert cat["version"] == 2 and cat["updated_by"] == "Privacy Office"
     assert by_type(cat)["PHONE_NUMBER"]["default_method"] == "HASH"
     event = client.get("/api/audit", params={"type": "policy.catalog.changed"}).json()["events"][0]
-    assert event["label"] == "Policy catalogue changed" and event["actor"] == "Data Steward"
+    assert event["label"] == "Policy catalogue changed" and event["actor"] == "Privacy Office"
     assert "default for Phone number MASK → HASH" in event["message"] and event["counts"] == {"version": 2, "changes": 1}
 
     # a run proposed earlier keeps its own recommendation …
@@ -441,7 +441,7 @@ def test_published_manifest_carries_the_computed_tier(client):
 # ───────────────────────── reviewer identity ─────────────────────────
 
 def test_reviewer_identity_comes_from_the_environment(client, monkeypatch):
-    assert client.get("/api/health").json()["reviewer"] == {"name": "Data Steward", "role": "Privacy Office"}
+    assert client.get("/api/health").json()["reviewer"] == {"name": "Privacy Office", "role": "Approver"}
     monkeypatch.setenv("DATASHIELD_REVIEWER_NAME", "  Amal   Nasser ")
     monkeypatch.setenv("DATASHIELD_REVIEWER_ROLE", "Data Protection Officer")
     assert client.get("/api/health").json()["reviewer"] == {"name": "Amal Nasser", "role": "Data Protection Officer"}
@@ -457,7 +457,7 @@ def test_reviewer_identity_comes_from_the_environment(client, monkeypatch):
     assert "approved by Amal Nasser" in json.dumps(client.get(f"/api/runs/{run['id']}/events/list").json())
     assert client.get(f"/api/runs/{run['id']}/metadata").json()["policy"]["approved_by"] == "Amal Nasser"
     monkeypatch.setenv("DATASHIELD_REVIEWER_NAME", "   ")                     # blank falls back to the default
-    assert client.get("/api/health").json()["reviewer"]["name"] == "Data Steward"
+    assert client.get("/api/health").json()["reviewer"]["name"] == "Privacy Office"
 
 
 # ───────────────────────── production wording ─────────────────────────

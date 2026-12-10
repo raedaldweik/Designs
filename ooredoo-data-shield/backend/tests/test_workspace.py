@@ -371,7 +371,7 @@ def test_passport_describes_the_dataset_and_travels_with_it(client):
     client.post(f"/api/runs/{rid}/transform", json={"auto_publish": True})
     assert wait_state(client, rid, TERMINAL)["state"] == "PUBLISHED"
     final = client.get(f"/api/runs/{rid}/metadata").json()
-    assert final["destination"]["published"] is True and final["policy"]["approved_by"] == "Data Steward"
+    assert final["destination"]["published"] is True and final["policy"]["approved_by"] == "Privacy Office"
     assert final["policy"]["approved_at"] and final["validation"]["status"] == "passed"
     assert final["validation"]["passed"] == final["validation"]["total"] >= 16
     assert [(t["name"], t["dest_table"], t["rows"]) for t in final["tables"]][0] == ("customer_profiles", "churn_analytics__customer_profiles", 50)
