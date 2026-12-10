@@ -171,9 +171,7 @@ function HeroCase({
               </>
             )}
           </b>
-          <span className="cd-until">
-            {baghdadTime(new Date(HERO.deadline)).long} · <span className="en">{baghdadTime(new Date(HERO.deadline)).time}</span> {tr('Baghdad time')}
-          </span>
+          <span className="cd-until">{tr('12 Dec 2026 · last day for objections before signature')}</span>
         </div>
         <div className="cd-stage">
           <ol>

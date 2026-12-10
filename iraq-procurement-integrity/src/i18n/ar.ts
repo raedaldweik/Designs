@@ -264,7 +264,7 @@ export const DICT: Record<string, string> = {
   'Skip to content': 'الانتقال إلى المحتوى',
   'Four classes of equal width': 'أربع فئات متساوية المدى',
   'Score bands: Critical 85 to 100, High 70 to 84, Medium 50 to 69, Low under 50. A band sets the order of review; it is not a finding.': 'نطاقات الدرجة: حرج من 85 إلى 100، مرتفع من 70 إلى 84، متوسط من 50 إلى 69، منخفض دون 50. النطاق يحدّد ترتيب المراجعة وليس استنتاجاً.',
-  'Baghdad time': 'بتوقيت بغداد',
+  '12 Dec 2026 · last day for objections before signature': '12 كانون الأول 2026 · آخر يوم للاعتراض قبل التوقيع',
   'Answers draw on the tender files, supplier records and cases in this demonstration, and cite them. The assistant cannot issue a hold, a letter or a referral.': 'تستند الإجابات إلى ملفات المناقصات وسجلات المجهّزين والملفات المعروضة في هذا العرض مع ذكر المصدر. المساعد لا يُصدر تريّثاً ولا كتاباً ولا يرفع ملفاً.',
   'Rank': 'الترتيب',
   'Open': 'فتح',
