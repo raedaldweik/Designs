@@ -3769,8 +3769,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%231d1d1f' stroke='%231d1d1f' stroke-width='1.2' stroke-linejoin='round'><path d='M10 5.2Q11.9 11.9 18.6 13.8Q11.9 15.7 10 22.4Q8.1 15.7 1.4 13.8Q8.1 11.9 10 5.2Z'/><path stroke-width='1' d='M18.7 1.8Q19.5 4.6 22.3 5.4Q19.5 6.2 18.7 9Q17.9 6.2 15.1 5.4Q17.9 4.6 18.7 1.8Z'/></svg>")
-    center / 50% no-repeat;
+  background: url('/assets/gemini/gemini-icon.svg') center / 50% no-repeat;
   filter: none;
 }
 [data-theme='light'] .orb.busy .orb-art::after {
@@ -3791,7 +3790,8 @@
   box-shadow: 0 0 0 2.5px #fff, 0 8px 14px -6px rgba(36, 138, 61, 0.6);
 }
 /* Wherever the agent appears it is one tile, from the same family as the other
-   icon tiles, with its mark in ink: no frame round a second face. */
+   icon tiles, carrying the Gemini mark in its own colours: no frame round a
+   second face. */
 [data-theme='light'] .orb:has(> .orb-art) {
   background: linear-gradient(180deg, #fff 0%, #f0ece7 100%);
   backdrop-filter: none;
@@ -3804,7 +3804,7 @@
   box-shadow: none;
 }
 [data-theme='light'] .orb:has(> .orb-art) > .orb-art::after {
-  background-size: 58%;
+  background-size: 64%;
 }
 [data-theme='light'] .doc-flow .orb:has(> .orb-art) {
   width: 64px;
@@ -4226,7 +4226,7 @@
 }
 /* ── the agent ──
    The middle stage: a tile from the same family as the two ends, a little
-   larger, with the mark in ink. */
+   larger, and the one place on the bar with colour of its own. */
 [data-theme='light'] .rt-agent {
   position: relative;
   z-index: 3;
