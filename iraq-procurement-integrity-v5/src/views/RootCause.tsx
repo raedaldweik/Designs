@@ -1,12 +1,14 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Info } from 'lucide-react';
+import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { MinistryLogo } from '../components/ministry';
-import { AiTag, Money, Panel, useSize, useTip } from '../components/ui';
+import { AiTag, Money, Panel, Seg, useSize } from '../components/ui';
 import { CONTRIBUTORS, EFFECTS, LEVELS, NET_CHANGE, PERIOD, RC_DEFAULT_PATH, rcChildren, TOP_CONTRIBUTOR, type RcNode } from '../data/analytics';
 import { ministryById } from '../data/ministries';
 import { tenderById } from '../data/tenders';
 import { fmtPct, iqd, iqdBare } from '../lib/format';
 import { AR, tr } from '../lib/i18n';
+import type { Head } from './Analytics';
 
 const sign = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '');
 /** +186.4 · −14, always read left to right */
@@ -28,10 +30,21 @@ function DeltaBar({ v, lo, hi }: { v: number; lo: number; hi: number }) {
   );
 }
 const range = (vals: number[]) => ({ lo: Math.min(0, ...vals), hi: Math.max(0, ...vals) });
+const UP = 'var(--worse, var(--s2))';
+const DOWN = 'var(--better, var(--s3))';
 
-export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpenFile: (tid: string) => void; onOpenNetwork: () => void; onOpenTenders: (scope?: Record<string, string>) => void }) {
+/** Flagged tenders behind a branch: one where a single tender explains it, otherwise a count drawn from its size. Synthetic. */
+function records(key: string, n: RcNode): number {
+  if (n.tender) return 1;
+  let h = 7;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 997;
+  return Math.max(2, Math.round(Math.abs(n.v) / 4.5) + (h % 6));
+}
+
+export function RootCause({ head, onOpenFile, onOpenNetwork, onOpenTenders }: { head: Head; onOpenFile: (tid: string) => void; onOpenNetwork: () => void; onOpenTenders: (scope?: Record<string, string>) => void }) {
   const [path, setPath] = useState<string[]>(RC_DEFAULT_PATH);
-  const tip = useTip();
+  const [side, setSide] = useState<'items' | 'effects'>('items');
+  const tip = useChartTip();
 
   // One column per level, each the children of the row selected in the column before it.
   // A selection is carried down its largest contributor, so the tree is always drawn to its last level.
@@ -63,7 +76,8 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
     };
     const next: typeof wires = [];
     cols.forEach((c, d) => {
-      const from = box(d === 0 ? 'root' : `${d - 1}:${cols[d - 1].sel.id}`);
+      if (d === 0) return;
+      const from = box(`${d - 1}:${cols[d - 1].sel.id}`);
       if (!from) return;
       c.nodes.forEach((n) => {
         const to = box(`${d}:${n.id}`);
@@ -86,46 +100,51 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
   const effRange = range(EFFECTS.map((e) => e.v));
   const conRange = range(CONTRIBUTORS.map((c) => c.v));
 
+  const keyOf = (d: number, id: string) => [...trail.slice(0, d).map((t) => t.id), id].join('/');
+  const nodeTip = (d: number, n: RcNode): ReactNode => (
+    <>
+      <b>{n.label}</b>
+      <TipRow color={n.v >= 0 ? UP : DOWN} label={tr('Change in flagged value')} value={`${delta(n.v)} ${bnUnit}`} on />
+      <TipRow label={tr('Share of net change')} value={share(n.v)} />
+      <TipRow label={tr('Flagged tenders behind it')} value={records(keyOf(d, n.id), n)} />
+      {n.tender && <TipRow label={tr('Tender')} value={<bdi className="mono">{n.tender}</bdi>} />}
+    </>
+  );
+  const leafRecords = leaf ? records(keyOf(trail.length - 1, leaf.id), leaf) : 0;
+
   return (
     <>
-      {/* ── what changed ── */}
-      <section className="an-tiles">
-        <div className="panel an-tile">
-          <span className="an-tile-label">{tr('Previous period')}</span>
-          <b className="num">
-            <Money bn={PERIOD.prev.value} />
-          </b>
-          <span className="an-tile-note">{PERIOD.prev.label}</span>
-        </div>
-        <div className="panel an-tile">
-          <span className="an-tile-label">{tr('Current period')}</span>
-          <b className="num">
-            <Money bn={PERIOD.cur.value} />
-          </b>
-          <span className="an-tile-note">{PERIOD.cur.label}</span>
-        </div>
-        <div className="panel an-tile is-key">
-          <span className="an-tile-label">{tr('Net change in flagged value')}</span>
-          <b className="num">
-            {!AR && <small>IQD</small>}
-            <span className="en">+{NET_CHANGE}</span>
-            <small className="unit">{AR ? `${bnUnit} د.ع` : bnUnit}</small>
-          </b>
-          <span className="an-tile-note">
-            <span className="en">+{fmtPct(pct, 1)}</span> {tr('on the previous period')}
-          </span>
-        </div>
-        <div className="panel an-tile">
-          <span className="an-tile-label">{tr('Largest single contributor')}</span>
-          <b className="num">
-            <Money bn={TOP_CONTRIBUTOR.v} />
-          </b>
-          <span className="an-tile-note">
-            <span className="mono">{TOP_CONTRIBUTOR.tender}</span> · {tr('Without it')} <span className="en num">{delta(without)}</span> {bnUnit}
-          </span>
-        </div>
-      </section>
+      {head([
+        { label: tr('Previous period'), value: <Money bn={PERIOD.prev.value} />, note: PERIOD.prev.label },
+        { label: tr('Current period'), value: <Money bn={PERIOD.cur.value} />, note: PERIOD.cur.label },
+        {
+          label: tr('Net change in flagged value'),
+          key: true,
+          value: (
+            <>
+              {!AR && <small>IQD</small>}
+              <span className="en">+{NET_CHANGE}</span>
+              <small className="unit">{AR ? `${bnUnit} د.ع` : bnUnit}</small>
+            </>
+          ),
+          note: (
+            <>
+              <span className="en">+{fmtPct(pct, 1)}</span> {tr('on the previous period')}
+            </>
+          ),
+        },
+        {
+          label: tr('Largest single contributor'),
+          value: <Money bn={TOP_CONTRIBUTOR.v} />,
+          note: (
+            <>
+              <bdi className="mono">{TOP_CONTRIBUTOR.tender}</bdi> · {tr('Without it')} <span className="en num">{delta(without)}</span> {bnUnit}
+            </>
+          ),
+        },
+      ])}
 
+      <section className="an-body rc-body fit-grow">
       {/* ── where it came from ── */}
       <Panel
         className="rc-tree-panel"
@@ -147,6 +166,7 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
           </>
         }
       >
+        <div className="rc-scroll fit-scroll scroll-cue">
         <div className="rc-tree" ref={wrap}>
           <svg className="rc-wires" width={size.w} height={size.h} aria-hidden>
             {wires
@@ -160,26 +180,6 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
                 <path key={x.key} d={x.d} className="on" />
               ))}
           </svg>
-
-          <div className="rc-col rc-col-root">
-            <header>
-              <b>{tr('Net change')}</b>
-            </header>
-            <div className="rc-stack">
-              <div
-                className="rc-root"
-                ref={(el) => {
-                  rows.current.root = el;
-                }}
-              >
-                <span>{tr('Flagged value')}</span>
-                <b className="num en">
-                  {delta(NET_CHANGE)} <small>{bnUnit}</small>
-                </b>
-                <span className="en num">+{fmtPct(pct, 1)}</span>
-              </div>
-            </div>
-          </div>
 
           {cols.map((c, d) => {
             const { lo, hi } = range(c.nodes.map((n) => n.v));
@@ -201,28 +201,13 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
                           className={on ? 'on' : ''}
                           aria-pressed={on}
                           onClick={() => setPath([...trail.slice(0, d).map((t) => t.id), n.id])}
-                          onMouseMove={(e) =>
-                            tip.show(
-                              e,
-                              <>
-                                <b>{n.label}</b>
-                                <div className="tip-row">
-                                  <span>{tr('Change in flagged value')}</span>
-                                  <span>
-                                    {delta(n.v)} {bnUnit}
-                                  </span>
-                                </div>
-                                <div className="tip-row">
-                                  <span>{tr('Share of net change')}</span>
-                                  <span>{share(n.v)}</span>
-                                </div>
-                              </>,
-                            )
-                          }
+                          onMouseEnter={(e) => tip.beside(e.currentTarget, nodeTip(d, n))}
                           onMouseLeave={tip.hide}
+                          onFocus={(e) => tip.beside(e.currentTarget, nodeTip(d, n))}
+                          onBlur={tip.hide}
                         >
                           <span className="rc-row">
-                            {n.ministry && <MinistryLogo id={n.ministry} size={22} />}
+                            {n.ministry && <MinistryLogo id={n.ministry} size={18} />}
                             <span className="rc-name">{n.label}</span>
                             <b className="num en">{delta(n.v)}</b>
                           </span>
@@ -236,20 +221,25 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
             );
           })}
         </div>
+        </div>
         {leaf && (
           <footer className="rc-path">
             <div className="rc-path-main">
-              <span className="label">{tr('Selected path')}</span>
+              <span className="vh">{tr('Selected path')}</span>
               <ol>
                 {trail.map((n, d) => (
                   <li key={d}>{n.label}</li>
                 ))}
               </ol>
-              {leafTender && (
-                <p>
-                  <span className="mono">{leafTender.id}</span> · {leafTender.title} · {iqd(leafTender.value)}
-                </p>
-              )}
+              <p>
+                {leafTender ? (
+                  <>
+                    <bdi className="mono">{leafTender.id}</bdi> · {leafTender.title} · {iqd(leafTender.value)}
+                  </>
+                ) : (
+                  tr('{n} flagged tenders behind this branch', { n: leafRecords })
+                )}
+              </p>
             </div>
             <div className="rc-path-fig">
               <b className="num en">
@@ -279,60 +269,101 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
         )}
       </Panel>
 
-      <section className="rc-lower">
-        {/* ── what kind of change it was ── */}
-        <Panel title={tr('Change by effect')} sub={tr('IQD bn · adds up to the net change')}>
-          <ul className="rc-effects">
-            {EFFECTS.map((e) => (
-              <li key={e.id}>
-                <span className="rc-row">
-                  <span className="rc-name">{e.label}</span>
-                  <b className="num en">{delta(e.v)}</b>
-                </span>
-                <DeltaBar v={e.v} lo={effRange.lo} hi={effRange.hi} />
-                <p>{e.note}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="an-fine">
-            <Info size={13} />
-            {tr('Volume is the change in contract value at the previous flag rate. Flag rate is the change in the share flagged at current volume. Detection coverage is value flagged only by indicators activated during the period.')}
-          </p>
-        </Panel>
-
-        {/* ── the items behind it ── */}
-        <Panel title={tr('Largest contributors')} sub={tr('Tenders and programmes with the largest change, IQD bn')}>
-          <ol className="rc-items">
-            {CONTRIBUTORS.map((c) => (
-              <li key={c.id}>
-                <MinistryLogo id={c.ministry} size={34} />
-                <div className="rc-item-main">
-                  <b>{c.title}</b>
-                  <span>
-                    {ministryById(c.ministry).short} · {c.cause}
-                  </span>
-                </div>
-                <div className="rc-item-bar">
-                  <DeltaBar v={c.v} lo={conRange.lo} hi={conRange.hi} />
-                </div>
-                <b className="num en rc-item-v">{delta(c.v)}</b>
-                {c.tender ? (
-                  <button className="btn sm" onClick={() => onOpenFile(c.tender!)} aria-label={`${tr('Open file')}: ${c.title}`} title={`${iqd(c.v)} · ${c.tender}`}>
-                    {tr('Open file')} <ArrowUpRight size={12} className="flip" />
-                  </button>
-                ) : (
-                  <button className="btn sm ghost" onClick={() => onOpenTenders({ min: c.ministry })} aria-label={`${tr('Open worklist')}: ${ministryById(c.ministry).short}`}>
-                    {tr('Worklist')} <ArrowUpRight size={12} className="flip" />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ol>
-          <p className="an-fine">
-            <Info size={13} />
-            {tr('The analysis shows where the change occurred. It does not establish cause; each item links to the file for review. Excluding the largest contributor, flagged value rose by {v}.', { v: iqdBare(without) })}
-          </p>
-        </Panel>
+        <aside className="panel rc-side">
+          <header className="ph rc-side-tabs">
+            <Seg
+              label={tr('Show')}
+              value={side}
+              onChange={setSide}
+              options={[
+                { v: 'items', label: tr('Largest contributors') },
+                { v: 'effects', label: tr('Change by effect') },
+              ]}
+            />
+          </header>
+          <div className="rc-side-body fit-scroll scroll-cue">
+            {side === 'items' ? (
+              <>
+                <p className="rc-side-sub">{tr('Change in flagged value, IQD bn')}</p>
+                <ol className="rc-items">
+                  {CONTRIBUTORS.map((c) => (
+                    <li key={c.id}>
+                      <MinistryLogo id={c.ministry} size={30} />
+                      <div className="rc-item-main">
+                        <b>{c.title}</b>
+                        <span>
+                          {ministryById(c.ministry).short} · {c.cause}
+                        </span>
+                      </div>
+                      <div className="rc-item-fig">
+                        <b className="num en rc-item-v">{delta(c.v)}</b>
+                        <span
+                          className="rc-item-bar"
+                          {...markProps<HTMLSpanElement>(
+                            tip,
+                            () => (
+                              <>
+                                <b>{c.title}</b>
+                                <TipRow color={c.v >= 0 ? UP : DOWN} label={tr('Change in flagged value')} value={`${delta(c.v)} ${bnUnit}`} on />
+                                <TipRow label={tr('Share of net change')} value={share(c.v)} />
+                                {c.tender && <TipRow label={tr('Tender')} value={<bdi className="mono">{c.tender}</bdi>} />}
+                              </>
+                            ),
+                            { onSelect: c.tender ? () => onOpenFile(c.tender!) : () => onOpenTenders({ min: c.ministry }), label: `${c.title}: ${delta(c.v)} ${bnUnit}` },
+                          )}
+                        >
+                          <DeltaBar v={c.v} lo={conRange.lo} hi={conRange.hi} />
+                        </span>
+                      </div>
+                      {c.tender ? (
+                        <button className="btn sm" onClick={() => onOpenFile(c.tender!)} aria-label={`${tr('Open file')}: ${c.title}`}>
+                          {tr('Open file')} <ArrowUpRight size={12} className="flip" />
+                        </button>
+                      ) : (
+                        <button className="btn sm ghost" onClick={() => onOpenTenders({ min: c.ministry })} aria-label={`${tr('Open worklist')}: ${ministryById(c.ministry).short}`}>
+                          {tr('Worklist')} <ArrowUpRight size={12} className="flip" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+                <p className="an-fine">
+                  <Info size={13} />
+                  {tr('The analysis shows where the change occurred. It does not establish cause; each item links to the file for review. Excluding the largest contributor, flagged value rose by {v}.', { v: iqdBare(without) })}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="rc-side-sub">{tr('IQD bn · adds up to the net change')}</p>
+                <ul className="rc-effects">
+                  {EFFECTS.map((e) => (
+                    <li
+                      key={e.id}
+                      {...markProps<HTMLLIElement>(tip, () => (
+                        <>
+                          <b>{e.label}</b>
+                          <TipRow color={e.v >= 0 ? UP : DOWN} label={tr('Change in flagged value')} value={`${delta(e.v)} ${bnUnit}`} on />
+                          <TipRow label={tr('Share of net change')} value={share(e.v)} />
+                        </>
+                      ), { label: `${e.label}: ${delta(e.v)} ${bnUnit}` })}
+                    >
+                      <span className="rc-row">
+                        <span className="rc-name">{e.label}</span>
+                        <b className="num en">{delta(e.v)}</b>
+                      </span>
+                      <DeltaBar v={e.v} lo={effRange.lo} hi={effRange.hi} />
+                      <p>{e.note}</p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="an-fine">
+                  <Info size={13} />
+                  {tr('Volume is the change in contract value at the previous flag rate. Flag rate is the change in the share flagged at current volume. Detection coverage is value flagged only because records or indicators were added during the period.')}
+                </p>
+              </>
+            )}
+          </div>
+        </aside>
       </section>
       {tip.el}
     </>

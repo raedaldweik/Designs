@@ -102,9 +102,26 @@
   margin: 18px 0 28px;
 }
 .fb-sumbar i {
+  position: relative;
   flex: 0 0 0;
   min-width: 0;
   background: var(--gold);
+  transition: opacity 0.15s, background 0.15s;
+}
+/* each part of the sum takes the pointer over a band taller than the bar */
+.fb-sumbar i:not(.rest)::after {
+  content: '';
+  position: absolute;
+  inset: -9px 0;
+}
+.fb-sumbar i.can {
+  cursor: pointer;
+}
+.fb-sumbar.is-hot i:not(.on, .rest) {
+  opacity: 0.4;
+}
+.fb-sumbar i.can.on {
+  background: var(--gold-hi);
 }
 .fb-sumbar i + i {
   border-inline-start: 2px solid rgb(var(--pane));
@@ -155,6 +172,27 @@
   flex-direction: column;
   gap: 4px;
   padding-inline: 20px 4px;
+}
+.fb-terms li > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  text-align: start;
+  cursor: default;
+  border-radius: var(--r-sm);
+}
+.fb-terms li > button.can {
+  cursor: pointer;
+}
+.fb-terms li.on b {
+  color: var(--gold-hi);
+}
+.fb-terms li > button:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 4px;
 }
 .fb-terms li:first-child {
   padding-inline-start: 0;
@@ -432,7 +470,8 @@
 }
 .fb-ind {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* four to a row, three where four would leave one card alone on the last row (set per stage) */
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 8px;
 }
 /* an indicator holds two actions: the card opens its threshold and back-test, the foot opens the tenders that carry it */
@@ -476,6 +515,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  margin-top: 8px;
   font-size: var(--fs-12);
   font-weight: 500;
   color: var(--gold-hi);
@@ -567,8 +607,57 @@ button.ind-link:hover {
   gap: var(--gap);
   align-items: start;
 }
-.fb-two.built {
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+/* the access log beside how long it is kept */
+.fb-access {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.fb-access .fb-keep {
+  margin-top: 0;
+}
+/* the access log sample: who opened or exported one tender's records, and how long the log is kept */
+.fb-log td {
+  white-space: nowrap;
+}
+.fb-log td:last-child {
+  white-space: normal;
+}
+.fb-act {
+  font-size: var(--fs-12);
+  font-weight: 550;
+  color: var(--text-2);
+}
+.fb-act.export {
+  color: var(--gold-hi);
+}
+.fb-keep {
+  margin-top: 16px;
+}
+/* a mark that opens a tooltip from the keyboard shows where the focus is */
+.fabric :is(.cov, .cov-pct, .cov-off, .fb-pipe li)[tabindex]:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+.fb-pipe li[tabindex]:focus {
+  outline-offset: 6px;
+}
+.is-def {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-sm);
+  border-inline-start: 2px solid var(--gold);
+  background: rgb(var(--tint) / 0.04);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.is-h-note {
+  font-size: var(--fs-12);
+  font-weight: 450;
+  color: var(--text-3);
 }
 .fb-two.gov {
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
@@ -1020,7 +1109,6 @@ button.ind-link:hover {
   font-size: var(--fs-13);
   font-weight: 600;
   color: var(--text);
-  white-space: nowrap;
 }
 .fb-roles thead th span {
   display: block;
@@ -1039,6 +1127,8 @@ button.ind-link:hover {
   padding-inline-start: 0;
 }
 .fb-roles tbody th {
+  width: 22%;
+  min-width: 160px;
   font-weight: 500;
   color: var(--text);
 }
@@ -1140,7 +1230,10 @@ button.ind-link:hover {
 
 /* models */
 .fb-models {
-  padding: 0 22px 6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 32px;
+  padding: 0 22px 8px;
 }
 .fb-models li {
   display: grid;
@@ -1214,6 +1307,15 @@ button.ind-link:hover {
     display: none;
   }
   .fb-ind {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fb-ind > li:last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+  .fb-access {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fb-models {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .fb-phases {

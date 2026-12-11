@@ -19,6 +19,8 @@ export type SupplierRow = {
   score: number;
   /** its id in the network sample, where that differs */
   node?: string;
+  /** payment requests on its contracts that the sample holds (PAY_ROWS in contracts.ts) */
+  pay?: string[];
   /** what the register search reads: names in both languages, people on its record, tender references */
   find: string;
 };
@@ -58,7 +60,7 @@ const PEOPLE: Record<string, string> = {
 
 type Seed = {
   id: string; en: string; ar: string; reg: string; city: string; ring?: string; bids: number; wins: number; value: number;
-  flags: string[]; score: number; screening?: Screening; pending?: SupplierRow['pending']; node?: string;
+  flags: string[]; score: number; screening?: Screening; pending?: SupplierRow['pending']; node?: string; pay?: string[];
 };
 const S = (x: Seed): SupplierRow => {
   const row = { ...x, name: L(x.en, x.ar), screening: x.screening ?? 'clear' } as Omit<SupplierRow, 'find'> & { en: string; ar: string };
@@ -81,13 +83,13 @@ export function tendersOf(s: Pick<SupplierRow, 'id' | 'node'>): SupplierTender[]
 
 export const SUPPLIERS: SupplierRow[] = [
   S({ id: 'zaq', en: 'Zaqurah Power Engineering', ar: 'زقورة لهندسة الطاقة', reg: L('Jun 2026', 'حزيران 2026'), city: C.basra, ring: 'south', bids: 1, wins: 0, value: 0, pending: { kind: 'recommended', ref: 'T-0417', value: 186.4 }, flags: ['newco', 'linked', 'spec'], score: 93 }),
-  S({ id: 'barq', en: 'Barq Al-Janoub Electrical', ar: 'برق الجنوب الكهربائية', reg: '2017', city: C.basra, ring: 'south', bids: 6, wins: 2, value: 110.1, flags: ['linked', 'rotation', 'cover'], score: 88 }),
+  S({ id: 'barq', en: 'Barq Al-Janoub Electrical', ar: 'برق الجنوب الكهربائية', reg: '2017', city: C.basra, ring: 'south', bids: 6, wins: 2, value: 110.1, flags: ['linked', 'rotation', 'cover'], score: 88, pay: ['PR-0655-04'] }),
   S({ id: 'saw', en: 'Sawari Al-Khaleej Contracting', ar: 'صواري الخليج للمقاولات', reg: '2019', city: C.basra, ring: 'south', bids: 6, wins: 2, value: 97.3, flags: ['linked', 'rotation', 'cover'], score: 86 }),
   S({ id: 'lam', en: 'Lamassu Medical Systems', ar: 'لاماسو للأنظمة الطبية', reg: '2015', city: C.baghdad, ring: 'imaging', bids: 3, wins: 1, value: 34.4, pending: { kind: 'recommended', ref: 'T-1162', value: 64.2 }, flags: ['price', 'linked', 'single'], score: 84 }),
   S({ id: 'kufa', en: 'Dar Al-Kufa Construction', ar: 'دار الكوفة للمقاولات', reg: L('Jun 2026', 'حزيران 2026'), city: C.najaf, bids: 2, wins: 0, value: 0, pending: { kind: 'recommended', ref: 'T-0127', value: 18.9 }, flags: ['debar', 'newco'], score: 82, screening: 'debar' }),
   S({ id: 'mash', en: 'Mashhoof General Trading', ar: 'المشحوف للتجارة العامة', reg: '2021', city: C.basra, ring: 'south', bids: 4, wins: 1, value: 29.4, flags: ['rotation', 'linked'], score: 79 }),
   S({ id: 'sumer', en: 'Sumer Canal Engineering', ar: 'سومر لهندسة القنوات', reg: '2014', city: C.nasiriyah, ring: 'pump', bids: 4, wins: 1, value: 41.2, flags: ['rotation', 'cover'], score: 77 }),
-  S({ id: 'san', en: 'Sanabil Babil Milling', ar: 'سنابل بابل للمطاحن', reg: '2018', city: C.hillah, ring: 'milling', bids: 3, wins: 1, value: 19.8, pending: { kind: 'evaluation', ref: 'T-0096', value: 33.6 }, flags: ['coi', 'window'], score: 74, screening: 'review' }),
+  S({ id: 'san', en: 'Sanabil Babil Milling', ar: 'سنابل بابل للمطاحن', reg: '2018', city: C.hillah, ring: 'milling', bids: 3, wins: 1, value: 19.8, pending: { kind: 'evaluation', ref: 'T-0096', value: 33.6 }, flags: ['coi', 'window'], score: 74, screening: 'review', pay: ['PR-1304-05'] }),
   S({ id: 'nim', en: 'Nimrud Scientific Supplies', ar: 'نمرود للتجهيزات العلمية', reg: '2022', city: C.baghdad, ring: 'imaging', bids: 2, wins: 1, value: 32.9, flags: ['linked', 'price'], score: 72 }),
   S({ id: 'hor', en: 'Hor Al-Hammar Works', ar: 'هور الحمّار للأعمال', reg: '2016', city: C.nasiriyah, ring: 'pump', bids: 4, wins: 1, value: 22.4, flags: ['rotation'], score: 69 }),
   S({ id: 'tall', en: 'Tall Al-Lahm Contracting', ar: 'تل اللحم للمقاولات', reg: '2018', city: C.nasiriyah, ring: 'pump', bids: 4, wins: 1, value: 18.6, flags: ['rotation'], score: 66 }),

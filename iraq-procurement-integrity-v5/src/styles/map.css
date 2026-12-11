@@ -17,6 +17,10 @@
 .iraq .night {
   mix-blend-mode: screen;
 }
+/* where the governorates carry figures, the city lights step back so the four classes read first */
+.is-data .iraq .night {
+  opacity: 0.58;
+}
 .iraq .veil {
   fill: rgb(var(--deep) / 0.6);
 }
@@ -47,6 +51,12 @@
 }
 .iraq .govs.pick path {
   cursor: zoom-in;
+}
+.iraq .govs path:focus-visible {
+  outline: none;
+  stroke: var(--gold-hi);
+  stroke-width: 1.8;
+  filter: brightness(1.25);
 }
 .iraq .govs path.dim {
   stroke: rgb(var(--tint) / 0.1);
@@ -99,6 +109,10 @@
   paint-order: stroke;
   stroke: rgb(var(--deep) / 0.82);
   stroke-width: 3.2px;
+}
+.iraq .gov-labels .leader {
+  stroke: rgb(var(--tint) / 0.5);
+  stroke-width: 0.8;
 }
 .iraq .flows path {
   fill: none;
@@ -162,6 +176,9 @@
 .iraq .pin:hover .disc,
 .iraq .pin:focus-visible .disc {
   stroke: #fff;
+}
+.iraq .pin:focus-visible .disc {
+  stroke-width: 2.6;
 }
 .iraq .pin .pulse {
   fill: none;

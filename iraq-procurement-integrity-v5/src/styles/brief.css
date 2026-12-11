@@ -318,11 +318,15 @@
 }
 .sh-dec dl > div {
   display: grid;
-  grid-template-columns: 66px minmax(0, 1fr);
-  gap: 5px;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px;
 }
 [dir='rtl'] .sh-dec dl > div {
-  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-columns: 58px minmax(0, 1fr);
+}
+.sh-dec .sh-acts {
+  margin-top: 2px;
+  color: var(--ink-2);
 }
 .sh-dec dt {
   font-size: 7.8pt;
@@ -400,12 +404,17 @@
   gap: 2px;
   padding: 7px 10px 7px;
 }
-.sh-moves b em {
-  margin-inline-start: 6px;
+/* the figure, then its change set apart by a clear gap */
+.sh-move {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sh-move bdi {
   font-size: 8.6pt;
-  font-style: normal;
   font-weight: 600;
   color: var(--ink-2);
+  white-space: nowrap;
 }
 .sh-moves small {
   margin-top: auto;
@@ -577,5 +586,21 @@
   }
   .sheet:last-child {
     break-after: auto;
+  }
+}
+
+/* ministries on partial data are listed under a rule, without a rank */
+.sh-min tr.sh-rule td {
+  border-top: 1px solid var(--ink-3);
+}
+.sh-min tr.is-part .c-n {
+  color: var(--ink-3);
+}
+@media screen {
+  .sh-bar {
+    border-radius: 2px;
+  }
+  .sh-bar:hover i {
+    background: var(--ink);
   }
 }

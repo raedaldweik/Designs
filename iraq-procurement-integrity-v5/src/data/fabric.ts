@@ -3,10 +3,10 @@ import { INDICATORS } from './indicators';
 
 /** How the platform would be built. Volumes are synthetic; the Google Cloud mapping is the proposed production path. */
 export const PIPELINE: { n: string; name: string; what: string; metric: string; gcp: string }[] = [
-  { n: '01', name: L('Ingest', 'الاستلام'), what: L('Notices, bids, awards, contracts and payments arrive from each ministry on their own cadence', 'الإعلانات والعطاءات والإحالات والعقود ومعاملات الصرف ترد من كل وزارة وفق وتيرتها'), metric: L('2.4M records / 30 d', '2.4 مليون سجل / 30 يوماً'), gcp: 'Pub/Sub · Datastream · Cloud Storage' },
-  { n: '02', name: L('Read', 'القراءة'), what: L('Scanned tender documents become structured clauses, bills of quantities and committee rosters', 'وثائق المناقصات الممسوحة ضوئياً تتحول إلى فقرات وجداول كميات وقوائم لجان منظَّمة'), metric: L('41.3K documents / 30 d', '41.3 ألف وثيقة / 30 يوماً'), gcp: 'Document AI · Gemini' },
-  { n: '03', name: L('Resolve', 'التوحيد'), what: L('Supplier names in Arabic and Latin script are matched to a single entity; Kurdish follows after evaluation', 'أسماء المجهّزين بالحرفين العربي واللاتيني تُوحَّد في سجل واحد لكل مجهّز، وتُضاف الكردية بعد التقييم'), metric: L('63K suppliers · 9.1K merged', '63 ألف مجهّز · 9.1 ألف مدموج'), gcp: L('BigQuery embeddings · Vector search · Custom matcher', 'BigQuery embeddings · Vector search · مطابِق خاص') },
-  { n: '04', name: L('Link', 'الربط'), what: L('Owners, addresses, accounts, bids and awards joined into one graph', 'المالكون والعناوين والحسابات والعطاءات والإحالات في شبكة واحدة'), metric: L('1.9M relationships', '1.9 مليون علاقة'), gcp: 'Spanner Graph · BigQuery Graph' },
+  { n: '01', name: L('Ingest', 'الاستلام'), what: L('Notices, bids, awards, contracts and payments arrive from each ministry on their own cadence', 'الإعلانات والعطاءات والإحالات والعقود ومعاملات الصرف ترد من كل وزارة وفق وتيرتها'), metric: L('2.4 million records / 30 d', '2.4 مليون سجل / 30 يوماً'), gcp: 'Pub/Sub · Datastream · Cloud Storage' },
+  { n: '02', name: L('Read', 'القراءة'), what: L('Scanned tender documents become structured clauses, bills of quantities and committee rosters', 'وثائق المناقصات الممسوحة ضوئياً تتحول إلى فقرات وجداول كميات وقوائم لجان منظَّمة'), metric: L('41,300 documents / 30 d', '41,300 وثيقة / 30 يوماً'), gcp: 'Document AI · Gemini' },
+  { n: '03', name: L('Resolve', 'التوحيد'), what: L('Supplier names in Arabic and Latin script are matched to a single entity; Kurdish follows after evaluation', 'أسماء المجهّزين بالحرفين العربي واللاتيني تُوحَّد في سجل واحد لكل مجهّز، وتُضاف الكردية بعد التقييم'), metric: L('63,000 suppliers · 9,100 merged', '63,000 مجهّز · 9,100 مدموج'), gcp: L('BigQuery embeddings · Vector search · Custom matcher', 'BigQuery embeddings · Vector search · مطابِق خاص') },
+  { n: '04', name: L('Link', 'الربط'), what: L('Owners, addresses, accounts, bids and awards joined into one graph', 'المالكون والعناوين والحسابات والعطاءات والإحالات في شبكة واحدة'), metric: L('1.9 million relationships', '1.9 مليون علاقة'), gcp: 'Spanner Graph · BigQuery Graph' },
   { n: '05', name: L('Score', 'التقييم'), what: L('Indicators from rules, statistics, models and graph patterns are combined into one explained score', 'مؤشرات من القواعد والإحصاء والنماذج وأنماط الشبكة تُجمع في درجة واحدة مفسَّرة'), metric: L('2,140 tenders scored / 30 d', '2,140 مناقصة مقيَّمة / 30 يوماً'), gcp: 'BigQuery ML · Contribution analysis' },
   { n: '06', name: L('Reason and act', 'التحليل والإجراء'), what: L('Agents assemble the case and draft the paperwork; an officer approves every action', 'الوكلاء الآليون يجمعون الملف ويصوغون المخاطبات، والموظف المختص يوافق على كل إجراء'), metric: L('6 agents · 14 tools', '6 وكلاء آليين · 14 أداة'), gcp: 'Gemini · Agent Development Kit · Agent Runtime' },
 ];
@@ -38,18 +38,18 @@ const C = {
 };
 const EACH = L('Each ministry', 'كل وزارة');
 export const SOURCES: { name: string; kind: string; cadence: string; owner: string; n: string }[] = [
-  { name: L('Tender notices and bid records', 'إعلانات المناقصات وسجلات العطاءات'), kind: K.proc, cadence: C.stream, owner: EACH, n: L('18.4K tenders', '18.4 ألف مناقصة') },
-  { name: L('Contract registers and amendments', 'سجلات العقود وملاحقها'), kind: K.proc, cadence: C.daily, owner: EACH, n: L('31.2K contracts', '31.2 ألف عقد') },
-  { name: L('Tender documents and evaluation reports', 'وثائق المناقصات ومحاضر التحليل'), kind: K.docs, cadence: L('On publication', 'عند النشر'), owner: EACH, n: L('41.3K / 30 d', '41.3 ألف / 30 يوماً') },
-  { name: L('Tender committee rosters', 'أوامر تشكيل اللجان'), kind: K.docs, cadence: L('On formation', 'عند التشكيل'), owner: EACH, n: L('2.9K committees', '2.9 ألف لجنة') },
-  { name: L('Company registry', 'سجل الشركات'), kind: K.ent, cadence: C.daily, owner: L('Companies registrar', 'دائرة تسجيل الشركات'), n: L('63K suppliers', '63 ألف مجهّز') },
+  { name: L('Tender notices and bid records', 'إعلانات المناقصات وسجلات العطاءات'), kind: K.proc, cadence: C.stream, owner: EACH, n: L('18,400 tenders', '18,400 مناقصة') },
+  { name: L('Contract registers and amendments', 'سجلات العقود وملاحقها'), kind: K.proc, cadence: C.daily, owner: EACH, n: L('31,200 contracts', '31,200 عقد') },
+  { name: L('Tender documents and evaluation reports', 'وثائق المناقصات ومحاضر التحليل'), kind: K.docs, cadence: L('On publication', 'عند النشر'), owner: EACH, n: L('41,300 / 30 d', '41,300 / 30 يوماً') },
+  { name: L('Tender committee rosters', 'أوامر تشكيل اللجان'), kind: K.docs, cadence: L('On formation', 'عند التشكيل'), owner: EACH, n: L('2,900 committees', '2,900 لجنة') },
+  { name: L('Company registry', 'سجل الشركات'), kind: K.ent, cadence: C.daily, owner: L('Companies registrar', 'دائرة تسجيل الشركات'), n: L('63,000 suppliers', '63,000 مجهّز') },
   { name: L('Debarred and suspended suppliers', 'الشركات المدرجة في القائمة السوداء والمعلَّقة أنشطتها'), kind: K.ent, cadence: L('On change', 'عند التغيير'), owner: L('Planning', 'وزارة التخطيط'), n: L('412 entities', '412 جهة') },
-  { name: L('Tax clearance', 'براءة الذمة الضريبية'), kind: K.ent, cadence: C.daily, owner: L('Tax authority', 'الهيئة العامة للضرائب'), n: L('58K files', '58 ألف ملف') },
-  { name: L('Treasury payments', 'مدفوعات الخزينة'), kind: K.fin, cadence: C.daily, owner: L('Finance', 'وزارة المالية'), n: L('1.1M payments', '1.1 مليون معاملة صرف') },
-  { name: L('Investment budget allocations', 'تخصيصات الموازنة الاستثمارية'), kind: K.fin, cadence: C.monthly, owner: L('Planning', 'وزارة التخطيط'), n: L('6.8K projects', '6.8 ألف مشروع') },
-  { name: L('Customs declarations', 'التصاريح الكمركية'), kind: K.fin, cadence: C.daily, owner: L('Customs', 'الهيئة العامة للكمارك'), n: L('340K lines', '340 ألف فقرة') },
-  { name: L('Satellite imagery of project sites', 'صور فضائية لمواقع المشاريع'), kind: K.field, cadence: C.monthly, owner: L('Public satellite programmes', 'برامج الأقمار الصناعية العلنية'), n: L('1.2K sites', '1.2 ألف موقع') },
-  { name: L('Reference prices and indices', 'الأسعار والمؤشرات المرجعية'), kind: K.market, cadence: C.weekly, owner: L('Public sources', 'مصادر علنية'), n: L('9.4K items', '9.4 ألف مادة') },
+  { name: L('Tax clearance', 'براءة الذمة الضريبية'), kind: K.ent, cadence: C.daily, owner: L('Tax authority', 'الهيئة العامة للضرائب'), n: L('58,000 files', '58,000 ملف') },
+  { name: L('Treasury payments', 'مدفوعات الخزينة'), kind: K.fin, cadence: C.daily, owner: L('Finance', 'وزارة المالية'), n: L('1.1 million payments', '1.1 مليون معاملة صرف') },
+  { name: L('Investment budget allocations', 'تخصيصات الموازنة الاستثمارية'), kind: K.fin, cadence: C.monthly, owner: L('Planning', 'وزارة التخطيط'), n: L('6,800 projects', '6,800 مشروع') },
+  { name: L('Customs declarations', 'التصاريح الكمركية'), kind: K.fin, cadence: C.daily, owner: L('Customs', 'الهيئة العامة للكمارك'), n: L('340,000 lines', '340,000 فقرة') },
+  { name: L('Satellite imagery of project sites', 'صور فضائية لمواقع المشاريع'), kind: K.field, cadence: C.monthly, owner: L('Public satellite programmes', 'برامج الأقمار الصناعية العلنية'), n: L('1,200 sites', '1,200 موقع') },
+  { name: L('Reference prices and indices', 'الأسعار والمؤشرات المرجعية'), kind: K.market, cadence: C.weekly, owner: L('Public sources', 'مصادر علنية'), n: L('9,400 items', '9,400 مادة') },
 ];
 
 export const MODELS: { name: string; job: string; method: string; gcp: string; metric: string; value: string }[] = [
@@ -58,7 +58,7 @@ export const MODELS: { name: string; job: string; method: string; gcp: string; m
   { name: L('Entity match', 'مطابقة الأسماء'), job: L('Same supplier across scripts and spellings', 'المجهّز نفسه على اختلاف الحروف والتهجئات'), method: L('Embeddings', 'تمثيلات متّجهية'), gcp: 'BigQuery vector search', metric: 'F1', value: '0.93' },
   { name: L('Clause reader', 'قارئ الفقرات'), job: L('Finds restrictive clauses in tender documents', 'يجد الفقرات المقيِّدة في وثائق المناقصات'), method: 'Gemini', gcp: 'Gemini Enterprise Agent Platform', metric: L('Reviewer agreement', 'توافق المراجعين'), value: '91%' },
   { name: L('Group detection', 'كشف المجموعات'), job: L('Groups of firms that bid together and win in turn', 'مجموعات شركات تتقدّم معاً وتفوز بالتناوب'), method: L('Community detection', 'كشف المجموعات'), gcp: L('Spanner Graph algorithms (Preview)', 'Spanner Graph algorithms (معاينة)'), metric: L('Groups confirmed', 'مجموعات مؤكَّدة'), value: L('7 of 9', '7 من 9') },
-  { name: L('Site progress', 'تقدّم العمل في المواقع'), job: L('Built progress from imagery against payments', 'نسبة الإنجاز من الصور الفضائية مقابل المصروف'), method: L('Change detection', 'كشف التغيّر'), gcp: L('Earth Engine, custom analysis', 'Earth Engine، تحليل خاص'), metric: L('Sites covered', 'مواقع مشمولة'), value: L('1.2K', '1.2 ألف') },
+  { name: L('Site progress', 'تقدّم العمل في المواقع'), job: L('Built progress from imagery against payments', 'نسبة الإنجاز من الصور الفضائية مقابل المصروف'), method: L('Change detection', 'كشف التغيّر'), gcp: L('Earth Engine, custom analysis', 'Earth Engine، تحليل خاص'), metric: L('Sites covered', 'مواقع مشمولة'), value: L('1,200', '1,200') },
 ];
 
 /**
@@ -157,8 +157,8 @@ export function gapsOf(ministry: string): { off: string[]; part: string[]; missi
  */
 export type RoleId = 'duty' | 'head' | 'ministry' | 'auditor' | 'committee';
 export const ROLES: { id: RoleId; name: string; who: string }[] = [
-  { id: 'duty', name: L('Duty officer', 'الموظف المناوب'), who: L('Works the queue and decides cases', 'يتابع قائمة العمل ويبتّ في الملفات') },
-  { id: 'head', name: L('Head of oversight', 'رئيس جهة الرقابة'), who: L('Directs the officers and signs referrals', 'يدير الموظفين ويوقّع إحالة الملفات') },
+  { id: 'duty', name: L('Duty officer', 'الموظف المناوب'), who: L('Works the queue, decides cases and approves referrals', 'يتابع قائمة العمل ويبتّ في الملفات ويوافق على إحالتها') },
+  { id: 'head', name: L('Head of oversight', 'رئيس جهة الرقابة'), who: L('Directs the officers and signs referrals to the Commission of Integrity', 'يدير الموظفين ويوقّع إحالة الملفات إلى هيئة النزاهة الاتحادية') },
   { id: 'ministry', name: L('Ministry user', 'مستخدم الوزارة'), who: L('Answers queries on its own tenders', 'يجيب عن الاستيضاحات الخاصة بمناقصات وزارته') },
   { id: 'auditor', name: L('Auditor', 'المدقّق'), who: L('Reads everything and changes nothing', 'يطّلع على كل شيء ولا يغيّر شيئاً') },
   { id: 'committee', name: L('Methodology committee', 'لجنة المنهجية'), who: L('Owns the indicators and thresholds', 'مسؤولة عن المؤشرات والعتبات') },
@@ -166,7 +166,9 @@ export const ROLES: { id: RoleId; name: string; who: string }[] = [
 const ALL = L('All ministries', 'كل الوزارات');
 export const PERMISSIONS: { cap: string; grants: (boolean | string)[] }[] = [
   { cap: L('Sees tenders and contracts of', 'يطّلع على مناقصات وعقود'), grants: [ALL, ALL, L('Own ministry only', 'وزارته فقط'), ALL, L('Indicator statistics only', 'إحصاءات المؤشرات فقط')] },
-  { cap: L('Approves hold letters and referrals', 'يوافق على كتب التريّث وإحالة الملفات'), grants: [true, true, false, false, false] },
+  { cap: L('Approves holds and letters to ministries', 'يوافق على التريّث ومخاطبة الوزارات'), grants: [true, true, false, false, false] },
+  { cap: L('Approves a referral', 'يوافق على إحالة الملف'), grants: [true, false, false, false, false] },
+  { cap: L('Signs a referral and sends it to the Commission of Integrity', 'يوقّع الإحالة ويرسلها إلى هيئة النزاهة الاتحادية'), grants: [false, true, false, false, false] },
   { cap: L('Holds a payment', 'يقرّر التريّث بصرف معاملة'), grants: [true, true, false, false, false] },
   { cap: L('Proposes a threshold change', 'يقترح تغيير عتبة'), grants: [true, true, false, false, false] },
   { cap: L('Approves a threshold change', 'يصادق على تغيير عتبة'), grants: [false, false, false, false, true] },
@@ -175,6 +177,7 @@ export const PERMISSIONS: { cap: string; grants: (boolean | string)[] }[] = [
 /** Who sits on the committee that owns the thresholds. */
 export const COMMITTEE = L('A chair named by the oversight body, two senior auditors, a legal adviser and the lead analyst. It takes no part in case work.', 'رئيس تسمّيه جهة الرقابة، ومدقّقان أقدمان، ومستشار قانوني، وكبير المحلّلين. ولا تشارك في العمل على الملفات.');
 export const ROLE_RULES: string[] = [
+  L('A referral is approved by the duty officer and signed by the head of oversight. Only then is it sent to the Commission of Integrity.', 'يوافق الموظف المناوب على إحالة الملف، ويوقّعها رئيس جهة الرقابة، وبعدها فقط تُرسَل إلى هيئة النزاهة الاتحادية.'),
   L('Nobody approves their own proposal.', 'لا يصادق أحد على مقترح قدّمه بنفسه.'),
   L('An auditor reads every record and every log entry and can change none of them.', 'المدقّق يطّلع على كل سجل وكل قيد في سجل التدقيق ولا يستطيع تغيير أيٍّ منها.'),
   L('Illustrative. Accounts, roles and committee membership are set with the oversight body at deployment.', 'توضيحي. تُحدَّد الحسابات والأدوار وعضوية اللجنة مع جهة الرقابة عند التشغيل.'),
@@ -191,3 +194,27 @@ export const LEGAL = {
     L('No article numbers are shown in this demonstration.', 'لا تُعرض أرقام مواد في هذا العرض التجريبي.'),
   ],
 };
+
+/**
+ * A sample of the access log: who opened or exported the records of one tender on one day. Initials only.
+ * Every view, export and decision is logged in the same way.
+ */
+export const ACCESS_LOG: { tender: string; day: string; rows: { at: string; who: string; role: RoleId; act: 'view' | 'export'; what: string }[] } = {
+  tender: 'MOE-2026-T-0417',
+  day: L('9 Dec 2026', '9 كانون الأول 2026'),
+  rows: [
+    { at: '08:12', who: L('R. A.', 'ر. ع.'), role: 'duty', act: 'view', what: L('Tender file', 'ملف المناقصة') },
+    { at: '08:40', who: L('R. A.', 'ر. ع.'), role: 'duty', act: 'export', what: L('Evaluation report, PDF', 'محضر التحليل، PDF') },
+    { at: '10:05', who: L('H. M.', 'ح. م.'), role: 'head', act: 'view', what: L('Case summary', 'خلاصة الملف') },
+    { at: '11:32', who: L('S. K.', 'س. ك.'), role: 'ministry', act: 'view', what: L('Query on its tender', 'الاستيضاح الخاص بمناقصة وزارته') },
+    { at: '13:47', who: L('A. N.', 'ع. ن.'), role: 'auditor', act: 'view', what: L('Audit log of the case', 'سجل التدقيق للملف') },
+    { at: '15:20', who: L('R. A.', 'ر. ع.'), role: 'duty', act: 'export', what: L('Bid comparison, spreadsheet', 'جدول مقارنة العطاءات') },
+  ],
+};
+export const ACCESS_ACT = { view: L('Viewed', 'اطّلاع'), export: L('Exported', 'تصدير') };
+/** How long the log is kept and who may delete it. Illustrative defaults, set with the oversight body at deployment. */
+export const RETENTION: { k: string; v: string }[] = [
+  { k: L('Kept for', 'مدة الحفظ'), v: L('10 years after the case is closed', '10 سنوات بعد غلق الملف') },
+  { k: L('Who may delete', 'من يملك الحذف'), v: L('No one before the period ends. After it, the head of oversight, countersigned by an auditor.', 'لا أحد قبل انتهاء المدة. وبعدها رئيس جهة الرقابة بتوقيع مدقّق معه.') },
+  { k: L('Entries', 'القيود'), v: L('Cannot be edited by anyone, the auditor included.', 'لا يملك أحد تعديلها، ولا المدقّق.') },
+];

@@ -1,7 +1,8 @@
 import { ArrowLeft, FileText, Printer } from 'lucide-react';
+import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { Emblem } from '../components/ministry';
 import { LangButton, Rich } from '../components/ui';
-import { BRIEF_CREDIT, BRIEF_DECISIONS, briefAsOf, briefParas, COVERAGE_FLOOR, coverageById, decisionStatus, isPartial, pendingAwards, weekMoves } from '../data/analytics';
+import { actionsDecided, BRIEF_CREDIT, BRIEF_DECISIONS, briefAsOf, briefParas, COVERAGE_FLOOR, coverageById, decisionStatus, INDEX_WEIGHTS, isPartial, pendingAwards, RANKED_COUNT, riskRank, weekMoves } from '../data/analytics';
 import { heroStanding } from '../data/cases';
 import { CHECK_SPLIT, PAY } from '../data/contracts';
 import { indicatorById } from '../data/indicators';
@@ -23,7 +24,10 @@ const NOTES = [
   tr('An award can be held until the contract is signed, and a payment until it is released.'),
   tr('Sources: the tender and contract registers of the 12 ministries, payment requests, the company register and satellite imagery of 10 November.'),
 ];
+/** ranked ministries by index, then those on partial data, which are listed but not ranked */
 const ROWS = [...MINISTRIES].sort((a, b) => b.risk - a.risk);
+const RANKED = ROWS.filter((m) => !isPartial(m.id));
+const UNRANKED = ROWS.filter((m) => isPartial(m.id));
 const MAX_FLAGGED = Math.max(...MINISTRIES.map((m) => m.flaggedValue));
 
 /** The weekly brief as a document: two A4 pages on white, made to be printed or saved as a PDF. */
@@ -33,11 +37,12 @@ export function Brief({ onBack }: { onBack: () => void }) {
   const pending = pendingAwards(rulings);
   const standing = heroStanding(rulings);
   const asOf = briefAsOf(session);
+  const tip = useChartTip();
   const figs = [
     { k: tr('Contract value monitored'), v: iqd(TOTALS.value), n: tr('{n} tenders · 12 ministries', { n: fmtInt(TOTALS.tenders) }) },
     { k: tr('Flagged value'), v: iqd(TOTALS.flaggedValue), n: tr('{p} of value · {n} tenders', { p: share, n: fmtInt(TOTALS.flagged) }) },
     { k: tr('High-risk awards pending signature'), v: String(pending.n), n: tr('{v} not yet committed', { v: iqd(pending.value) }) },
-    { k: tr('Value protected'), v: iqd(TOTALS.protectedValue), n: tr('Paused, re-tendered or repriced in 2026') },
+    { k: tr('Value protected'), v: iqd(TOTALS.protectedValue), n: tr('Held, re-tendered or repriced in 2026') },
   ];
   // of the tenders listed, how many are among the awards pending signature, and how many are still in evaluation
   const awards = OPEN.filter((t) => stageGroup(t) === 'award' && !(pending.held && t.id === HERO_ID)).length;
@@ -137,8 +142,10 @@ export function Brief({ onBack }: { onBack: () => void }) {
 
           <section>
             <h3>
-              {tr('Decisions due this week')}
-              <small>{tr('what is asked, the recommended option and who holds the case')}</small>
+              {tr('Cases awaiting a decision')}
+              <small>
+                {tr('{n} cases', { n: BRIEF_DECISIONS.length })} · {tr('what is asked, the recommended option and who holds the case')}
+              </small>
             </h3>
             <table className="sh-table sh-dec">
               <thead>
@@ -152,14 +159,21 @@ export function Brief({ onBack }: { onBack: () => void }) {
               <tbody>
                 {BRIEF_DECISIONS.map((d, i) => {
                   const st = decisionStatus(d, rulings);
+                  const done = d.actions ? actionsDecided(rulings) : 0;
                   return (
                     <tr key={d.caseId}>
                       <td className="c-n num">{i + 1}</td>
                       <td>
-                        <b>{d.title}</b>
+                        <b>{st?.title ?? d.title}</b>
                         <span className="sh-sub">
                           {ministryById(d.ministry).short} · {d.basis}
                         </span>
+                        {d.actions && (
+                          <span className="sh-sub sh-acts">
+                            {d.actions}
+                            {done > 0 && ` · ${tr('{a} of {b} decided today', { a: done, b: 3 })}`}
+                          </span>
+                        )}
                       </td>
                       <td>
                         <dl>
@@ -168,6 +182,7 @@ export function Brief({ onBack }: { onBack: () => void }) {
                               <dt>{tr('Decided')}</dt>
                               <dd>
                                 <b>{st.what ?? tr('Sent back for revision')}</b>
+                                {st.rec && <> · {tr('as recommended')}</>}
                               </dd>
                             </div>
                           ) : (
@@ -176,14 +191,16 @@ export function Brief({ onBack }: { onBack: () => void }) {
                               <dd>{d.ask}</dd>
                             </div>
                           )}
-                          <div>
-                            <dt>{tr('Recommended')}</dt>
-                            <dd>{d.rec}</dd>
-                          </div>
+                          {!st?.rec && (
+                            <div>
+                              <dt>{tr('Recommended')}</dt>
+                              <dd>{d.rec}</dd>
+                            </div>
+                          )}
                           <div>
                             <dt>{tr('Owner')}</dt>
                             <dd>
-                              {d.owner} · <span className="en">{d.caseId}</span>
+                              {d.owner} · <bdi className="en">{d.caseId}</bdi>
                             </dd>
                           </div>
                         </dl>
@@ -192,7 +209,8 @@ export function Brief({ onBack }: { onBack: () => void }) {
                         {st ? (
                           <>
                             {st.verb}
-                            <small>{st.when}</small>
+                            <small>{st.day}</small>
+                            <small className="num">{st.time}</small>
                           </>
                         ) : (
                           d.due
@@ -266,10 +284,15 @@ export function Brief({ onBack }: { onBack: () => void }) {
             <div className="sh-moves">
               {weekMoves(session).map((m) => (
                 <div key={m.k}>
-                  <b className="num">
-                    {m.v}
-                    {m.v !== m.last && <em className="en">{signed(m.v - m.last)}</em>}
-                  </b>
+                  {/* the change is its own isolated figure, so its sign stays with its digits in either direction */}
+                  <span className="sh-move">
+                    <b className="num">{m.v}</b>
+                    {m.v !== m.last && (
+                      <bdi className="en" dir="ltr">
+                        {signed(m.v - m.last)}
+                      </bdi>
+                    )}
+                  </span>
                   <span>{m.k}</span>
                   <small>{tr('last week {n}', { n: m.last })}</small>
                 </div>
@@ -309,7 +332,7 @@ export function Brief({ onBack }: { onBack: () => void }) {
           <section>
             <h3>
               {tr('Ministries')}
-              <small>{tr('2026 to date, by risk index')}</small>
+              <small>{tr('2026 to date, by risk index · {a} of {b} ranked', { a: RANKED_COUNT, b: MINISTRIES.length })}</small>
             </h3>
             <table className="sh-table sh-min">
               <thead>
@@ -327,18 +350,29 @@ export function Brief({ onBack }: { onBack: () => void }) {
                 </tr>
               </thead>
               <tbody>
-                {ROWS.map((m, i) => {
+                {[...RANKED, ...UNRANKED].map((m) => {
                   const d = m.trend[11] - m.trend[0];
                   const part = isPartial(m.id);
+                  const rank = riskRank(m.id);
                   return (
-                    <tr key={m.id} className={part ? 'is-part' : ''}>
-                      <td className="c-n num">{i + 1}</td>
+                    <tr key={m.id} className={`${part ? 'is-part' : ''} ${m.id === UNRANKED[0]?.id ? 'sh-rule' : ''}`}>
+                      <td className="c-n num">{rank ? rank.rank : '·'}</td>
                       <td>
                         <b>{m.short}</b>
                       </td>
                       <td className="r num">{fmtInt(m.value)}</td>
                       <td>
-                        <span className="sh-bar">
+                        <span
+                          className="sh-bar"
+                          {...markProps<HTMLSpanElement>(tip, () => (
+                            <>
+                              <b>{m.short}</b>
+                              <TipRow color="var(--gold)" label={tr('Flagged value')} value={iqd(m.flaggedValue)} on />
+                              <TipRow label={tr('Of value monitored')} value={fmtPct(m.flaggedValue / m.value, 1)} />
+                              <TipRow label={tr('Of all flagged value')} value={fmtPct(m.flaggedValue / TOTALS.flaggedValue)} />
+                            </>
+                          ), { label: `${m.short}: ${tr('Flagged value')} ${iqd(m.flaggedValue)}` })}
+                        >
                           <i style={{ width: `${(m.flaggedValue / MAX_FLAGGED) * 100}%` }} />
                           <span className="num">{fmtInt(m.flaggedValue)}</span>
                         </span>
@@ -347,7 +381,9 @@ export function Brief({ onBack }: { onBack: () => void }) {
                       <td className="r num">{m.singleBid}%</td>
                       <td className="r num">{m.avgBidders.toFixed(1)}</td>
                       <td className="r num">
-                        <span className="en">{signed(d)}</span>
+                        <bdi className="en" dir="ltr">
+                          {signed(d)}
+                        </bdi>
                       </td>
                       <td className="r num sh-cov">
                         {fmtPct(coverageById(m.id))}
@@ -363,8 +399,8 @@ export function Brief({ onBack }: { onBack: () => void }) {
             </table>
             <p className="sh-note">
               <b>†</b>{' '}
-              {tr('Partial data: under {p} of the ministry\'s records have arrived. Its index is shown in grey and is not comparable with the others.', { p: fmtPct(COVERAGE_FLOOR) })}{' '}
-              {tr('The index combines indicator rate, flagged value and competition measures. It is used to prioritise review and does not indicate fault.')}
+              {tr('Partial data: under {p} of the ministry\'s records have arrived. Its index is shown in grey, is not comparable with the others and is not ranked.', { p: fmtPct(COVERAGE_FLOOR) })}{' '}
+              {tr('Risk index, 0 to 100')} = {INDEX_WEIGHTS.map((w) => `${w.k} ${w.w}%`).join(' · ')}. {tr('Used to prioritise review; it does not indicate fault.')}
             </p>
           </section>
 
@@ -402,6 +438,7 @@ export function Brief({ onBack }: { onBack: () => void }) {
           </footer>
         </article>
       </main>
+      {tip.el}
     </div>
   );
 }

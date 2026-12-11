@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, CircleDashed, FileSearch, Flag, Gauge, Hourglass, Image as ImageIcon, Info, ScanText, TriangleAlert, Undo2 } from 'lucide-react';
 import { ScoreRing } from '../components/charts/Charts';
+import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, Money, Panel, Photo, Rich, Score, SevChip, tabKeys, useNow, useSize } from '../components/ui';
-import { APPROVALS, caseByTender, heroStanding, outcomeOf } from '../data/cases';
+import { APPROVALS, caseByTender, decidedTitle, heroStanding, outcomeOf } from '../data/cases';
 import { CONTRACTS } from '../data/contracts';
 import { indicatorById, METHOD_LABEL, PHASE_LABEL } from '../data/indicators';
 import { ministryById } from '../data/ministries';
@@ -276,7 +277,7 @@ function FullFile({
             <EvidenceCards onOpen={(sid) => show(sid)} />
           </>
         )}
-        {tab === 'process' && <Lifecycle steps={HERO.timeline} norms={HERO.norms} note={tr('113 days elapsed · 3 steps flagged')} numbered />}
+        {tab === 'process' && <Lifecycle steps={heroTimeline(rulings)} norms={HERO.norms} note={tr('113 days elapsed · 3 steps flagged')} numbered />}
         {tab === 'bids' && <Bids />}
         {tab === 'doc' && <Evidence />}
         {tab === 'parties' && <Connected onOpenNetwork={onOpenNetwork} />}
@@ -324,7 +325,7 @@ function EvidenceCards({ onOpen }: { onOpen: (id: SectionId) => void }) {
       note: tr('3 bidders · 1 connected group'),
       figs: [
         { v: ring.firms, label: tr('connected firms') },
-        { v: ring.tenders, label: tr('awards since March 2025') },
+        { v: ring.awards, label: tr('awards since March 2025') },
       ],
     },
   ];
@@ -362,6 +363,7 @@ function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () =
   const over = bid - HERO.benchmark;
   const scale = bid * 1.02;
   const pending = APPROVALS.filter((a) => !rulings[a.id]).length;
+  const tip = useChartTip();
   const prices = [
     { label: tr('Comparable contracts'), v: HERO.benchmark, tone: '' },
     { label: tr('Ministry estimate'), v: HERO.estimate, tone: '' },
@@ -423,7 +425,17 @@ function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () =
         <p className="as-lead">{tr('Estimated overpayment at the recommended bid price')}</p>
         <ul className="as-prices">
           {prices.map((p) => (
-            <li key={p.label} className={p.tone}>
+            <li
+              key={p.label}
+              className={p.tone}
+              {...markProps<HTMLLIElement>(tip, () => (
+                <>
+                  <b>{p.label}</b>
+                  <TipRow label={tr('Price, IQD bn')} value={<bdi className="num">{p.v.toFixed(1)}</bdi>} />
+                  {p.v !== bid && <TipRow color="var(--sev-critical)" label={tr('Recommended bid above it')} value={<bdi className="num">+{fmtPct(bid / p.v - 1)}</bdi>} />}
+                </>
+              ), { label: p.label })}
+            >
               <span>{p.label}</span>
               <b className="num">{p.v.toFixed(1)}</b>
               <span className="as-bar">
@@ -443,6 +455,7 @@ function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () =
           </div>
         </div>
         <p className="as-fine">{tr('Prices in IQD bn. The benchmark is drawn from twelve comparable substations since 2023.')}</p>
+        {tip.el}
       </div>
 
       <div className="panel as-card as-do">
@@ -460,14 +473,16 @@ function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () =
         </div>
         <ul className="tf-next">
           {APPROVALS.map((a) => {
-            const st = rulings[a.id]?.verdict;
+            const r = rulings[a.id];
+            const st = r?.verdict;
+            const chosen = st === 'approved' ? a.options?.find((o) => o.id === r?.option) : undefined;
             const I = st === 'approved' ? Check : st === 'returned' ? Undo2 : CircleDashed;
             return (
               <li key={a.id} className={st ?? 'pending'}>
                 <I size={14} />
                 <div>
-                  <b>{a.title}</b>
-                  <span>{a.effect}</span>
+                  <b>{decidedTitle(a, r)}</b>
+                  <span>{chosen?.effect ?? a.effect}</span>
                 </div>
                 <span className={`chip ${st === 'approved' ? 'ok' : st === 'returned' ? '' : 'warn'}`}>{st === 'approved' ? tr('Approved') : st === 'returned' ? tr('Sent back') : tr('Awaiting decision')}</span>
               </li>
@@ -482,10 +497,28 @@ function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () =
   );
 }
 
+/**
+ * Once the officer decides on the signature, the timeline carries the decision and what it moves:
+ * a hold pushes the signature to the end of the hold, a cancellation waits on the ministry.
+ */
+function heroTimeline(rulings: ReturnType<typeof useSession>['rulings']): RecordStep[] {
+  const r = rulings.pause;
+  if (r?.verdict !== 'approved' || r.option === 'proceed') return HERO.timeline;
+  const hold = r.option !== 'cancel';
+  const steps = HERO.timeline.slice(0, -1);
+  const at = steps.findIndex((s) => s.now);
+  const decided: RecordStep = { at: L('09 Dec', '9 كانون الأول'), label: hold ? L('Signature held', 'التريّث في التوقيع') : L('Cancellation recommended', 'التوصية بالإلغاء'), day: 113, decided: true };
+  const last: RecordStep = hold
+    ? { at: L('23 Dec', '23 كانون الأول'), label: L('Hold ends', 'ينتهي التريّث'), day: 127, future: true }
+    : { at: L('16 Dec', '16 كانون الأول'), label: L('Ministry decision due', 'موعد قرار الوزارة'), day: 120, future: true };
+  return [...steps.slice(0, at), decided, ...steps.slice(at), last];
+}
+
 /** Days carry their own plural in Arabic, so the unit is chosen for each number. */
 const unitFor = (unit: string, v: number) => (unit === 'd' ? (AR ? ` ${v === 1 ? 'يوم' : v === 2 ? 'يومان' : v >= 3 && v <= 10 ? 'أيام' : 'يوماً'}` : ' d') : unit);
 
 function Lifecycle({ steps, norms, note, numbered }: { steps: RecordStep[]; norms: RecordNorm[]; note: string; numbered?: boolean }) {
+  const tip = useChartTip();
   return (
     <section className="panel tf-life" id="ev-process">
       <header className="tf-sec">
@@ -499,7 +532,22 @@ function Lifecycle({ steps, norms, note, numbered }: { steps: RecordStep[]; norm
           const before = i > 0 ? steps[i - 1].day : undefined;
           const gap = s.day != null && before != null ? s.day - before : null;
           return (
-            <li key={s.label} data-ev={s.flag} className={`${s.flag ? (s.atNode ? 'flagged-node' : 'flagged') : ''} ${s.now ? 'now' : ''} ${s.future ? 'future' : ''}`}>
+            <li
+              key={s.label}
+              data-ev={s.flag}
+              className={`${s.flag ? (s.atNode ? 'flagged-node' : 'flagged') : ''} ${s.now ? 'now' : ''} ${s.future ? 'future' : ''} ${s.decided ? 'decided' : ''}`}
+              {...markProps<HTMLLIElement>(tip, () => (
+                <>
+                  <b>
+                    {s.at} · {s.label}
+                  </b>
+                  {gap != null && <TipRow label={tr('After the previous step')} value={daysLong(gap)} />}
+                  {s.flag && <TipRow color="var(--sev-critical)" label={indicatorById(s.flag).name} value={s.flagText} />}
+                  {s.decided && <TipRow color="var(--gold-hi)" label={tr('Officer decision')} value={tr('Today')} />}
+                  {s.future && <TipRow label={tr('Status')} value={tr('Planned')} />}
+                </>
+              ), { label: `${s.at} ${s.label}` })}
+            >
               {gap != null && <span className="life-gap num">{daysShort(gap)}</span>}
               {s.flag && (
                 <span className={`life-flag ${s.atNode ? 'at-node' : ''}`}>
@@ -510,6 +558,12 @@ function Lifecycle({ steps, norms, note, numbered }: { steps: RecordStep[]; norm
               <i className="life-dot" />
               <time>{s.at}</time>
               <b>{s.label}</b>
+              {s.decided && (
+                <small className="life-by">
+                  <Check size={11} strokeWidth={2.4} />
+                  {tr('Officer decision')}
+                </small>
+              )}
             </li>
           );
         })}
@@ -534,7 +588,17 @@ function Lifecycle({ steps, norms, note, numbered }: { steps: RecordStep[]; norm
                   </b>
                 </span>
               </div>
-              <div className="norm-bar">
+              <div
+                className="norm-bar"
+                {...markProps<HTMLDivElement>(tip, () => (
+                  <>
+                    <b>{n.label}</b>
+                    <TipRow color={worse ? 'var(--sev-critical)' : 'var(--gold-hi)'} label={tr('This tender')} value={<bdi className="num">{n.here}{unitFor(n.unit, n.here)}</bdi>} />
+                    <TipRow color="var(--text-2)" label={n.against ?? tr('comparable tenders')} value={<bdi className="num">{n.norm}{unitFor(n.unit, n.norm)}</bdi>} />
+                    <TipRow label={tr('Difference')} value={<bdi className="num">{n.here >= n.norm ? '+' : '−'}{fmtPct(Math.abs(n.here / n.norm - 1))}</bdi>} />
+                  </>
+                ), { label: n.label })}
+              >
                 <i style={{ width: `${(n.here / max) * 100}%` }} />
                 <u style={{ insetInlineStart: `${(n.norm / max) * 100}%` }} />
               </div>
@@ -542,6 +606,7 @@ function Lifecycle({ steps, norms, note, numbered }: { steps: RecordStep[]; norm
           );
         })}
       </div>
+      {tip.el}
     </section>
   );
 }
@@ -622,16 +687,74 @@ function Bids() {
 
 function LineItemScatter() {
   const [ref, { w }] = useSize<HTMLDivElement>();
+  const tip = useChartTip();
+  const [hot, setHot] = useState<{ set: 'here' | 'cloud'; i: number } | null>(null);
   const h = 210;
   const pad = { l: 30, r: 10, t: 8, b: 26 };
   const x = (v: number) => pad.l + v * (w - pad.l - pad.r);
   const y = (v: number) => h - pad.b - (v / 1.06) * (h - pad.t - pad.b);
   const pts = lineItemPoints(HERO.ratioB, 417);
   const cloud = independentPoints(99);
+  /* the point under the pointer: this tender's line items first, then the typical bids behind them */
+  const near = (mx: number, my: number) => {
+    let best: { set: 'here' | 'cloud'; i: number; d: number } | null = null;
+    pts.forEach((p, i) => {
+      const d = Math.hypot(x(p.x) - mx, y(p.y) - my);
+      if (d < 10 && (!best || d < best.d)) best = { set: 'here', i, d };
+    });
+    if (!best)
+      cloud.forEach((p, i) => {
+        const d = Math.hypot(x(p.x) - mx, y(p.y) - my);
+        if (d < 10 && (!best || d < best.d)) best = { set: 'cloud', i, d };
+      });
+    return best as { set: 'here' | 'cloud'; i: number; d: number } | null;
+  };
+  const readout = (k: { set: 'here' | 'cloud'; i: number }) => {
+    const p = (k.set === 'here' ? pts : cloud)[k.i];
+    const r = p.y / p.x;
+    return k.set === 'here' ? (
+      <>
+        <b>{tr('Line item {n} of {m}', { n: k.i + 1, m: pts.length })}</b>
+        <TipRow color="var(--gold-hi)" label={tr("Bidder B against the winner's price")} value={<bdi className="num">{r >= 1 ? '+' : ''}{fmtPct(r - 1, 1)}</bdi>} />
+      </>
+    ) : (
+      <>
+        <b>{tr('Typical independent bids')}</b>
+        <TipRow color="var(--n-1)" label={tr("Second bid against the winner's price")} value={<bdi className="num">{r >= 1 ? '+' : ''}{fmtPct(r - 1)}</bdi>} />
+      </>
+    );
+  };
+  const summary = (
+    <>
+      <b>{tr('{n} line items', { n: pts.length })}</b>
+      <TipRow color="var(--gold-hi)" label={tr('Bidder B above the winner')} value={<bdi className="num">+{fmtPct(HERO.ratioB - 1, 1)}</bdi>} />
+      <TipRow label={tr('Correlation')} value={<bdi className="num">{HERO.corr}</bdi>} />
+    </>
+  );
   return (
     <div ref={ref} className="chart" style={{ height: h }}>
       {w > 0 && (
-        <svg width={w} height={h} role="img" aria-label={tr('Scatter of unit prices: bidder B against bidder A')}>
+        <svg
+          width={w}
+          height={h}
+          role="img"
+          tabIndex={0}
+          className="tf-scatter"
+          aria-label={tr('Scatter of unit prices: bidder B against bidder A')}
+          onMouseMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            const k = near(e.clientX - box.left, e.clientY - box.top);
+            setHot(k);
+            if (k) tip.at(e, readout(k));
+            else tip.hide();
+          }}
+          onMouseLeave={() => {
+            setHot(null);
+            tip.hide();
+          }}
+          onFocus={(e) => tip.over(e.currentTarget, summary)}
+          onBlur={tip.hide}
+        >
           <line x1={pad.l} x2={w - pad.r} y1={h - pad.b} y2={h - pad.b} className="axis" />
           <line x1={pad.l} x2={pad.l} y1={pad.t} y2={h - pad.b} className="axis" />
           <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} className="grid" strokeDasharray="3 4" />
@@ -641,6 +764,16 @@ function LineItemScatter() {
           {pts.map((p, i) => (
             <circle key={i} cx={x(p.x)} cy={y(p.y)} r={2.3} fill="var(--gold-hi)" opacity={0.95} />
           ))}
+          {hot && (
+            <circle
+              cx={x((hot.set === 'here' ? pts : cloud)[hot.i].x)}
+              cy={y((hot.set === 'here' ? pts : cloud)[hot.i].y)}
+              r={6}
+              fill="none"
+              stroke={hot.set === 'here' ? 'var(--gold-hi)' : 'var(--text-2)'}
+              strokeWidth={2}
+            />
+          )}
           <text x={w - pad.r} y={h - 8} className="tick" textAnchor="end">
             {tr("Winner's unit price →")}
           </text>
@@ -649,6 +782,7 @@ function LineItemScatter() {
           </text>
         </svg>
       )}
+      {tip.el}
       <div className="legend fig-legend">
         <span>
           <i style={{ background: 'var(--gold-hi)', borderRadius: '50%' }} />
@@ -669,6 +803,7 @@ function LineItemScatter() {
 
 function Comparables() {
   const [ref, { w }] = useSize<HTMLDivElement>();
+  const tip = useChartTip();
   const h = 210;
   const pad = { l: 14, r: 22, t: 60, b: 44 };
   const lo = 80;
@@ -695,13 +830,39 @@ function Comparables() {
             {tr('benchmark')}
           </text>
           {HERO.comparables.map((v, i) => (
-            <circle key={i} cx={x(v)} cy={cy + ((i % 3) - 1) * 7} r={4.5} fill="var(--n-3)" opacity={0.85} stroke="var(--surface)" strokeWidth={1.5} />
+            <g
+              key={i}
+              className="tf-mark"
+              {...markProps<SVGGElement>(tip, () => (
+                <>
+                  <b>{tr('Comparable contract {n} of {m}', { n: i + 1, m: HERO.comparables.length })}</b>
+                  <TipRow color="var(--n-3)" label={tr('Cost per MVA, benchmark = 100')} value={<bdi className="num">{v}</bdi>} />
+                  <TipRow label={tr('This tender against it')} value={<bdi className="num">+{fmtPct(here / v - 1)}</bdi>} />
+                </>
+              ), { label: tr('Comparable contract {n} of {m}', { n: i + 1, m: HERO.comparables.length }) })}
+            >
+              <circle cx={x(v)} cy={cy + ((i % 3) - 1) * 7} r={9} fill="transparent" />
+              <circle cx={x(v)} cy={cy + ((i % 3) - 1) * 7} r={4.5} fill="var(--n-3)" opacity={0.85} stroke="var(--surface)" strokeWidth={1.5} />
+            </g>
           ))}
           <text x={x(88)} y={cy - 24} className="tick" textAnchor="start">
             {tr('12 comparable contracts')}
           </text>
           <line x1={x(here)} x2={x(here)} y1={cy - 26} y2={cy + 14} stroke="var(--sev-critical)" strokeWidth={1.5} />
-          <circle cx={x(here)} cy={cy} r={7} fill="var(--sev-critical)" stroke="var(--surface)" strokeWidth={2} />
+          <g
+            className="tf-mark"
+            {...markProps<SVGGElement>(tip, () => (
+              <>
+                <b>{tr('This tender')}</b>
+                <TipRow color="var(--sev-critical)" label={tr('Cost per MVA, benchmark = 100')} value={<bdi className="num">{here}</bdi>} />
+                <TipRow label={tr('Above the benchmark')} value={<bdi className="num">+{fmtPct(here / 100 - 1)}</bdi>} />
+                <TipRow label={tr('Above the dearest comparable')} value={<bdi className="num">+{fmtPct(here / Math.max(...HERO.comparables) - 1)}</bdi>} />
+              </>
+            ), { label: tr('This tender') })}
+          >
+            <circle cx={x(here)} cy={cy} r={12} fill="transparent" />
+            <circle cx={x(here)} cy={cy} r={7} fill="var(--sev-critical)" stroke="var(--surface)" strokeWidth={2} />
+          </g>
           <text x={x(here)} y={cy - 46} className="val" textAnchor="middle" style={{ fill: 'var(--text)', fontSize: 12 }}>
             {tr('This tender')}
           </text>
@@ -710,6 +871,7 @@ function Comparables() {
           </text>
         </svg>
       )}
+      {tip.el}
     </div>
   );
 }
@@ -811,47 +973,111 @@ function Evidence() {
 
 /** The three bidders and what they share: a small, hand-placed excerpt of the network, with the record behind each link. */
 function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
-  const N = { A: [52, 44], B: [164, 118], C: [276, 44], dir: [80, 132], addr: [150, 30], phone: [244, 132] } as const;
-  const edge = (a: keyof typeof N, b: keyof typeof N) => <line x1={N[a][0]} y1={N[a][1]} x2={N[b][0]} y2={N[b][1]} />;
+  /* the two shared-detail boxes sit outside the second bidder's name, so no label runs under a box */
+  const N = { A: [52, 44], B: [164, 118], C: [276, 44], dir: [62, 132], addr: [150, 30], phone: [266, 132] } as const;
+  type K = keyof typeof N;
+  const LINKS: [K, K][] = [['A', 'dir'], ['B', 'dir'], ['A', 'addr'], ['B', 'addr'], ['B', 'phone'], ['C', 'phone']];
+  const tip = useChartTip();
+  const [hot, setHot] = useState<K | null>(null);
+  const touches = (k: K) => hot != null && (hot === k || LINKS.some(([a, b]) => (a === hot && b === k) || (b === hot && a === k)));
   const ring = RINGS[0];
+  const SHARED: [K, string, string, string, string][] = [
+    ['dir', tr('Director'), L('H. J. A.', 'ح. ج. ع.'), tr('Bidders A and B'), tr('Company registry')],
+    ['addr', tr('Address'), L('Al-Ashar', 'العشّار'), tr('Bidders A and B'), tr('Company registry')],
+    ['phone', tr('Phone'), '•• 4471', tr('Bidders B and C'), tr('Bid forms')],
+  ];
+  /* the short trading name, as a reader would say it */
+  const SHORT: Record<'A' | 'B' | 'C', string> = { A: L('Zaqurah Power', 'زقورة'), B: L('Sawari Al-Khaleej', 'صواري الخليج'), C: L('Barq Al-Janoub', 'برق الجنوب') };
+  /* a mark lights its links while its readout is open, from the pointer or the keyboard */
+  const mark = (k: K, node: () => ReactNode, label: string, onSelect?: () => void) => {
+    const m = markProps<SVGGElement>(tip, node, { label, onSelect });
+    const off = () => {
+      setHot(null);
+      tip.hide();
+    };
+    return {
+      ...m,
+      onMouseEnter: (e: MouseEvent<SVGGElement>) => {
+        setHot(k);
+        m.onMouseEnter(e);
+      },
+      onFocus: (e: FocusEvent<SVGGElement>) => {
+        setHot(k);
+        m.onFocus(e);
+      },
+      onMouseLeave: off,
+      onBlur: off,
+    };
+  };
   return (
     <Panel id="ev-parties" className="tf-card" serif title={<Ev id="parties">{tr('Bidder relationships')}</Ev>} sub={tr('3 bidders · 1 connected group')} right={<AiTag kind="graph" />}>
       <div className="tf-parties">
         <div className="tf-graph" data-ev="linked">
-          <svg className="mini-graph" viewBox="0 0 328 170" role="img" aria-label={tr('Bidders A and B share a director and an address; B and C share a phone number')}>
+          <svg className={`mini-graph ${hot ? 'has-hot' : ''}`} viewBox="0 0 328 170" role="group" aria-label={tr('Bidders A and B share a director and an address; B and C share a phone number')}>
             <g className="mg-edges">
-              {edge('A', 'dir')}
-              {edge('B', 'dir')}
-              {edge('A', 'addr')}
-              {edge('B', 'addr')}
-              {edge('B', 'phone')}
-              {edge('C', 'phone')}
+              {LINKS.map(([a, b]) => (
+                <line key={a + b} x1={N[a][0]} y1={N[a][1]} x2={N[b][0]} y2={N[b][1]} className={hot === a || hot === b ? 'on' : ''} />
+              ))}
             </g>
-            {(['A', 'B', 'C'] as const).map((k) => (
-              <g key={k} transform={`translate(${N[k][0]} ${N[k][1]})`} className="mg-co">
-                <circle r={17} />
-                <text dy="0.36em">{letter(k)}</text>
-                <text className="mg-name" y={k === 'B' ? 32 : -24}>
-                  {HERO.bids.find((b) => b.id === k)!.name.split(' ').slice(0, 2).join(' ')}
-                </text>
-              </g>
-            ))}
-            {(
-              [
-                ['dir', tr('Director'), L('H. J. A.', 'ح. ج. ع.')],
-                ['addr', tr('Address'), L('Al-Ashar', 'العشّار')],
-                ['phone', tr('Phone'), '•• 4471'],
-              ] as [keyof typeof N, string, string][]
-            ).map(([k, a, b]) => (
-              <g key={k} transform={`translate(${N[k][0]} ${N[k][1]})`} className="mg-at">
+            {(['A', 'B', 'C'] as const).map((k) => {
+              const bid = HERO.bids.find((x) => x.id === k)!;
+              return (
+                <g
+                  key={k}
+                  transform={`translate(${N[k][0]} ${N[k][1]})`}
+                  className={`mg-co ${touches(k) ? 'on' : ''}`}
+                  {...mark(
+                    k,
+                    () => (
+                      <>
+                        <b>{bid.name}</b>
+                        <TipRow label={tr('Bid price')} value={<bdi className="num">{bid.price.toFixed(1)}</bdi>} />
+                        <TipRow label={tr('Registered')} value={bid.registered} />
+                        <TipRow label={tr('Result')} value={bid.result} />
+                        <div className="tip-act">{tr('Open in the supplier network')}</div>
+                      </>
+                    ),
+                    bid.name,
+                    onOpenNetwork,
+                  )}
+                >
+                  <circle r={22} className="mg-hit" />
+                  <circle r={17} />
+                  <text dy="0.36em">{letter(k)}</text>
+                  <text className="mg-name" y={k === 'B' ? 32 : -24}>
+                    {SHORT[k]}
+                  </text>
+                </g>
+              );
+            })}
+            {SHARED.map(([k, a, b, who, src]) => (
+              <g
+                key={k}
+                transform={`translate(${N[k][0]} ${N[k][1]})`}
+                className={`mg-at ${touches(k) ? 'on' : ''}`}
+                {...mark(
+                  k,
+                  () => (
+                    <>
+                      <b>
+                        {a} · {b}
+                      </b>
+                      <TipRow label={tr('Shared by')} value={who} />
+                      <TipRow label={tr('Source')} value={src} />
+                    </>
+                  ),
+                  `${a} ${b}`,
+                )}
+              >
                 <rect x={-36} y={-17} width={72} height={34} rx={8} />
                 <text y={-3}>{a}</text>
-                <text y={10} className="s">
+                <text y={10} className={`s ${k === 'phone' ? 'ltr' : ''}`}>
                   {b}
                 </text>
               </g>
             ))}
           </svg>
+          {tip.el}
           <p className="mg-note">
             <Rich text={tr('The winner **A** and the second bidder **B** share a director and an address. **B** and **C** list the same phone number. All three belong to a group of four firms with five awards since March 2025; this recommendation would be the sixth.')} />
           </p>
@@ -908,6 +1134,7 @@ function SummaryFile({
   const k = CONTRACTS.find((x) => x.tenderId === t.id);
   const asked = requested.includes(t.id); // a case was requested from this record
   const max = Math.max(...rec.drivers.map((d) => d.pts));
+  const tip = useChartTip();
   const added = rec.drivers.reduce((a, d) => a + d.pts, 0);
   const facts = [
     { label: tr('Procurement method'), v: rec.method },
@@ -931,7 +1158,17 @@ function SummaryFile({
               const ind = indicatorById(d.id);
               return (
                 <li key={d.id}>
-                  <div className="as-row">
+                  <div
+                    className="as-row"
+                    {...markProps<HTMLDivElement>(tip, () => (
+                      <>
+                        <b>{ind.name}</b>
+                        <TipRow color="var(--gold-hi)" label={tr('Points added')} value={<bdi className="num">+{d.pts}</bdi>} />
+                        <TipRow label={tr('Share of the indicator points')} value={<bdi className="num">{fmtPct(d.pts / added)}</bdi>} />
+                        <TipRow label={tr('Method')} value={METHOD_LABEL[ind.method]} />
+                      </>
+                    ), { label: ind.name })}
+                  >
                     <span className="as-name">
                       <b>{ind.name}</b>
                       <span>{d.note}</span>
@@ -955,6 +1192,7 @@ function SummaryFile({
             </span>
             <Score value={rec.base + added} size={24} />
           </footer>
+          {tip.el}
         </div>
 
         <div className="panel as-card as-stake">

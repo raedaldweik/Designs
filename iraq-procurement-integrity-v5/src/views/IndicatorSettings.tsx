@@ -2,7 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { ArrowLeft, Check, ChevronDown, ChevronUp, Info, RotateCcw, Send, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { Drawer } from '../components/Drawer';
 import { LineChart } from '../components/charts/LineChart';
-import { AiTag, SimTag, type AiKind } from '../components/ui';
+import { AiTag, type AiKind } from '../components/ui';
 import { COMMITTEE } from '../data/fabric';
 import { backtest, INDICATORS, METHOD_LABEL, PHASE_LABEL, settingOf, type Method, type Setting } from '../data/indicators';
 import { arCount, fmtInt, fmtPct, stamp } from '../lib/format';
@@ -139,6 +139,11 @@ export function IndicatorSettings({
     return out;
   }, [s]);
   const curve = xs.map((v) => backtest(id, v).alerts);
+  // the alerts officers upheld at each threshold, on the same count axis
+  const kept = xs.map((v) => {
+    const b = backtest(id, v);
+    return Math.round(b.alerts * b.upheld);
+  });
   const yMax = Math.ceil(Math.max(...curve) / 100) * 100;
   const lost = Math.max(0, Math.round(live.alerts * live.upheld - next.alerts * next.upheld));
   const delta = next.alerts - live.alerts;
@@ -259,6 +264,7 @@ export function IndicatorSettings({
         </div>
         <h3>{i.name}</h3>
         <p className="is-what">{i.what}</p>
+        {i.note && <p className="is-def">{i.note}</p>}
 
         {pending && (
           <div className="is-pending">
@@ -289,7 +295,7 @@ export function IndicatorSettings({
         <section className="is-block">
           <h4>
             {tr('Back-test on 2026 records')}
-            <SimTag label={tr('Illustrative')} />
+            <span className="is-h-note">{tr('Illustrative')}</span>
           </h4>
           <table className="is-test">
             <thead>
@@ -343,7 +349,10 @@ export function IndicatorSettings({
             <LineChart
               label={tr('Alerts the indicator would have raised in 2026 at each threshold')}
               xs={xs}
-              lines={[{ key: 'alerts', label: tr('Alerts raised'), color: 'var(--gold)', values: curve }]}
+              lines={[
+                { key: 'alerts', label: tr('Alerts raised'), color: 'var(--gold)', values: curve },
+                { key: 'upheld', label: tr('Upheld on review'), color: 'var(--text-2)', values: kept, dashed: true },
+              ]}
               yMax={yMax}
               yFmt={(v) => fmtInt(v)}
               xFmt={(v) => show(v)}

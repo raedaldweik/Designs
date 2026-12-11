@@ -117,14 +117,14 @@
 .nw-node.loose.on {
   opacity: 0.8;
 }
-.nw-node.pinned :is(circle, rect) {
+.nw-node.pinned > :is(circle, rect) {
   filter: drop-shadow(0 0 9px rgb(var(--gold-c) / 0.85));
 }
 .nw-node.on {
   opacity: 1;
 }
 .nw-node circle,
-.nw-node rect {
+.nw-node > rect {
   stroke-width: 1.8;
 }
 .nw-node.company circle {
@@ -140,26 +140,26 @@
   fill: var(--node-lo);
   stroke: var(--text-3);
 }
-.nw-node.tender rect {
+.nw-node.tender > rect {
   fill: var(--node-lo);
   stroke: #c9c5bb;
 }
 /* a tender with a file in the sample carries the severity of its score */
-.nw-node.tender.file rect {
+.nw-node.tender.file > rect {
   stroke-width: 2;
 }
-.nw-node.tender.file.critical rect {
+.nw-node.tender.file.critical > rect {
   stroke: var(--sev-critical);
   filter: drop-shadow(0 0 8px rgb(var(--crit-c) / 0.6));
 }
-.nw-node.tender.file.high rect {
+.nw-node.tender.file.high > rect {
   stroke: var(--sev-high);
   filter: drop-shadow(0 0 8px rgb(var(--high-c) / 0.5));
 }
 .nw-node:focus {
   outline: 0;
 }
-.nw-node:focus-visible :is(circle, rect) {
+.nw-node:focus-visible > :is(circle, rect) {
   stroke: var(--gold-hi);
   stroke-width: 3;
   filter: drop-shadow(0 0 9px rgb(var(--gold-c) / 0.85));
@@ -167,7 +167,7 @@
 .nw-node:focus-visible {
   opacity: 1;
 }
-.nw-node.person rect {
+.nw-node.person > rect {
   fill: var(--ink);
   stroke: var(--s2);
 }
@@ -192,7 +192,6 @@
 }
 .nw-label,
 .nw-sub {
-  text-anchor: middle;
   paint-order: stroke;
   stroke: rgb(var(--deep) / 0.92);
   stroke-width: 4px;
@@ -231,15 +230,54 @@
 .nw-node.loose .nw-sub {
   fill: var(--text-3);
 }
+/* a name sits on a plate, so a link that has to pass behind it stops at its edge */
+.nw-plate {
+  fill: rgb(var(--deep) / 0.74);
+  stroke: none;
+  pointer-events: none;
+}
+/* an Arabic name runs right to left and is never letter-spaced */
+.nw-name.is-ar .nw-label {
+  letter-spacing: 0;
+}
+/* a link takes the keyboard as well as the pointer */
+.nw-links > g {
+  cursor: pointer;
+}
+.nw-links > g:focus {
+  outline: 0;
+}
+.nw-links > g:focus-visible .ln {
+  opacity: 1;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 6px rgb(var(--gold-c) / 0.8));
+}
+/* the tooltip of a mark or a link opens inside the canvas, beside what it describes */
+.nw-canvas .tip.nw-tip {
+  position: absolute;
+  z-index: 6;
+  transform: none;
+  width: 240px;
+  max-width: none;
+  pointer-events: none;
+}
 
-.nw-chips {
+/* the group tabs, with the caption that says what can be selected under them */
+.nw-top {
   position: absolute;
   top: 14px;
   inset-inline-start: 14px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100% - 28px);
+}
+.nw-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  max-width: calc(100% - 28px);
 }
 .nw-chips button {
   display: inline-flex;
@@ -483,13 +521,14 @@
 }
 .rot .c {
   text-align: center;
-  width: 60px;
+  width: 56px;
 }
 .rot th.c {
   font-size: var(--fs-12);
 }
 .rot .r {
   text-align: end;
+  padding-inline-start: 10px;
 }
 .rot td {
   padding: 5px 0;
@@ -509,7 +548,7 @@
 .rot td i {
   display: inline-grid;
   place-items: center;
-  width: 46px;
+  width: 44px;
   height: 22px;
   border-radius: var(--pill);
   font-style: normal;
@@ -524,11 +563,9 @@
   color: var(--text-2);
   border: 1px dashed rgb(var(--tint) / 0.35);
 }
-.rot td i.n::before {
-  content: '';
-  width: 10px;
-  height: 1px;
-  background: var(--text-3);
+.rot td i.n {
+  font-weight: 450;
+  color: var(--text-3);
 }
 .rot td i.r {
   width: auto;
@@ -762,9 +799,6 @@
   .nw-body {
     grid-template-columns: minmax(0, 1fr) 430px;
   }
-  .rot .c {
-    width: 58px;
-  }
 }
 
 /* a tablet has no room for the graph and its panel side by side: the graph takes the width and the panel follows it */
@@ -791,6 +825,10 @@
 }
 .sr-panel {
   padding-bottom: 4px;
+}
+/* a narrow window scrolls the table sideways inside its panel, not the page */
+.sr-scroll {
+  overflow-x: auto;
 }
 .sr-table {
   width: calc(100% - 36px);
@@ -943,9 +981,11 @@
 }
 .sr-flags {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 4px;
-  max-width: 420px;
+}
+.sr-more {
+  color: var(--text-2);
 }
 .sr-go {
   width: 40px;
@@ -956,8 +996,11 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  margin: 0;
+  padding-inline: 2px;
   font-size: var(--fs-12);
   color: var(--text-2);
+  text-shadow: 0 1px 6px rgb(var(--deep) / 0.9);
 }
 .nw-hint svg {
   color: var(--gold-hi);
@@ -1044,8 +1087,48 @@
   color: var(--gold-hi);
   font-weight: 650;
 }
-@media (max-width: 1500px) {
-  .nw-hint {
-    display: none;
+
+/* ── One screen: the graph and its panel take the height under the tabs; the register's rows scroll in their panel ── */
+@media (min-width: 1181px) and (min-height: 600px) {
+  .app.is-fit .networks {
+    flex: 1 1 0;
   }
+  .app.is-fit .networks .pagehead {
+    padding-bottom: 0;
+  }
+  .app.is-fit .networks .an-tabs {
+    margin-bottom: 0;
+  }
+  .app.is-fit .nw-body {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .app.is-fit .sr-panel {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app.is-fit .sr-panel > :not(.sr-scroll) {
+    flex: none;
+  }
+  .app.is-fit .sr-scroll {
+    flex: 1 1 0;
+  }
+  .app.is-fit .sr-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: rgb(var(--pane) / 0.94);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+}
+.pv-ring {
+  display: inline-flex;
+  border-radius: 50%;
+}
+.pv-ring:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
 }

@@ -64,7 +64,7 @@ export const TOTALS = {
   /** awards recommended but not yet signed, with a score of 70 or more */
   pausable: 23,
   pausableValue: 612,
-  /** awards paused, re-tendered or repriced after review, 2026 to date */
+  /** awards held, re-tendered or repriced after review, 2026 to date */
   protectedValue: 412,
   avgBidders: sum((m) => m.avgBidders * m.tenders) / sum((m) => m.tenders),
   singleBid: sum((m) => m.singleBid * m.tenders) / sum((m) => m.tenders),
@@ -74,15 +74,32 @@ export const TOTALS = {
 
 export const METHODS = [L('Open tender', 'مناقصة عامة'), L('Limited invitation', 'مناقصة محدودة'), L('Direct invitation', 'دعوة مباشرة'), L('Single source', 'العطاء الواحد')];
 
-/** Flagged value by month and indicator family, IQD bn. Sums to TOTALS.flaggedValue. */
-export const MONTHS = [L('Jan', 'ك2'), L('Feb', 'شباط'), L('Mar', 'آذار'), L('Apr', 'نيسان'), L('May', 'أيار'), L('Jun', 'حزيران'), L('Jul', 'تموز'), L('Aug', 'آب'), L('Sep', 'أيلول'), L('Oct', 'ت1'), L('Nov', 'ت2')];
+/** Flagged value by month and indicator family, IQD bn, January to the brief's date: December is the month in progress. */
+export const MONTHS = [L('Jan', 'ك2'), L('Feb', 'شباط'), L('Mar', 'آذار'), L('Apr', 'نيسان'), L('May', 'أيار'), L('Jun', 'حزيران'), L('Jul', 'تموز'), L('Aug', 'آب'), L('Sep', 'أيلول'), L('Oct', 'ت1'), L('Nov', 'ت2'), L('Dec', 'ك1')];
+/** the month still running, and how far it runs */
+export const MONTH_TO_DATE = { at: 11, label: L('to 9 Dec', 'حتى 9 ك1') };
 export const FAMILIES = [L('Competition', 'المنافسة'), L('Pricing', 'التسعير'), L('Connected parties', 'الأطراف المرتبطة'), L('Contract and payment', 'العقود والصرف')];
+/** Sums to TOTALS.flaggedValue, so the twelve columns add up to the 2026 figure on every screen. */
 export const FLAGGED_BY_MONTH: number[][] = (() => {
   const shape = [0.066, 0.071, 0.078, 0.083, 0.088, 0.086, 0.092, 0.097, 0.104, 0.112, 0.123];
   const fam = [0.36, 0.27, 0.15, 0.22];
   const rows = shape.map((s, i) => fam.map((f, j) => Math.round(TOTALS.flaggedValue * s * (f + ((i * 7 + j * 3) % 5) * 0.006 - 0.012))));
-  // put the rounding remainder on the last month so the chart total equals the headline
-  const diff = TOTALS.flaggedValue - rows.flat().reduce((a, b) => a + b, 0);
-  rows[rows.length - 1][0] += diff;
+  rows[rows.length - 1][0] += TOTALS.flaggedValue - rows.flat().reduce((a, b) => a + b, 0);
+  // December to the 9th, at November's rate
+  rows.push(rows[10].map((v) => Math.round((v * 9) / 30)));
+  // January to May make room for it, so the two periods compared in Change analysis keep their totals
+  const over = rows.flat().reduce((a, b) => a + b, 0) - TOTALS.flaggedValue;
+  const early = rows.slice(0, 5).flat().reduce((a, b) => a + b, 0);
+  for (let i = 0; i < 5; i++) rows[i] = rows[i].map((v) => Math.round((v * (early - over)) / early));
+  rows[0][0] += TOTALS.flaggedValue - rows.flat().reduce((a, b) => a + b, 0);
   return rows;
 })();
+/** The months the 12-month index trend runs over; the last is the index today. */
+export const TREND_LABELS = MONTHS.map((m, i) => (i === 11 ? L('Dec 2026, to date', 'ك1 2026، حتى الآن') : `${m} 2026`));
+
+/** Ministries that buy similar things, compared with each other when the scorecard is set to like for like. */
+export const PEERS = [
+  { id: 'works', label: L('Infrastructure and energy', 'البنى التحتية والطاقة'), ids: ['moe', 'moo', 'moch', 'mowr', 'mot', 'moc'] },
+  { id: 'goods', label: L('Goods and services', 'السلع والخدمات'), ids: ['moh', 'motr', 'moed', 'mohe', 'moim', 'moa'] },
+];
+export const peerOf = (id: string) => PEERS.find((p) => p.ids.includes(id)) ?? PEERS[0];

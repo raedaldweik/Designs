@@ -1,21 +1,30 @@
-import { useState } from 'react';
-import { useSize, useTip } from '../ui';
+import { useState, type KeyboardEvent } from 'react';
+import { useSize } from '../ui';
 import { tr } from '../../lib/i18n';
+import { TipRow, useChartTip } from './tip';
 
 export type Line = { key: string; label: string; color: string; values: number[]; dashed?: boolean; /** hold each value until the next point */ step?: boolean };
 
 /**
- * A small line chart on one axis, with a crosshair tooltip. Optional: a marker at one x with its values,
- * a "current" position, a horizontal reference line, values at the line ends, and points called out by name.
+ * A small line chart on one axis, with a crosshair tooltip that the arrow keys can move as well as the pointer.
+ * Optional: a marker at one x with its values, a "current" position, a horizontal reference line, values at the
+ * line ends, points called out by name, and an action for the x that is chosen.
  */
 export function LineChart({
-  xs, lines, yMin = 0, yMax, yFmt, xFmt, xTicks, xTickFmt, xTitle, height = 240, mark, base, baseLabel, hline, endLabels, notes, label,
+  xs, lines, yMin = 0, yMax, yFmt, xFmt, xTicks, xTickFmt, xTitle, height = 240, mark, base, baseLabel, hline, endLabels, notes, label, fill, onSelect, selectHint,
 }: {
   xs: number[]; lines: Line[]; /** where the axis starts; 0 unless the chart says otherwise on its axis */ yMin?: number; yMax: number; yFmt: (v: number) => string; xFmt: (v: number) => string; xTicks: number[]; xTickFmt?: (v: number) => string; xTitle?: string; height?: number;
-  mark?: number; base?: number; /** what the dashed baseline is called; "Current" unless given */ baseLabel?: string; hline?: { y: number; label: string; /** label at the start of the line instead of its end */ start?: boolean }; endLabels?: boolean; notes?: { x: number; y: number; label: string }[]; label: string;
+  mark?: number; base?: number; /** what the dashed baseline is called; "Current" unless given */ baseLabel?: string; hline?: { y: number; label: string; /** label at the start of the line instead of its end */ start?: boolean; /** shorter name written on the chart; the readout keeps the full label */ short?: string }; endLabels?: boolean; notes?: { x: number; y: number; label: string }[]; label: string;
+  /** take the height of the box it sits in */
+  fill?: boolean;
+  /** what choosing an x does, by click, Enter or Space */
+  onSelect?: (x: number) => void;
+  /** a line at the foot of the tooltip saying what a click does */
+  selectHint?: string;
 }) {
-  const [ref, { w }] = useSize<HTMLDivElement>();
-  const tip = useTip();
+  const [ref, { w, h: boxH }] = useSize<HTMLDivElement>();
+  height = fill ? Math.max(120, boxH) : height;
+  const tip = useChartTip();
   const [hover, setHover] = useState<number | null>(null);
   const pad = { l: 40, r: endLabels ? 48 : 14, t: 18, b: xTitle ? 44 : 28 };
   const iw = Math.max(10, w - pad.l - pad.r);
@@ -41,44 +50,60 @@ export function LineChart({
   const over = ends.length ? ends[ends.length - 1].at - (pad.t + ih) : 0;
   if (over > 0) for (let i = ends.length - 1; i >= 0; i--) ends[i].at = Math.min(ends[i].at, pad.t + ih - (ends.length - 1 - i) * 15);
   const endAt = (key: string) => ends.find((e) => e.key === key)!.at;
+
+  // the readout sits above the highest line at the chosen x, so it never covers the point it describes
+  const show = (i: number, svg: SVGSVGElement) => {
+    setHover(i);
+    const r = svg.getBoundingClientRect();
+    const top = Math.min(...lines.map((l) => y(l.values[i])), hline ? y(hline.y) : Infinity);
+    tip.at(
+      { clientX: r.left + x(xs[i]), clientY: r.top + Math.max(pad.t, top) - 6 },
+      <>
+        <b>{xFmt(xs[i])}</b>
+        {lines.map((l) => (
+          <TipRow key={l.key} color={l.color} dashed={l.dashed} label={l.label} value={yFmt(l.values[i])} />
+        ))}
+        {hline && <TipRow label={hline.label} value={yFmt(hline.y)} />}
+        {onSelect && selectHint && xs[i] !== mark && <span className="tip-act">{selectHint}</span>}
+      </>,
+    );
+  };
+  const leave = () => {
+    setHover(null);
+    tip.hide();
+  };
+  const keys = (e: KeyboardEvent<SVGSVGElement>) => {
+    const cur = hover ?? (mark !== undefined ? Math.max(0, xs.indexOf(mark)) : xs.length - 1);
+    if ((e.key === 'Enter' || e.key === ' ') && onSelect) {
+      e.preventDefault();
+      onSelect(xs[cur]);
+      return;
+    }
+    const big = e.shiftKey ? 5 : 1;
+    const to = e.key === 'ArrowRight' ? cur + big : e.key === 'ArrowLeft' ? cur - big : e.key === 'Home' ? 0 : e.key === 'End' ? xs.length - 1 : null;
+    if (to === null) return;
+    e.preventDefault();
+    show(Math.max(0, Math.min(xs.length - 1, to)), e.currentTarget);
+  };
   return (
-    <div ref={ref} className="chart an-chart" style={{ height }}>
-      {w > 0 && (
+    <div ref={ref} className={`chart an-chart ${fill ? 'is-fill' : ''}`} style={fill ? undefined : { height }}>
+      {w > 0 && height > 0 && (
         <svg
           width={w}
           height={height}
           role="img"
           aria-label={label}
+          tabIndex={0}
+          className={onSelect ? 'is-act' : undefined}
           onMouseMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
-            const i = Math.max(0, Math.min(xs.length - 1, Math.round(((e.clientX - r.left - pad.l) / iw) * (xs.length - 1))));
-            setHover(i);
-            tip.show(
-              e,
-              <>
-                <b>{xFmt(xs[i])}</b>
-                {lines.map((l) => (
-                  <div className="tip-row" key={l.key}>
-                    <span>
-                      <i className="tip-dot" style={{ background: l.color }} />
-                      {l.label}
-                    </span>
-                    <span>{yFmt(l.values[i])}</span>
-                  </div>
-                ))}
-                {hline && (
-                  <div className="tip-row">
-                    <span>{hline.label}</span>
-                    <span>{yFmt(hline.y)}</span>
-                  </div>
-                )}
-              </>,
-            );
+            show(Math.max(0, Math.min(xs.length - 1, Math.round(((e.clientX - r.left - pad.l) / iw) * (xs.length - 1)))), e.currentTarget);
           }}
-          onMouseLeave={() => {
-            setHover(null);
-            tip.hide();
-          }}
+          onMouseLeave={leave}
+          onFocus={(e) => show(mark !== undefined ? Math.max(0, xs.indexOf(mark)) : xs.length - 1, e.currentTarget)}
+          onBlur={leave}
+          onKeyDown={keys}
+          onClick={onSelect && hover !== null ? () => onSelect(xs[hover]) : undefined}
         >
           {ticks.map((t) => (
             <g key={t}>
@@ -102,7 +127,7 @@ export function LineChart({
             <g>
               <line x1={pad.l} x2={w - pad.r} y1={y(hline.y)} y2={y(hline.y)} className="an-ref" />
               <text x={hline.start ? pad.l + 4 : w - pad.r} y={y(hline.y) - 6} className="an-ref-label" textAnchor={hline.start ? 'start' : 'end'}>
-                {hline.label} · {yFmt(hline.y)}
+                {hline.short ?? hline.label} · {yFmt(hline.y)}
               </text>
             </g>
           )}
@@ -154,7 +179,14 @@ export function LineChart({
                 </g>
               );
             })}
-          {hover !== null && <line x1={x(xs[hover])} x2={x(xs[hover])} y1={pad.t} y2={pad.t + ih} className="an-cross" />}
+          {hover !== null && (
+            <g className="an-hover">
+              <line x1={x(xs[hover])} x2={x(xs[hover])} y1={pad.t} y2={pad.t + ih} className="an-cross" />
+              {lines.map((l) => (
+                <circle key={l.key} cx={x(xs[hover])} cy={y(l.values[hover])} r={3.5} fill={l.color} className="an-dot" />
+              ))}
+            </g>
+          )}
         </svg>
       )}
       {tip.el}
@@ -162,9 +194,10 @@ export function LineChart({
   );
 }
 
-export function Legend({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) {
+/** A chart's key, kept in its panel's head. Lines by default; boxes for bars and areas. */
+export function Legend({ items, box }: { items: { label: string; color: string; dashed?: boolean }[]; box?: boolean }) {
   return (
-    <span className="an-legend">
+    <span className={`an-legend ${box ? 'box' : ''}`}>
       {items.map((i) => (
         <span key={i.label}>
           <i className={i.dashed ? 'dashed' : ''} style={{ color: i.color }} />

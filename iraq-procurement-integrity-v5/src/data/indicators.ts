@@ -3,7 +3,7 @@ import { L } from '../lib/i18n';
 /** The indicator library: what the platform looks for, at which stage, and by which method. Counts are synthetic. */
 export type Method = 'rule' | 'stat' | 'ml' | 'graph' | 'genai';
 export type Phase = 'Planning' | 'Tender' | 'Evaluation' | 'Award' | 'Contract' | 'Payment';
-export type Indicator = { id: string; name: string; phase: Phase; method: Method; count: number; what: string };
+export type Indicator = { id: string; name: string; phase: Phase; method: Method; count: number; what: string; /** how a term in the definition is measured, where it needs saying */ note?: string };
 
 export const PHASES: Phase[] = ['Planning', 'Tender', 'Evaluation', 'Award', 'Contract', 'Payment'];
 export const PHASE_LABEL: Record<Phase, string> = {
@@ -34,7 +34,8 @@ export const INDICATORS: Indicator[] = [
   { id: 'sanction', name: L('Sanctions or PEP match', 'تطابق مع قوائم العقوبات'), phase: 'Award', method: 'ml', count: 19, what: L('An owner or director matches a sanctions or politically exposed persons list', 'مالك أو مدير يرد اسمه في قائمة عقوبات أو في قائمة الأشخاص المعرّضين سياسياً') },
   { id: 'amend', name: L('Amendment creep', 'تضخّم بالملاحق'), phase: 'Contract', method: 'stat', count: 352, what: L('Contract value grows through variation orders', 'قيمة العقد تزداد بأوامر التغيير') },
   { id: 'extend', name: L('Repeated time extensions', 'تمديدات متكررة للمدة'), phase: 'Contract', method: 'rule', count: 208, what: L('Completion date extended more than once without delay penalties', 'تمديد مدة الإنجاز أكثر من مرة من دون غرامات تأخيرية') },
-  { id: 'prepay', name: L('Payment ahead of delivery', 'صرف يسبق الإنجاز'), phase: 'Payment', method: 'rule', count: 192, what: L('Payments released before milestones are certified', 'مبالغ تُصرف قبل تأييد إنجاز المراحل') },
+  { id: 'prepay', name: L('Payment ahead of delivery', 'صرف يسبق الإنجاز'), phase: 'Payment', method: 'rule', count: 192, what: L('Payment requested or released ahead of verified progress', 'مبلغ يُطلب صرفه أو يُصرف بما يسبق الإنجاز المتحقَّق منه'),
+    note: L('Verified progress is the lower of two figures: progress certified by the resident engineer and progress seen in satellite imagery. Where the works cannot be seen from above, certified progress is used.', 'الإنجاز المتحقَّق منه هو الأدنى بين رقمين: الإنجاز المؤيَّد من المهندس المقيم والإنجاز الظاهر في الصور الفضائية. وحيث لا تظهر الأعمال من الأعلى يُعتمد الإنجاز المؤيَّد وحده.') },
   { id: 'dupinv', name: L('Duplicate invoice', 'قائمة تجارية مكرّرة'), phase: 'Payment', method: 'rule', count: 76, what: L('The same invoice number, amount or date appears in more than one claim', 'رقم القائمة أو مبلغها أو تاريخها يتكرر في أكثر من معاملة صرف') },
   { id: 'acct', name: L('Bank account changed before payment', 'تغيير الحساب المصرفي قبل الصرف'), phase: 'Payment', method: 'rule', count: 23, what: L('Payee account details change shortly before a large payment', 'بيانات حساب المستفيد تتغيّر قبيل صرف مبلغ كبير') },
   { id: 'staff', name: L('Supplier linked to an employee', 'مجهّز مرتبط بموظف'), phase: 'Payment', method: 'graph', count: 31, what: L('A supplier shares a phone, address or account with a staff member', 'المجهّز يشترك مع أحد الموظفين في هاتف أو عنوان أو حساب') },
@@ -116,7 +117,7 @@ const SETTINGS: Record<string, Setting> = {
   sanction: S(L('Name match score, at least', 'درجة تطابق الاسم، لا تقل عن'), '', 70, 99, 90, 'down'),
   amend: S(L('Growth over the signed value, at least', 'الزيادة على قيمة العقد عند التوقيع، لا تقل عن'), PCT, 10, 50, 20, 'down', 5),
   extend: S(L('Extensions without a delay penalty, at least', 'تمديدات من دون غرامة تأخيرية، لا تقل عن'), '', 1, 5, 2, 'down'),
-  prepay: S(L('Paid ahead of certified progress by at least', 'المصروف يسبق الإنجاز المؤيَّد بنقاط مئوية لا تقل عن'), L('points', ''), 5, 40, 10, 'down', 5),
+  prepay: S(L('Paid or claimed ahead of verified progress by at least', 'المصروف أو المطلوب صرفه يسبق الإنجاز المتحقَّق منه بنقاط مئوية لا تقل عن'), L('points', ''), 5, 40, 10, 'down', 5),
   dupinv: S(L('Invoice fields that must match, at least', 'حقول القائمة التي يجب أن تتطابق، لا تقل عن'), '', 2, 4, 3, 'down'),
   acct: S(L('Days between the change and the payment, at most', 'الأيام بين التغيير والصرف، لا تزيد على'), L('days', ''), 3, 60, 14, 'up'),
   staff: S(L('Shared details, at least', 'البيانات المشتركة، لا تقل عن'), '', 1, 3, 1, 'down'),

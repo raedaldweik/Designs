@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Bell, ChartColumn, FileSearch, Gavel, Layers, Radar, ReceiptText, Sparkles, Waypoints } from 'lucide-react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { Landing } from './views/Landing';
 import { Oversight } from './views/Oversight';
 import { Tenders } from './views/Tenders';
@@ -14,10 +15,12 @@ import { Assistant } from './components/Assistant';
 import { Emblem } from './components/ministry';
 import { Clock, LangButton } from './components/ui';
 import { APPROVALS, REGISTER } from './data/cases';
+import { DUE_IN, duePayments } from './data/contracts';
 import { HERO_ID, tenderById } from './data/tenders';
-import { arCount } from './lib/format';
+import { arCount, daysLong, iqd } from './lib/format';
 import { AR, L, tr } from './lib/i18n';
-import { OFFICER, SessionContext, type Session } from './lib/session';
+import { demoNow } from './lib/now';
+import { OFFICER, SessionContext, useSession, type Session } from './lib/session';
 
 export type Tab = 'home' | 'oversight' | 'tender' | 'contracts' | 'networks' | 'cases' | 'analytics' | 'fabric' | 'brief';
 export type Section = Exclude<Tab, 'home' | 'brief'>;
@@ -73,6 +76,100 @@ const toHash = (t: Tab, id?: string | null, sub?: string | null, q?: Query) => {
   return `#${t}${id ? `/${id}` : ''}${id && sub ? `/${sub}` : ''}${qs}`;
 };
 
+/** A link opens in place on a plain click; with a modifier key it keeps the browser's own behaviour (new tab, new window). */
+function follow(e: ReactMouseEvent, go: () => void) {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  go();
+}
+
+/** What is waiting on the officer: the decisions on the open case and the payment requests due soonest. */
+function Inbox({ pending, onCase, onRequest }: { pending: number; onCase: () => void; onRequest: (id: string) => void }) {
+  const { rulings, holds } = useSession();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const due = duePayments(holds, 2);
+  const waiting = APPROVALS.filter((a) => !rulings[a.id]);
+  const n = pending + due.length;
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  const label = n === 0 ? tr('Nothing waiting on you') : AR ? `${arCount(n, 'بند واحد', 'بندان', 'بنود', 'بنداً')} بانتظارك` : `${n} ${n === 1 ? 'item' : 'items'} waiting on you`;
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <div className="inbox" ref={box}>
+      <button className="bar-btn icon" aria-haspopup="true" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((o) => !o)}>
+        <Bell size={17} />
+        {n > 0 && <span className="dot num">{n}</span>}
+      </button>
+      {open && (
+        <div className="inbox-menu panel" role="group" aria-label={tr('Waiting on you')}>
+          <header>
+            <b>{tr('Waiting on you')}</b>
+            <span>{label}</span>
+          </header>
+          <section>
+            <h3>
+              {decisionsWaiting(pending)}
+              <span className="mono">{REGISTER[0].id}</span>
+            </h3>
+            {waiting.length > 0 && <p className="inbox-due">{tr('Before the objection period closes on 12 Dec')}</p>}
+            {waiting.length ? (
+              <ul>
+                {waiting.map((a) => (
+                  <li key={a.id}>
+                    <button onClick={pick(onCase)}>
+                      <span>
+                        <b>{a.title}</b>
+                      </span>
+                      <ArrowRight size={13} className="flip" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="inbox-none">{tr('Every decision on this case is taken.')}</p>
+            )}
+          </section>
+          <section>
+            <h3>{tr('Payment requests due for release')}</h3>
+            {due.length ? (
+              <ul>
+                {due.map((r) => (
+                  <li key={r.id}>
+                    <button onClick={pick(() => onRequest(r.id))}>
+                      <span>
+                        <b>{r.title}</b>
+                        <small>
+                          <bdi className="mono">{r.id}</bdi> · {iqd(r.amount)} · {AR ? `خلال ${arCount(DUE_IN[r.id], 'يوم واحد', 'يومين', 'أيام', 'يوماً')}` : tr('due in {d}', { d: daysLong(DUE_IN[r.id]) })}
+                        </small>
+                      </span>
+                      <ArrowRight size={13} className="flip" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="inbox-none">{tr('No flagged request is due this week.')}</p>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The sections. A gold outline slides to the current one. */
 function Nav({ tab, go }: { tab: Tab; go: (t: Tab) => void }) {
   const ref = useRef<HTMLElement>(null);
@@ -93,10 +190,10 @@ function Nav({ tab, go }: { tab: Tab; go: (t: Tab) => void }) {
     <nav className="nav" ref={ref} aria-label={tr('Sections')}>
       {thumb && <span className="nav-thumb" style={thumb} />}
       {SECTIONS.map((s) => (
-        <button key={s.id} aria-current={tab === s.id ? 'page' : undefined} onClick={() => go(s.id)} title={s.title}>
+        <a key={s.id} href={toHash(s.id)} aria-current={tab === s.id ? 'page' : undefined} onClick={(e) => follow(e, () => go(s.id))} title={s.title}>
           <s.icon size={16} strokeWidth={1.9} />
           <span>{s.label}</span>
-        </button>
+        </a>
       ))}
     </nav>
   );
@@ -164,20 +261,41 @@ export default function App() {
   const [route, setRoute] = useState(readHash);
   const { tab, id, sub, q } = route;
   const [rulings, setRulings] = useState<Session['rulings']>({});
+  const [log, setLog] = useState<Session['log']>([]);
   const [holds, setHolds] = useState<Session['holds']>({});
+  const [payLog, setPayLog] = useState<Session['payLog']>([]);
   const [requested, setRequested] = useState<string[]>([]);
   const session = useMemo<Session>(
     () => ({
       rulings,
+      log,
       holds,
+      payLog,
       requested,
-      rule: (rid, r) => setRulings((x) => ({ ...x, [rid]: r })),
-      unrule: (rid) => setRulings((x) => without(x, rid)),
-      hold: (rid, h) => setHolds((x) => ({ ...x, [rid]: h })),
-      release: (rid) => setHolds((x) => without(x, rid)),
+      rule: (rid, r) => {
+        setRulings((x) => ({ ...x, [rid]: r }));
+        setLog((x) => [...x, { rid, act: r.verdict, option: r.option, optionName: r.optionName, note: r.note, at: r.at }]);
+      },
+      // a withdrawal never removes the decision from the record: it is added after it, with its reason
+      unrule: (rid, reason) => {
+        const was = rulings[rid];
+        if (!was) return;
+        setLog((x) => [...x, { rid, act: 'withdrawn', of: was.verdict, option: was.option, optionName: was.optionName, note: reason, at: Math.max(demoNow(), was.at + 1000) }]);
+        setRulings((x) => without(x, rid));
+      },
+      hold: (rid, h) => {
+        setHolds((x) => ({ ...x, [rid]: h }));
+        setPayLog((x) => [...x, { id: rid, act: 'held', reason: h.reason, note: h.note, at: h.at }]);
+      },
+      release: (rid) => {
+        const was = holds[rid];
+        if (!was) return;
+        setPayLog((x) => [...x, { id: rid, act: 'released', reason: was.reason, note: '', at: Math.max(demoNow(), was.at + 1000) }]);
+        setHolds((x) => without(x, rid));
+      },
       request: (tid) => setRequested((x) => (x.includes(tid) ? x : [...x, tid])),
     }),
-    [rulings, holds, requested],
+    [rulings, log, holds, payLog, requested],
   );
   const [asking, setAsking] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -229,7 +347,8 @@ export default function App() {
     const next = toHash(t, tid, view, query);
     if (window.location.hash !== next) window.history.pushState(null, '', next);
     setRoute({ tab: t, id: tid ?? null, sub: (tid && view) || null, q: query ?? {} });
-    setAsking(false);
+    // the assistant stays docked while the officer moves between pages; the entrance and the brief have none
+    if (t === 'home' || t === 'brief') setAsking(false);
     if (t !== 'oversight') window.scrollTo({ top: 0 });
   }, []);
   /** Changes what the current page shows (a tab, a filter) without adding a step to the history. */
@@ -250,11 +369,15 @@ export default function App() {
 
   const pending = APPROVALS.filter((a) => !rulings[a.id]).length;
   const section = SECTIONS.find((s) => s.id === tab);
+  /* the working pages fit the window, with lists scrolling inside their panels; documents (a tender file,
+     the method, the brief) scroll as pages */
+  const fit = tab === 'oversight' || (tab === 'tender' && !id) || tab === 'contracts' || tab === 'networks' || tab === 'cases' || tab === 'analytics';
 
   // each section names the browser tab
   useEffect(() => {
-    document.title = tab === 'brief' ? `${tr('Weekly brief')} · ${tr('Procurement integrity')}` : section ? `${section.title} · ${tr('Procurement integrity')}` : tr('National procurement integrity platform');
-  }, [section, tab]);
+    const record = tab === 'tender' && id ? `${id} · ${tr('Tender file')}` : tab === 'cases' && id ? `${id} · ${tr('Case management')}` : null;
+    document.title = tab === 'brief' ? `${tr('Weekly brief')} · ${tr('Procurement integrity')}` : record ? `${record} · ${tr('Procurement integrity')}` : section ? `${section.title} · ${tr('Procurement integrity')}` : tr('National procurement integrity platform');
+  }, [section, tab, id]);
 
   // the weekly brief is a document of its own: paper on the page, no navigation, ready to print
   if (tab === 'brief') {
@@ -278,7 +401,7 @@ export default function App() {
   return (
     <SessionContext.Provider value={session}>
       <div className="backdrop" />
-      <div className="app">
+      <div className={`app ${fit ? 'is-fit' : ''}`}>
         <button className="skip" onClick={() => document.getElementById('main')?.focus()}>
           {tr('Skip to content')}
         </button>
@@ -308,10 +431,7 @@ export default function App() {
               </button>
               <i className="bar-sep" />
               <LangButton />
-              <button className="bar-btn icon" aria-label={decisionsWaiting(pending)} title={decisionsWaiting(pending)} onClick={() => openCase()}>
-                <Bell size={17} />
-                {pending > 0 && <span className="dot num">{pending}</span>}
-              </button>
+              <Inbox pending={pending} onCase={() => openCase(REGISTER[0].id, 'decisions')} onRequest={(rid) => go('contracts', null, null, { req: rid })} />
               <Account onRoles={() => go('fabric', 'architecture')} />
             </div>
           </div>
@@ -324,7 +444,7 @@ export default function App() {
                 selectedId={id}
                 gov={q.gov ?? null}
                 onSelect={(tid) => go('oversight', tid, null, q)}
-                onGov={(g) => stay('oversight', id, null, g ? { gov: g } : {})}
+                onGov={(g) => stay('oversight', id && (!g || tenderById(id)?.gov === g) ? id : null, null, g ? { gov: g } : {})}
                 onOpenFile={(tid) => go('tender', tid)}
                 onOpenCase={openCase}
                 onOpenTenders={(scope) => go('tender', null, null, scope)}
@@ -360,12 +480,25 @@ export default function App() {
                 onOpenCase={openCase}
               />
             )}
-            {tab === 'networks' && <Networks view={id === 'register' ? 'register' : 'graph'} onView={(v) => go('networks', v === 'register' ? v : null)} onOpenFile={(tid) => go('tender', tid ?? HERO_ID)} onOpenCase={openCase} />}
+            {tab === 'networks' && (
+              <Networks
+                view={id === 'register' ? 'register' : 'graph'}
+                onView={(v) => go('networks', v === 'register' ? v : null)}
+                onOpenFile={(tid) => go('tender', tid ?? HERO_ID)}
+                onOpenCase={openCase}
+                supplier={id === 'register' ? (q.s ?? null) : null}
+                onSupplier={(sid) => stay('networks', 'register', null, sid ? { s: sid } : {})}
+                onOpenContract={openContract}
+                onOpenRequest={(rid) => go('contracts', null, null, { req: rid })}
+              />
+            )}
             {tab === 'cases' && <CaseDesk caseId={id} view={sub} onCase={(cid, v) => stay('cases', cid, v)} onOpenFile={(tid, v) => go('tender', tid, v)} onOpenNetwork={() => go('networks')} />}
             {tab === 'analytics' && (
               <Analytics
                 view={(id as AnalyticsView) ?? 'benchmarking'}
                 onView={(v) => go('analytics', v === 'benchmarking' ? null : v)}
+                ministry={q.m ?? null}
+                onMinistry={(m) => stay('analytics', id, null, m ? { m } : {})}
                 onOpenFile={(tid) => go('tender', tid)}
                 onOpenNetwork={() => go('networks')}
                 onOpenTenders={(scope) => go('tender', null, null, scope)}
@@ -389,6 +522,8 @@ export default function App() {
           onOpenCase={(cid) => go('cases', cid)}
           onOpenContract={openContract}
           onOpenRequest={(rid) => go('contracts', null, null, { req: rid })}
+          onOpenSupplier={(sid) => go('networks', 'register', null, { s: sid })}
+          onOpenMethod={(v) => go('fabric', v ?? null)}
         />
       )}
     </SessionContext.Provider>

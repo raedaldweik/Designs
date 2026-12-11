@@ -12,12 +12,39 @@
   gap: var(--gap);
 }
 .cd-pipe li {
+  display: flex;
+  min-width: 0;
+}
+.cd-tile {
   position: relative;
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 16px 18px 20px;
   overflow: hidden;
+  text-align: start;
+}
+/* a stage tile narrows the queue to its stage; the outline marks the one in use, as on Tenders */
+button.cd-tile {
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+button.cd-tile:hover {
+  border-color: var(--line-2);
+}
+button.cd-tile.on {
+  border-color: var(--gold-hi);
+  box-shadow: inset 0 0 0 1px var(--gold-hi);
+}
+/* the closed cases are a total beside the stages: no card, so it does not read as a filter */
+li.cd-tile.done {
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--line-2);
+  justify-content: center;
 }
 .cd-pipe-top {
   display: flex;
@@ -30,7 +57,7 @@
 .cd-pipe-top svg {
   color: var(--text-3);
 }
-.cd-pipe li > b {
+.cd-tile > b {
   font-size: var(--fs-34);
   font-weight: 600;
   letter-spacing: -0.04em;
@@ -53,9 +80,6 @@
   border-start-end-radius: 3px;
   border-end-end-radius: 3px;
   background: var(--gold);
-}
-.cd-pipe li.done .cd-pipe-bar i {
-  background: var(--sev-low);
 }
 
 /* queue beside the open case */
@@ -136,12 +160,44 @@
 }
 
 /* the open case */
+/* title, clock and the way to the file on one row; the case's views and its stage on the row under it */
 .cd-casehead {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'title clock open'
+    'bar bar bar';
   align-items: center;
-  gap: 28px;
-  padding: 22px 24px;
+  gap: 14px 22px;
+  padding: 18px 22px 0;
+}
+.cd-casehead > .cd-title {
+  grid-area: title;
+}
+.cd-casehead > .cd-clock {
+  grid-area: clock;
+}
+.cd-casehead > .cd-open {
+  grid-area: open;
+  align-self: end;
+}
+/* a sample case has no views to switch, so its head closes under the title */
+.cd-casehead:not(:has(.cd-headbar)) {
+  padding-bottom: 18px;
+}
+.cd-headbar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-inline: -22px;
+  padding-inline: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+.cd-headbar .cd-tabs {
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 .cd-id {
   display: flex;
@@ -220,22 +276,18 @@
   color: var(--text-2);
   margin-inline-end: 4px;
 }
+/* where the case stands: five steps, read in the order of the language */
 .cd-stage {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 16px;
-}
-.cd-stage ol {
-  display: flex;
+  padding-block: 8px;
 }
 .cd-stage li {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  width: 64px;
+  gap: 5px;
+  width: 62px;
   font-size: var(--fs-12);
   color: var(--text-3);
 }
@@ -757,19 +809,8 @@
   .cd-body {
     grid-template-columns: 312px minmax(0, 1fr);
   }
-  .cd-casehead {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .cd-casehead .cd-stage {
-    grid-column: 1 / -1;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-  }
 }
-@media (max-width: 1280px) {
+@media (max-width: 1180px) {
   .cd-body,
   .cd-two {
     grid-template-columns: minmax(0, 1fr);
@@ -885,6 +926,16 @@
     border-color 0.35s,
     background 0.35s,
     box-shadow 0.35s;
+}
+/* an agent's card opens its step below the diagram */
+.ar-node[role='button'] {
+  cursor: pointer;
+}
+.ar-node[role='button']:hover {
+  border-color: rgb(var(--gold-c) / 0.45);
+}
+.ar-node.is-sel {
+  box-shadow: 0 0 0 1px var(--gold-hi), 0 18px 40px -24px rgb(var(--gold-c) / 0.6);
 }
 .ar-node.done {
   border-color: var(--line-2);
@@ -1408,11 +1459,17 @@
   /* the last tile carries the longer note */
   grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.34fr);
 }
-.ph-side .cd-pipe li {
+.ph-side .cd-tile {
   padding: 11px 14px 13px;
-  background: var(--glass-dense);
 }
-.ph-side .cd-pipe li > b {
+/* near-solid, so the tiles read as one tone whatever part of the picture is behind each */
+.ph-side button.cd-tile {
+  background: rgb(var(--pane) / 0.9);
+}
+.ph-side li.cd-tile.done {
+  padding-block: 4px;
+}
+.ph-side .cd-tile > b {
   font-size: var(--fs-24);
   line-height: 1.2;
 }
@@ -1435,5 +1492,214 @@
   }
   .cases .ph-side {
     flex: none;
+  }
+  /* six narrow columns: the gaps give way so every agent's name fits */
+  .ar-phases,
+  .ar-map {
+    column-gap: 12px;
+    padding-inline: 14px;
+  }
+  .ar-map:not(.tech) {
+    grid-template-rows: repeat(3, minmax(116px, auto));
+  }
+  .ar-steps button span {
+    white-space: normal;
+  }
+}
+
+/* the queue narrowed to one stage */
+.cq-only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 6px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.05);
+}
+.cq-only > .btn {
+  display: inline-flex;
+  grid-template-columns: none;
+  width: auto;
+  padding: 4px 10px;
+  align-items: center;
+}
+.cq-only > span {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text);
+}
+.cq-none {
+  padding: 10px 12px 14px;
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+/* a case asked for today has no number yet: hatched, to set it apart from the numbered cases */
+.cd-queue button.cq-asked {
+  margin-bottom: 4px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: repeating-linear-gradient(135deg, rgb(var(--tint) / 0.025) 0 6px, transparent 6px 12px);
+}
+
+/* the fit score never breaks between the number and its scale */
+.opts .fit-n {
+  white-space: nowrap;
+}
+
+/* withdrawing a decision: a second step with a reason, under the decision it withdraws */
+.dec-undo {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.dec.done .dec-undo > b {
+  font-size: var(--fs-14);
+}
+.dec.done .dec-undo > p {
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.dec.done .dec-undo .dec-note > span {
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.dec-undo .dec-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dec.done .dec-undo .dec-fine {
+  flex: 1 1 260px;
+  font-size: var(--fs-12);
+}
+/* what was decided and withdrawn earlier on the same action */
+.dec-past {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.05);
+}
+.dec-past svg {
+  flex: none;
+  translate: 0 2px;
+  color: var(--text-3);
+}
+.run-list li.is-withdrawal .run-ico {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.12);
+}
+
+/* what the approved decisions set in motion, at the top of the observations column */
+.cd-found > .cd-follow {
+  margin: 16px 18px 6px;
+  padding: 10px 12px;
+  gap: 6px 20px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: rgb(var(--gold-c) / 0.07);
+  box-shadow: inset 0 0 0 1px var(--line-gold);
+}
+.cd-found > .cd-follow li {
+  white-space: normal;
+}
+.cd-found > .cd-follow .cd-follow-h {
+  flex-basis: 100%;
+}
+
+/* ── One screen: the queue and the open case each scroll inside their own panel ── */
+@media (min-width: 1181px) and (min-height: 600px) {
+  .app.is-fit .cases .pagehead {
+    padding-bottom: 2px;
+  }
+  .app.is-fit .cd-body {
+    align-items: stretch;
+  }
+  .app.is-fit .cd-queue {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .app.is-fit .cq-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 8px;
+  }
+  .app.is-fit .cd-file {
+    min-height: 0;
+  }
+  .app.is-fit .cd-file > .cd-casehead {
+    flex: none;
+  }
+  .app.is-fit .cd-view {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  /* decisions beside observations: each column keeps its heading and scrolls its own list */
+  .app.is-fit .cd-view > .cd-two {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .app.is-fit .cd-two > .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app.is-fit .cd-two > .panel > header {
+    flex: none;
+  }
+  .app.is-fit .dec-list,
+  .app.is-fit .cd-found-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .app.is-fit .cd-two > .panel > :is(.dec-closed, .cd-hitl, .cd-follow) {
+    flex: none;
+  }
+  /* the record keeps its heading and tools while its entries scroll */
+  .app.is-fit .cd-view > .cd-run {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app.is-fit .cd-run > header {
+    flex: none;
+  }
+  /* the diagram tightens; each card's full output is in the step detail below it */
+  .app.is-fit .ar-map:not(.tech) {
+    grid-template-rows: repeat(3, 100px);
+  }
+  .app.is-fit .ar-out {
+    -webkit-line-clamp: 2;
+  }
+  .app.is-fit .cd-run > .run-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
   }
 }

@@ -96,7 +96,10 @@
   font-size: var(--fs-12);
 }
 .barlist li {
-  display: contents;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
 }
 .bl-label {
   color: var(--text-2);
@@ -148,4 +151,145 @@
   display: block;
   flex-basis: 0;
   min-width: 2px;
+}
+
+/* ───────── Chart readouts, shared by every page ─────────
+   A tooltip placed beside a mark (useChartTip().beside) instead of over it, so the bar stays in view. */
+.tip.tip-right {
+  transform: translate(0, -50%);
+}
+.tip.tip-left {
+  transform: translate(-100%, -50%);
+}
+/* a series swatch in a tooltip row; a dashed series gets a hollow swatch */
+.tip-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  vertical-align: 0;
+}
+.tip-dot.dashed {
+  background: transparent !important;
+  border: 1.5px dashed var(--text-2);
+}
+/* a readout keeps its own width near the edge of the window, up to the 290px cap in base.css */
+.tip {
+  width: max-content;
+}
+/* a value never breaks from its unit; a long label wraps instead */
+.tip .tip-row span:last-child {
+  white-space: nowrap;
+}
+/* the part under the pointer, in a readout that lists every part */
+.tip .tip-row.on span {
+  color: var(--text);
+  font-weight: 600;
+}
+/* a mark that does something when chosen shows the hand; one that only reads out keeps the default */
+[data-act],
+.is-act,
+svg .is-act {
+  cursor: pointer;
+}
+/* a focused mark in a chart: a ring on the mark, never on the whole chart box */
+svg:focus,
+svg g:focus,
+.mix-hit:focus,
+.barlist li:focus {
+  outline: none;
+}
+svg[tabindex]:focus-visible,
+.mix-hit:focus-visible,
+.barlist li:focus-visible,
+[data-act]:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+svg g[tabindex]:focus-visible > .col-hit,
+svg g[tabindex]:focus-visible > .mark-hit {
+  stroke: var(--gold-hi);
+  stroke-width: 1.5;
+}
+svg g[tabindex] {
+  outline: none;
+}
+
+/* stacked columns: a quiet band behind the column under the pointer, the part under it brighter */
+.sc-chart.is-fill {
+  height: 280px;
+}
+.chart .col-hit {
+  fill: transparent;
+  transition: fill 0.15s;
+}
+.chart .col.on .col-hit {
+  fill: rgb(var(--tint) / 0.045);
+}
+.chart .col .seg {
+  transition: opacity 0.15s;
+}
+.chart .col.on .seg:not(.on) {
+  opacity: 0.82;
+}
+/* a period still running: lighter, with a dashed outline and its own label */
+.chart .col.part .seg {
+  fill-opacity: 0.5;
+}
+.chart .col-part {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.chart .col-part-label {
+  fill: var(--text-3);
+}
+
+/* a chart that takes its box's height where the page fits the window, and a set height where it scrolls */
+.an-chart.is-fill {
+  height: 220px;
+}
+
+/* a sparkline that reads out: the period under the pointer is marked */
+.spark.is-live {
+  overflow: visible;
+}
+.spark-cross {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+.spark-on {
+  stroke: var(--surface, rgb(var(--page)));
+  stroke-width: 1.5;
+}
+/* a mix bar that reads out: a taller band than the bar takes the pointer */
+.mix-hit {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 7px;
+  margin-block: -7px;
+}
+.mixbar i.on {
+  filter: brightness(1.25);
+}
+.barlist li {
+  border-radius: 3px;
+}
+
+/* categories: the gold accent, then three greys far enough apart to be told from each other */
+:root {
+  --cat-2: #bcbec2;
+  --cat-3: #7c7e83;
+  --cat-4: #4b4d52;
+}
+.an-legend.box i {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 2px;
+  background: currentColor;
 }

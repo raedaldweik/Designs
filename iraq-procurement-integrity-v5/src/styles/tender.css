@@ -272,6 +272,24 @@
   color: var(--text-2);
   font-weight: 500;
 }
+/* the officer's decision taken today: solid gold, labelled on the segment that leads to it */
+.life li.decided .life-dot {
+  background: var(--gold-hi);
+  box-shadow: 0 0 0 4px rgb(var(--gold-hi-c) / 0.22);
+}
+.life li.decided b {
+  color: var(--gold-hi);
+}
+.life-by {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.life-by svg {
+  color: var(--gold-hi);
+}
 
 .norms {
   display: grid;
@@ -564,6 +582,12 @@
   font-size: var(--fs-12);
   color: #5f5747;
 }
+/* Arabic words are never set in the mono face or spaced out; only the page number is */
+.paper-foot span:lang(ar),
+[dir='rtl'] .paper-foot span:last-child {
+  font-family: var(--naskh);
+  letter-spacing: 0;
+}
 .finding {
   padding: 14px 16px;
   border-radius: var(--r-md);
@@ -686,6 +710,71 @@
   fill: var(--text);
   font-size: var(--fs-12);
   font-weight: 500;
+}
+/* Arabic labels inside the diagram read right to left; the phone digits stay left to right */
+[dir='rtl'] .mini-graph text {
+  direction: rtl;
+}
+[dir='rtl'] .mini-graph text.ltr {
+  direction: ltr;
+}
+/* hover or focus on a firm or a shared detail lights its links and dims the rest */
+.mg-co,
+.mg-at {
+  transition: opacity 0.15s;
+}
+.mg-co[data-act] {
+  cursor: pointer;
+}
+.mg-co .mg-hit {
+  fill: transparent;
+  stroke: none;
+}
+.mg-co:focus,
+.mg-at:focus {
+  outline: none;
+}
+.mini-graph.has-hot .mg-co:not(.on),
+.mini-graph.has-hot .mg-at:not(.on) {
+  opacity: 0.35;
+}
+.mg-edges line {
+  transition: opacity 0.15s, stroke-width 0.15s;
+}
+.mini-graph.has-hot .mg-edges line:not(.on) {
+  opacity: 0.15;
+}
+.mg-edges line.on {
+  stroke: var(--gold-hi);
+  stroke-width: 2.2;
+  opacity: 1;
+}
+.mg-co.on circle:not(.mg-hit) {
+  stroke-width: 2.4;
+}
+.mg-at.on rect {
+  stroke-opacity: 1;
+}
+.mg-co:focus-visible circle:not(.mg-hit),
+.mg-at:focus-visible rect {
+  stroke: var(--gold-hi);
+  stroke-width: 3;
+}
+/* the price charts: marks that read out on hover and focus */
+.tf-scatter:focus {
+  outline: none;
+}
+.tf-scatter:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.tf-mark:focus {
+  outline: none;
+}
+.tf-mark:focus-visible circle:last-child {
+  stroke: var(--gold-hi);
+  stroke-width: 3;
 }
 .mg-note {
   margin: 12px 0 0;
@@ -887,7 +976,7 @@
 }
 .as-drivers button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 84px 34px 92px;
+  grid-template-columns: minmax(0, 1fr) 84px 34px minmax(92px, auto);
   gap: 14px;
   align-items: center;
   width: 100%;
@@ -1317,7 +1406,14 @@
     linear-gradient(180deg, rgb(var(--tint) / 0.07), rgb(var(--tint) / 0.035)),
     rgb(var(--page));
   border-color: var(--line);
+  border-top-color: transparent;
   box-shadow: 0 18px 44px -22px rgb(0 0 0 / 0.8);
+}
+/* pinned, the bar meets the header with square shoulders, so no sliver of the page shows between them */
+.tf-work.pinned {
+  top: calc(var(--bar) - 1px);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 .tf-work.pinned .tabs {
   flex: 0 1 auto;

@@ -7,8 +7,8 @@ import { Clock, LangButton, Money, Photo } from '../components/ui';
 import { GOVERNORATES } from '../data/governorates';
 import { INDICATORS } from '../data/indicators';
 import { MINISTRIES, TOTALS } from '../data/ministries';
-import { RINGS } from '../data/network';
 import { PAY } from '../data/contracts';
+import { GROUPS_UNDER_REVIEW } from '../data/network';
 import { SECTION_PHOTO } from '../data/photos';
 import { fmtInt } from '../lib/format';
 import { makeProjection } from '../lib/geo';
@@ -43,11 +43,12 @@ export function Landing({
     });
   }, []);
 
+  /* the Suppliers page's count of groups under review; switched to the shared constant once network.ts exports it */
   const figure: Record<Section, { v: React.ReactNode; l: string }> = {
     oversight: { v: <Money bn={TOTALS.value} />, l: tr('monitored') },
     tender: { v: fmtInt(TOTALS.flagged), l: tr('flagged tenders') },
     contracts: { v: PAY.flagged, l: tr('requests to review') },
-    networks: { v: RINGS.length, l: tr('groups under review') },
+    networks: { v: GROUPS_UNDER_REVIEW, l: tr('groups under review') },
     cases: { v: pending, l: tr('decisions pending') },
     analytics: { v: MINISTRIES.length, l: tr('ministries benchmarked') },
     fabric: { v: INDICATORS.length, l: tr('indicators') },

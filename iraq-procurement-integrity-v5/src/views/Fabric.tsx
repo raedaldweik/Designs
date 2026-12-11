@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties, type FocusEvent, type ReactNode } from "react";
 import {
   ArrowRight,
   Check,
@@ -35,11 +35,14 @@ import {
   type AiKind,
 } from "../components/ui";
 import {
+  ACCESS_ACT,
+  ACCESS_LOG,
   COMMITTEE,
   COVERAGE,
   COVERAGE_FLOOR,
   COVERAGE_OVERALL,
   coverageOf,
+  FEED_KEYS,
   FEED_NOTE,
   FEED_STATE,
   FEEDS,
@@ -52,10 +55,13 @@ import {
   PERMISSIONS,
   PIPELINE,
   recordLabel,
+  recordNeeded,
+  RETENTION,
   ROLE_RULES,
   ROLES,
   SOURCES,
   type FeedState,
+  type RecordType,
   type RuleLink,
   HOSTING,
   AVAIL,
@@ -179,6 +185,15 @@ const IN_SAMPLE: Record<string, number> = Object.fromEntries(
   ]),
 );
 const LOW = COVERAGE.filter((c) => coverageOf(c.feeds) < COVERAGE_FLOOR);
+/** the indicators calculated from one record type */
+const FED_BY = (r: RecordType) => INDICATORS.filter((i) => recordNeeded(i.id) === r);
+/** Four to a row, or three where four would leave one card alone on the last row. */
+const colsFor = (n: number) => (n > 1 && n % 4 === 1 ? 3 : 4);
+/** where a tooltip opens for a mark reached by keyboard: over its middle */
+const above = (e: FocusEvent<Element> | Element) => {
+  const r = ("currentTarget" in e ? e.currentTarget : e).getBoundingClientRect();
+  return { clientX: r.left + r.width / 2, clientY: r.top };
+};
 /** "3 indicators" · "3 مؤشرات" */
 const indicators = (n: number) =>
   AR
@@ -215,6 +230,19 @@ export function Fabric({
   const [phase, setPhase] = useState<Phase | "all">("all");
   const live = LEDGER.filter((l) => l.live).length;
   const tip = useTip();
+  const [hot, setHot] = useState<string | null>(null); // the part of the worked example in view
+  /** Hover and keyboard focus open the same tooltip. */
+  const tipOn = (node: ReactNode) => ({
+    onMouseMove: (e: { clientX: number; clientY: number }) => tip.show(e, node),
+    onMouseLeave: tip.hide,
+    onFocus: (e: FocusEvent<Element>) => tip.show(above(e), node),
+    onBlur: tip.hide,
+  });
+  /** the access log sample, on the architecture tab */
+  const toLog = () => {
+    onView("architecture");
+    setTimeout(() => document.getElementById("fb-access")?.scrollIntoView({ block: "start", behavior: "smooth" }), 60);
+  };
 
   const keep = (next: Record<string, Proposal>) => {
     PROPOSALS = next;
@@ -241,14 +269,40 @@ export function Fabric({
   };
   const hero = tenderById(HERO_ID)!;
   const committee = ROLES.find((r) => r.id === "committee")!;
-  const sum = [
-    { id: "base", pts: HERO.base, name: tr("Baseline") },
+  const sum: { id: string; pts: number; name: string; src: string; how?: Method }[] = [
+    {
+      id: "base",
+      pts: HERO.base,
+      name: tr("Baseline"),
+      src: tr("Set by its ministry and value band"),
+    },
     ...HERO.drivers.map((d) => ({
       id: d.id,
       pts: d.pts,
       name: indicatorById(d.id).name,
+      src: d.note,
+      how: indicatorById(d.id).method,
     })),
   ];
+  const termTip = (t: (typeof sum)[number]) => (
+    <>
+      <b>{t.name}</b>
+      <div className="tip-row">
+        <span>{tr("Points")}</span>
+        <span>{t.pts}</span>
+      </div>
+      {t.how && (
+        <div className="tip-row">
+          <span>{tr("Method")}</span>
+          <span>{METHOD_LABEL[t.how]}</span>
+        </div>
+      )}
+      <div style={{ color: "var(--text-2)" }}>{t.src}</div>
+      {t.how && <div className="tip-hint">{tr("Select to open the indicator")}</div>}
+    </>
+  );
+  /** a term of the worked example: its tooltip opens over its part of the bar */
+  const termAt = (id: string) => document.querySelector(`[data-seg="${id}"]`);
 
   return (
     <div className="view fabric">
@@ -349,8 +403,8 @@ export function Fabric({
                   <span className="mono">{HERO_ID}</span>
                 </div>
                 <div
-                  className="fb-sumbar"
-                  role="img"
+                  className={`fb-sumbar ${hot ? "is-hot" : ""}`}
+                  role="group"
                   aria-label={tr(
                     "Baseline {a} plus {b} from six indicators gives {c} of {d}",
                     {
@@ -364,8 +418,16 @@ export function Fabric({
                   {sum.map((t) => (
                     <i
                       key={t.id}
-                      className={t.id === "base" ? "base" : ""}
+                      data-seg={t.id}
+                      className={`${t.id === "base" ? "base" : "can"} ${hot === t.id ? "on" : ""}`}
                       style={{ flexGrow: t.pts }}
+                      onMouseEnter={() => setHot(t.id)}
+                      onMouseMove={(e) => tip.show(e, termTip(t))}
+                      onMouseLeave={() => {
+                        setHot(null);
+                        tip.hide();
+                      }}
+                      onClick={() => t.how && setOpen(t.id)}
                     />
                   ))}
                   <i
@@ -384,9 +446,32 @@ export function Fabric({
                 </div>
                 <ol className="fb-terms">
                   {sum.map((t) => (
-                    <li key={t.id}>
-                      <b className="num">{t.pts}</b>
-                      <span>{t.name}</span>
+                    <li key={t.id} className={hot === t.id ? "on" : undefined}>
+                      <button
+                        type="button"
+                        className={t.how ? "can" : undefined}
+                        aria-haspopup={t.how ? "dialog" : undefined}
+                        aria-label={`${t.name}: ${t.pts} · ${t.src}`}
+                        onMouseEnter={() => setHot(t.id)}
+                        onMouseMove={(e) => tip.show(e, termTip(t))}
+                        onMouseLeave={() => {
+                          setHot(null);
+                          tip.hide();
+                        }}
+                        onFocus={() => {
+                          setHot(t.id);
+                          const el = termAt(t.id);
+                          if (el) tip.show(above(el), termTip(t));
+                        }}
+                        onBlur={() => {
+                          setHot(null);
+                          tip.hide();
+                        }}
+                        onClick={() => t.how && setOpen(t.id)}
+                      >
+                        <b className="num">{t.pts}</b>
+                        <span>{t.name}</span>
+                      </button>
                     </li>
                   ))}
                   <li className="tot">
@@ -429,6 +514,12 @@ export function Fabric({
                   {can && (
                     <button className="fb-go" onClick={() => follow(g.go)}>
                       {g.action}
+                      <ArrowRight size={13} className="flip" />
+                    </button>
+                  )}
+                  {g.go === "audit" && (
+                    <button className="fb-go" onClick={toLog}>
+                      {tr("Access log sample and retention")}
                       <ArrowRight size={13} className="flip" />
                     </button>
                   )}
@@ -475,6 +566,22 @@ export function Fabric({
                     <button
                       aria-pressed={phase === p}
                       onClick={() => setPhase(phase === p ? "all" : p)}
+                      {...tipOn(
+                        <>
+                          <b>{PHASE_LABEL[p]}</b>
+                          <div className="tip-row">
+                            <span>{tr("Indicators")}</span>
+                            <span>{INDICATORS.filter((i) => i.phase === p).length}</span>
+                          </div>
+                          <div className="tip-row">
+                            <span>{tr("Raised in 2026")}</span>
+                            <span>{fmtInt(n)}</span>
+                          </div>
+                          <div className="tip-hint">
+                            {phase === p ? tr("Select to show every stage") : tr("Select to show this stage only")}
+                          </div>
+                        </>,
+                      )}
                     >
                       <span className="fb-pn num">{pi + 1}</span>
                       <span className="fb-pt">{PHASE_LABEL[p]}</span>
@@ -574,7 +681,7 @@ export function Fabric({
                         : tr("{a} of {b}", { a: rows.length, b: all.length })}
                     </small>
                   </h3>
-                  <ul className="fb-ind">
+                  <ul className="fb-ind" style={{ "--cols": colsFor(rows.length) } as CSSProperties}>
                     {rows.map((i) => (
                       <li
                         key={i.id}
@@ -584,21 +691,41 @@ export function Fabric({
                           className="ind-main"
                           onClick={() => setOpen(i.id)}
                           aria-haspopup="dialog"
+                          {...tipOn(
+                            <>
+                              <b>{i.name}</b>
+                              <div className="tip-row">
+                                <span>{tr("Raised in 2026")}</span>
+                                <span>{fmtInt(i.count)}</span>
+                              </div>
+                              <div className="tip-row">
+                                <span>{tr("Reviewed")}</span>
+                                <span>{fmtInt(reviewedOf(i.id))}</span>
+                              </div>
+                              <div className="tip-row">
+                                <span>{tr("Upheld")}</span>
+                                <span>
+                                  {fmtInt(Math.round(reviewedOf(i.id) * upheldOf(i.id)))} · {fmtPct(upheldOf(i.id))}
+                                </span>
+                              </div>
+                              <div className="tip-hint">{tr("Select for its threshold and back-test")}</div>
+                            </>,
+                          )}
                         >
                           <span className="ind-phase">
                             <AiTag
                               kind={KIND[i.method]}
                               label={METHOD_LABEL[i.method]}
                             />
-                            {sent[i.id] && (
-                              <span className="ind-sent">
-                                <SlidersHorizontal size={11} />
-                                {tr("Change awaiting approval")}
-                              </span>
-                            )}
                           </span>
                           <b>{i.name}</b>
                           <span className="ind-what">{i.what}</span>
+                          {sent[i.id] && (
+                            <span className="ind-sent">
+                              <SlidersHorizontal size={11} />
+                              {tr("Change awaiting approval")}
+                            </span>
+                          )}
                           <span className="ind-foot">
                             <span className="ind-bar" aria-hidden>
                               <i
@@ -738,26 +865,44 @@ export function Fabric({
                       const m = ministryById(c.ministry);
                       const cov = coverageOf(c.feeds);
                       const gaps = gapsOf(c.ministry);
-                      const cell = (st: FeedState, name: string, pay = false) => {
+                      const cell = (st: FeedState, type: RecordType, pay = false) => {
                         const I = STATE_ICON[st];
+                        const name = recordLabel(type);
+                        const fed = FED_BY(type);
                         const node = (
                           <>
                             <b>
                               {m.short} · {name}
                             </b>
                             <div className="tip-row">
-                              <span>{tr("State")}</span>
+                              <span>{tr("Coverage")}</span>
                               <span>{FEED_STATE[st]}</span>
                             </div>
-                            <div>{FEED_NOTE[st]}</div>
+                            <div className="tip-row">
+                              <span>{tr("Last received")}</span>
+                              <span>{st === "none" ? "—" : ago(c.lastMins)}</span>
+                            </div>
+                            <div style={{ color: "var(--text-2)" }}>{FEED_NOTE[st]}</div>
+                            <div className="tip-row">
+                              <span>
+                                {st === "none"
+                                  ? tr("Indicators blocked")
+                                  : st === "part"
+                                    ? tr("On part of the records")
+                                    : tr("Indicators it feeds")}
+                              </span>
+                              <span>{fed.length}</span>
+                            </div>
+                            <div>{fed.map((x) => x.name).join(AR ? "، " : ", ")}</div>
                           </>
                         );
                         return (
-                          <td key={name} className={pay ? "pay" : undefined}>
+                          <td key={type} className={pay ? "pay" : undefined}>
                             <span
                               className={`cov ${st}`}
-                              onMouseMove={(e) => tip.show(e, node)}
-                              onMouseLeave={tip.hide}
+                              tabIndex={0}
+                              aria-label={`${m.short}, ${name}: ${FEED_STATE[st]}`}
+                              {...tipOn(node)}
                             >
                               <I size={16} strokeWidth={2} />
                               <span className={st === "ok" ? "vh" : undefined}>
@@ -778,10 +923,30 @@ export function Fabric({
                               {m.short}
                             </span>
                           </th>
-                          {c.feeds.map((st, i) => cell(st, FEEDS[i]))}
-                          {cell(c.pay, PAY_FEED, true)}
+                          {c.feeds.map((st, i) => cell(st, FEED_KEYS[i]))}
+                          {cell(c.pay, "payments", true)}
                           <td>
-                            <span className="cov-pct">
+                            <span
+                              className="cov-pct"
+                              tabIndex={0}
+                              {...tipOn(
+                                <>
+                                  <b>
+                                    {m.short} · {tr("Coverage")}
+                                  </b>
+                                  {STATE_ORDER.map((st) => (
+                                    <div className="tip-row" key={st}>
+                                      <span>{FEED_STATE[st]}</span>
+                                      <span>{c.feeds.filter((f) => f === st).length}</span>
+                                    </div>
+                                  ))}
+                                  <div className="tip-row">
+                                    <span>{tr("Weighted coverage")}</span>
+                                    <span>{fmtPct(cov)}</span>
+                                  </div>
+                                </>,
+                              )}
+                            >
                               <b className="num">{fmtPct(cov)}</b>
                               <span className="ind-bar" aria-hidden>
                                 <i style={{ width: `${cov * 100}%` }} />
@@ -792,23 +957,17 @@ export function Fabric({
                             {gaps.off.length ? (
                               <span
                                 className="cov-off"
-                                onMouseMove={(e) =>
-                                  tip.show(
-                                    e,
-                                    <>
-                                      <b>
-                                        {m.short} ·{" "}
-                                        {tr("Indicators not calculated")}
-                                      </b>
-                                      {gaps.off.map((id) => (
-                                        <div key={id}>
-                                          {indicatorById(id).name}
-                                        </div>
-                                      ))}
-                                    </>,
-                                  )
-                                }
-                                onMouseLeave={tip.hide}
+                                tabIndex={0}
+                                {...tipOn(
+                                  <>
+                                    <b>
+                                      {m.short} · {tr("Indicators not calculated")}
+                                    </b>
+                                    {gaps.off.map((id) => (
+                                      <div key={id}>{indicatorById(id).name}</div>
+                                    ))}
+                                  </>,
+                                )}
                               >
                                 <b className="num">{gaps.off.length}</b>{" "}
                                 {tr("of {n}", { n: INDICATORS.length })}
@@ -831,7 +990,6 @@ export function Fabric({
                 )}
               </p>
             </div>
-            {tip.el}
           </Panel>
 
           <div className="fb-two">
@@ -978,6 +1136,24 @@ export function Fabric({
                 <li
                   key={s.n}
                   className={i === PIPELINE.length - 1 ? "last" : undefined}
+                  tabIndex={0}
+                  aria-label={`${s.n} ${s.name}: ${s.metric}`}
+                  {...tipOn(
+                    <>
+                      <b>
+                        {s.n} · {s.name}
+                      </b>
+                      <div className="tip-row">
+                        <span>{tr("Volume")}</span>
+                        <span>{s.metric}</span>
+                      </div>
+                      <div className="tip-row">
+                        <span>{tr("On Google Cloud")}</span>
+                        <span>{s.gcp}</span>
+                      </div>
+                      <div className="tip-hint">{tr("Synthetic volume")}</div>
+                    </>,
+                  )}
                 >
                   <div className="fb-node">
                     <span className="num">{s.n}</span>
@@ -1162,12 +1338,67 @@ export function Fabric({
             </div>
           </div>
 
-          <div className="fb-two built">
+          {/* the principle "every view, export and decision is logged", shown on one tender's day */}
+          <Panel
+              id="fb-access"
+              serif
+              title={tr("Access log")}
+              sub={tr("{t} · {d} · every view and export is logged", {
+                t: ACCESS_LOG.tender,
+                d: ACCESS_LOG.day,
+              })}
+            >
+              <div className="pb fb-access">
+                <table className="fb-table fb-log">
+                  <thead>
+                    <tr>
+                      <th>{tr("Time")}</th>
+                      <th>{tr("Who")}</th>
+                      <th>{tr("Role")}</th>
+                      <th>{tr("Action")}</th>
+                      <th>{tr("Record")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ACCESS_LOG.rows.map((r) => (
+                      <tr key={r.at}>
+                        <td className="num t2">{r.at}</td>
+                        <td>
+                          <b>
+                            <bdi>{r.who}</bdi>
+                          </b>
+                        </td>
+                        <td className="t2">{ROLES.find((x) => x.id === r.role)!.name}</td>
+                        <td>
+                          <span className={`fb-act ${r.act}`}>{ACCESS_ACT[r.act]}</span>
+                        </td>
+                        <td className="t2">{r.what}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div>
+                <dl className="fb-facts fb-keep">
+                  {RETENTION.map((r) => (
+                    <div key={r.k}>
+                      <dt>{r.k}</dt>
+                      <dd>{r.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="fb-fine">
+                  <Info size={13} />
+                  {tr(
+                    "Illustrative defaults. The retention period and who may delete are set with the oversight body at deployment.",
+                  )}
+                </p>
+                </div>
+              </div>
+            </Panel>
             <Panel
               serif
               title={tr("Models")}
-              sub={tr("Purpose and evaluation metric")}
-              right={<SimTag label={tr("Illustrative metrics")} />}
+              sub={tr("Purpose and evaluation metric · illustrative figures")}
             >
               <ul className="fb-models">
                 {MODELS.map((m) => (
@@ -1187,7 +1418,7 @@ export function Fabric({
                 ))}
               </ul>
             </Panel>
-            <Panel
+          <Panel
               serif
               title={tr("Demonstration scope")}
               sub={tr("{a} running · {b} scripted", {
@@ -1236,9 +1467,9 @@ export function Fabric({
                 </p>
               </div>
             </Panel>
-          </div>
         </>
       )}
+      {tip.el}
     </div>
   );
 }

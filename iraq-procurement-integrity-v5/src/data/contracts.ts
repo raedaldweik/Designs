@@ -1,4 +1,10 @@
-import { L } from '../lib/i18n';
+import { AR, L } from '../lib/i18n';
+import { baghdad } from '../lib/now';
+
+/** In Arabic a percentage after Arabic words keeps its sign after the digits only inside a left-to-right isolate. */
+const iso = (ar: string) => ar.replace(/([−+-]?\d+(?:\.\d+)?%)/g, '\u2066$1\u2069');
+const LP = (en: string, ar: string) => L(en, iso(ar));
+export const isoPct = (s: string) => (AR ? iso(s) : s);
 
 /**
  * Contracts in delivery and the payments claimed against them. Synthetic: contractors, amounts, dates
@@ -46,15 +52,22 @@ export type PayRow = {
   state: PayState;
   /** the contract in CONTRACTS, where the sample has one */
   monitor?: string;
+  /** a hold placed earlier this week by another officer: the request stays held until it is released */
+  seed?: { by: string; at: number };
 };
 /** Days until each sample request is due for release; a request under officer review has no date. */
 export const DUE_IN: Record<string, number> = { 'PR-0418-06': 2, 'PR-0731-14': 5, 'PR-1127-03': 3, 'PR-0655-04': 6, 'PR-0214-02': 8, 'PR-0988-07': 4, 'PR-0771-09': 9 };
 /** What the record shows for a request, beyond the one-line reason. */
 export const PAY_FACTS: Record<string, { k: string; v: string }[]> = {
   'PR-1127-03': [
-    { k: L('Account at signature', 'الحساب عند التوقيع'), v: L('Ending 4471, state bank, Amarah branch', 'ينتهي بـ 4471، مصرف حكومي، فرع العمارة') },
+    { k: L('Account at signature', 'الحساب عند التوقيع'), v: L('Ending 3016, state bank, Amarah branch', 'ينتهي بـ 3016، مصرف حكومي، فرع العمارة') },
     { k: L('Account on this request', 'الحساب في هذه المعاملة'), v: L('Ending 9028, private bank, opened 14 Nov 2026', 'ينتهي بـ 9028، مصرف أهلي، فُتح في 14 تشرين الثاني 2026') },
-    { k: L('Change requested by', 'طلب التغيير مقدَّم من'), v: L('Letter of 6 Dec, signed by a new authorised signatory', 'كتاب بتاريخ 6 كانون الأول، بتوقيع مخوَّل جديد') },
+    { k: L('Change asked for by', 'طالب التغيير'), v: L('The contractor, by letter of 6 Dec, signed by an authorised signatory added to the company file on 2 Dec', 'المتعاقد، بكتاب بتاريخ 6 كانون الأول، بتوقيع مخوَّل أُضيف إلى ملف الشركة في 2 كانون الأول') },
+    { k: L('New holder confirmed', 'تأكيد صاحب الحساب الجديد'), v: L('Asked of the paying bank on 8 Dec · awaited', 'طُلب من المصرف الدافع في 8 كانون الأول · بالانتظار') },
+  ],
+  'PR-0418-06': [
+    { k: L('Certified by', 'أيّده'), v: L('Resident engineer M. T., interim certificate 6 of 1 Dec 2026', 'المهندس المقيم م. ت.، الشهادة المرحلية 6 بتاريخ 1 كانون الأول 2026') },
+    { k: L('Imagery', 'الصور الفضائية'), v: L('Public satellite pass of 10 Nov 2026, 10 m resolution, cloud-free over the site', 'مرور قمر صناعي علني في 10 تشرين الثاني 2026، دقة 10 م، بلا غيوم فوق الموقع') },
   ],
   'PR-1304-05': [
     { k: L('Account at signature', 'الحساب عند التوقيع'), v: L('Ending 2210, state bank, Diwaniyah branch', 'ينتهي بـ 2210، مصرف حكومي، فرع الديوانية') },
@@ -69,8 +82,10 @@ export const HOLD_REASONS: Record<Check, string> = {
   dupinv: L('The invoice may already have been paid', 'القائمة التجارية ربما صُرفت سابقاً'),
 };
 
-const P = (id: string, n: number, title: string, contractId: string, ministry: string, place: string, supplier: string, amount: number, check: Check, why: string, due: string, state: PayState = 'await', monitor?: string): PayRow =>
-  ({ id, n, title, contractId, ministry, place, supplier, amount, check, why, due, state, monitor });
+const P = (id: string, n: number, title: string, contractId: string, ministry: string, place: string, supplier: string, amount: number, check: Check, why: string, due: string, state: PayState = 'await', monitor?: string, seed?: PayRow['seed']): PayRow =>
+  ({ id, n, title, contractId, ministry, place, supplier, amount, check, why: isoPct(why), due, state, monitor, seed });
+/** the officers who placed the holds already in the queue this week */
+const BY = { sm: L('S. M.', 'س. م.'), hk: L('H. K.', 'ح. ك.'), zf: L('Z. F.', 'ز. ف.') };
 
 export const FEATURED_PAY = 'PR-0418-06';
 
@@ -80,8 +95,8 @@ export const PAY_ROWS: PayRow[] = [
   P('PR-0731-14', 14, L('Mosul to Duhok highway rehabilitation · Section 3', 'تأهيل طريق الموصل – دهوك · المقطع الثالث'), 'MOCH-2025-C-0731', 'moch', L('Mosul', 'الموصل'), L('Qantara Al-Shamal Roads', 'قنطرة الشمال للطرق'), 5.2, 'amend',
     L('Claimed against variation order 5 on the day the order was filed and approved', 'مطالبة على أمر التغيير الخامس في يوم تقديمه وإقراره'), L('Release due in 5 days', 'الصرف خلال 5 أيام'), 'await', 'MOCH-2025-C-0731'),
   P('PR-1127-03', 3, L('Compact water treatment units, Maysan', 'وحدات مجمّعة لتصفية الماء، ميسان'), 'MOWR-2026-C-1127', 'mowr', L('Amarah', 'العمارة'), L('Hor Al-Janoub Water Works', 'هور الجنوب لأعمال الماء'), 12.6, 'acct',
-    L('Payee account changed 3 days before the request; the new account was opened in November', 'تغيّر حساب المستفيد قبل معاملة الصرف بثلاثة أيام، والحساب الجديد فُتح في تشرين الثاني'), L('Release due in 3 days', 'الصرف خلال 3 أيام')),
-  P('PR-0655-04', 4, L('33 kV feeders, Maysan', 'مغذّيات 33 ك.ف، ميسان'), 'MOE-2025-C-0655', 'moe', L('Amarah', 'العمارة'), L('Barq Al-Janoub Electrical', 'برق الجنوب للأعمال الكهربائية'), 6.9, 'prepay',
+    L('Payee account changed 3 days before the request; the new account was opened in November', 'تغيّر حساب المستفيد قبل معاملة الصرف بثلاثة أيام، والحساب الجديد فُتح في تشرين الثاني'), L('Release due in 3 days', 'الصرف خلال 3 أيام'), 'await', 'MOWR-2026-C-1127'),
+  P('PR-0655-04', 4, L('33 kV feeders, Maysan', 'مغذّيات 33 ك.ف، ميسان'), 'MOE-2025-C-0655', 'moe', L('Amarah', 'العمارة'), L('Barq Al-Janoub Electrical', 'برق الجنوب الكهربائية'), 6.9, 'prepay',
     L('55% of the value paid; acceptance certificates cover 38%', 'صُرف 55% من القيمة، ومحاضر الاستلام تغطي 38%'), L('Release due in 6 days', 'الصرف خلال 6 أيام')),
   P('PR-0214-02', 2, L('Maintenance dredging, Umm Qasr approach channel', 'حفر وصيانة القناة الملاحية لميناء أم قصر'), 'MOT-2026-D-0214', 'mot', L('Umm Qasr', 'أم قصر'), L('Marsa Al-Faw Marine Works', 'مرسى الفاو للأعمال البحرية'), 4.1, 'prepay',
     L('Second request 6 weeks after signature; the survey certifies 6% dredged', 'معاملة صرف ثانية بعد التوقيع بستة أسابيع، والمسح يؤيّد إنجاز 6% من الحفر'), L('Release due in 8 days', 'الصرف خلال 8 أيام'), 'await', 'MOT-2026-D-0214'),
@@ -93,7 +108,20 @@ export const PAY_ROWS: PayRow[] = [
     L('Payee account changed to one held by another supplier in the same group', 'تغيّر حساب المستفيد إلى حساب يعود لمجهّز آخر في المجموعة نفسها'), L('Officer review since 4 Dec', 'قيد مراجعة الموظف منذ 4 كانون الأول'), 'review'),
   P('PR-0771-09', 9, L('Street lighting, Karbala centre', 'إنارة الشوارع، مركز كربلاء'), 'MOCH-2026-C-0771', 'moch', L('Karbala', 'كربلاء'), L('Qibab Al-Noor Electrical', 'قباب النور للأعمال الكهربائية'), 0.7, 'dupinv',
     L('One delivery note is attached to two requests', 'محضر استلام واحد مرفق بمعاملتَي صرف'), L('Release due in 9 days', 'الصرف خلال 9 أيام')),
+  // held earlier this week by other officers: the three "payments held" the Overview and the brief count
+  P('PR-0389-04', 4, L('33 kV substations, Diyala', 'محطات ثانوية 33 ك.ف، ديالى'), 'MOE-2026-C-0389', 'moe', L('Baqubah', 'بعقوبة'), L('Hamrin Power Works', 'حمرين لأعمال الطاقة'), 5.6, 'acct',
+    L('Payee account changed to one opened 9 days before the request', 'تغيّر حساب المستفيد إلى حساب فُتح قبل المعاملة بتسعة أيام'), L('Held since 8 Dec', 'قيد التريّث منذ 8 كانون الأول'), 'await', undefined, { by: BY.zf, at: baghdad(12, 8, 9, 15) }),
+  P('PR-0526-07', 7, L('Ring road resurfacing, Kirkuk', 'إعادة تبليط الطريق الحلقي، كركوك'), 'MOCH-2026-C-0526', 'moch', L('Kirkuk', 'كركوك'), L('Jisr Kirkuk Contracting', 'جسر كركوك للمقاولات'), 3.7, 'amend',
+    L('Claimed against variation order 2 before the order was approved', 'مطالبة على أمر التغيير الثاني قبل إقراره'), L('Held since 7 Dec', 'قيد التريّث منذ 7 كانون الأول'), 'await', undefined, { by: BY.hk, at: baghdad(12, 7, 11, 40) }),
+  P('PR-0903-05', 5, L('Air handling units, Najaf teaching hospital', 'وحدات مناولة الهواء، مستشفى النجف التعليمي'), 'MOH-2025-C-0903', 'moh', L('Najaf', 'النجف'), L('Nasim Al-Najaf Engineering', 'نسيم النجف للهندسة'), 2.4, 'dupinv',
+    L('Invoice 4410 repeats the number of an invoice paid in October', 'القائمة التجارية 4410 تكرّر رقم قائمة صُرفت في تشرين الأول'), L('Held since 6 Dec', 'قيد التريّث منذ 6 كانون الأول'), 'await', undefined, { by: BY.sm, at: baghdad(12, 6, 13, 5) }),
 ];
+/** requests already held by other officers this week */
+export const SEEDED_HOLDS = PAY_ROWS.filter((r) => r.seed).length;
+
+/** The sample requests due soonest that nobody has held: what the Overview and the bell list as waiting on the officer. */
+export const duePayments = (holds: Partial<Record<string, unknown>>, n = 2): PayRow[] =>
+  PAY_ROWS.filter((r) => DUE_IN[r.id] != null && !holds[r.id]).sort((a, b) => DUE_IN[a.id] - DUE_IN[b.id]).slice(0, n);
 
 /* ───────────────────────── The featured request: quantities checked four ways ───────────────────────── */
 
@@ -106,6 +134,11 @@ export const MATCH = {
     { item: L('PVC main line', 'الخط الرئيس PVC'), unit: L('km', 'كم'), contract: 64, invoiced: 51, certified: 51, seen: null as number | null },
     { item: L('Control panels', 'لوحات السيطرة'), unit: L('units', 'وحدة'), contract: 18, invoiced: 14, certified: 14, seen: null as number | null },
   ],
+  /** why the contract's certified share differs from the shares in this table */
+  byValue: LP(
+    'By quantity, the four lines are certified at 78% to 80%. The contract also covers land preparation, commissioning and training, which are not started, so certified progress across the whole contract value is 68%.',
+    'بحسب الكمية، أُيّد إنجاز الفقرات الأربع بنسب بين 78% و80%. ويشمل العقد كذلك تهيئة الأرض والتشغيل والتدريب، ولم يبدأ أيٌّ منها، لذا فالإنجاز المؤيَّد من قيمة العقد كلها 68%.',
+  ),
   checks: [
     { ok: true, text: L('Invoice number not used before', 'رقم القائمة التجارية غير مستخدم سابقاً') },
     { ok: true, text: L('Payee account unchanged since signature', 'حساب المستفيد لم يتغيّر منذ التوقيع') },
@@ -180,7 +213,7 @@ export const CONTRACTS: Contract[] = [
     score: 86,
     flags: ['amend', 'lowball', 'extend'],
     caseId: 'IQ-2026-0377',
-    finding: L('The bid won at 24% below the ministry estimate. Five variation orders have since raised the value by 38%, to 5% above the estimate.', 'فاز العطاء بأقل من الكلفة التخمينية بنسبة 24%، ثم رفعت خمسة أوامر تغيير القيمة بنسبة 38% لتتجاوز الكلفة التخمينية بنسبة 5%.'),
+    finding: LP('The bid won at 24% below the ministry estimate. Five variation orders have since raised the value by 38%, to 5% above the estimate.', 'فاز العطاء بأقل من الكلفة التخمينية بنسبة 24%، ثم رفعت خمسة أوامر تغيير القيمة بنسبة 38% لتتجاوز الكلفة التخمينية بنسبة 5%.'),
     points: [Q.mar25, Q.jun25, Q.sep25, Q.dec25, Q.mar26, Q.jun26, Q.sep26, Q.dec26],
     paidSeries: [10, 16, 24, 32, 41, 49, 55, 60],
     certifiedSeries: [0, 7, 17, 27, 37, 46, 53, 57],
@@ -220,7 +253,7 @@ export const CONTRACTS: Contract[] = [
     retention: 0.33,
     score: 62,
     flags: ['prepay'],
-    finding: L('70% of the value is paid and 68% is certified as complete. Imagery of 10 November shows 31%.', 'صُرف 70% من القيمة وأُيّد إنجاز 68%، والصور الفضائية بتاريخ 10 تشرين الثاني تُظهر 31%.'),
+    finding: LP('70% of the value is paid and 68% is certified as complete. Imagery of 10 November shows 31%.', 'صُرف 70% من القيمة وأُيّد إنجاز 68%، والصور الفضائية بتاريخ 10 تشرين الثاني تُظهر 31%.'),
     points: [Q.feb26, Q.apr26, Q.jun26, Q.aug26, Q.oct26, Q.dec26],
     paidSeries: [10, 22, 38, 52, 63, 70],
     certifiedSeries: [0, 14, 33, 50, 62, 68],
@@ -254,7 +287,7 @@ export const CONTRACTS: Contract[] = [
     retention: 0.86,
     score: 66,
     flags: ['lowball', 'amend'],
-    finding: L('The bid won at 36% below the ministry estimate. Three amendments have since raised the value by 22%.', 'فاز العطاء بأقل من الكلفة التخمينية بنسبة 36%، ثم رفعت ثلاثة ملاحق القيمة بنسبة 22%.'),
+    finding: LP('The bid won at 36% below the ministry estimate. Three amendments have since raised the value by 22%.', 'فاز العطاء بأقل من الكلفة التخمينية بنسبة 36%، ثم رفعت ثلاثة ملاحق القيمة بنسبة 22%.'),
     points: [Q.sep25, Q.dec25, Q.mar26, Q.jun26, Q.sep26, Q.dec26],
     paidSeries: [10, 19, 31, 44, 56, 64],
     certifiedSeries: [0, 11, 24, 39, 52, 61],
@@ -293,7 +326,7 @@ export const CONTRACTS: Contract[] = [
     score: 81,
     flags: ['direct', 'single', 'prepay'],
     caseId: 'IQ-2026-0362',
-    finding: L('A 20% advance was paid at signature. A second request arrived 6 weeks later, with 6% of the dredging certified.', 'صُرفت سلفة مقدَّمة بنسبة 20% عند التوقيع، ووردت معاملة صرف ثانية بعد ستة أسابيع مع تأييد إنجاز 6% من الحفر.'),
+    finding: LP('A 20% advance was paid at signature. A second request arrived 6 weeks later, with 6% of the dredging certified.', 'صُرفت سلفة مقدَّمة بنسبة 20% عند التوقيع، ووردت معاملة صرف ثانية بعد ستة أسابيع مع تأييد إنجاز 6% من الحفر.'),
     points: [Q.oct26, Q.nov26, Q.dec26],
     paidSeries: [20, 20, 20],
     certifiedSeries: [0, 3, 6],
@@ -304,6 +337,39 @@ export const CONTRACTS: Contract[] = [
     certs: [
       { n: 1, at: Q.oct26, amount: 8.2, state: 'paid' },
       { n: 2, at: Q.dec26, amount: 4.1, state: 'await' },
+    ],
+  },
+  {
+    id: 'MOWR-2026-C-1127',
+    title: L('Compact water treatment units, Maysan', 'وحدات مجمّعة لتصفية الماء، ميسان'),
+    ministry: 'mowr',
+    place: L('Amarah', 'العمارة'),
+    supplier: L('Hor Al-Janoub Water Works', 'هور الجنوب لأعمال الماء'),
+    period: L('Mar 2026 to Mar 2027', 'آذار 2026 – آذار 2027'),
+    elapsed: 0.75,
+    extensions: 0,
+    estimate: 86.0,
+    original: 84.0,
+    current: 84.0,
+    paid: 33.6,
+    certified: 0.58,
+    observed: 0.55,
+    advance: { paid: 8.4, recovered: 2.5 },
+    retention: 1.3,
+    score: 68,
+    flags: ['acct'],
+    finding: LP('Payments and certified progress are in step. Request 3 asks for payment to an account opened in November, named 3 days before the request.', 'المصروف والإنجاز المؤيَّد متوازيان. معاملة الصرف الثالثة تطلب الدفع إلى حساب فُتح في تشرين الثاني وأُبلغ به قبل المعاملة بثلاثة أيام.'),
+    points: [Q.mar26, Q.jun26, Q.aug26, Q.oct26, Q.dec26],
+    paidSeries: [10, 10, 25, 40, 40],
+    certifiedSeries: [0, 14, 31, 46, 58],
+    observedSeries: [0, 12, 28, 43, 55],
+    valueSeries: [84, 84, 84, 84, 84],
+    axis: [70, 100],
+    vos: [],
+    certs: [
+      { n: 1, at: Q.aug26, amount: 12.6, state: 'paid' },
+      { n: 2, at: Q.oct26, amount: 12.6, state: 'paid' },
+      { n: 3, at: Q.dec26, amount: 12.6, state: 'await' },
     ],
   },
 ];

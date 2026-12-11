@@ -30,7 +30,7 @@ const partyOf = (t: Tender) => (t.id === HERO_ID ? HERO.bids[0].name : tenderRec
 export function Tenders({
   scope, onScope, onOpen, onOpenCase,
 }: { scope: Query; onScope: (q: Query) => void; onOpen: (id: string) => void; onOpenCase: (caseId?: string | null) => void }) {
-  const { rulings } = useSession();
+  const { rulings, requested } = useSession();
   const group = (STAGE_SPLIT.some((x) => x.id === scope.stage) ? scope.stage : 'all') as StageGroup | 'all';
   const family = (FAMILY_ORDER.includes(scope.fam as Family) ? scope.fam : 'all') as Family | 'all';
   const sev = (SEVS.includes(scope.risk as Severity) ? scope.risk : 'all') as Severity | 'all';
@@ -121,7 +121,7 @@ export function Tenders({
       </PageHead>
 
       {/* ── the worklist ── */}
-      <section className="panel tn-list">
+      <section className="panel tn-list fit-grow">
         <header className="tn-tools">
           <h2>
             {tr('Worklist')}
@@ -183,8 +183,19 @@ export function Tenders({
           ))}
         </div>
 
-        <div className="tf-tablewrap">
+        <div className="tf-tablewrap tn-scroll scroll-cue">
           <table className="tf-table tn-table">
+            {/* set widths, so the columns stay where they are whatever the filters leave */}
+            <colgroup>
+              <col className="c-score" />
+              <col className="c-name" />
+              <col className="c-min" />
+              <col className="c-value" />
+              <col className="c-why" />
+              <col className="c-do" />
+              <col className="c-case" />
+              <col className="c-go" />
+            </colgroup>
             <thead>
               <tr>
                 <th className="r" aria-sort={sort === 'score' ? 'descending' : 'none'}>
@@ -197,7 +208,7 @@ export function Tenders({
                 <th>{tr('Ministry')}</th>
                 <th className="r" aria-sort={sort === 'value' ? 'descending' : 'none'}>
                   <button className="th-sort" onClick={() => set('sort', 'value')} title={tr('Sort by value')}>
-                    {tr('Value')}
+                    {tr('Value, IQD')}
                     <ArrowDown size={11} strokeWidth={2.6} />
                   </button>
                 </th>
@@ -223,7 +234,7 @@ export function Tenders({
                     <td className="wrap tn-name">
                       <b>{t.title}</b>
                       <span>
-                        <span className="mono">{t.id}</span> · {t.place}
+                        <bdi className="mono">{t.id}</bdi> · {t.place}
                       </span>
                     </td>
                     <td>
@@ -264,6 +275,11 @@ export function Tenders({
                           <span className="mono">{c.id}</span>
                           <span className={`chip ${c.referred ? 'blue' : ''}`}>{c.stage}</span>
                         </button>
+                      ) : requested.includes(t.id) ? (
+                        <span className="tn-nocase is-asked" title={tr('A case is requested for this tender and waits in triage.')}>
+                          <CircleDot size={12} />
+                          {tr('Case requested')}
+                        </span>
                       ) : (
                         <span className="tn-nocase">
                           <CircleDot size={12} />

@@ -4,10 +4,13 @@
  */
 import { DICT as SHELL } from '../i18n/ar';
 import { DICT_ANALYTICS } from '../i18n/ar-analytics';
+import { DICT_ASSISTANT } from '../i18n/ar-assistant';
+import { DICT_CONTRACTS } from '../i18n/ar-contracts';
 import { DICT_METHOD } from '../i18n/ar-method';
+import { DICT_OVERVIEW } from '../i18n/ar-overview';
 
 /** one dictionary, kept in a file per area of the product */
-const DICT: Record<string, string> = { ...SHELL, ...DICT_METHOD, ...DICT_ANALYTICS };
+const DICT: Record<string, string> = { ...SHELL, ...DICT_METHOD, ...DICT_ANALYTICS, ...DICT_OVERVIEW, ...DICT_ASSISTANT, ...DICT_CONTRACTS };
 
 export type Lang = 'en' | 'ar';
 

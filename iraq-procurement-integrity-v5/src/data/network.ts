@@ -32,6 +32,9 @@ export type Ring = {
   cy: number;
 };
 
+/** Groups the graph model has raised and an analyst is reviewing; the four tabs are the sample built out. */
+export const GROUPS_UNDER_REVIEW = 9;
+
 export const RINGS: Ring[] = [
   { id: 'south', name: L('Southern substations', 'محطات الجنوب الثانوية'), where: L('Basra · Maysan · Dhi Qar', 'البصرة · ميسان · ذي قار'), firms: 4, tenders: 6, awards: 5, awarded: 423.2, pending: { kind: 'recommended', value: 186.4 }, score: 93, pattern: L('Rotation with cover bids', 'تناوب مع عطاءات صورية'), cx: 0.41, cy: 0.52 },
   { id: 'pump', name: L('Pumping stations', 'محطات الضخ'), where: L('Dhi Qar · Muthanna', 'ذي قار · المثنى'), firms: 4, tenders: 5, awards: 4, awarded: 96.8, pending: { kind: 'evaluation', value: 28.3 }, score: 77, pattern: L('Rotation', 'تناوب'), cx: 0.84, cy: 0.28 },

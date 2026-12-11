@@ -67,7 +67,8 @@ export function Drawer({
             <X size={15} />
           </button>
         </div>
-        <div className="drawer-body" tabIndex={0} role="group" aria-label={label}>
+        {/* the body fades at its lower edge while there is more below */}
+        <div className="drawer-body scroll-cue" tabIndex={0} role="group" aria-label={label}>
           {children}
         </div>
         {foot && <div className="drawer-foot">{foot}</div>}

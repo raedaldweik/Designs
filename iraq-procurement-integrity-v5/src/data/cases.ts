@@ -60,7 +60,16 @@ export type Approval = {
   title: string;
   by: string;
   summary: string;
-  options?: { id: string; k: string; name: string; detail: string; fit: number; rec?: boolean; done: string; next: Follow[] }[];
+  options?: {
+    id: string; k: string; name: string; detail: string; fit: number; rec?: boolean;
+    /** what approving this option sets in motion, shown before the officer confirms */
+    effect: string;
+    /** the note drafted for the record when this option is chosen; empty where the officer must give the reason */
+    note: string;
+    /** true where the option is taken in place of the proposed action, so the record carries the option's name */
+    instead?: boolean;
+    done: string; next: Follow[];
+  }[];
   effect: string;
   cta: string;
   /** the note drafted for the record; the officer may rewrite it before approving */
@@ -69,6 +78,8 @@ export type Approval = {
   done: string;
   /** what follows the approval, each with its date */
   next: Follow[];
+  /** what withdrawing an approval of this action does, as the record states it */
+  undone: string;
   /** the drafted letter, always in Arabic because that is the language it would be sent in */
   ar?: string;
   /** the same letter in English, for a reader who does not read Arabic */
@@ -84,25 +95,32 @@ export const APPROVALS: Approval[] = [
     options: [
       {
         id: 'hold', k: L('A', 'أ'), name: L('Hold for 10 working days', 'التريّث 10 أيام عمل'), detail: L('Review completes before any commitment · no cost to the ministry', 'تكتمل المراجعة قبل أي التزام · بلا كلفة على الوزارة'), fit: 91, rec: true,
+        effect: L('Notifies the contracts department and records the hold in the tender file', 'يُبلَّغ قسم العقود ويُثبَّت التريّث في ملف المناقصة'),
+        note: L('Six indicators from four methods on an award of IQD 186.4 bn. The review cannot be completed before the planned signature.', 'ستة مؤشرات من أربع طرائق على إحالة بقيمة 186.4 مليار د.ع. لا يمكن إكمال المراجعة قبل موعد التوقيع.'),
         done: L('Signature held for 10 working days. Contracts department notified and the hold recorded in the tender file.', 'أُوقف التوقيع 10 أيام عمل. أُبلغ قسم العقود وثُبّت التريّث في ملف المناقصة.'),
         next: [{ label: L('Hold ends', 'ينتهي التريّث'), when: D.d23 }],
       },
       {
-        id: 'cancel', k: L('B', 'ب'), name: L('Cancel and re-tender', 'الإلغاء وإعادة الإعلان'), detail: L('Removes the tailored clauses · adds about 60 days', 'تُحذف الفقرات المقيِّدة · يضيف نحو 60 يوماً'), fit: 63,
+        id: 'cancel', k: L('B', 'ب'), name: L('Cancel and re-tender', 'الإلغاء وإعادة الإعلان'), detail: L('Removes the tailored clauses · adds about 60 days', 'تُحذف الفقرات المقيِّدة · يضيف نحو 60 يوماً'), fit: 63, instead: true,
+        effect: L('Sends the recommendation to cancel and re-tender to the ministry and notifies the contracts department', 'تُرسل إلى الوزارة توصية بالإلغاء وإعادة الإعلان ويُبلَّغ قسم العقود'),
+        note: L('Clauses 4.2.3 and 4.2.4 admit one model and one laboratory. A new tender without them reopens the competition.', 'الفقرتان 4.2.3 و4.2.4 لا تقبلان إلا طرازاً واحداً ومختبراً واحداً. إعادة الإعلان من دونهما تعيد فتح المنافسة.'),
         done: L('Cancellation and re-tender recommended to the ministry. Contracts department notified.', 'أُوصي للوزارة بالإلغاء وإعادة الإعلان. أُبلغ قسم العقود.'),
         next: [{ label: L('Ministry decision due', 'موعد قرار الوزارة'), when: D.d16 }],
       },
       {
-        id: 'proceed', k: L('C', 'ج'), name: L('Proceed with monitoring', 'المضي مع المتابعة'), detail: L('Signature goes ahead · payment milestones watched', 'يمضي التوقيع · تُتابع مراحل الصرف'), fit: 34,
+        id: 'proceed', k: L('C', 'ج'), name: L('Proceed with monitoring', 'المضي مع المتابعة'), detail: L('Signature goes ahead · payment milestones watched', 'يمضي التوقيع · تُتابع مراحل الصرف'), fit: 34, instead: true,
+        effect: L('Lets the signature go ahead on 13 Dec and places the payment milestones under monitoring', 'يمضي التوقيع في 13 كانون الأول وتوضع مراحل الصرف تحت المتابعة'),
+        note: '',
         done: L('Signature proceeds. Payment milestones placed under monitoring.', 'يمضي التوقيع. وُضعت مراحل الصرف تحت المتابعة.'),
         next: [{ label: L('Signature planned', 'موعد التوقيع'), when: D.d13 }],
       },
     ],
-    effect: L('Notifies the contracts department and records the hold in the tender file', 'يُبلَّغ قسم العقود ويُثبَّت التريّث في ملف المناقصة'),
+    effect: L('Notifies the contracts department and records the decision in the tender file', 'يُبلَّغ قسم العقود ويُثبَّت القرار في ملف المناقصة'),
     cta: L('Approve hold', 'الموافقة على التريّث'),
     note: L('Six indicators from four methods on an award of IQD 186.4 bn. The review cannot be completed before the planned signature.', 'ستة مؤشرات من أربع طرائق على إحالة بقيمة 186.4 مليار د.ع. لا يمكن إكمال المراجعة قبل موعد التوقيع.'),
     done: L('Contracts department notified. Decision recorded in the tender file.', 'أُبلغ قسم العقود وثُبّت القرار في ملف المناقصة.'),
     next: [],
+    undone: L('Contracts department notified that the decision is withdrawn. The signature date stands as planned until a new decision is taken.', 'أُبلغ قسم العقود بسحب القرار. يبقى موعد التوقيع كما هو إلى أن يُتخذ قرار جديد.'),
   },
   {
     id: 'clarify',
@@ -116,17 +134,22 @@ export const APPROVALS: Approval[] = [
     note: L('The committee has not explained the single-model clause, the nine-day window or the one-day evaluation.', 'لم تبيّن اللجنة مبررات فقرة الطراز الواحد ولا مدة الأيام التسعة ولا التحليل في يوم واحد.'),
     done: L('Letter sent to the tender committee through the ministry correspondence system.', 'أُرسل الكتاب إلى لجنة تحليل وتقييم العطاءات عبر نظام المراسلات في الوزارة.'),
     next: [{ label: L('Reply due', 'موعد الجواب'), when: D.d16 }],
+    undone: L('A letter already sent cannot be recalled. A notice of withdrawal was sent to the tender committee through the correspondence system.', 'الكتاب المُرسل لا يُستردّ. أُرسل إشعار بسحبه إلى لجنة تحليل وتقييم العطاءات عبر نظام المراسلات.'),
   },
   {
     id: 'refer',
     title: L('Refer the network findings', 'إحالة نتائج تحليل الشبكة'),
     by: A.graph,
-    summary: L('A package of 14 exhibits on four connected firms, five awards and this recommendation, for the oversight body to assess.', 'ملف من 14 مرفقاً عن أربع شركات مرتبطة وخمس إحالات وهذه التوصية، يُعرض على الجهة الرقابية للنظر فيه.'),
-    effect: L('Creates a sealed referral with a full evidence trail', 'يُنشأ ملف مختوم مع سجل كامل بالأدلة'),
+    summary: L('A package of 14 exhibits on four connected firms, five awards and this recommendation, for the Commission of Integrity to assess.', 'ملف من 14 مرفقاً عن أربع شركات مرتبطة وخمس إحالات وهذه التوصية، يُعرض على هيئة النزاهة الاتحادية للنظر فيه.'),
+    effect: L('Creates a sealed referral with a full evidence trail and sends it to the head of oversight for signature', 'يُنشأ ملف مختوم مع سجل كامل بالأدلة ويُرفع إلى رئيس جهة الرقابة للتوقيع'),
     cta: L('Approve referral', 'الموافقة على إحالة النتائج'),
-    note: L('Two bidders share a director and an address, and four firms have rotated five awards, with a sixth now recommended. These are matters for the oversight body to assess.', 'مقدّما عطاء يشتركان في المدير المفوّض والعنوان، وأربع شركات تناوبت على خمس إحالات والسادسة موصى بها الآن. هذه مسائل تنظر فيها الجهة الرقابية.'),
-    done: L('Sealed referral with 14 exhibits sent to the oversight body.', 'أُرسل ملف الإحالة المختوم مع 14 مرفقاً إلى الجهة الرقابية.'),
-    next: [{ label: L('Acknowledgement by the oversight body', 'إشعار الاستلام من الجهة الرقابية'), when: L('Awaited', 'بالانتظار') }],
+    note: L('Two bidders share a director and an address, and four firms have rotated five awards, with a sixth now recommended. These are matters for the Commission of Integrity to assess.', 'مقدّما عطاء يشتركان في المدير المفوّض والعنوان، وأربع شركات تناوبت على خمس إحالات والسادسة موصى بها الآن. هذه مسائل تنظر فيها هيئة النزاهة الاتحادية.'),
+    done: L('Sealed referral with 14 exhibits sent to the head of oversight for signature. It goes to the Commission of Integrity once signed.', 'رُفع ملف الإحالة المختوم مع 14 مرفقاً إلى رئيس جهة الرقابة للتوقيع، ويُرسل إلى هيئة النزاهة الاتحادية بعد توقيعه.'),
+    next: [
+      { label: L('Signature by the head of oversight', 'توقيع رئيس جهة الرقابة'), when: L('Awaited', 'بالانتظار') },
+      { label: L('Sent to the Commission of Integrity', 'الإرسال إلى هيئة النزاهة الاتحادية'), when: L('After signature', 'بعد التوقيع') },
+    ],
+    undone: L('Referral recalled from the head of oversight before signature. Nothing was sent to the Commission of Integrity.', 'استُرجع ملف الإحالة من رئيس جهة الرقابة قبل التوقيع. لم يُرسل شيء إلى هيئة النزاهة الاتحادية.'),
   },
 ];
 
@@ -135,12 +158,29 @@ export function outcomeOf(a: Approval, option?: string): { name?: string; k?: st
   const o = a.options?.find((x) => x.id === option);
   return o ? { name: o.name, k: o.k, done: o.done, next: o.next } : { done: a.done, next: a.next };
 }
+/**
+ * The name a decision carries once it is taken. An option chosen in place of the proposed action is
+ * recorded under its own name, so "Proceed with monitoring" never appears as an approved hold.
+ */
+export function decidedTitle(a: Approval, r?: { verdict: string; option?: string } | null): string {
+  if (!r || r.verdict !== 'approved') return a.title;
+  const o = a.options?.find((x) => x.id === r.option);
+  if (!o) return a.title;
+  return o.instead ? o.name : `${a.title} · ${o.name}`;
+}
 /** The run began when the award recommendation arrived, 38 minutes before the demonstration's clock starts. */
 export const RUN_LEAD_MIN = 38;
 /** Minutes into the run for a step marked T+00:MM. */
 export const stepMinute = (t: string) => Number(t.slice(-2));
 
-const ST = { review: L('Under review', 'قيد المراجعة'), triage: L('In triage', 'قيد الفرز'), referred: L('Referred', 'أُحيل الملف') };
+const ST = {
+  await: L('Awaiting triage', 'بانتظار الفرز'),
+  review: L('Under review', 'قيد المراجعة'),
+  triage: L('In triage', 'قيد الفرز'),
+  referred: L('Referred', 'أُحيل الملف'),
+  /** approved by the officer and waiting for the head of oversight to sign */
+  signing: L('Referral awaiting signature', 'إحالة بانتظار التوقيع'),
+};
 const days = (n: number) => L(`${n} days`, n <= 10 ? `${n} أيام` : `${n} يوماً`);
 const OPEN = L('Open', 'مفتوح');
 export const CASE_STAGE = ST;
@@ -148,8 +188,8 @@ export const REGISTER: { id: string; tender: string; title: string; ministry: st
   { id: 'IQ-2026-0417', tender: 'MOE-2026-T-0417', title: L('132 kV GIS substations, Basra North', 'محطات ثانوية غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', stage: ST.review, owner: L('R. A.', 'ر. ع.'), age: 3, value: 186.4, score: 94, due: days(3), urgent: true },
   { id: 'IQ-2026-0409', tender: 'MOH-2026-T-1162', title: L('MRI and CT systems, teaching hospitals', 'أجهزة رنين ومفراس، المستشفيات التعليمية'), ministry: 'moh', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 5, value: 64.2, score: 88, due: days(6), urgent: true },
   { id: 'IQ-2026-0377', tender: 'MOCH-2025-C-0731', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', stage: ST.review, owner: L('H. K.', 'ح. ك.'), age: 19, value: 97.5, score: 86, due: OPEN },
-  { id: 'IQ-2026-0362', tender: 'MOT-2026-D-0214', title: L('Umm Qasr maintenance dredging', 'حفر وصيانة قناة أم قصر'), ministry: 'mot', stage: ST.referred, referred: true, owner: L('R. A.', 'ر. ع.'), age: 27, value: 41.0, score: 81, due: L('With oversight body', 'لدى الجهة الرقابية') },
-  { id: 'IQ-2026-0358', tender: 'MOED-2026-P-2209', title: L('School furniture, 14 directorates', 'أثاث مدرسي، 14 مديرية'), ministry: 'moed', stage: ST.review, owner: L('Z. F.', 'ز. ف.'), age: 31, value: 12.8, score: 79, due: OPEN },
+  { id: 'IQ-2026-0362', tender: 'MOT-2026-D-0214', title: L('Umm Qasr maintenance dredging', 'حفر وصيانة قناة أم قصر'), ministry: 'mot', stage: ST.referred, referred: true, owner: L('R. A.', 'ر. ع.'), age: 27, value: 41.0, score: 81, due: L('With the Commission', 'لدى هيئة النزاهة') },
+  { id: 'IQ-2026-0358', tender: 'MOED-2026-P-2209', title: L('School furniture, 14 directorates', 'أثاث مدرسي، 14 مديرية'), ministry: 'moed', stage: ST.review, owner: L('Z. F.', 'ز. ف.'), age: 31, value: 12.8, score: 79, due: days(8) },
   { id: 'IQ-2026-0341', tender: 'MOWR-2026-T-0388', title: L('Pumping stations, Dhi Qar', 'محطات الضخ، ذي قار'), ministry: 'mowr', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 8, value: 28.3, score: 77, due: days(11) },
   { id: 'IQ-2026-0339', tender: 'MOTR-2026-T-0096', title: L('Flour milling and transport', 'طحن ونقل الطحين'), ministry: 'motr', stage: ST.triage, owner: L('H. K.', 'ح. ك.'), age: 12, value: 33.6, score: 74, due: days(9) },
 ];

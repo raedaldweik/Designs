@@ -1,12 +1,12 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
 import { ArrowUpRight, Building2, FileText, Info, Landmark, ListChecks, MapPin, MousePointerClick, Phone, User, Waypoints, X } from 'lucide-react';
-import { AiTag, Metric, Money, PageHead, Photo, Score, SimTag, useSize, useTip } from '../components/ui';
+import { AiTag, Metric, Money, PageHead, Photo, Score, useSize } from '../components/ui';
 import { caseByTender } from '../data/cases';
-import { EVIDENCE, LINK_LABEL, LINKS, NODES, RINGS, ROTATION, VARIANTS, ringTally, ringValues, type GLink, type GNode, type LinkKind, type NodeKind } from '../data/network';
+import { EVIDENCE, GROUPS_UNDER_REVIEW, LINK_LABEL, LINKS, NODES, RINGS, ROTATION, VARIANTS, ringTally, ringValues, type GLink, type GNode, type LinkKind, type NodeKind } from '../data/network';
 import { recordFor, type SourceRecord } from '../data/records';
 import { tenderById } from '../data/tenders';
-import { fmtCompact, fmtPct, iqdBare, sevOf } from '../lib/format';
+import { fmtInt, fmtPct, iqdBare, sevOf } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { SupplierRegister } from './SupplierRegister';
 import { photoForRing, SECTION_PHOTO } from '../data/photos';
@@ -36,7 +36,8 @@ const CELL: Record<string, { cls: string; text: string; title: string }> = {
   L: { cls: 'l', text: tr('Lost'), title: tr('Bid and lost') },
   R: { cls: 'r', text: tr('Lowest'), title: tr('Lowest bid, recommended for award; contract not signed') },
   B: { cls: 'l', text: LINK_LABEL.bid, title: tr('Bid; not recommended') },
-  '—': { cls: 'n', text: '', title: tr('Did not bid') },
+  '—': { cls: 'n', text: '—', title: tr('Did not bid') },
+  '·': { cls: 'n', text: '—', title: tr('Not yet registered') },
 };
 
 /**
@@ -54,11 +55,114 @@ function recordOf(l: GLink): SourceRecord {
   return { ...rec, rows, title: tr('Award recommendation'), source: tr('Evaluation committee report'), ref: rec.ref.replace(/^BO/, 'ER') };
 }
 
+/** The group tabs and the caption under them hold the top of the canvas; the graph starts below them. */
+const TOP = 86;
+type Box = { x0: number; y0: number; x1: number; y1: number };
+type Side = 'below' | 'above' | 'right' | 'left' | 'se' | 'sw' | 'ne' | 'nw';
+/** how the lines of a name line up in its box: on its left edge, its centre or its right edge */
+type Align = 'left' | 'center' | 'right';
+const AR_TEXT = /[\u0600-\u06FF]/;
+const overlap = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+/** Whether the segment a–b runs through the box (Liang–Barsky clipping). */
+function crosses(ax: number, ay: number, bx: number, by: number, b: Box) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const p = [-dx, dx, -dy, dy];
+  const q = [ax - b.x0, b.x1 - ax, ay - b.y0, b.y1 - ay];
+  let t0 = 0;
+  let t1 = 1;
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) {
+      if (q[i] < 0) return false;
+      continue;
+    }
+    const t = q[i] / p[i];
+    if (p[i] < 0) {
+      if (t > t1) return false;
+      t0 = Math.max(t0, t);
+    } else {
+      if (t < t0) return false;
+      t1 = Math.min(t1, t);
+    }
+  }
+  return true;
+}
+let pen: CanvasRenderingContext2D | null = null;
+/** The width a label takes, measured in the page's own type. */
+function textWidth(text: string, px: number, weight: number, mono: boolean) {
+  pen ??= document.createElement('canvas').getContext('2d');
+  if (!pen) return text.length * px * 0.58;
+  const family = mono ? getComputedStyle(document.documentElement).getPropertyValue('--mono') : getComputedStyle(document.body).fontFamily;
+  pen.font = `${weight} ${px}px ${family || 'sans-serif'}`;
+  return pen.measureText(text).width;
+}
+/** How far a mark reaches from its centre, across and up or down. */
+const reach = (n: Placed) => ({ x: n.kind === 'person' ? n.r * 1.05 : n.r, y: n.kind === 'tender' ? n.r * 0.72 : n.kind === 'person' ? n.r * 1.05 : n.r });
+const markBox = (n: Placed): Box => {
+  const e = reach(n);
+  return { x0: n.x - e.x, y0: n.y - e.y, x1: n.x + e.x, y1: n.y + e.y };
+};
+type Label = { side: Side; align: Align; box: Box; name: string; sub: string; rtl: boolean };
+const ALIGN: Record<Side, Align> = { below: 'center', above: 'center', right: 'left', se: 'left', ne: 'left', left: 'right', sw: 'right', nw: 'right' };
+/** The box a name and its line of context take on one side of a mark, corners included. */
+function labelBox(n: Placed, side: Side, wide: number, two: boolean): Box {
+  const e = reach(n);
+  const tall = two ? 33 : 18;
+  const across = (x0: number) => ({ x0, x1: x0 + wide });
+  const x = ALIGN[side] === 'center' ? across(n.x - wide / 2) : ALIGN[side] === 'left' ? across(n.x + (side === 'right' ? e.x + 6 : e.x * 0.62)) : across(n.x - (side === 'left' ? e.x + 6 : e.x * 0.62) - wide);
+  const y0 =
+    side === 'below' ? n.y + e.y + 4
+    : side === 'above' ? n.y - e.y - 4 - tall
+    : side === 'right' || side === 'left' ? n.y - tall / 2
+    : side === 'se' || side === 'sw' ? n.y + e.y * 0.62 + 2
+    : n.y - e.y * 0.62 - 2 - tall;
+  return { ...x, y0, y1: y0 + tall };
+}
+/**
+ * Each name goes on the side of its mark that the fewest links cross, clear of other marks and of names already set,
+ * so that no link runs through a name. The marks with most links are labelled first.
+ */
+function placeLabels(nodes: Placed[], links: { a: Placed; b: Placed; kind: LinkKind }[], w: number, h: number, foot: number): Map<string, Label> {
+  const out = new Map<string, Label>();
+  const marks = nodes.map((n) => ({ id: n.id, box: markBox(n) }));
+  const degree = (n: Placed) => links.filter((l) => l.a.id === n.id || l.b.id === n.id).length;
+  const order = [...nodes].sort((a, b) => Number(!!b.ring) - Number(!!a.ring) || degree(b) - degree(a));
+  const placed: Box[] = [];
+  const PREFER: Record<Side, number> = { below: 0, above: 0.4, right: 0.6, left: 0.6, se: 0.9, sw: 0.9, ne: 0.9, nw: 0.9 };
+  order.forEach((n) => {
+    const name = nameOf(n) + (n.kind === 'tender' && n.tid ? ' ↗' : '');
+    const sub = subOf(n);
+    const mono = n.kind === 'tender';
+    const size = mono || n.kind === 'address' || n.kind === 'phone' || n.kind === 'account' ? 13 : 14;
+    const wide = Math.max(textWidth(name, size, 600, mono), sub ? textWidth(sub, 12, 450, false) : 0) + 8;
+    let best: { side: Side; box: Box; cost: number } | null = null;
+    for (const side of Object.keys(PREFER) as Side[]) {
+      const box = labelBox(n, side, wide, !!sub);
+      let cost = PREFER[side];
+      // a solid link through a name costs more than a faint bid line
+      links.forEach((l) => {
+        if (crosses(l.a.x, l.a.y, l.b.x, l.b.y, box)) cost += l.kind === 'bid' ? 1.5 : 3;
+      });
+      marks.forEach((m) => {
+        if (m.id !== n.id && overlap(m.box, box)) cost += 12;
+      });
+      placed.forEach((b) => {
+        if (overlap(b, box)) cost += 20;
+      });
+      if (box.x0 < 6 || box.x1 > w - 6 || box.y0 < TOP - 8 || box.y1 > h - foot - 18) cost += 25;
+      if (!best || cost < best.cost) best = { side, box, cost };
+    }
+    placed.push(best!.box);
+    out.set(n.id, { side: best!.side, align: ALIGN[best!.side], box: best!.box, name, sub, rtl: AR_TEXT.test(name) });
+  });
+  return out;
+}
+
 /**
  * One connected group at a time, drawn large enough to read: its suppliers, people, shared details and tenders,
  * with the unconnected bidders on those tenders at the edge for contrast. The force layout is settled, then fitted to the canvas.
  */
-function layout(w: number, h: number, ringId: string, foot: number): { nodes: Placed[]; links: { a: Placed; b: Placed; kind: LinkKind; i: number }[] } {
+function layout(w: number, h: number, ringId: string, foot: number): { nodes: Placed[]; links: { a: Placed; b: Placed; kind: LinkKind; i: number }[]; labels: Map<string, Label> } {
   const u = Math.max(0.78, Math.min(1.16, Math.min(w, h) / 600));
   const members = NODES.filter((n) => n.ring === ringId);
   const has = new Set(members.map((n) => n.id));
@@ -107,7 +211,7 @@ function layout(w: number, h: number, ringId: string, foot: number): { nodes: Pl
 
   // fit the settled layout to the room between the group tabs and the legend (`foot` is the legend's height),
   // without stretching a small group across the whole canvas
-  const box = { l: 76, r: w - 76, t: 92, b: h - foot - 96 };
+  const box = { l: 76, r: w - 76, t: TOP + 26, b: h - foot - Math.min(96, Math.max(58, h * 0.12)) };
   const xs = nodes.map((n) => n.x ?? 0);
   const ys = nodes.map((n) => n.y ?? 0);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -134,22 +238,25 @@ function layout(w: number, h: number, ringId: string, foot: number): { nodes: Pl
   const placed = new Map<string, Placed>();
   nodes.forEach((n) => {
     const { vx: _vx, vy: _vy, index: _i, hx: _hx, hy: _hy, fx: _fx, fy: _fy, ...rest } = n;
-    placed.set(n.id, { ...(rest as GNode & { r: number }), x: Math.min(box.r + 20, Math.max(box.l - 20, n.x ?? 0)), y: Math.min(h - foot - 60 - n.r, Math.max(58 + n.r, n.y ?? 0)) });
+    placed.set(n.id, { ...(rest as GNode & { r: number }), x: Math.min(box.r + 20, Math.max(box.l - 20, n.x ?? 0)), y: Math.min(h - foot - 60 - n.r, Math.max(TOP + n.r, n.y ?? 0)) });
   });
-  return {
-    nodes: [...placed.values()],
-    links: links.map((l) => ({ a: placed.get(l.source as string)!, b: placed.get(l.target as string)!, kind: l.kind, i: l.i })),
-  };
+  const drawn = links.map((l) => ({ a: placed.get(l.source as string)!, b: placed.get(l.target as string)!, kind: l.kind, i: l.i }));
+  return { nodes: [...placed.values()], links: drawn, labels: placeLabels([...placed.values()], drawn, w, h, foot) };
 }
 
 export function Networks({
-  view, onView, onOpenFile, onOpenCase,
+  view, onView, onOpenFile, onOpenCase, supplier, onSupplier, onOpenContract, onOpenRequest,
 }: {
   view: SupplierView;
   onView: (v: SupplierView) => void;
   /** opens a tender file; with no reference, the file of the tender under review */
   onOpenFile: (tid?: string) => void;
   onOpenCase: (caseId?: string) => void;
+  /** the supplier open in the register's preview, from the address (#networks/register?s=<id>) */
+  supplier?: string | null;
+  onSupplier?: (id: string | null) => void;
+  onOpenContract?: (contractId: string) => void;
+  onOpenRequest?: (requestId: string) => void;
 }) {
   const [ringId, setRingId] = useState('south');
   const [hover, setHover] = useState<string | null>(null);
@@ -157,7 +264,9 @@ export function Networks({
   const [pick, setPick] = useState<number | null>(null); // the link whose source record is open (index into LINKS)
   const [ref, { w, h }] = useSize<HTMLDivElement>();
   const [legendRef, legend] = useSize<HTMLDivElement>(); // the legend wraps on a narrow canvas, and the graph gives it room
-  const tip = useTip();
+  // the tooltip opens inside the canvas, on the side of its mark or link that hides the fewest other marks
+  const [tip, setTip] = useState<{ left: number; top: number; body: ReactNode } | null>(null);
+  const hideTip = () => setTip(null);
   const foot = Math.max(36, Math.round(legend.h) + 18); // its content box, plus padding and border
   const g = useMemo(() => (w > 200 && h > 200 ? layout(w, h, ringId, foot) : null), [w, h, ringId, foot]);
   const ring = RINGS.find((r) => r.id === ringId)!;
@@ -188,7 +297,7 @@ export function Networks({
   /** A tender that has a file opens it; any other mark keeps its links lit. */
   const act = (n: GNode) => {
     if (n.kind === 'tender' && n.tid) {
-      tip.hide();
+      hideTip();
       onOpenFile(n.tid);
     } else setPin(pin === n.id ? null : n.id);
   };
@@ -225,6 +334,12 @@ export function Networks({
     cardRef.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
   }, [pick]);
   useEffect(() => {
+    if (!tip) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setTip(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tip]);
+  useEffect(() => {
     if (pick === null && !pin) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
@@ -234,6 +349,75 @@ export function Networks({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pick, pin]);
+
+  /**
+   * Opens the tooltip beside a box (a mark, or a point on a link): on whichever side covers the fewest other marks
+   * and names, its own neighbours counting most, and inside the canvas.
+   */
+  const showTip = (at: Box, lines: number, body: ReactNode, keep: Set<string>) => {
+    if (!g) return;
+    const [tw, th] = [240, 22 + 19 * lines];
+    const clamp = (x: number, y: number): Box => {
+      const left = Math.min(Math.max(8, x), w - tw - 8);
+      const top = Math.min(Math.max(8, y), h - th - 8);
+      return { x0: left, y0: top, x1: left + tw, y1: top + th };
+    };
+    const cx = (at.x0 + at.x1) / 2;
+    const cy = (at.y0 + at.y1) / 2;
+    // beside the mark first, then a step further out, on every side and corner
+    const spots = [14, 64, 120].flatMap((d) => [
+      clamp(at.x1 + d, cy - th / 2),
+      clamp(at.x0 - d - tw, cy - th / 2),
+      clamp(cx - tw / 2, at.y0 - d - th),
+      clamp(cx - tw / 2, at.y1 + d),
+      clamp(at.x1 + d * 0.7, at.y0 - th - d * 0.7),
+      clamp(at.x0 - tw - d * 0.7, at.y0 - th - d * 0.7),
+      clamp(at.x1 + d * 0.7, at.y1 + d * 0.7),
+      clamp(at.x0 - tw - d * 0.7, at.y1 + d * 0.7),
+    ]);
+    const cost = (b: Box) =>
+      (overlap(b, at) ? 40 : 0) +
+      g.nodes.reduce((a, n) => a + (overlap(b, markBox(n)) ? (keep.has(n.id) ? 8 : 3) : 0), 0) +
+      [...g.labels.entries()].reduce((a, [id, l]) => a + (overlap(b, l.box) ? (keep.has(id) ? 4 : 1) : 0), 0) +
+      // the group tabs above and the legend below stay readable
+      (b.y0 < TOP - 12 ? 6 : 0) +
+      (b.y1 > h - foot - 16 ? 6 : 0) +
+      Math.hypot((b.x0 + b.x1) / 2 - cx, (b.y0 + b.y1) / 2 - cy) / 160;
+    const best = spots.map((b) => ({ b, c: cost(b) })).sort((p, q) => p.c - q.c)[0].b;
+    setTip({ left: best.x0, top: best.y0, body });
+  };
+  const nodeTip = (n: Placed, hint: string) => {
+    const mine = new Set([n.id]);
+    LINKS.forEach((l) => {
+      if (l.s === n.id) mine.add(l.t);
+      if (l.t === n.id) mine.add(l.s);
+    });
+    const long = (n.sub ?? '').length > 34 ? 2 : n.sub ? 1 : 0;
+    showTip(markBox(n), 3 + long + (n.kind === 'tender' ? 1 : 0), (
+      <>
+        <b>{n.label}</b>
+        {n.sub && <div style={{ color: 'var(--text-2)' }}>{n.sub}</div>}
+        <div className="tip-row"><span>{tr('Type')}</span><span>{KIND_LABEL[n.kind]}</span></div>
+        {n.kind === 'tender' && <div className="tip-row"><span>{tr('Stage')}</span><span>{stateOf(n)}</span></div>}
+        <div className="tip-hint">{hint}</div>
+      </>
+    ), mine);
+  };
+  const linkTip = (l: { a: Placed; b: Placed; kind: LinkKind }, x: number, y: number) =>
+    showTip({ x0: x - 6, y0: y - 6, x1: x + 6, y1: y + 6 }, 3, (
+      <>
+        <b>{LINK_LABEL[l.kind]}</b>
+        <div style={{ color: 'var(--text-2)' }}>
+          <bdi>{l.a.short ?? l.a.label}</bdi> · <bdi>{l.b.short ?? l.b.label}</bdi>
+        </div>
+        <div className="tip-hint">{tr('Select to open the source record')}</div>
+      </>
+    ), new Set([l.a.id, l.b.id]));
+  /** Where the pointer is, in the canvas's own coordinates. */
+  const local = (e: { clientX: number; clientY: number }) => {
+    const r = ref.current?.getBoundingClientRect();
+    return r ? [e.clientX - r.left, e.clientY - r.top] : [0, 0];
+  };
 
   return (
     <div className={`view networks ${view === 'register' ? 'is-register' : ''}`}>
@@ -248,9 +432,9 @@ export function Networks({
             : tr('Ownership, address, phone and bank account links between suppliers, resolved across all data sources.')
         }
       >
-        <Metric label={tr('Suppliers resolved')} value={fmtCompact(63000)} />
-        <Metric label={tr('Relationships')} value={fmtCompact(1900000)} />
-        <Metric label={tr('Groups under review')} value={9} />
+        <Metric label={tr('Suppliers resolved')} value={fmtInt(63000)} />
+        <Metric label={tr('Relationships')} value={tr('1.9 million')} />
+        <Metric label={tr('Groups under review')} value={GROUPS_UNDER_REVIEW} />
       </PageHead>
 
       <nav className="an-tabs" aria-label={tr('Supplier views')}>
@@ -266,6 +450,10 @@ export function Networks({
 
       {view === 'register' && (
         <SupplierRegister
+          supplier={supplier}
+          onSupplier={onSupplier}
+          onOpenContract={onOpenContract}
+          onOpenRequest={onOpenRequest}
           onOpenFile={onOpenFile}
           onOpenCase={onOpenCase}
           onOpenGroup={(id, supplierId) => {
@@ -296,29 +484,29 @@ export function Networks({
                   const on = near ? l.a.id === at || l.b.id === at : true;
                   const open = l.i === pick;
                   return (
-                    <g key={l.i} className={`${linkClass(l.kind)} ${on ? 'on' : ''} ${open ? 'open' : ''}`}>
+                    <g
+                      key={l.i}
+                      className={`${linkClass(l.kind)} ${on ? 'on' : ''} ${open ? 'open' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-pressed={open}
+                      aria-label={`${LINK_LABEL[l.kind]}: ${l.a.label} · ${l.b.label}. ${tr('Select to open the source record')}`}
+                      onClick={() => setPick(open ? null : l.i)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        setPick(open ? null : l.i);
+                      }}
+                      onMouseMove={(e) => {
+                        const [x, y] = local(e);
+                        linkTip(l, x, y);
+                      }}
+                      onMouseLeave={hideTip}
+                      onFocus={() => linkTip(l, (l.a.x + l.b.x) / 2, (l.a.y + l.b.y) / 2)}
+                      onBlur={hideTip}
+                    >
                       <line x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} className="ln" />
-                      <line
-                        x1={l.a.x}
-                        y1={l.a.y}
-                        x2={l.b.x}
-                        y2={l.b.y}
-                        className="hit"
-                        onClick={() => setPick(open ? null : l.i)}
-                        onMouseMove={(e) =>
-                          tip.show(
-                            e,
-                            <>
-                              <b>{LINK_LABEL[l.kind]}</b>
-                              <div style={{ color: 'var(--text-2)' }}>
-                                {l.a.short ?? l.a.label} · {l.b.short ?? l.b.label}
-                              </div>
-                              <div className="tip-hint">{tr('Select to open the source record')}</div>
-                            </>,
-                          )
-                        }
-                        onMouseLeave={tip.hide}
-                      />
+                      <line x1={l.a.x} y1={l.a.y} x2={l.b.x} y2={l.b.y} className="hit" />
                     </g>
                   );
                 })}
@@ -334,7 +522,14 @@ export function Networks({
                 {g.nodes.map((n) => {
                   const on = lit(n);
                   const I = KIND_ICON[n.kind];
-                  const below = n.kind === 'tender' ? n.r * 0.72 : n.kind === 'person' ? n.r * 1.05 : n.r;
+                  // the name sits where placeLabels put it, on a plate that stops the links passing under it
+                  const lab = g.labels.get(n.id);
+                  const bx = lab ? { x0: lab.box.x0 - n.x, x1: lab.box.x1 - n.x, y0: lab.box.y0 - n.y, y1: lab.box.y1 - n.y } : null;
+                  const tx = !bx || !lab ? 0 : lab.align === 'center' ? (bx.x0 + bx.x1) / 2 : lab.align === 'left' ? bx.x0 + 4 : bx.x1 - 4;
+                  const ty = bx ? bx.y0 + 13 : 0;
+                  // text-anchor reads from the start of the line, which is its right end in Arabic: each line is anchored by its own script
+                  const anchor = (rtl: boolean) => (!lab || lab.align === 'center' ? 'middle' : (lab.align === 'left') !== rtl ? 'start' : 'end');
+                  const subRtl = !!lab && AR_TEXT.test(lab.sub);
                   const ico = n.r * (n.kind === 'company' ? 0.92 : 0.86);
                   const file = n.kind === 'tender' ? n.tid : undefined;
                   const sev = file ? sevOf(tenderById(file)?.score ?? 0) : '';
@@ -348,24 +543,22 @@ export function Networks({
                       tabIndex={0}
                       aria-label={`${KIND_LABEL[n.kind]}: ${n.label}${n.sub ? `, ${n.sub}` : ''}${n.kind === 'tender' ? `, ${stateOf(n)}` : ''}. ${hint}`}
                       aria-pressed={n.kind === 'tender' && n.tid ? undefined : pin === n.id}
-                      onMouseEnter={(e) => {
+                      onMouseEnter={() => {
                         setHover(n.id);
-                        tip.show(e, (
-                          <>
-                            <b>{n.label}</b>
-                            {n.sub && <div style={{ color: 'var(--text-2)' }}>{n.sub}</div>}
-                            <div className="tip-row"><span>{tr('Type')}</span><span>{KIND_LABEL[n.kind]}</span></div>
-                            {n.kind === 'tender' && <div className="tip-row"><span>{tr('Stage')}</span><span>{stateOf(n)}</span></div>}
-                            <div className="tip-hint">{hint}</div>
-                          </>
-                        ));
+                        nodeTip(n, hint);
                       }}
                       onMouseLeave={() => {
                         setHover(null);
-                        tip.hide();
+                        hideTip();
                       }}
-                      onFocus={() => setHover(n.id)}
-                      onBlur={() => setHover(null)}
+                      onFocus={() => {
+                        setHover(n.id);
+                        nodeTip(n, hint);
+                      }}
+                      onBlur={() => {
+                        setHover(null);
+                        hideTip();
+                      }}
                       onClick={() => act(n)}
                       onKeyDown={(e) => {
                         if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -378,14 +571,18 @@ export function Networks({
                       {n.kind === 'person' && <rect x={-n.r * 0.74} y={-n.r * 0.74} width={n.r * 1.48} height={n.r * 1.48} rx={4} transform="rotate(45)" />}
                       {(n.kind === 'address' || n.kind === 'phone' || n.kind === 'account') && <circle r={n.r} />}
                       <I x={-ico / 2} y={-ico / 2} size={ico} strokeWidth={1.8} className="nw-ico" />
-                      <text y={below + 17} className="nw-label">
-                        {nameOf(n)}
-                        {file ? ' ↗' : ''}
-                      </text>
-                      {subOf(n) && (
-                        <text y={below + 32} className="nw-sub">
-                          {subOf(n)}
-                        </text>
+                      {lab && bx && (
+                        <g className={`nw-name ${lab.rtl ? 'is-ar' : ''}`}>
+                          <rect className="nw-plate" x={bx.x0} y={bx.y0} width={bx.x1 - bx.x0} height={bx.y1 - bx.y0} rx={4} />
+                          <text x={tx} y={ty} className="nw-label" direction={lab.rtl ? 'rtl' : 'ltr'} textAnchor={anchor(lab.rtl)}>
+                            {lab.name}
+                          </text>
+                          {lab.sub && (
+                            <text x={tx} y={ty + 15} className="nw-sub" direction={subRtl ? 'rtl' : 'ltr'} textAnchor={anchor(subRtl)}>
+                              {lab.sub}
+                            </text>
+                          )}
+                        </g>
                       )}
                     </g>
                   );
@@ -398,7 +595,6 @@ export function Networks({
             <div className="panel raised nw-record" ref={cardRef} style={{ left: card.left, top: card.top }} role="dialog" aria-label={tr('Source record')} key={picked.i}>
               <header>
                 <span className="label">{tr('Source record')}</span>
-                <SimTag label={tr('Synthetic')} />
                 <button aria-label={tr('Close')} onClick={() => setPick(null)}>
                   <X size={14} />
                 </button>
@@ -417,7 +613,9 @@ export function Networks({
                 ))}
               </dl>
               <footer>
-                <span className="mono">{record.ref}</span>
+                <span>
+                  <bdi className="mono">{record.ref}</bdi> · {tr('Synthetic')}
+                </span>
                 {record.conf ? (
                   <span>
                     {tr('Match confidence')} <b className="num">{fmtPct(record.conf)}</b>
@@ -429,13 +627,18 @@ export function Networks({
             </div>
           )}
 
-          <div className="nw-chips" role="group" aria-label={tr('Connected groups')}>
-            {BY_SCORE.map((r) => (
-              <button key={r.id} aria-pressed={r.id === ringId} onClick={() => openRing(r.id)}>
-                {r.name}
-                <Score value={r.score} size={12} />
-              </button>
-            ))}
+          <div className="nw-top">
+            <div className="nw-chips" role="group" aria-label={tr('Connected groups')}>
+              {BY_SCORE.map((r) => (
+                <button key={r.id} aria-pressed={r.id === ringId} onClick={() => openRing(r.id)}>
+                  {r.name}
+                  <Score value={r.score} size={12} />
+                </button>
+              ))}
+            </div>
+            <p className="nw-hint">
+              <MousePointerClick size={13} /> {tr('Select a link for its source record, or a tender marked ↗ for its file')}
+            </p>
           </div>
           <div className="nw-legend" ref={legendRef}>
             <span><i className="k company" />{tr('Supplier')}</span>
@@ -451,12 +654,13 @@ export function Networks({
             {kinds.has('committee') && <span><i className="l committee" />{LINK_LABEL.committee}</span>}
           </div>
           <div className="nw-tags">
-            <span className="nw-hint">
-              <MousePointerClick size={13} /> {tr('Select a link for its source record, or a tender marked ↗ for its file')}
-            </span>
             <AiTag kind="graph" />
           </div>
-          {tip.el}
+          {tip && (
+            <div className="tip nw-tip" role="tooltip" style={{ left: tip.left, top: tip.top }}>
+              {tip.body}
+            </div>
+          )}
         </div>
 
         <aside className="panel raised nw-detail" key={ringId}>
@@ -491,10 +695,10 @@ export function Networks({
           </p>
 
           {ringId === 'south' ? (
-            <div className="nw-d-scroll" tabIndex={0} role="region" aria-label={ring.name}>
+            <div className="nw-d-scroll scroll-cue" tabIndex={0} role="region" aria-label={ring.name}>
               <section>
                 <h3>
-                  {tr('Award rotation')} <AiTag kind="graph" label={tr('Rotation')} />
+                  {tr('Award rotation')} <AiTag kind="graph" />
                 </h3>
                 <table className="rot">
                   <thead>
@@ -534,8 +738,8 @@ export function Networks({
                             </td>
                             {r.cells.map((c, i) => (
                               <td key={i} className="c">
-                                <i className={CELL[c]?.cls ?? 'x'} title={CELL[c]?.title ?? tr('Not yet registered')}>
-                                  {CELL[c]?.text ?? ''}
+                                <i className={CELL[c]?.cls ?? 'n'} title={CELL[c]?.title ?? tr('Not yet registered')}>
+                                  {CELL[c]?.text ?? '—'}
                                 </i>
                               </td>
                             ))}
@@ -551,7 +755,7 @@ export function Networks({
 
               <section>
                 <h3>
-                  {tr('Link evidence')} <AiTag kind="sql" label={tr('Sources')} />
+                  {tr('Link evidence')} <AiTag kind="sql" />
                 </h3>
                 <ul className="ev">
                   {EVIDENCE.map((e) => {
@@ -576,7 +780,7 @@ export function Networks({
 
               <section>
                 <h3>
-                  {tr('Name matching')} <AiTag kind="ml" label={tr('Entity match')} />
+                  {tr('Name matching')} <AiTag kind="ml" />
                 </h3>
                 <ul className="variants">
                   {VARIANTS.map((v) => (
@@ -592,7 +796,7 @@ export function Networks({
               </section>
             </div>
           ) : (
-            <div className="nw-d-scroll" tabIndex={0} role="region" aria-label={ring.name}>
+            <div className="nw-d-scroll scroll-cue" tabIndex={0} role="region" aria-label={ring.name}>
               <section>
                 <h3>{tr('Tenders in this group')}</h3>
                 <ul className="nw-tenders">

@@ -223,7 +223,27 @@ export function AgentRun({ pending, tech, onTech, onDecide }: { pending: number;
           const I = ICON[a.icon as keyof typeof ICON];
           const s = STEPS[n.step!];
           return (
-            <div key={n.id} ref={ref} className={`ar-node ${st}`} style={place} title={a.role}>
+            <div
+              key={n.id}
+              ref={ref}
+              className={`ar-node ${st} ${sel === n.step ? 'is-sel' : ''}`}
+              style={place}
+              title={a.role}
+              role="button"
+              tabIndex={0}
+              aria-pressed={sel === n.step}
+              aria-label={`${a.name}: ${s.title}`}
+              onClick={() => {
+                stop();
+                setSel(n.step!);
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                stop();
+                setSel(n.step!);
+              }}
+            >
               <span className="ar-top">
                 <span className="ar-ico">
                   <I size={15} strokeWidth={1.8} />

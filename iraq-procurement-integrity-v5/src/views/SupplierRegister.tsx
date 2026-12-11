@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ArrowUpRight, Building2, ChevronDown, ChevronUp, CircleCheck, Clock3, Flag, Info, Search, TriangleAlert, Waypoints } from 'lucide-react';
 import { ScoreRing } from '../components/charts/Charts';
 import { Drawer } from '../components/Drawer';
-import { AiTag, Empty, Money, Panel, Score, Seg } from '../components/ui';
+import { AiTag, Empty, Money, Panel, Score, Seg, useTip } from '../components/ui';
 import { caseByTender } from '../data/cases';
+import { contractById, PAY_ROWS, PAY_STATE } from '../data/contracts';
 import { indicatorById, METHOD_LABEL } from '../data/indicators';
 import { LINK_LABEL, LINKS, NODES, RINGS, ringTally } from '../data/network';
 import { recordFor } from '../data/records';
 import { decidedBids, matches, SCREEN_EVIDENCE, SCREENING_LABEL, SUPPLIERS, tendersOf, type Screening, type SupplierRow, type TenderOutcome } from '../data/suppliers';
-import { fmtPct, iqd, iqdBare } from '../lib/format';
+import { fmtPct, iqd, iqdBare, SEV_LABEL, sevOf } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { useSession } from '../lib/session';
 
@@ -19,18 +20,55 @@ const METHOD_KIND = { rule: 'sql', stat: 'sql', ml: 'ml', graph: 'graph', genai:
 const OUTCOME: Record<TenderOutcome, string> = {
   won: tr('Won'), rec: tr('Recommended, not signed'), eval: tr('In evaluation'), notrec: tr('Not recommended'), lost: tr('Lost'),
 };
+/** What a supplier's score rests on, for its tooltip in the register and the preview. */
+function scoreTip(s: SupplierRow) {
+  const ring = RINGS.find((r) => r.id === s.ring);
+  return (
+    <>
+      <b>
+        {tr('Score')} {s.score} · {SEV_LABEL[sevOf(s.score)]}
+      </b>
+      <div className="tip-row">
+        <span>{tr('Indicators raised')}</span>
+        <span>{s.flags.length}</span>
+      </div>
+      <div className="tip-row">
+        <span>{tr('Connected group')}</span>
+        <span>{ring ? ring.name : tr('None found')}</span>
+      </div>
+      <div className="tip-row">
+        <span>{tr('Screening')}</span>
+        <span>{SCREENING_LABEL[s.screening]}</span>
+      </div>
+      <div className="tip-hint">{tr('For review only.')}</div>
+    </>
+  );
+}
 /** Bids that have a result. A supplier whose only bid is still open has no win rate yet. */
 const winRate = (s: SupplierRow) => (decidedBids(s) ? fmtPct(s.wins / decidedBids(s)) : '—');
 type Routes = {
   onOpenGroup: (ringId: string, supplierId?: string) => void;
   onOpenFile: (tid?: string) => void;
   onOpenCase: (caseId?: string) => void;
+  onOpenContract?: (contractId: string) => void;
+  onOpenRequest?: (requestId: string) => void;
 };
 
 /** Every supplier with a score, so an officer can start from the firm as well as from the tender. */
-export function SupplierRegister({ onOpenGroup, onOpenFile, onOpenCase }: Routes) {
+export function SupplierRegister({
+  onOpenGroup, onOpenFile, onOpenCase, onOpenContract, onOpenRequest, supplier, onSupplier,
+}: Routes & {
+  /** the supplier open in the preview drawer, as the address gives it (#networks/register?s=<id>) */
+  supplier?: string | null;
+  onSupplier?: (id: string | null) => void;
+}) {
   const [filter, setFilter] = useState<Filter>('all');
-  const [peek, setPeek] = useState<string | null>(null); // the supplier open in the preview drawer
+  const [own, setOwn] = useState<string | null>(null);
+  const tip = useTip();
+  // the supplier open in the preview drawer: the address holds it where the page is given one
+  const asked = supplier === undefined ? own : supplier;
+  const peek = asked && SUPPLIERS.some((x) => x.id === asked) ? asked : null;
+  const setPeek = (id: string | null) => (onSupplier ? onSupplier(id) : setOwn(id));
   const [q, setQ] = useState('');
   // the search reads the name in both languages, the people on the record, the city, the group and the tender references
   const rows = useMemo(
@@ -58,10 +96,11 @@ export function SupplierRegister({ onOpenGroup, onOpenFile, onOpenCase }: Routes
               { v: 'screening', label: tr('Screening match') },
             ]}
           />
-          <AiTag kind="graph" label={tr('Entity resolution')} />
+          <AiTag kind="graph" />
         </>
       }
     >
+      <div className="sr-scroll fit-scroll scroll-cue" tabIndex={0} role="region" aria-label={tr('Sample suppliers')}>
       <table className="sr-table">
         <thead>
           <tr>
@@ -85,7 +124,7 @@ export function SupplierRegister({ onOpenGroup, onOpenFile, onOpenCase }: Routes
             const I = SCREEN_ICON[s.screening];
             return (
               <tr key={s.id} className={`link ${peek === s.id ? 'on' : ''}`} onClick={() => setPeek(s.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setPeek(s.id)}>
-                <td>
+                <td onMouseMove={(e) => tip.show(e, scoreTip(s))} onMouseLeave={tip.hide}>
                   <Score value={s.score} size={18} />
                 </td>
                 <td className="sr-name">
@@ -109,7 +148,19 @@ export function SupplierRegister({ onOpenGroup, onOpenFile, onOpenCase }: Routes
                 </td>
                 <td>
                   <span className="sr-flags">
-                    {s.flags.length ? s.flags.map((f) => <span key={f} className="chip">{indicatorById(f).name}</span>) : <span className="muted">{tr('None')}</span>}
+                    {s.flags.length ? (
+                      <>
+                        {/* the first indicator by name, the rest counted: one line a row, the drawer lists them all */}
+                        <span className="chip ind">{indicatorById(s.flags[0]).name}</span>
+                        {s.flags.length > 1 && (
+                          <span className="chip sr-more" title={s.flags.slice(1).map((f) => indicatorById(f).name).join(' · ')}>
+                            +{s.flags.length - 1}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="muted">{tr('None')}</span>
+                    )}
                   </span>
                 </td>
                 <td>
@@ -137,6 +188,7 @@ export function SupplierRegister({ onOpenGroup, onOpenFile, onOpenCase }: Routes
           })}
         </tbody>
       </table>
+      </div>
       {rows.length === 0 && (
         <Empty
           icon={Search}
@@ -153,8 +205,19 @@ export function SupplierRegister({ onOpenGroup, onOpenFile, onOpenCase }: Routes
         <Info size={13} />
         {tr('The supplier score combines indicators raised on the supplier\'s tenders, membership of a connected group and screening against debarment, sanctions and politically exposed persons lists. For review only.')}
       </p>
+      {tip.el}
       {peek && (
-        <SupplierPreview s={SUPPLIERS.find((x) => x.id === peek)!} rows={rows} onStep={setPeek} onClose={() => setPeek(null)} onOpenGroup={onOpenGroup} onOpenFile={onOpenFile} onOpenCase={onOpenCase} />
+        <SupplierPreview
+          s={SUPPLIERS.find((x) => x.id === peek)!}
+          rows={rows}
+          onStep={setPeek}
+          onClose={() => setPeek(null)}
+          onOpenGroup={onOpenGroup}
+          onOpenFile={onOpenFile}
+          onOpenCase={onOpenCase}
+          onOpenContract={onOpenContract}
+          onOpenRequest={onOpenRequest}
+        />
       )}
     </Panel>
   );
@@ -162,7 +225,7 @@ export function SupplierRegister({ onOpenGroup, onOpenFile, onOpenCase }: Routes
 
 /** One supplier, read beside the register: its figures, its tenders, what its screening rests on, its group and its links. */
 function SupplierPreview({
-  s, rows, onStep, onClose, onOpenGroup, onOpenFile, onOpenCase,
+  s, rows, onStep, onClose, onOpenGroup, onOpenFile, onOpenCase, onOpenContract, onOpenRequest,
 }: { s: SupplierRow; rows: SupplierRow[]; onStep: (id: string) => void; onClose: () => void } & Routes) {
   const { requested, request } = useSession();
   const at = rows.findIndex((r) => r.id === s.id);
@@ -176,7 +239,13 @@ function SupplierPreview({
   // the file to open from the foot where the supplier is in no group
   const own = tenders.find((t) => t.tid);
   // ownership and shared details on record for this supplier, where it appears in the graph
+  const tip = useTip();
   const ties = NODES.some((n) => n.id === s.id) ? LINKS.filter((l) => (l.s === s.id || l.t === s.id) && l.kind !== 'won' && l.kind !== 'rec' && l.kind !== 'bid') : [];
+  // what the sample holds on the supplier's contracts, its payment requests, and the cases opened on its tenders
+  const pays = PAY_ROWS.filter((p) => s.pay?.includes(p.id));
+  const cases = [...new Set([...tenders.map((t) => t.tid), screen?.tender].filter((t): t is string => !!t))]
+    .map((t) => caseByTender(t))
+    .filter((c): c is NonNullable<typeof c> => !!c);
   return (
     <Drawer
       label={tr('Supplier preview')}
@@ -240,7 +309,21 @@ function SupplierPreview({
         <h3 className="display">{s.name}</h3>
 
         <div className="pv-score">
-          <ScoreRing score={s.score} size={78} />
+          <span
+            className="pv-ring"
+            tabIndex={0}
+            aria-label={`${tr('Score')} ${s.score}`}
+            onMouseMove={(e) => tip.show(e, scoreTip(s))}
+            onMouseLeave={tip.hide}
+            onFocus={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              tip.show({ clientX: r.left + r.width / 2, clientY: r.top }, scoreTip(s));
+            }}
+            onBlur={tip.hide}
+          >
+            <ScoreRing score={s.score} size={78} />
+          </span>
+          {tip.el}
           <div>
             <span className="pv-chips">
               <span className={`chip ${SCREEN_CLASS[s.screening]}`}>
@@ -284,7 +367,7 @@ function SupplierPreview({
         {screen && (
           <section className="pv-sec">
             <h4>
-              {tr('Screening evidence')} <AiTag kind="ml" label={tr('Entity match')} />
+              {tr('Screening evidence')} <AiTag kind="ml" />
             </h4>
             <dl className="pv-screen">
               <div>
@@ -356,6 +439,71 @@ function SupplierPreview({
           </ul>
         </section>
 
+        {pays.length > 0 && (
+          <section className="pv-sec">
+            <h4>{tr('Contracts and payment requests')}</h4>
+            <ul className="pv-tenders">
+              {pays.map((p) => {
+                const c = contractById(p.contractId);
+                return (
+                  <Fragment key={p.id}>
+                    <li>
+                      <span>
+                        <b className="mono">{p.contractId}</b>
+                        <span>{p.title}</span>
+                      </span>
+                      <span className="nw-state">{c ? tr('Contract') : tr('No monitor in the sample')}</span>
+                      {c && onOpenContract ? (
+                        <button className="nw-file" onClick={() => onOpenContract(c.id)} aria-label={`${tr('Open contract')} ${c.id}`} title={tr('Open contract')}>
+                          <ArrowUpRight size={14} className="flip" />
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                    </li>
+                    <li>
+                      <span>
+                        <b className="mono">{p.id}</b>
+                        <span>
+                          {tr('Request {n}', { n: p.n })} · {iqd(p.amount)} · {indicatorById(p.check).name}
+                        </span>
+                      </span>
+                      <span className={`nw-state ${p.state === 'await' ? 'rec' : 'eval'}`}>{PAY_STATE[p.state]}</span>
+                      {onOpenRequest ? (
+                        <button className="nw-file" onClick={() => onOpenRequest(p.id)} aria-label={`${tr('Open the payment request')} ${p.id}`} title={tr('Open the payment request')}>
+                          <ArrowUpRight size={14} className="flip" />
+                        </button>
+                      ) : (
+                        <span />
+                      )}
+                    </li>
+                  </Fragment>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {cases.length > 0 && (
+          <section className="pv-sec">
+            <h4>{tr('Cases')}</h4>
+            <ul className="pv-tenders">
+              {cases.map((c) => (
+                <li key={c.id}>
+                  <span>
+                    <b className="mono">{c.id}</b>
+                    <span>{c.title}</span>
+                  </span>
+                  <span className="nw-state">{c.stage}</span>
+                  <button className="nw-file" onClick={() => onOpenCase(c.id)} aria-label={`${tr('Open case {id}', { id: c.id })}`} title={tr('Open case {id}', { id: c.id })}>
+                    <ArrowUpRight size={14} className="flip" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {ring && (
           <section className="pv-sec">
             <h4>{tr('Connected group')}</h4>
@@ -374,7 +522,7 @@ function SupplierPreview({
         {ties.length > 0 && (
           <section className="pv-sec">
             <h4>
-              {tr('Links on record')} <AiTag kind="graph" label={tr('Entity resolution')} />
+              {tr('Links on record')} <AiTag kind="graph" />
             </h4>
             <ul className="pv-ties">
               {ties.map((l) => {
@@ -384,10 +532,10 @@ function SupplierPreview({
                   <li key={`${l.s}-${l.t}-${l.kind}`}>
                     <span>
                       <b>
-                        {LINK_LABEL[l.kind]} · {other.label}
+                        {LINK_LABEL[l.kind]} · <bdi>{other.label}</bdi>
                       </b>
                       <span>
-                        {rec.source} · <span className="mono">{rec.ref}</span>
+                        {rec.source} · <bdi className="mono">{rec.ref}</bdi>
                       </span>
                     </span>
                     {rec.conf && <em className="num">{fmtPct(rec.conf)}</em>}

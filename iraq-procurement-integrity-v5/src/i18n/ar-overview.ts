@@ -1,0 +1,23 @@
+/** Arabic for the overview screens: English interface text → Arabic. */
+export const DICT_OVERVIEW: Record<string, string> = {
+  'Open the cases': 'فتح الملفات',
+  'Open payment monitoring': 'فتح متابعة الصرف',
+  'Lead indicator': 'المؤشر الأبرز',
+  'Select for the risk brief': 'اختر لعرض ملخص المخاطر',
+  'No governorate in this class': 'لا محافظة في هذه الفئة',
+  'Flags': 'المؤشرات',
+  'Share of all flags': 'النسبة من كل المؤشرات',
+  'Open the worklist filtered to {f}': 'فتح قائمة العمل مصفّاةً على {f}',
+  'Share of flagged value': 'النسبة من القيمة المؤشَّرة',
+  'The figures above are for all of Iraq': 'الأرقام في الأعلى للعراق كله',
+  'Class {n} of 4': 'الفئة {n} من 4',
+  'In the queue': 'في القائمة',
+  'National breakdown': 'التوزيع الوطني',
+  'By indicator': 'حسب المؤشر',
+  'By stage': 'حسب المرحلة',
+  'By ministry': 'حسب الوزارة',
+  'National average': 'المعدّل الوطني',
+  'Difference': 'الفرق',
+  'points': 'نقطة',
+  'Awaiting signature': 'بانتظار التوقيع',
+};

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ChartColumn, GitFork, SlidersHorizontal } from 'lucide-react';
 import { PageHead } from '../components/ui';
 import { tr } from '../lib/i18n';
@@ -15,6 +16,11 @@ const TABS: { id: AnalyticsView; label: string; icon: typeof ChartColumn; lede: 
   { id: 'simulation', label: tr('Scenario simulation'), icon: SlidersHorizontal, lede: tr('Projected effect of the case threshold, review capacity and hold policy on workload, review outcomes and value protected.') },
 ];
 
+/** A figure beside the page title: what the view in hand adds up to. */
+export type HeadFig = { label: ReactNode; value: ReactNode; note?: ReactNode; key?: boolean; title?: string };
+/** Each view hands its own figures to the page head, so they sit beside the title instead of taking a row. */
+export type Head = (figs: HeadFig[]) => ReactNode;
+
 export type AnalyticsLinks = {
   onOpenFile: (tid: string) => void;
   onOpenNetwork: () => void;
@@ -29,12 +35,30 @@ export type AnalyticsLinks = {
 
 /** Three analytical views that share one page: how ministries compare, why a figure moved, and what a policy change would do. */
 export function Analytics({
-  view, onView, onOpenFile, onOpenNetwork, onOpenTenders, onOpenBrief, onOpenCase, onOpenData, onOpenMethod,
-}: { view: AnalyticsView; onView: (v: AnalyticsView) => void } & AnalyticsLinks) {
+  view, onView, ministry, onMinistry, onOpenFile, onOpenNetwork, onOpenTenders, onOpenBrief, onOpenCase, onOpenData, onOpenMethod,
+}: {
+  view: AnalyticsView;
+  onView: (v: AnalyticsView) => void;
+  /** the ministry selected in the scorecard, kept in the address */
+  ministry?: string | null;
+  onMinistry?: (id: string | null) => void;
+} & AnalyticsLinks) {
   const tab = TABS.find((t) => t.id === view) ?? TABS[0];
-  return (
-    <div className="view analytics">
-      <PageHead photo={SECTION_PHOTO.analytics} icon={ChartColumn} crumb={[tr('Analytics'), tab.label]} title={tr('Analytics')} lede={tab.lede} />
+  const head: Head = (figs) => (
+    <>
+      <PageHead photo={SECTION_PHOTO.analytics} icon={ChartColumn} crumb={[tr('Analytics'), tab.label]} title={tr('Analytics')} lede={tab.lede}>
+        {figs.length > 0 && (
+          <div className={`an-figs n${figs.length}`}>
+            {figs.map((f, i) => (
+              <div key={i} className={`an-fig ${f.key ? 'is-key' : ''}`} title={f.title}>
+                <span className="an-fig-label">{f.label}</span>
+                <b className="num">{f.value}</b>
+                {f.note && <span className="an-fig-note">{f.note}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+      </PageHead>
       <nav className="an-tabs" aria-label={tr('Analytics views')}>
         {TABS.map((t) => (
           <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => onView(t.id)}>
@@ -43,9 +67,15 @@ export function Analytics({
           </button>
         ))}
       </nav>
-      {tab.id === 'benchmarking' && <Ministries onOpenFile={onOpenFile} onOpenBrief={onOpenBrief} onOpenCase={onOpenCase} onOpenData={onOpenData} onOpenTenders={onOpenTenders} />}
-      {tab.id === 'rootcause' && <RootCause onOpenFile={onOpenFile} onOpenNetwork={onOpenNetwork} onOpenTenders={onOpenTenders} />}
-      {tab.id === 'simulation' && <Simulation onOpenMethod={onOpenMethod} />}
+    </>
+  );
+  return (
+    <div className={`view analytics an-${tab.id}`}>
+      {tab.id === 'benchmarking' && (
+        <Ministries head={head} ministry={ministry ?? null} onMinistry={onMinistry} onOpenFile={onOpenFile} onOpenBrief={onOpenBrief} onOpenCase={onOpenCase} onOpenData={onOpenData} onOpenTenders={onOpenTenders} />
+      )}
+      {tab.id === 'rootcause' && <RootCause head={head} onOpenFile={onOpenFile} onOpenNetwork={onOpenNetwork} onOpenTenders={onOpenTenders} />}
+      {tab.id === 'simulation' && <Simulation head={head} onOpenMethod={onOpenMethod} />}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { L } from '../lib/i18n';
  * made up, what is at stake, the dates, and how the tender compares with others like it.
  * Figures agree with `tenders.ts`, `contracts.ts` and `cases.ts`; the demonstration's clock reads 9 December 2026.
  */
-export type RecordStep = { at: string; label: string; day?: number; flag?: string; flagText?: string; atNode?: boolean; now?: boolean; future?: boolean };
+export type RecordStep = { at: string; label: string; day?: number; flag?: string; flagText?: string; atNode?: boolean; now?: boolean; future?: boolean; /** an officer's decision taken today */ decided?: boolean };
 export type RecordNorm = { label: string; here: number; norm: number; unit: string; highIsWorse: boolean; against?: string };
 export type TenderRecord = {
   method: string;
@@ -99,11 +99,12 @@ export const RECORDS: Record<string, TenderRecord> = {
     contractor: L('Qantara Al-Shamal Roads', 'قنطرة الشمال للطرق'),
     base: 15,
     drivers: [
-      { id: 'amend', pts: 39, note: L('Five variation orders have added IQD 26.8 bn, 38% of the signed value', 'خمسة أوامر تغيير أضافت 26.8 مليار د.ع، أي 38% من قيمة العقد عند التوقيع') },
-      { id: 'lowball', pts: 32, note: L('Signed at 24% below the ministry estimate', 'وُقّع العقد بأقل من الكلفة التخمينية بنسبة 24%') },
+      { id: 'amend', pts: 35, note: L('Five variation orders have added IQD 26.8 bn, 38% of the signed value', 'خمسة أوامر تغيير أضافت 26.8 مليار د.ع، أي 38% من قيمة العقد عند التوقيع') },
+      { id: 'lowball', pts: 28, note: L('Signed at 24% below the ministry estimate', 'وُقّع العقد بأقل من الكلفة التخمينية بنسبة 24%') },
+      { id: 'extend', pts: 8, note: L('Completion date extended twice with no delay penalty applied', 'مُدّد موعد الإنجاز مرتين من دون فرض غرامة تأخيرية') },
     ],
     stake: { amount: 26.8, label: L('Added by variation orders since signature', 'أضافتها أوامر التغيير منذ التوقيع'), basis: L('Signed at IQD 70.7 bn; the value now stands at IQD 97.5 bn, 5% above the estimate.', 'وُقّع العقد بمبلغ 70.7 مليار د.ع، والقيمة الآن 97.5 مليار د.ع، أي أعلى من الكلفة التخمينية بنسبة 5%.') },
-    span: L('21 months in delivery · 2 steps flagged', '21 شهراً قيد التنفيذ · خطوتان عليهما مؤشر'),
+    span: L('21 months in delivery · 3 indicators', '21 شهراً قيد التنفيذ · 3 مؤشرات'),
     timeline: [
       { at: D('Jan 2025', 'كانون الثاني 2025'), label: S.award, flag: 'lowball', flagText: L('24% under estimate', 'أقل من الكلفة التخمينية بـ24%'), atNode: true },
       { at: D('Mar 2025', 'آذار 2025'), label: S.signed },
@@ -130,17 +131,18 @@ export const RECORDS: Record<string, TenderRecord> = {
     contractor: L('Marsa Al-Faw Marine Works', 'مرسى الفاو للأعمال البحرية'),
     base: 14,
     drivers: [
-      { id: 'direct', pts: 38, note: L('Fourth direct invitation in a row to one contractor; no justification memo on file', 'رابع دعوة مباشرة على التوالي للمقاول نفسه، ولا توجد مذكرة تسويغ في الملف') },
-      { id: 'single', pts: 29, note: L('No other firm was invited; 5 dredging contractors are registered', 'لم تُدعَ شركة أخرى، و5 مقاولي حفر بحري مسجّلون') },
+      { id: 'direct', pts: 34, note: L('Fourth direct invitation in a row to one contractor; no justification memo on file', 'رابع دعوة مباشرة على التوالي للمقاول نفسه، ولا توجد مذكرة تسويغ في الملف') },
+      { id: 'single', pts: 24, note: L('No other firm was invited; 5 dredging contractors are registered', 'لم تُدعَ شركة أخرى، و5 مقاولي حفر بحري مسجّلون') },
+      { id: 'prepay', pts: 9, note: L('The second request comes six weeks after signature with 6% of the dredging certified against a 20% advance', 'المعاملة الثانية بعد التوقيع بستة أسابيع، والمؤيَّد 6% من الحفر مقابل سلفة 20%') },
     ],
     stake: { amount: 41.0, label: L('Awarded without competition', 'أُحيل من دون منافسة'), basis: L('The whole contract value. A 20% advance of IQD 8.2 bn was paid at signature.', 'قيمة العقد كاملة. صُرفت عند التوقيع سلفة مقدَّمة بنسبة 20% قدرها 8.2 مليار د.ع.') },
-    span: L('6 weeks since signature · 2 steps flagged', '6 أسابيع منذ التوقيع · خطوتان عليهما مؤشر'),
+    span: L('6 weeks since signature · 3 indicators', '6 أسابيع منذ التوقيع · 3 مؤشرات'),
     timeline: [
       { at: D('07 Sep', '7 أيلول'), label: L('Requirement approved', 'إقرار الحاجة'), day: 0 },
       { at: D('21 Sep', '21 أيلول'), label: L('Direct invitation issued', 'إصدار الدعوة المباشرة'), day: 14, flag: 'direct', flagText: L('No justification on file', 'لا مسوّغ في الملف'), atNode: true },
       { at: D('05 Oct', '5 تشرين الأول'), label: L('Offer received', 'استلام العرض'), day: 28, flag: 'single', flagText: L('1 firm invited', 'شركة واحدة مدعوّة') },
       { at: D('26 Oct', '26 تشرين الأول'), label: S.signed, day: 49 },
-      { at: D('07 Dec', '7 كانون الأول'), label: L('Second payment request', 'معاملة الصرف الثانية'), day: 91, now: true },
+      { at: D('07 Dec', '7 كانون الأول'), label: L('Second payment request', 'معاملة الصرف الثانية'), day: 91, now: true, flag: 'prepay', flagText: L('6% certified', 'المؤيَّد 6%') },
     ],
     norms: [
       { label: L('Direct awards in a row', 'دعوات مباشرة متتالية'), here: 4, norm: 1, unit: '', highIsWorse: true, against: AG.contracts },
@@ -191,7 +193,7 @@ export const RECORDS: Record<string, TenderRecord> = {
     bids: L('4 bids', '4 عطاءات'),
     base: 13,
     drivers: [
-      { id: 'rotation', pts: 36, note: L('The same four firms bid on nine tenders since 2024; each has won at least twice', 'الشركات الأربع نفسها تقدّمت إلى تسع مناقصات منذ 2024، وفازت كل واحدة منها مرتين على الأقل') },
+      { id: 'rotation', pts: 36, note: L('The same four firms bid on all five tenders since 2024; the four awarded so far went to each firm in turn', 'الشركات الأربع نفسها تقدّمت إلى المناقصات الخمس كلها منذ 2024، وذهبت الإحالات الأربع حتى الآن إلى كل شركة منها بالتناوب') },
       { id: 'cover', pts: 28, note: L('The three higher bids sit 4.8%, 5.1% and 5.3% above the lowest', 'العطاءات الثلاثة الأعلى تزيد على أوطأ عطاء بنسب 4.8% و5.1% و5.3%') },
     ],
     stake: { amount: 28.3, label: L('Lowest bid, under evaluation', 'أوطأ عطاء، قيد التحليل'), basis: L('Nothing is committed yet. The evaluation report is due on 20 December.', 'لا التزام حتى الآن. موعد محضر التحليل 20 كانون الأول.') },
@@ -206,11 +208,11 @@ export const RECORDS: Record<string, TenderRecord> = {
     norms: [
       { label: N.bids, here: 4, norm: 6.2, unit: '', highIsWorse: false },
       { label: L('Spread between bids', 'الفارق بين العطاءات'), here: 5.3, norm: 18, unit: '%', highIsWorse: false },
-      { label: L('Tenders shared by the same bidders', 'مناقصات اشترك فيها المتنافسون أنفسهم'), here: 9, norm: 1, unit: '', highIsWorse: true },
+      { label: L('Tenders shared by the same bidders', 'مناقصات اشترك فيها المتنافسون أنفسهم'), here: 5, norm: 1, unit: '', highIsWorse: true },
     ],
     actions: [
       { title: L('Ask the committee to compare the bids line by line', 'طلب مقارنة العطاءات فقرة بفقرة'), detail: L('Before the evaluation report is signed', 'قبل توقيع محضر التحليل') },
-      { title: L('Open the bidders in the network view', 'عرض المتنافسين في الشبكة'), detail: L('Nine tenders and four firms, with who won each', 'تسع مناقصات وأربع شركات، مع الفائز في كل منها') },
+      { title: L('Open the bidders in the network view', 'عرض المتنافسين في الشبكة'), detail: L('Five tenders and four firms, with who won each', 'خمس مناقصات وأربع شركات، مع الفائز في كل منها') },
     ],
   },
 
