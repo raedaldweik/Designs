@@ -9,10 +9,10 @@ export type Line = { key: string; label: string; color: string; values: number[]
  * a "current" position, a horizontal reference line, values at the line ends, and points called out by name.
  */
 export function LineChart({
-  xs, lines, yMin = 0, yMax, yFmt, xFmt, xTicks, xTickFmt, xTitle, height = 240, mark, base, hline, endLabels, notes, label,
+  xs, lines, yMin = 0, yMax, yFmt, xFmt, xTicks, xTickFmt, xTitle, height = 240, mark, base, baseLabel, hline, endLabels, notes, label,
 }: {
   xs: number[]; lines: Line[]; /** where the axis starts; 0 unless the chart says otherwise on its axis */ yMin?: number; yMax: number; yFmt: (v: number) => string; xFmt: (v: number) => string; xTicks: number[]; xTickFmt?: (v: number) => string; xTitle?: string; height?: number;
-  mark?: number; base?: number; hline?: { y: number; label: string; /** label at the start of the line instead of its end */ start?: boolean }; endLabels?: boolean; notes?: { x: number; y: number; label: string }[]; label: string;
+  mark?: number; base?: number; /** what the dashed baseline is called; "Current" unless given */ baseLabel?: string; hline?: { y: number; label: string; /** label at the start of the line instead of its end */ start?: boolean }; endLabels?: boolean; notes?: { x: number; y: number; label: string }[]; label: string;
 }) {
   const [ref, { w }] = useSize<HTMLDivElement>();
   const tip = useTip();
@@ -110,7 +110,7 @@ export function LineChart({
             <g>
               <line x1={x(base)} x2={x(base)} y1={pad.t} y2={pad.t + ih} className="an-base" />
               <text x={x(base)} y={pad.t - 4} className="an-base-label" textAnchor="middle">
-                {tr('Current')}
+                {baseLabel ?? tr('Current')}
               </text>
             </g>
           )}

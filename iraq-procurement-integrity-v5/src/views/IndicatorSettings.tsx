@@ -172,6 +172,7 @@ export function IndicatorSettings({ id, sent, onSend, onStep, onClose }: { id: s
               height={168}
               mark={value}
               base={s.value}
+              baseLabel={tr('Live')}
             />
           </div>
         </section>
