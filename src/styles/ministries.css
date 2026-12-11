@@ -1,0 +1,846 @@
+/* Ministry benchmarking: the scorecard, and beside it the ministry in hand, the weekly brief and the decisions.
+   The category greys (--cat-2 to --cat-4) are set in charts.css, so a tooltip outside the page reads them too. */
+/* the brief itself: three short paragraphs and who wrote them */
+.mb-lede {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 18px 18px;
+}
+.mb-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mb-text p {
+  font-size: var(--fs-14);
+  line-height: 1.55;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.mb-text p b {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.mb-lede footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 14px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+/* the week against the week before, as the printed brief gives it */
+.mb-moves-k {
+  display: block;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.mb-moves {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+.mb-moves li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 10px;
+  padding-block: 5px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.mb-moves b {
+  font-size: var(--fs-18);
+  font-weight: 580;
+  letter-spacing: -0.03em;
+  text-align: end;
+}
+.mb-moves span {
+  font-size: var(--fs-13);
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.mb-moves small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.mb-print {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+.mb-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 364px;
+  gap: var(--gap);
+  align-items: start;
+}
+.mb-score {
+  min-width: 0;
+  padding-bottom: 12px;
+}
+.mb-score > .ph {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.sc-peer-note {
+  margin: -2px 18px 6px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.sc-scroll {
+  margin-inline: 10px;
+}
+.fm-box {
+  padding: 4px 18px 6px;
+}
+.sc-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-13);
+}
+.sc-table {
+  --sc-head: 30px;
+}
+.sc-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--sc-head);
+  /* opaque: rows scrolling under the header never show through it */
+  background: rgb(var(--pane));
+  padding-block: 0;
+  padding-inline: 0 12px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  text-align: start;
+  color: var(--text-3);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.sc-table td {
+  padding-block: 7px;
+  padding-inline: 0 12px;
+  border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+  vertical-align: middle;
+  line-height: 1.3;
+}
+.sc-idx .score {
+  line-height: 1.1;
+}
+/* inline marks sit on the middle of the line, so they never stretch the row below the text */
+.sc-table td :is(.sc-mix, .sc-cov, .sc-idx, .mix-hit, .spark) {
+  vertical-align: middle;
+}
+.c-go svg {
+  display: block;
+}
+.sc-table .r {
+  text-align: end;
+}
+/* the header keeps one line and one height, so a group header can stick straight under it */
+.sc-table th {
+  line-height: 1.2;
+  vertical-align: middle;
+}
+.sc-table tbody tr {
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.sc-table tbody tr:hover td {
+  background: rgb(var(--tint) / 0.035);
+}
+.sc-table tbody tr.on td {
+  background: rgb(var(--gold-c) / 0.1);
+  border-bottom-color: transparent;
+}
+.sc-table tbody tr.on td:first-child {
+  border-start-start-radius: var(--r-sm);
+  border-end-start-radius: var(--r-sm);
+}
+.sc-table tbody tr.on td:last-child {
+  border-start-end-radius: var(--r-sm);
+  border-end-end-radius: var(--r-sm);
+}
+.sc-table tbody tr:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: -1px;
+}
+.c-rank {
+  width: 34px;
+  padding-inline-start: 10px !important;
+  color: var(--text-3);
+  font-size: var(--fs-12);
+}
+.c-go {
+  width: 20px;
+  padding-inline-end: 6px !important;
+  color: var(--text-3);
+}
+.sc-table tr.on .c-go {
+  color: var(--gold-hi);
+}
+.sc-name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sc-name b {
+  display: block;
+  font-weight: 600;
+}
+.sc-name .alt {
+  display: block;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  line-height: 1.35;
+}
+.sc-name .alt[lang='ar'] {
+  font-family: var(--font-ar);
+}
+.sc-name .alt[lang='en'] {
+  font-family: 'Geist Variable', sans-serif;
+}
+.sc-table td small {
+  font-size: max(12px, 0.8em);
+  color: var(--text-3);
+}
+.sc-flag {
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) 62px 40px;
+  align-items: center;
+  gap: 10px;
+  min-width: 176px;
+}
+.sc-flag b {
+  font-weight: 600;
+  text-align: end;
+  white-space: nowrap;
+}
+/* the Arabic units are longer: the figure's column widens so it never runs into the share */
+[dir='rtl'] .sc-flag {
+  grid-template-columns: minmax(44px, 1fr) 72px 40px;
+}
+.sc-flag .muted {
+  font-size: var(--fs-12);
+  text-align: end;
+}
+.sc-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--tint) / 0.07);
+  overflow: hidden;
+}
+.sc-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--gold);
+}
+.sc-table td.hot {
+  color: var(--worse, var(--high-hi));
+  font-weight: 600;
+}
+/* procurement method: the open-tender share as a figure, then the four methods as one bar */
+.sc-mix {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.sc-mix b {
+  width: 30px;
+  font-weight: 600;
+  text-align: end;
+}
+.sc-table .mixbar {
+  width: 92px;
+  height: 10px;
+  border-radius: 2px;
+}
+.sc-table .mixbar i {
+  border-radius: 1px;
+}
+.sc-trend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sc-trend span {
+  width: 26px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.sc-trend .up {
+  color: var(--worse, var(--high-hi));
+}
+.sc-trend .down {
+  color: var(--better, var(--low-hi));
+}
+/* share of a ministry's record types that arrive; under the floor the bar is hatched and the index qualified */
+.sc-cov {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 76px;
+}
+.sc-cov-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sc-cov b {
+  width: 36px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.sc-cov-track {
+  flex: 1;
+  height: 6px;
+  min-width: 30px;
+  border-radius: 3px;
+  background: rgb(var(--tint) / 0.07);
+  overflow: hidden;
+}
+.sc-cov-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--cat-3);
+}
+.sc-cov.part b {
+  font-weight: 600;
+  color: var(--text);
+}
+.sc-cov.part .sc-cov-track i {
+  background: repeating-linear-gradient(135deg, var(--cat-2) 0 2px, transparent 2px 4px);
+}
+.sc-cov small,
+.sc-idx small {
+  display: block;
+  font-size: var(--fs-12);
+  line-height: 1.25;
+  color: var(--text-3);
+}
+.sc-idx {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+}
+/* a qualified index keeps its figure and loses its severity colour: it is not placed on the same scale */
+.sc-idx.part .score {
+  color: var(--text-2);
+  text-decoration: underline dotted var(--text-3);
+  text-underline-offset: 4px;
+}
+/* the column headers sort; the one in use says which way */
+.sc-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+}
+.sc-sort:hover,
+.sc-sort.on {
+  color: var(--text);
+}
+.r > .sc-sort {
+  flex-direction: row;
+}
+/* A group header: a group of like ministries, or the ministries on partial data, listed unranked. It reads at
+   full contrast and sticks under the column header while its group scrolls past. */
+.sc-table tr.sc-group td {
+  position: sticky;
+  top: var(--sc-head);
+  z-index: 1;
+  padding: 6px 10px 5px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  white-space: nowrap;
+  cursor: default;
+  background: rgb(var(--pane)) !important;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line);
+}
+.sc-table tr.sc-group {
+  cursor: default;
+}
+.sc-grp {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.sc-grp b {
+  flex: none;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+}
+.sc-grp > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sc-grp .sc-link {
+  margin-inline-start: auto;
+}
+.sc-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 18px 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.sc-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.sc-rule svg {
+  flex: none;
+  margin-top: 2px;
+}
+.sc-rule b {
+  font-weight: 600;
+  color: var(--text-2);
+}
+.sc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--gold-hi);
+  white-space: nowrap;
+}
+.sc-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* the side panel: the ministry in hand, the weekly brief, and the cases awaiting a decision */
+.mb-side {
+  min-width: 0;
+}
+.mb-side-tabs {
+  padding: 12px 12px 10px;
+}
+.mb-side-body {
+  animation: viewin 0.2s ease-out both;
+}
+/* profile */
+.mb-profile {
+  padding: 2px 18px 18px;
+}
+.mp-head {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.mp-head h3 {
+  font-size: var(--fs-18);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.mp-alt {
+  margin-top: 3px;
+  font-size: var(--fs-13);
+  color: var(--text-3);
+  text-align: start;
+}
+.mp-alt[lang='ar'] {
+  font-family: var(--font-ar);
+}
+.mp-alt[lang='en'] {
+  font-family: 'Geist Variable', sans-serif;
+}
+.mp-index {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: rgb(var(--tint) / 0.045);
+}
+.mp-index b {
+  display: block;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.mp-index span {
+  display: block;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.mp-index .spark {
+  margin-top: 8px;
+}
+.mp-cov {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 16px;
+  border-radius: var(--r-md);
+  background: rgb(var(--tint) / 0.03);
+}
+.mp-cov b {
+  display: block;
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+.mp-cov span span {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.mp-cov b .num {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  color: var(--text);
+}
+.mp-cov.part {
+  background: rgb(var(--tint) / 0.06);
+  box-shadow: inset 2px 0 0 var(--cat-2);
+}
+[dir='rtl'] .mp-cov.part {
+  box-shadow: inset -2px 0 0 var(--cat-2);
+}
+.mp-cov.part span span {
+  color: var(--text-2);
+}
+.mp-cov .sc-link {
+  padding-top: 1px;
+}
+.mp-compare {
+  margin-top: 16px;
+}
+.mp-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.nat-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.nat-key i,
+.mp-track em {
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--text);
+}
+.mp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  grid-template-areas: 'k v' 't n';
+  align-items: center;
+  gap: 3px 10px;
+  margin-inline: -6px;
+  padding: 6px;
+  border-radius: var(--r-sm);
+}
+.mp-row:hover {
+  background: rgb(var(--tint) / 0.04);
+}
+.mp-row .k {
+  grid-area: k;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.mp-row .v {
+  grid-area: v;
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  text-align: end;
+}
+.mp-row .v.worse {
+  color: var(--worse, var(--high-hi));
+}
+.mp-track {
+  grid-area: t;
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--tint) / 0.07);
+}
+.mp-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--text-2);
+}
+.mp-track i.worse {
+  background: var(--worse, var(--high-hi));
+}
+.mp-track em {
+  position: absolute;
+  top: -3px;
+  margin-inline-start: -1px;
+  box-shadow: 0 0 0 2px var(--bg-2);
+}
+.mp-nat {
+  grid-area: n;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  text-align: end;
+}
+.mp-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.mp-files button {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 14px;
+  gap: 10px;
+  align-items: start;
+  margin: 0 -8px;
+  padding: 9px 8px;
+  border-radius: var(--r-sm);
+  text-align: start;
+  color: var(--text-3);
+  transition: background 0.2s;
+}
+.mp-files button:hover {
+  background: rgb(var(--tint) / 0.05);
+  color: var(--gold-hi);
+}
+.mp-files button b {
+  display: block;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+.mp-files button span span {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.mp-files button.mp-all {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 6px 0 0;
+  padding: 0 12px;
+  color: var(--text);
+}
+
+/* cases awaiting a decision */
+.mb-asks {
+  padding: 0 18px 4px;
+}
+.mb-asks-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.mb-asks-head b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--text);
+}
+.mb-asks li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.ask-top {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.ask-actions {
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--gold-hi);
+}
+.mb-asks li:first-child {
+  border-top: 0;
+}
+.mb-asks b {
+  display: block;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.ask-basis {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+/* what is asked, what the review recommends, and who holds the case */
+.mb-asks dl {
+  display: grid;
+  gap: 2px;
+  margin-top: 7px;
+}
+.mb-asks dl div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+[dir='rtl'] .mb-asks dl div {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+.mb-asks dt {
+  color: var(--text-3);
+}
+.mb-asks dd {
+  color: var(--text-2);
+}
+.mb-asks dd .mono {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.ask-side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+.ask-due {
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.mb-fine {
+  margin: 4px 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+/* a narrower window keeps every column: the bars shorten and the cells close up */
+@media (max-width: 1500px) {
+  .mb-body {
+    grid-template-columns: minmax(0, 1fr) 330px;
+  }
+  .sc-table th,
+  .sc-table td {
+    padding-inline-end: 9px;
+  }
+  .sc-table .mixbar {
+    width: 44px;
+  }
+  .sc-mix {
+    gap: 6px;
+  }
+  .sc-flag {
+    grid-template-columns: minmax(24px, 1fr) 50px 36px;
+    gap: 6px;
+    min-width: 128px;
+  }
+  [dir='rtl'] .sc-flag {
+    grid-template-columns: minmax(24px, 1fr) 66px 36px;
+  }
+  .sc-cov {
+    min-width: 0;
+  }
+  .sc-cov-track {
+    display: none;
+  }
+  .sc-name {
+    gap: 9px;
+  }
+}
+
+/* Rows close up as the window gets shorter, so all twelve ministries stay in view: one line per ministry
+   (the name in the other language goes) under 1000 px high, and tighter still under 820 px. */
+@media (min-width: 1181px) and (max-height: 1000px) {
+  .sc-table td {
+    padding-block: 4px;
+  }
+  .sc-name .alt {
+    display: none;
+  }
+  .sc-name .m-logo {
+    width: 22px !important;
+    height: 22px !important;
+  }
+}
+@media (min-width: 1181px) and (max-height: 820px) {
+  .sc-table {
+    --sc-head: 28px;
+  }
+  .sc-table td {
+    padding-block: 3px;
+  }
+  .sc-name .m-logo {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  .sc-table tr.sc-group td {
+    padding-block: 4px 3px;
+  }
+}
+@media (max-width: 1180px) {
+  .mb-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* the weekly brief: dateline, headline, three short paragraphs */
+.mb-lede-head {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+.mb-asof .num {
+  color: var(--text-2);
+}
+.mb-lede h3 {
+  margin-bottom: 10px;
+  font-size: var(--fs-18);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+

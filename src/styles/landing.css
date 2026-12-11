@@ -1,0 +1,524 @@
+/* Entrance: one cinematic frame. Iraq at night from orbit; the title on the dark desert to the west. */
+.landing {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 clamp(28px, 3.4vw, 64px);
+  overflow: hidden;
+  background: rgb(var(--deep));
+}
+
+/* ── artwork ── */
+.l-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.l-scene {
+  position: absolute;
+  inset: 0;
+  perspective: 1500px;
+  perspective-origin: 62% 18%;
+  animation: scenein 2.2s var(--ease) both;
+}
+@keyframes scenein {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+.l-plane {
+  position: absolute;
+  left: 70%;
+  top: 44%;
+  margin: -750px 0 0 -850px;
+  transform-style: preserve-3d;
+  transform: scale(var(--map-scale, 1)) rotateX(54deg) rotateZ(-14deg);
+}
+.l-plane .iraq-wrap {
+  overflow: visible;
+}
+.l-plane .iraq .night {
+  filter: brightness(1.18) contrast(1.06);
+}
+.l-plane .iraq .veil {
+  fill: rgb(var(--deep) / 0.34);
+}
+.l-plane .iraq .outline {
+  stroke-width: 1.6;
+  opacity: 1;
+}
+.l-plane .iraq .outline-glow {
+  stroke-width: 7;
+  opacity: 0.55;
+}
+.l-plane .iraq .govs path {
+  stroke: rgb(var(--tint) / 0.13);
+}
+.beam {
+  position: absolute;
+  width: 6px;
+  margin-left: -3px;
+  transform-origin: 50% 100%;
+  transform: translateY(-100%) rotateZ(14deg) rotateX(-90deg);
+  background: linear-gradient(to top, rgb(var(--tint) / 0.95), rgb(var(--gold-hi-c) / 0.6) 22%, rgb(var(--gold-c) / 0.14) 72%, transparent);
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 0 14px rgba(224, 190, 112, 0.35);
+  animation: beamin 1.6s var(--ease) both 0.6s;
+}
+.beam.hot {
+  width: 9px;
+  margin-left: -4.5px;
+  background: linear-gradient(to top, #fff, rgba(255, 176, 128, 0.9) 14%, rgb(var(--crit-c) / 0.45) 54%, rgb(var(--crit-c) / 0.04));
+  box-shadow: 0 0 24px rgba(242, 120, 110, 0.5);
+}
+@keyframes beamin {
+  from {
+    transform: translateY(-100%) rotateZ(14deg) rotateX(-90deg) scaleY(0);
+    opacity: 0;
+  }
+}
+/* the west is dark so the title reads; the far edge fades like a horizon; the foot holds the index */
+.l-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(var(--deep) / 0.94) 0%, rgb(var(--deep) / 0.78) 26%, rgb(var(--deep) / 0.2) 54%, transparent 70%),
+    linear-gradient(180deg, rgb(var(--deep)) 0%, rgb(var(--deep) / 0.55) 13%, transparent 30%),
+    linear-gradient(0deg, rgb(var(--deep)) 0%, rgb(var(--deep) / 0.92) 17%, rgb(var(--deep) / 0.35) 34%, transparent 46%);
+}
+.l-shade::before {
+  /* a breath of warm light on the horizon */
+  content: '';
+  position: absolute;
+  left: 34%;
+  right: -6%;
+  top: 4%;
+  height: 26%;
+  background: radial-gradient(50% 60% at 56% 62%, rgb(var(--gold-c) / 0.13), transparent 72%);
+  filter: blur(4px);
+}
+
+/* in Arabic the title sits on the right, so the map and its shade change sides; the map itself is never mirrored */
+[dir='rtl'] .l-scene {
+  perspective-origin: 38% 18%;
+}
+[dir='rtl'] .l-plane {
+  left: 30%;
+  transform: scale(var(--map-scale, 1)) rotateX(54deg) rotateZ(10deg);
+}
+[dir='rtl'] .beam {
+  transform: translateY(-100%) rotateZ(-10deg) rotateX(-90deg);
+}
+[dir='rtl'] .l-shade {
+  transform: scaleX(-1);
+}
+
+/* ── top ── */
+.l-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 84px;
+  flex: none;
+}
+.l-top .brand {
+  padding: 0;
+  gap: 14px;
+  pointer-events: none;
+}
+.l-top .brand img {
+  height: 46px;
+}
+.l-top .brand-name b {
+  font-size: var(--fs-16);
+}
+.l-top .brand-name small {
+  font-size: var(--fs-12);
+  margin-top: 2px;
+}
+/* the marker, the clock and the language lie flat on the page, as they do on the bar inside */
+.l-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.l-tools .sim-flag {
+  background: rgb(var(--deep) / 0.4);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.3);
+}
+.l-tools .bar-sep {
+  margin-inline: 4px 0;
+}
+.l-tools .bar-btn {
+  height: 40px;
+  padding: 0 12px;
+  font-size: var(--fs-14);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.l-tools .bar-btn[lang='ar'] {
+  font-size: var(--fs-14);
+}
+.l-tools .bar-btn:hover {
+  background: rgb(var(--tint) / 0.07);
+}
+.l-tools .bar-btn svg {
+  display: none;
+}
+
+/* ── hero ── */
+.l-hero {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 860px;
+  padding: 8px 0 30px;
+  animation: viewin 0.5s ease-out both 0.1s;
+}
+.l-kicker {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px 0 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.1);
+  border: 1px solid rgb(var(--gold-c) / 0.22);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.l-hero h1 {
+  margin-top: 24px;
+  font-size: clamp(50px, 5.6vw, 100px);
+  font-weight: 560;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+}
+.l-hero h1 em {
+  font-style: normal;
+  color: var(--gold-hi);
+}
+[dir='rtl'] .l-hero h1 {
+  font-size: clamp(42px, 4.5vw, 80px);
+  line-height: 1.28;
+  font-weight: 600;
+}
+/* the same name in the other language, said quietly */
+.l-alt {
+  margin-top: 16px;
+  font-size: clamp(16px, 1.25vw, 20px);
+  font-weight: 400;
+  color: var(--text-3);
+  text-align: start;
+}
+.l-alt[lang='ar'] {
+  font-family: var(--font-ar);
+}
+.l-alt[lang='en'] {
+  font-family: 'Geist Variable', sans-serif;
+}
+.l-sub {
+  margin-top: 22px;
+  max-width: 38ch;
+  font-size: clamp(16px, 1.25vw, 20px);
+  line-height: 1.5;
+  color: var(--text-2);
+  text-wrap: balance;
+}
+.l-cta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 32px;
+}
+.l-brief {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 50px;
+  padding-inline: 8px 20px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-13);
+  color: var(--text-2);
+  white-space: nowrap;
+  background: rgb(var(--float) / 0.66);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.l-brief b {
+  color: var(--text);
+  font-weight: 620;
+  font-size: var(--fs-14);
+}
+.l-brief i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.l-brief-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: var(--pill);
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--text);
+  background: rgb(var(--tint) / 0.08);
+}
+.l-brief-tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sev-critical);
+  box-shadow: 0 0 0 3px rgb(var(--crit-c) / 0.2);
+  animation: livedot 2.4s ease-in-out infinite;
+}
+@keyframes livedot {
+  50% {
+    box-shadow: 0 0 0 6px rgb(var(--crit-c) / 0);
+  }
+}
+
+/* ── seven ways in ── */
+.l-index {
+  position: relative;
+  flex: none;
+  animation: viewin 0.5s ease-out both 0.2s;
+}
+.l-index ol {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.l-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 16px 15px 15px;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: linear-gradient(180deg, rgb(var(--float) / 0.72), rgb(var(--pane) / 0.72));
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 24px 50px -30px rgb(var(--shade));
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+  transition:
+    transform 0.25s var(--ease),
+    border-color 0.3s;
+}
+.l-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgb(var(--gold-hi-c) / 0.13), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+.l-card:hover,
+.l-card:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--line-gold);
+}
+.l-card:hover::before {
+  opacity: 1;
+}
+.l-card > * {
+  position: relative;
+}
+/* each way in shows its section's picture in the corner; it comes up as the card is pointed at */
+.l-card > .l-photo {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 74%;
+  opacity: 0.6;
+  -webkit-mask-image: radial-gradient(125% 120% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.55) 34%, transparent 70%);
+  mask-image: radial-gradient(125% 120% at 100% 0%, #000 0%, rgba(0, 0, 0, 0.55) 34%, transparent 70%);
+  transition: opacity 0.4s;
+}
+[dir='rtl'] .l-card > .l-photo {
+  -webkit-mask-image: radial-gradient(125% 120% at 0% 0%, #000 0%, rgba(0, 0, 0, 0.55) 34%, transparent 70%);
+  mask-image: radial-gradient(125% 120% at 0% 0%, #000 0%, rgba(0, 0, 0, 0.55) 34%, transparent 70%);
+}
+.l-card > .l-photo img {
+  transition: scale 0.9s var(--ease);
+}
+.l-card:hover > .l-photo,
+.l-card:focus-visible > .l-photo {
+  opacity: 0.95;
+}
+.l-card:hover > .l-photo img {
+  scale: 1.06;
+}
+.l-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.l-ico {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.12);
+  border: 1px solid rgb(var(--gold-c) / 0.2);
+}
+.l-go {
+  color: var(--text-3);
+  transition:
+    translate 0.35s var(--ease),
+    color 0.3s;
+}
+.l-card:hover .l-go {
+  color: var(--gold-hi);
+  translate: 2px -2px;
+}
+[dir='rtl'] .l-card:hover .l-go {
+  translate: -2px -2px;
+}
+.l-t {
+  margin-top: 16px;
+  font-size: clamp(15px, 1.04vw, 18px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.l-d {
+  margin-top: 6px;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-3);
+  flex: 1;
+}
+.l-f {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-12);
+  line-height: 1.35;
+  color: var(--text-3);
+}
+.l-f b {
+  font-size: var(--fs-21);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+.l-f b small {
+  font-size: max(12px, 0.55em);
+  font-weight: 500;
+  color: var(--text-3);
+  margin-inline: 0 4px;
+}
+.l-f b small.unit {
+  margin-inline: 4px 0;
+}
+
+.l-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 52px;
+  flex: none;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+
+@media (max-width: 1500px) {
+  .l-plane {
+    --map-scale: 0.88;
+  }
+}
+@media (max-width: 1280px) {
+  .l-plane {
+    --map-scale: 0.76;
+  }
+  .l-index ol {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* short windows: the hero gives up height first, then the cards lose their descriptions */
+@media (max-height: 960px) {
+  .l-hero {
+    padding-bottom: 20px;
+  }
+  .l-hero h1 {
+    margin-top: 16px;
+    font-size: clamp(46px, 5vw, 100px);
+  }
+  [dir='rtl'] .l-hero h1 {
+    font-size: clamp(38px, 4vw, 80px);
+  }
+  .l-sub {
+    margin-top: 16px;
+    max-width: 54ch;
+  }
+  .l-cta {
+    margin-top: 24px;
+  }
+}
+@media (max-height: 880px) {
+  .l-d {
+    display: none;
+  }
+  /* the title takes the slack, so every figure sits on the same line */
+  .l-t {
+    flex: 1;
+  }
+}
+@media (max-height: 800px) {
+  .l-kicker {
+    display: none;
+  }
+  .l-hero h1 {
+    margin-top: 0;
+  }
+}
+
+/* each figure in the "Today" line opens the list behind it */
+.l-brief button {
+  border-radius: var(--r-xs);
+  color: inherit;
+  transition: color 0.15s;
+}
+.l-brief button:hover {
+  color: var(--text);
+}
+.l-brief button:hover b {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--gold-c) / 0.7);
+  text-underline-offset: 4px;
+}
