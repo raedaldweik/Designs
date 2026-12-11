@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FocusEvent, type ReactNode } from "react";
+import { useState, type FocusEvent, type ReactNode } from "react";
 import {
   ArrowRight,
   Check,
@@ -20,6 +20,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
+import { markProps, TipRow, useChartTip } from "../components/charts/tip";
 import { MinistryLogo } from "../components/ministry";
 import {
   AiTag,
@@ -82,6 +83,7 @@ import {
   TOTAL_FLAGS,
   TOTAL_REVIEWED,
   UPHELD_OVERALL,
+  upheldCount,
   upheldOf,
   type Method,
   type Phase,
@@ -90,7 +92,6 @@ import { ministryById } from "../data/ministries";
 import { HERO, HERO_ID, TENDERS, tenderById } from "../data/tenders";
 import {
   ago,
-  arCount,
   fmtInt,
   fmtPct,
   SEV_LABEL,
@@ -187,18 +188,11 @@ const IN_SAMPLE: Record<string, number> = Object.fromEntries(
 const LOW = COVERAGE.filter((c) => coverageOf(c.feeds) < COVERAGE_FLOOR);
 /** the indicators calculated from one record type */
 const FED_BY = (r: RecordType) => INDICATORS.filter((i) => recordNeeded(i.id) === r);
-/** Four to a row, or three where four would leave one card alone on the last row. */
-const colsFor = (n: number) => (n > 1 && n % 4 === 1 ? 3 : 4);
 /** where a tooltip opens for a mark reached by keyboard: over its middle */
 const above = (e: FocusEvent<Element> | Element) => {
   const r = ("currentTarget" in e ? e.currentTarget : e).getBoundingClientRect();
   return { clientX: r.left + r.width / 2, clientY: r.top };
 };
-/** "3 indicators" · "3 مؤشرات" */
-const indicators = (n: number) =>
-  AR
-    ? arCount(n, "مؤشر واحد", "مؤشران", "مؤشرات", "مؤشراً")
-    : `${n} ${n === 1 ? "indicator" : "indicators"}`;
 
 /** Threshold changes waiting for the committee. Kept for the sitting, so they are still there after leaving the page. */
 let PROPOSALS: Record<string, Proposal> = Object.fromEntries(
@@ -230,6 +224,7 @@ export function Fabric({
   const [phase, setPhase] = useState<Phase | "all">("all");
   const live = LEDGER.filter((l) => l.live).length;
   const tip = useTip();
+  const ctip = useChartTip(); // readouts placed from the mark's own box: the stage tiles
   const [hot, setHot] = useState<string | null>(null); // the part of the worked example in view
   /** Hover and keyboard focus open the same tooltip. */
   const tipOn = (node: ReactNode) => ({
@@ -451,7 +446,6 @@ export function Fabric({
                         type="button"
                         className={t.how ? "can" : undefined}
                         aria-haspopup={t.how ? "dialog" : undefined}
-                        aria-label={`${t.name}: ${t.pts} · ${t.src}`}
                         onMouseEnter={() => setHot(t.id)}
                         onMouseMove={(e) => tip.show(e, termTip(t))}
                         onMouseLeave={() => {
@@ -469,8 +463,8 @@ export function Fabric({
                         }}
                         onClick={() => t.how && setOpen(t.id)}
                       >
-                        <b className="num">{t.pts}</b>
-                        <span>{t.name}</span>
+                        <b className="num">{t.pts}</b> <span>{t.name}</span>
+                        <span className="vh"> · {t.src}</span>
                       </button>
                     </li>
                   ))}
@@ -561,26 +555,37 @@ export function Fabric({
             <ol className="fb-phases" aria-label={tr("Filter by stage")}>
               {PHASES.map((p, pi) => {
                 const n = raisedIn(p);
+                const mine = INDICATORS.filter((i) => i.phase === p);
+                const reviewed = mine.reduce((a, i) => a + reviewedOf(i.id), 0);
+                const upheld = mine.reduce((a, i) => a + upheldCount(i.id), 0);
+                // the tile's bar is its count against the busiest stage; the readout gives the figures behind it
                 return (
                   <li key={p}>
                     <button
                       aria-pressed={phase === p}
-                      onClick={() => setPhase(phase === p ? "all" : p)}
-                      {...tipOn(
-                        <>
-                          <b>{PHASE_LABEL[p]}</b>
-                          <div className="tip-row">
-                            <span>{tr("Indicators")}</span>
-                            <span>{INDICATORS.filter((i) => i.phase === p).length}</span>
-                          </div>
-                          <div className="tip-row">
-                            <span>{tr("Raised in 2026")}</span>
-                            <span>{fmtInt(n)}</span>
-                          </div>
-                          <div className="tip-hint">
-                            {phase === p ? tr("Select to show every stage") : tr("Select to show this stage only")}
-                          </div>
-                        </>,
+                      {...markProps<HTMLButtonElement>(
+                        ctip,
+                        () => (
+                          <>
+                            <b>
+                              {pi + 1} · {PHASE_LABEL[p]}
+                            </b>
+                            <TipRow label={tr("Indicators")} value={mine.length} />
+                            <TipRow
+                              label={tr("Raised in 2026")}
+                              value={tr("{n} · {p} of all", { n: fmtInt(n), p: fmtPct(n / TOTAL_FLAGS) })}
+                            />
+                            <TipRow label={tr("Reviewed")} value={fmtInt(reviewed)} />
+                            <TipRow
+                              label={tr("Upheld")}
+                              value={`${fmtInt(upheld)} · ${fmtPct(upheld / reviewed)}`}
+                            />
+                            <div className="tip-act">
+                              {phase === p ? tr("Select to show every stage") : tr("Select to show this stage only")}
+                            </div>
+                          </>
+                        ),
+                        { onSelect: () => setPhase(phase === p ? "all" : p), place: "over" },
                       )}
                     >
                       <span className="fb-pn num">{pi + 1}</span>
@@ -666,109 +671,99 @@ export function Fabric({
               </section>
             )}
 
-            {PHASES.map((p, pi) => {
-              const all = INDICATORS.filter((i) => i.phase === p);
-              const rows = shown.filter((i) => i.phase === p);
-              if (!rows.length) return null;
-              return (
-                <section key={p} className="fb-stage">
-                  <h3>
-                    <span className="fb-pn num">{pi + 1}</span>
-                    {PHASE_LABEL[p]}
-                    <small>
-                      {rows.length === all.length
-                        ? indicators(all.length)
-                        : tr("{a} of {b}", { a: rows.length, b: all.length })}
-                    </small>
-                  </h3>
-                  <ul className="fb-ind" style={{ "--cols": colsFor(rows.length) } as CSSProperties}>
-                    {rows.map((i) => (
-                      <li
-                        key={i.id}
-                        className={`ind-card ${open === i.id ? "on" : ""}`}
-                      >
-                        <button
-                          className="ind-main"
-                          onClick={() => setOpen(i.id)}
-                          aria-haspopup="dialog"
-                          {...tipOn(
-                            <>
-                              <b>{i.name}</b>
-                              <div className="tip-row">
-                                <span>{tr("Raised in 2026")}</span>
-                                <span>{fmtInt(i.count)}</span>
-                              </div>
-                              <div className="tip-row">
-                                <span>{tr("Reviewed")}</span>
-                                <span>{fmtInt(reviewedOf(i.id))}</span>
-                              </div>
-                              <div className="tip-row">
-                                <span>{tr("Upheld")}</span>
-                                <span>
-                                  {fmtInt(Math.round(reviewedOf(i.id) * upheldOf(i.id)))} · {fmtPct(upheldOf(i.id))}
-                                </span>
-                              </div>
-                              <div className="tip-hint">{tr("Select for its threshold and back-test")}</div>
-                            </>,
-                          )}
-                        >
-                          <span className="ind-phase">
-                            <AiTag
-                              kind={KIND[i.method]}
-                              label={METHOD_LABEL[i.method]}
-                            />
-                          </span>
+            {/* one grid for every stage, in stage order: each card names its stage, and the rows wrap
+                without gaps (24 cards fill four, three or two columns) */}
+            {shown.length > 0 && (
+              <ul className="fb-ind" aria-label={tr("Indicators, by stage")}>
+                {shown.map((i) => (
+                  <li
+                    key={i.id}
+                    className={`ind-card ${open === i.id ? "on" : ""}`}
+                  >
+                    <button
+                      className="ind-main"
+                      onClick={() => setOpen(i.id)}
+                      aria-haspopup="dialog"
+                      {...tipOn(
+                        <>
                           <b>{i.name}</b>
-                          <span className="ind-what">{i.what}</span>
-                          {sent[i.id] && (
-                            <span className="ind-sent">
-                              <SlidersHorizontal size={11} />
-                              {tr("Change awaiting approval")}
+                          <div className="tip-row">
+                            <span>{tr("Raised in 2026")}</span>
+                            <span>{fmtInt(i.count)}</span>
+                          </div>
+                          <div className="tip-row">
+                            <span>{tr("Reviewed")}</span>
+                            <span>{fmtInt(reviewedOf(i.id))}</span>
+                          </div>
+                          <div className="tip-row">
+                            <span>{tr("Upheld")}</span>
+                            <span>
+                              {fmtInt(upheldCount(i.id))} · {fmtPct(upheldOf(i.id))}
                             </span>
-                          )}
-                          <span className="ind-foot">
-                            <span className="ind-bar" aria-hidden>
-                              <i
-                                style={{ width: `${upheldOf(i.id) * 100}%` }}
-                              />
-                            </span>
-                            <span className="ind-stat">
-                              <b className="num">{fmtInt(i.count)}</b>{" "}
-                              {tr("raised")}
-                            </span>
-                            <span className="ind-stat">
-                              <Rich
-                                text={tr(
-                                  "**{p}** upheld of {n} reviewed",
-                                  {
-                                    p: fmtPct(upheldOf(i.id)),
-                                    n: fmtInt(reviewedOf(i.id)),
-                                  },
-                                )}
-                              />
-                            </span>
-                          </span>
-                        </button>
-                        {IN_SAMPLE[i.id] > 0 ? (
-                          <button
-                            className="ind-link"
-                            onClick={() => onOpenTenders({ q: i.name })}
-                          >
-                            {tr("Tenders with this indicator")}
-                            <span className="num">{IN_SAMPLE[i.id]}</span>
-                            <ArrowRight size={13} className="flip" />
-                          </button>
-                        ) : (
-                          <span className="ind-link none">
-                            {tr("No tender in the sample worklist carries it")}
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
+                          </div>
+                          <div className="tip-hint">{tr("Select for its threshold and back-test")}</div>
+                        </>,
+                      )}
+                    >
+                      <span className="ind-phase">
+                        <span className="ind-stage">
+                          <span className="fb-pn num">{PHASES.indexOf(i.phase) + 1}</span>
+                          {PHASE_LABEL[i.phase]}
+                        </span>
+                        <AiTag
+                          kind={KIND[i.method]}
+                          label={METHOD_LABEL[i.method]}
+                        />
+                      </span>
+                      <b>{i.name}</b>
+                      <span className="ind-what">{i.what}</span>
+                      {sent[i.id] && (
+                        <span className="ind-sent">
+                          <SlidersHorizontal size={11} />
+                          {tr("Change awaiting approval")}
+                        </span>
+                      )}
+                      <span className="ind-foot">
+                        <span className="ind-bar" aria-hidden>
+                          <i
+                            style={{ width: `${upheldOf(i.id) * 100}%` }}
+                          />
+                        </span>
+                        <span className="ind-stat">
+                          <b className="num">{fmtInt(i.count)}</b>{" "}
+                          {tr("raised")}
+                        </span>
+                        <span className="ind-stat">
+                          <Rich
+                            text={tr(
+                              "**{p}** upheld of {n} reviewed",
+                              {
+                                p: fmtPct(upheldOf(i.id)),
+                                n: fmtInt(reviewedOf(i.id)),
+                              },
+                            )}
+                          />
+                        </span>
+                      </span>
+                    </button>
+                    {IN_SAMPLE[i.id] > 0 ? (
+                      <button
+                        className="ind-link"
+                        onClick={() => onOpenTenders({ q: i.name })}
+                      >
+                        {tr("Tenders with this indicator")}
+                        <span className="num">{IN_SAMPLE[i.id]}</span>
+                        <ArrowRight size={13} className="flip" />
+                      </button>
+                    ) : (
+                      <span className="ind-link none">
+                        {tr("No tender in the sample worklist carries it")}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
             {shown.length === 0 && (
               <Empty
                 icon={ListFilter}
@@ -1470,6 +1465,7 @@ export function Fabric({
         </>
       )}
       {tip.el}
+      {ctip.el}
     </div>
   );
 }

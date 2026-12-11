@@ -447,7 +447,7 @@
 .fb-q-by small {
   color: var(--text-3);
 }
-/* one stage: its heading, then its indicators four to a row */
+/* one stage: its heading, then its indicators four to a row (kept for reference; the library now uses one grid) */
 .fb-stage {
   margin-top: 22px;
 }
@@ -470,9 +470,28 @@
 }
 .fb-ind {
   display: grid;
-  /* four to a row, three where four would leave one card alone on the last row (set per stage) */
-  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  /* one grid for every stage, in stage order: each card names its stage, so the rows simply wrap.
+     The 24 indicators fill four, three or two columns with no gap. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  margin-top: 14px;
+}
+/* the stage a card belongs to, at its head: neutral, since the stage strip above is the control */
+.ind-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.ind-stage .fb-pn {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.1);
 }
 /* an indicator holds two actions: the card opens its threshold and back-test, the foot opens the tenders that carry it */
 .ind-card {
@@ -630,7 +649,7 @@ button.ind-link:hover {
   color: var(--text-2);
 }
 .fb-act.export {
-  color: var(--gold-hi);
+  color: var(--text);
 }
 .fb-keep {
   margin-top: 16px;
@@ -725,8 +744,9 @@ button.ind-link:hover {
   font-weight: 600;
   white-space: nowrap;
 }
+/* product names are facts, not links: neutral, so gold keeps meaning selected or actionable */
 .fb-table .path {
-  color: var(--gold-hi);
+  color: var(--text-2);
   font-size: var(--fs-12);
 }
 .fb-table .avail {
@@ -1045,8 +1065,8 @@ button.ind-link:hover {
   border-radius: var(--r-xs);
   font-size: var(--fs-12);
   font-weight: 500;
-  color: var(--gold-hi);
-  background: rgb(var(--gold-c) / 0.14);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.07);
   white-space: nowrap;
   direction: ltr;
 }
@@ -1260,7 +1280,7 @@ button.ind-link:hover {
 }
 .fb-how em {
   font-style: normal;
-  color: var(--gold-hi);
+  color: var(--text-2);
 }
 .fb-val {
   text-align: end;

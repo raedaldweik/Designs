@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, CircleDashed, FileSearch, Flag, Gauge, Hourglass, Image as ImageIcon, Info, ScanText, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, CircleDashed, FileSearch, Flag, Gauge, Hourglass, Image as ImageIcon, Info, LocateFixed, ScanText, TriangleAlert, Undo2 } from 'lucide-react';
 import { ScoreRing } from '../components/charts/Charts';
 import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { MinistryLogo } from '../components/ministry';
@@ -10,6 +10,7 @@ import { indicatorById, METHOD_LABEL, PHASE_LABEL } from '../data/indicators';
 import { ministryById } from '../data/ministries';
 import { EVIDENCE, LINK_LABEL, RINGS } from '../data/network';
 import { photoForMinistry } from '../data/photos';
+import { SUPPLIERS } from '../data/suppliers';
 import { tenderRecord, type RecordNorm, type RecordStep, type TenderRecord } from '../data/tenderRecords';
 import { HERO, HERO_ID, independentPoints, lineItemPoints, nextStep, STAGE_SPLIT, stageGroup, tenderById, TENDERS, type Tender } from '../data/tenders';
 import { countdown, daysLong, daysShort, fmtPct, iqd, usd } from '../lib/format';
@@ -121,7 +122,9 @@ export function TenderFile({
             {party && (
               <div className="tf-party">
                 <span>{party.label}</span>
-                <b>{party.name}</b>
+                <b>
+                  <SupplierName name={party.name} />
+                </b>
               </div>
             )}
           </div>
@@ -292,7 +295,21 @@ function FullFile({
   );
 }
 
-/** One card per evidence section: its two headline figures and the way in. */
+/** A company named on the file is a link to its entry in the supplier register. */
+function SupplierName({ name }: { name: string }) {
+  const sid = SUPPLIERS.find((x) => x.name === name)?.id;
+  if (!sid) return <>{name}</>;
+  return (
+    <a className="sup-link" href={`#networks/register?s=${sid}`} title={tr('Open in the supplier register')} onClick={() => window.scrollTo({ top: 0 })}>
+      {name}
+    </a>
+  );
+}
+
+/**
+ * One card per evidence section: its two headline figures and the way in. A figure is red only where its label
+ * names the norm it is past; counts and measures without a stated norm stay in the text colour.
+ */
 function EvidenceCards({ onOpen }: { onOpen: (id: SectionId) => void }) {
   const ring = RINGS[0];
   const cards: { id: SectionId; note: string; figs: { v: React.ReactNode; label: string; bad?: boolean }[] }[] = [
@@ -308,7 +325,7 @@ function EvidenceCards({ onOpen }: { onOpen: (id: SectionId) => void }) {
       id: 'bids',
       note: tr('3 bids · {n} line items compared', { n: HERO.lineItems }),
       figs: [
-        { v: <span className="en">{HERO.corr}</span>, label: tr('price correlation between bidders A and B'), bad: true },
+        { v: <span className="en">{HERO.corr}</span>, label: tr('price correlation between bidders A and B') },
         { v: <span className="en">+{fmtPct(HERO.bids[0].price / HERO.benchmark - 1)}</span>, label: tr('above comparable contracts'), bad: true },
       ],
     },
@@ -317,7 +334,7 @@ function EvidenceCards({ onOpen }: { onOpen: (id: SectionId) => void }) {
       note: tr('{n} pages read in Arabic', { n: HERO.docPages }),
       figs: [
         { v: FINDINGS.length, label: tr('clauses raised') },
-        { v: <span className="en">{fmtPct(HERO.docMatch)}</span>, label: tr("match between clause 4.2.3 and the winner's offer"), bad: true },
+        { v: <span className="en">{fmtPct(HERO.docMatch)}</span>, label: tr("match between clause 4.2.3 and the winner's offer") },
       ],
     },
     {
@@ -362,6 +379,9 @@ function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () =
   const bid = HERO.bids[0].price;
   const over = bid - HERO.benchmark;
   const scale = bid * 1.02;
+  /* the comparable contracts, from their index against the benchmark */
+  const lowest = (Math.min(...HERO.comparables) / 100) * HERO.benchmark;
+  const highest = (Math.max(...HERO.comparables) / 100) * HERO.benchmark;
   const pending = APPROVALS.filter((a) => !rulings[a.id]).length;
   const tip = useChartTip();
   const prices = [
@@ -444,6 +464,20 @@ function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () =
             </li>
           ))}
         </ul>
+        <dl className="as-facts as-basis">
+          <div>
+            <dt>{tr('Benchmark basis')}</dt>
+            <dd>{tr('{n} comparable substations since 2023', { n: HERO.comparables.length })}</dd>
+          </div>
+          <div>
+            <dt>{tr('Range across them')}</dt>
+            <dd>
+              <bdi className="num">
+                {lowest.toFixed(1)}–{highest.toFixed(1)}
+              </bdi>
+            </dd>
+          </div>
+        </dl>
         <div className="as-deltas">
           <div>
             <b className="num en">+{fmtPct(bid / HERO.benchmark - 1)}</b>
@@ -454,7 +488,7 @@ function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () =
             <span>{tr('above the ministry estimate')}</span>
           </div>
         </div>
-        <p className="as-fine">{tr('Prices in IQD bn. The benchmark is drawn from twelve comparable substations since 2023.')}</p>
+        <p className="as-fine">{tr('Prices in IQD bn')}</p>
         {tip.el}
       </div>
 
@@ -597,7 +631,7 @@ function Lifecycle({ steps, norms, note, numbered }: { steps: RecordStep[]; norm
                     <TipRow color="var(--text-2)" label={n.against ?? tr('comparable tenders')} value={<bdi className="num">{n.norm}{unitFor(n.unit, n.norm)}</bdi>} />
                     <TipRow label={tr('Difference')} value={<bdi className="num">{n.here >= n.norm ? '+' : '−'}{fmtPct(Math.abs(n.here / n.norm - 1))}</bdi>} />
                   </>
-                ), { label: n.label })}
+                ), { role: 'img', label: n.label })}
               >
                 <i style={{ width: `${(n.here / max) * 100}%` }} />
                 <u style={{ insetInlineStart: `${(n.norm / max) * 100}%` }} />
@@ -634,7 +668,9 @@ function Bids() {
                   <span className="bid-cell">
                     <span className="bid-id">{letter(b.id)}</span>
                     <span className="bid-name">
-                      <b>{b.name}</b>
+                      <b>
+                        <SupplierName name={b.name} />
+                      </b>
                       <span className="alt" lang={L('ar', 'en')}>{b.alt}</span>
                     </span>
                   </span>
@@ -839,7 +875,7 @@ function Comparables() {
                   <TipRow color="var(--n-3)" label={tr('Cost per MVA, benchmark = 100')} value={<bdi className="num">{v}</bdi>} />
                   <TipRow label={tr('This tender against it')} value={<bdi className="num">+{fmtPct(here / v - 1)}</bdi>} />
                 </>
-              ), { label: tr('Comparable contract {n} of {m}', { n: i + 1, m: HERO.comparables.length }) })}
+              ), { role: 'img', label: tr('Comparable contract {n} of {m}', { n: i + 1, m: HERO.comparables.length }) })}
             >
               <circle cx={x(v)} cy={cy + ((i % 3) - 1) * 7} r={9} fill="transparent" />
               <circle cx={x(v)} cy={cy + ((i % 3) - 1) * 7} r={4.5} fill="var(--n-3)" opacity={0.85} stroke="var(--surface)" strokeWidth={1.5} />
@@ -858,7 +894,7 @@ function Comparables() {
                 <TipRow label={tr('Above the benchmark')} value={<bdi className="num">+{fmtPct(here / 100 - 1)}</bdi>} />
                 <TipRow label={tr('Above the dearest comparable')} value={<bdi className="num">+{fmtPct(here / Math.max(...HERO.comparables) - 1)}</bdi>} />
               </>
-            ), { label: tr('This tender') })}
+            ), { role: 'img', label: tr('This tender') })}
           >
             <circle cx={x(here)} cy={cy} r={12} fill="transparent" />
             <circle cx={x(here)} cy={cy} r={7} fill="var(--sev-critical)" stroke="var(--surface)" strokeWidth={2} />
@@ -902,7 +938,17 @@ const FINDINGS: { clause: string; mark: 'spec' | 'time'; quote: string; why: str
   },
 ];
 
+/** '٤-٢-٣' on the page is clause 4.2.3 in the findings */
+const clauseId = (n: string) => n.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/-/g, '.');
+
 function Evidence() {
+  /* a finding and its line on the page light together, from either side */
+  const [lit, setLit] = useState<string | null>(null);
+  const paper = useRef<HTMLDivElement>(null);
+  const show = (clause: string) => {
+    setLit(clause);
+    paper.current?.querySelector(`[data-clause="${clause}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
   return (
     <Panel
       id="ev-doc"
@@ -919,19 +965,28 @@ function Evidence() {
     >
       <div className="tf-evidence">
         <div className="paper-wrap">
-          <div className="paper" lang="ar" dir="rtl">
+          <div className="paper" lang="ar" dir="rtl" ref={paper}>
             <div className="paper-head">
               <b>جمهورية العراق</b>
               <b>وزارة الكهرباء</b>
               <span>وثيقة المناقصة العامة رقم (٤١٧) لسنة ٢٠٢٦</span>
             </div>
             <h3>القسم الرابع — المواصفات الفنية</h3>
-            {CLAUSES.map((c) => (
-              <p key={c.n} className={c.mark ? `hl ${c.mark}` : ''}>
-                <span className="cl-n">{c.n}</span>
-                <span>{c.ar}</span>
-              </p>
-            ))}
+            {CLAUSES.map((c) => {
+              const id = clauseId(c.n);
+              return (
+                <p
+                  key={c.n}
+                  data-clause={id}
+                  className={c.mark ? `hl ${c.mark}${lit === id ? ' lit' : ''}` : ''}
+                  onMouseEnter={c.mark ? () => setLit(id) : undefined}
+                  onMouseLeave={c.mark ? () => setLit(null) : undefined}
+                >
+                  <span className="cl-n">{c.n}</span>
+                  <span>{c.ar}</span>
+                </p>
+              );
+            })}
             <div className="paper-foot" dir="ltr">
               <span>47 / {HERO.docPages}</span>
               <span>{L('Synthetic document', 'وثيقة افتراضية')}</span>
@@ -940,11 +995,21 @@ function Evidence() {
         </div>
         <div className="findings">
           {FINDINGS.map((f) => (
-            <div key={f.clause} className={`finding ${f.mark}`} data-ev={f.mark === 'spec' ? 'spec' : undefined}>
+            <div
+              key={f.clause}
+              className={`finding ${f.mark}${lit === f.clause ? ' lit' : ''}`}
+              data-ev={f.mark === 'spec' ? 'spec' : undefined}
+              onMouseEnter={() => setLit(f.clause)}
+              onMouseLeave={() => setLit(null)}
+              onFocus={() => setLit(f.clause)}
+              onBlur={() => setLit(null)}
+            >
               <div className="finding-head">
-                <span className="finding-n">
+                <button className="finding-n" onClick={() => show(f.clause)} title={tr('Show on the page')}>
+                  <LocateFixed size={12} />
                   {tr('Clause')} <span className="en num">{f.clause}</span>
-                </span>
+                  <span className="vh"> · {tr('Show on the page')}</span>
+                </button>
                 <span className="chip ind plain">
                   <Flag size={10} strokeWidth={2.4} />
                   {indicatorById(f.mark === 'spec' ? 'spec' : 'window').name}
@@ -990,7 +1055,7 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
   const SHORT: Record<'A' | 'B' | 'C', string> = { A: L('Zaqurah Power', 'زقورة'), B: L('Sawari Al-Khaleej', 'صواري الخليج'), C: L('Barq Al-Janoub', 'برق الجنوب') };
   /* a mark lights its links while its readout is open, from the pointer or the keyboard */
   const mark = (k: K, node: () => ReactNode, label: string, onSelect?: () => void) => {
-    const m = markProps<SVGGElement>(tip, node, { label, onSelect });
+    const m = markProps<SVGGElement>(tip, node, { label, onSelect, role: onSelect ? 'button' : 'img' });
     const off = () => {
       setHot(null);
       tip.hide();
@@ -1037,13 +1102,13 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
                         <div className="tip-act">{tr('Open in the supplier network')}</div>
                       </>
                     ),
-                    bid.name,
+                    `${letter(k)} ${SHORT[k]} · ${bid.name}`,
                     onOpenNetwork,
                   )}
                 >
                   <circle r={22} className="mg-hit" />
                   <circle r={17} />
-                  <text dy="0.36em">{letter(k)}</text>
+                  <text dy="0.36em">{letter(k)}</text>{' '}
                   <text className="mg-name" y={k === 'B' ? 32 : -24}>
                     {SHORT[k]}
                   </text>
@@ -1167,7 +1232,7 @@ function SummaryFile({
                         <TipRow label={tr('Share of the indicator points')} value={<bdi className="num">{fmtPct(d.pts / added)}</bdi>} />
                         <TipRow label={tr('Method')} value={METHOD_LABEL[ind.method]} />
                       </>
-                    ), { label: ind.name })}
+                    ), { role: 'group', label: ind.name })}
                   >
                     <span className="as-name">
                       <b>{ind.name}</b>

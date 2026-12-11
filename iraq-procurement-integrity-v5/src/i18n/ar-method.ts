@@ -115,6 +115,23 @@ export const DICT_METHOD: Record<string, string> = {
   'Record': 'السجل',
   'Illustrative defaults. The retention period and who may delete are set with the oversight body at deployment.': 'قيم افتراضية توضيحية. تُحدَّد مدة الحفظ ومن يملك الحذف مع جهة الرقابة عند التشغيل.',
   'Purpose and evaluation metric · illustrative figures': 'الغرض ومقياس التقييم · أرقام توضيحية',
+  // indicator library: the stage strip, one grid, and the back-test on the reviewed base
+  '{n} · {p} of all': '{n} · {p} من المجموع',
+  'Indicators, by stage': 'المؤشرات، بحسب المرحلة',
+  'Reviewed by an officer': 'روجعت من موظف مختص',
+  'Share of reviewed upheld': 'نسبة المؤيَّد مما روجع',
+
+  // suppliers: the award rotation and one base for the win rate
+  'Select to release its links': 'اختر لإخفاء صلاته',
+  'Other bids above the lowest': 'العطاءات الأخرى فوق أوطأ عطاء',
+  'Awards as a share of bids with a result. Bids on tenders still in evaluation or awaiting signature are left out.': 'الإحالات نسبةً إلى العطاءات التي حُسمت نتيجتها. ولا تُحتسب العطاءات على مناقصات ما زالت قيد التحليل أو بانتظار التوقيع.',
+  'Bids with a result': 'عطاءات حُسمت نتيجتها',
+  'Left out, no signed award yet': 'لا تُحتسب، لم يُوقَّع عقد الإحالة بعد',
+  'No bid has a result yet.': 'لم تُحسم نتيجة أي عطاء بعد.',
+  'Win rate on the 1 bid with a result.': 'نسبة الفوز محسوبة على العطاءات التي حُسمت نتيجتها فقط، وعددها 1.',
+  'Win rate on the {n} bids with a result.': 'نسبة الفوز محسوبة على العطاءات التي حُسمت نتيجتها فقط، وعددها {n}.',
+  'The bid on {t} is left out until its award is signed.': 'ولا يُحتسب العطاء المقدَّم على {t} إلى أن يُوقَّع عقد الإحالة.',
+  'The bids on {t} are left out until their awards are signed.': 'ولا تُحتسب العطاءات المقدَّمة على {t} إلى أن تُوقَّع عقود الإحالة.',
   // suppliers
   '1.9 million': '1.9 مليون',
   'Contracts and payment requests': 'العقود ومعاملات الصرف',

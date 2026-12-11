@@ -590,22 +590,35 @@
 .rot .is-open td {
   border-top: 0;
 }
-.rot-file {
-  display: inline-flex;
+/* a row reads out its tender and lights it in the graph; the one with a file in the sample opens it */
+.rot tbody tr[data-act] {
+  outline: 0;
+}
+.rot tbody tr[data-act]:hover td,
+.rot tbody tr[data-act]:focus-visible td,
+.rot tbody tr.lit td {
+  background: rgb(var(--tint) / 0.05);
+}
+.rot tbody tr[data-act]:focus-visible td {
+  box-shadow:
+    inset 0 1.5px 0 var(--gold-hi),
+    inset 0 -1.5px 0 var(--gold-hi);
+}
+.rot td:first-child b.rot-file {
+  display: flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--fs-12);
-  font-weight: 500;
   color: var(--gold-hi);
   text-decoration: underline;
   text-decoration-color: rgb(var(--gold-c) / 0.45);
   text-underline-offset: 3px;
 }
-.rot-file:hover {
+.rot tbody tr:hover b.rot-file {
   text-decoration-color: currentColor;
 }
-.rot td:first-child .rot-file + span {
-  display: block;
+.tip .nw-tip-sub {
+  margin-bottom: 4px;
+  color: var(--text-2);
 }
 .nw-cap {
   margin-top: 10px;
@@ -838,7 +851,7 @@
   font-size: var(--fs-13);
 }
 .sr-table th {
-  padding: 8px 12px 9px;
+  padding: 7px 12px 8px;
   font-size: var(--fs-12);
   font-weight: 500;
   text-align: start;
@@ -846,11 +859,48 @@
   white-space: nowrap;
   border-bottom: 1px solid var(--line);
 }
+/* a triage list: two short lines a row, so eight or more rows show on a 1366x768 laptop */
 .sr-table td {
-  padding: 10px 12px;
+  padding: 5px 12px;
+  line-height: 1.3;
   white-space: nowrap;
   vertical-align: middle;
   border-bottom: 1px solid var(--line-soft);
+}
+.sr-table td .chip {
+  height: 22px;
+}
+/* on a laptop the ten columns keep the open-in-network action in view, in Arabic too */
+@media (max-width: 1500px) {
+  .sr-table th,
+  .sr-table td {
+    padding-inline: 7px;
+  }
+}
+/* the win-rate header says what every rate is taken over */
+.sr-th-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-xs);
+  cursor: help;
+}
+.sr-th-tip svg {
+  color: var(--text-3);
+}
+.sr-th-tip:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.tip .sr-tip-note {
+  margin-top: 3px;
+  color: var(--text-2);
+}
+.pv-base {
+  margin-top: 8px;
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-3);
 }
 .sr-table .r {
   text-align: end;
@@ -872,7 +922,7 @@
 }
 .sr-name span {
   display: block;
-  margin-top: 2px;
+  margin-top: 1px;
   font-size: var(--fs-12);
   color: var(--text-3);
 }
@@ -883,7 +933,7 @@
 }
 .sr-table td small.sr-pend {
   display: block;
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   color: var(--gold-hi);
 }
 /* ── supplier preview: what is not an award yet, and what a screening result rests on ── */

@@ -7,7 +7,8 @@ import { EVIDENCE, GROUPS_UNDER_REVIEW, LINK_LABEL, LINKS, NODES, RINGS, ROTATIO
 import { recordFor, type SourceRecord } from '../data/records';
 import { tenderById } from '../data/tenders';
 import { fmtInt, fmtPct, iqdBare, sevOf } from '../lib/format';
-import { tr } from '../lib/i18n';
+import { AR, tr } from '../lib/i18n';
+import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { SupplierRegister } from './SupplierRegister';
 import { photoForRing, SECTION_PHOTO } from '../data/photos';
 
@@ -267,6 +268,8 @@ export function Networks({
   // the tooltip opens inside the canvas, on the side of its mark or link that hides the fewest other marks
   const [tip, setTip] = useState<{ left: number; top: number; body: ReactNode } | null>(null);
   const hideTip = () => setTip(null);
+  // the readout of an award-rotation row, which also lights that tender in the graph
+  const rotTip = useChartTip();
   const foot = Math.max(36, Math.round(legend.h) + 18); // its content box, plus padding and border
   const g = useMemo(() => (w > 200 && h > 200 ? layout(w, h, ringId, foot) : null), [w, h, ringId, foot]);
   const ring = RINGS.find((r) => r.id === ringId)!;
@@ -533,6 +536,8 @@ export function Networks({
                   const ico = n.r * (n.kind === 'company' ? 0.92 : 0.86);
                   const file = n.kind === 'tender' ? n.tid : undefined;
                   const sev = file ? sevOf(tenderById(file)?.score ?? 0) : '';
+                  // the spoken name starts with the words drawn on the node
+                  const shown = lab ? [lab.name, lab.sub].filter(Boolean).join(' ') : '';
                   const hint = file ? tr('Select to open the tender file') : n.kind === 'tender' ? tr('No file for this tender in the sample') : tr('Select to keep its links lit');
                   return (
                     <g
@@ -541,7 +546,7 @@ export function Networks({
                       className={`nw-node ${n.kind} ${on ? 'on' : ''} ${n.key ? 'key' : ''} ${n.ring ? '' : 'loose'} ${pin === n.id ? 'pinned' : ''} ${file ? `file ${sev}` : ''} ${n.state ?? ''}`}
                       role="button"
                       tabIndex={0}
-                      aria-label={`${KIND_LABEL[n.kind]}: ${n.label}${n.sub ? `, ${n.sub}` : ''}${n.kind === 'tender' ? `, ${stateOf(n)}` : ''}. ${hint}`}
+                      aria-label={`${shown && shown !== n.label ? `${shown} · ` : ''}${KIND_LABEL[n.kind]}: ${n.label}${n.sub ? `, ${n.sub}` : ''}${n.kind === 'tender' ? `, ${stateOf(n)}` : ''}. ${hint}`}
                       aria-pressed={n.kind === 'tender' && n.tid ? undefined : pin === n.id}
                       onMouseEnter={() => {
                         setHover(n.id);
@@ -576,7 +581,7 @@ export function Networks({
                           <rect className="nw-plate" x={bx.x0} y={bx.y0} width={bx.x1 - bx.x0} height={bx.y1 - bx.y0} rx={4} />
                           <text x={tx} y={ty} className="nw-label" direction={lab.rtl ? 'rtl' : 'ltr'} textAnchor={anchor(lab.rtl)}>
                             {lab.name}
-                          </text>
+                          </text>{' '}
                           {lab.sub && (
                             <text x={tx} y={ty + 15} className="nw-sub" direction={subRtl ? 'rtl' : 'ltr'} textAnchor={anchor(subRtl)}>
                               {lab.sub}
@@ -661,6 +666,7 @@ export function Networks({
               {tip.body}
             </div>
           )}
+          {rotTip.el}
         </div>
 
         <aside className="panel raised nw-detail" key={ringId}>
@@ -714,8 +720,48 @@ export function Networks({
                   </thead>
                   <tbody>
                     {ROTATION.rows.map((r) => {
-                      const file = NODES.find((n) => n.ring === 'south' && n.label === r.id)?.tid;
+                      const node = NODES.find((n) => n.ring === 'south' && n.label === r.id);
+                      const file = node?.tid;
                       const open = r.cells.includes('R'); // recommended, not yet an award
+                      // a row reads out the tender and lights its mark and links in the graph; it opens the file where
+                      // the sample has one, and otherwise keeps the links lit
+                      const firms = (code: string) => ROTATION.firms.filter((_, i) => r.cells[i] === code).map((f) => f.short).join(AR ? '، ' : ', ');
+                      const act = file ? tr('Select to open the tender file') : pin === node?.id ? tr('Select to release its links') : tr('Select to keep its links lit');
+                      const select = () => {
+                        if (!node) return;
+                        if (file) {
+                          rotTip.hide();
+                          onOpenFile(file);
+                        } else setPin(pin === node.id ? null : node.id);
+                      };
+                      const mark = markProps<HTMLTableRowElement>(
+                        rotTip,
+                        () => (
+                          <>
+                            <b>
+                              {r.id} · {r.what}
+                            </b>
+                            <div className="nw-tip-sub">
+                              {r.when} · {iqdBare(r.value)}
+                            </div>
+                            {open ? (
+                              <>
+                                <TipRow label={tr('Recommended, not signed')} value={firms('R')} />
+                                <TipRow label={tr('Bid; not recommended')} value={firms('B')} />
+                              </>
+                            ) : (
+                              <>
+                                <TipRow label={tr('Won')} value={firms('W')} />
+                                <TipRow label={tr('Bid and lost')} value={firms('L')} />
+                              </>
+                            )}
+                            <TipRow label={tr('Other bids above the lowest')} value={<span className="en">+{r.margin.toFixed(1)}%</span>} />
+                            <div className="tip-act">{act}</div>
+                          </>
+                        ),
+                        { onSelect: select, place: 'over' },
+                      );
+                      const light = (on: boolean) => setHover(on && node ? node.id : null);
                       return (
                         <Fragment key={r.id}>
                           {open && (
@@ -723,15 +769,32 @@ export function Networks({
                               <td colSpan={ROTATION.firms.length + 2}>{tr('Recommended for award, contract not signed')}</td>
                             </tr>
                           )}
-                          <tr className={open ? 'is-open' : ''}>
+                          <tr
+                            {...mark}
+                            aria-label={`${r.id} ${r.when} · ${iqdBare(r.value)}, ${r.what}. ${act}`}
+                            className={`${open ? 'is-open' : ''} ${node && at === node.id ? 'lit' : ''}`}
+                            onMouseEnter={(e) => {
+                              mark.onMouseEnter(e);
+                              light(true);
+                            }}
+                            onMouseLeave={() => {
+                              mark.onMouseLeave();
+                              light(false);
+                            }}
+                            onFocus={(e) => {
+                              mark.onFocus(e);
+                              light(true);
+                            }}
+                            onBlur={() => {
+                              mark.onBlur();
+                              light(false);
+                            }}
+                          >
                             <td>
-                              {file ? (
-                                <button className="rot-file mono" onClick={() => onOpenFile(file)} title={tr('Open tender file')}>
-                                  {r.id} <ArrowUpRight size={11} className="flip" />
-                                </button>
-                              ) : (
-                                <b className="mono">{r.id}</b>
-                              )}
+                              <b className={`mono ${file ? 'rot-file' : ''}`}>
+                                {r.id}
+                                {file && <ArrowUpRight size={11} className="flip" aria-hidden />}
+                              </b>
                               <span>
                                 {r.when} · {iqdBare(r.value)}
                               </span>

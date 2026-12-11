@@ -57,16 +57,19 @@ export type ChartTip = ReturnType<typeof useChartTip>;
 
 /**
  * What makes a mark readable and usable from the keyboard: it takes focus, shows its tooltip on hover and on
- * focus, and runs its action on click, Enter or Space. A mark with no action keeps the default cursor.
+ * focus, and runs its action on click, Enter or Space. A mark with no action keeps the default cursor. Pass a role
+ * for a div, span or SVG group: img for a bare mark, group for one that carries text, button for one with an action.
  */
 export function markProps<E extends Element>(
   tip: ChartTip,
   node: () => ReactNode,
-  o: { label?: string; onSelect?: () => void; place?: 'over' | 'beside' } = {},
+  o: { label?: string; onSelect?: () => void; place?: 'over' | 'beside'; role?: 'img' | 'group' | 'button' } = {},
 ) {
   const show = (el: Element) => (o.place === 'beside' ? tip.beside(el, node()) : tip.over(el, node()));
   return {
     tabIndex: 0,
+    // a named mark on a generic element needs a role for its name to count; list items and rows keep their own
+    ...(o.role ? { role: o.role } : {}),
     'aria-label': o.label,
     onMouseEnter: (e: MouseEvent<E>) => show(e.currentTarget),
     onMouseLeave: tip.hide,

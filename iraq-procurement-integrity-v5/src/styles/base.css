@@ -1600,13 +1600,28 @@ small.unit {
     margin-inline: 6px 2px;
   }
 }
+/* a laptop keeps a short name on the button; a tablet keeps the icon alone */
+.bar .ask .ask-short {
+  display: none;
+}
 @media (max-width: 1590px) {
+  .bar .ask {
+    padding-inline: 12px 14px;
+  }
+  .bar .ask .ask-long {
+    display: none;
+  }
+  .bar .ask .ask-short {
+    display: inline;
+  }
+}
+@media (max-width: 1240px) {
   .bar .ask {
     width: 40px;
     padding: 0;
     justify-content: center;
   }
-  .bar .ask span {
+  .bar .ask .ask-short {
     display: none;
   }
 }
@@ -2154,6 +2169,14 @@ small.unit {
   font-size: var(--fs-12);
   color: var(--text-3);
 }
+/* what was done today: quieter than what is still waiting */
+.inbox-done li b {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.inbox-done li button > svg:first-child {
+  color: var(--low-hi);
+}
 .acct > .avatar {
   margin: 0;
   transition: box-shadow 0.2s;
@@ -2412,7 +2435,7 @@ th[aria-sort='ascending'] .th-sort svg {
   padding: 10px 14px 14px;
 }
 .drawer.ask .ask-scope {
-  margin-bottom: 8px;
+  margin: 0 0 8px;
 }
 .drawer.ask .suggest {
   margin-bottom: 8px;
@@ -2420,6 +2443,73 @@ th[aria-sort='ascending'] .th-sort svg {
 .drawer.ask .suggest button {
   height: 28px;
   padding: 0 11px;
+}
+/* after the first question the suggestions fold into one row that scrolls sideways, faded at its far end */
+.drawer.ask .suggest.folded {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+.suggest-k {
+  flex: none;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.suggest-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-inline-end: 28px;
+  border-radius: var(--r-sm);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+[dir='rtl'] .suggest-row {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
+.suggest-row::-webkit-scrollbar {
+  display: none;
+}
+.drawer.ask .suggest.folded button {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+/* the note on what the answers rest on: one line, with the full text behind it */
+.ask-about {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 20px;
+  padding: 0 2px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  text-align: start;
+  transition: color 0.2s;
+}
+.ask-about svg {
+  flex: none;
+}
+.ask-about span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ask-about:hover,
+.ask-about[aria-expanded='true'] {
+  color: var(--text-2);
+}
+.ask-scope p {
+  margin: 4px 2px 0;
+  padding-inline-start: 18px;
+  line-height: 1.5;
 }
 .drawer.ask .ask-input {
   height: 44px;
@@ -2543,4 +2633,11 @@ th[aria-sort='ascending'] .th-sort svg {
   to {
     --cue: 0px;
   }
+}
+
+/* Arabic letters reach further below the line than Latin ones, and a one-line label that ends in an ellipsis clips
+   at its box: the dots under ي and ب were cut away. The box grows below and above without moving the line. */
+[dir='rtl'] :is(.q-meta > span, .br-who > b, .lr-main > b, .lr-main > span, .lr-sub > span, .rc-name, .an-fig-label, .ct-table .ct-contract b, .ct-table .ct-contract > span > span, .ct-who > b, .ct-who > span) {
+  padding-block: 0.22em;
+  margin-block: -0.22em;
 }

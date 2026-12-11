@@ -1,13 +1,13 @@
 import { AR, L } from '../lib/i18n';
-import { arCount, dayMonth, iqd, SEV_LABEL } from '../lib/format';
+import { arCount, dayMonth, fmtInt, fmtPct, iqd, SEV_LABEL } from '../lib/format';
 import type { Hold, Ruling } from '../lib/session';
 import { OPEN_PROPOSALS, NEXT_SITTING, showSetting } from '../views/IndicatorSettings';
-import { coverageById, PARTIAL_MINISTRIES, pendingAwards } from './analytics';
+import { COVERAGE_FLOOR, coverageById, INDEX_WEIGHTS, isPartial, PARTIAL_MINISTRIES, PARTIAL_NAMES, pendingAwards, RANKED_COUNT, riskRank } from './analytics';
 import { APPROVALS, heroStanding, outcomeOf, REGISTER } from './cases';
 import { CONTRACTS, DUE_IN, PAY_ROWS } from './contracts';
 import { COMMITTEE, COVERAGE_OVERALL, HOSTING, PERMISSIONS, ROLE_RULES, ROLES } from './fabric';
 import { BANDS, indicatorById, INDICATORS, SCORING, settingOf, upheldOf } from './indicators';
-import { ministryById, TOTALS } from './ministries';
+import { MINISTRIES, ministryById, peerOf, TOTALS } from './ministries';
 import { NODES, RINGS, ringTally } from './network';
 import { fold, SUPPLIERS } from './suppliers';
 import { tenderRecord } from './tenderRecords';
@@ -27,7 +27,9 @@ export type Cite = {
     | { kind: 'contract'; id: string }
     | { kind: 'request'; id: string }
     | { kind: 'supplier'; id: string }
-    | { kind: 'method'; view?: 'data' | 'architecture' };
+    | { kind: 'method'; view?: 'data' | 'architecture' }
+    /** the ministry scorecard in Analytics, with the ministry selected */
+    | { kind: 'analytics'; ministry?: string };
 };
 export type Turn = {
   q: string;
@@ -318,14 +320,139 @@ function coverageTurn(): Turn {
     q: '',
     a: {
       lead: L(
-        `Data coverage averages ${pct(COVERAGE_OVERALL)} across the 12 ministries. ${PARTIAL_MINISTRIES.length} are below 70% and are marked "Not comparable" in the ministry comparison:`,
-        `متوسط تغطية البيانات ${pct(COVERAGE_OVERALL)} في الوزارات الاثنتي عشرة. ${PARTIAL_MINISTRIES.length} منها دون 70%، وتُعلَّم بعبارة «غير قابلة للمقارنة» في مقارنة الوزارات:`,
+        `Data coverage averages ${pct(COVERAGE_OVERALL)} across the 12 ministries. ${PARTIAL_MINISTRIES.length} are below ${pct(COVERAGE_FLOOR)} and show as "Not ranked · partial data" in the ministry scorecard:`,
+        `متوسط تغطية البيانات ${pct(COVERAGE_OVERALL)} في الوزارات الاثنتي عشرة. ${PARTIAL_MINISTRIES.length} منها دون ${pct(COVERAGE_FLOOR)}، وتظهر بعبارة «خارج الترتيب · بيانات جزئية» في بطاقة أداء الوزارات:`,
       ),
       points: PARTIAL_MINISTRIES.map((m) => `**${m.short}.** ${L('Coverage', 'التغطية')} ${pct(coverageById(m.id))}`),
       close: L('Indicators that need a missing record type are not calculated for that ministry.', 'المؤشرات التي تحتاج إلى نوع سجل غير متوفر لا تُحتسب لتلك الوزارة.'),
     },
-    cites: [DATA_PAGE],
+    cites: [DATA_PAGE, SCORECARD],
   };
+}
+
+/* ── answers from the ministry scorecard: the figures and the ranking Analytics shows ── */
+
+const SCORECARD: Cite = { label: L('Analytics · Ministry scorecard', 'التحليلات · بطاقة أداء الوزارات'), to: { kind: 'analytics' } };
+const weights = () => {
+  const [a, b, c] = INDEX_WEIGHTS.map((x) => x.w);
+  return L(
+    `The index weighs the indicator rate ${a}%, the share of value flagged ${b}% and competition ${c}%. It is used to prioritise review; it does not indicate fault.`,
+    `يجمع المؤشر معدّل تسجيل المؤشرات ${a}% وحصة القيمة المؤشَّرة ${b}% والمنافسة ${c}%. يُستخدم لترتيب أولويات المراجعة ولا يدل على تقصير.`,
+  );
+};
+const listAnd = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(L(', ', '، '))} ${L('and ', 'و')}${names[names.length - 1]}` : (names[0] ?? ''));
+
+/** How one ministry compares: its index and place, overall and like for like, and the measures behind it. */
+function ministryTurn(id: string): Turn {
+  const m = ministryById(id);
+  const all = riskRank(id);
+  const like = riskRank(id, true);
+  const g = peerOf(id);
+  const d = m.trend[11] - m.trend[0];
+  const cov = coverageById(id);
+  const direct = m.mix[2] + m.mix[3];
+  const peers = MINISTRIES.filter((x) => g.ids.includes(x.id)).sort((a, b) => b.risk - a.risk);
+  const ranked = peers.filter((x) => !isPartial(x.id)).map((x) => (x.id === id ? `**${x.short} ${x.risk}**` : `${x.short} ${x.risk}`));
+  const partial = peers.filter((x) => isPartial(x.id)).map((x) => x.short);
+  const own = TENDERS.find((t) => t.ministry === id);
+  const nat = (v: number) => Math.round(v);
+  return {
+    q: '',
+    a: {
+      lead:
+        all && like
+          ? L(
+              `**${m.name}** has a risk index of ${m.risk}: ${all.rank} of ${all.of} among the ministries with enough data, and ${like.rank} of ${like.of} like for like, in ${g.label.toLowerCase()}.`,
+              `**${m.name}**: مؤشر المخاطر ${m.risk}، وترتيبها ${all.rank} من ${all.of} بين الوزارات ذات البيانات الكافية، و${like.rank} من ${like.of} في المقارنة بالمثيل ضمن ${g.label}.`,
+            )
+          : L(
+              `**${m.name}** has a risk index of ${m.risk} and is not ranked: ${pct(cov)} of its records arrive, under the ${pct(COVERAGE_FLOOR)} needed to compare it with other ministries.`,
+              `**${m.name}**: مؤشر المخاطر ${m.risk}، وهي خارج الترتيب: يصل ${pct(cov)} من سجلاتها، وهو أقل من ${pct(COVERAGE_FLOOR)} اللازمة لمقارنتها بالوزارات الأخرى.`,
+            ),
+      points: [
+        d > 2
+          ? L(`**Change.** Up ${d} points over 12 months.`, `**التغيّر.** ارتفع المؤشر بمقدار ${d} خلال 12 شهراً.`)
+          : d < -2
+            ? L(`**Change.** Down ${-d} points over 12 months.`, `**التغيّر.** انخفض المؤشر بمقدار ${-d} خلال 12 شهراً.`)
+            : L('**Change.** Steady over 12 months.', '**التغيّر.** مستقر خلال 12 شهراً.'),
+        L(
+          `**Flagged.** ${fmtInt(m.flagged)} of ${fmtInt(m.tenders)} tenders carry an indicator, worth ${iqd(m.flaggedValue)}: ${fmtPct(m.flaggedValue / m.value, 1)} of the value monitored, against ${fmtPct(TOTALS.flaggedValue / TOTALS.value, 1)} nationally.`,
+          `**المؤشَّرة.** ${fmtInt(m.flagged)} من ${fmtInt(m.tenders)} مناقصة عليها مؤشر، بقيمة ${iqd(m.flaggedValue)}، أي ${fmtPct(m.flaggedValue / m.value, 1)} من القيمة المرصودة مقابل ${fmtPct(TOTALS.flaggedValue / TOTALS.value, 1)} على المستوى الوطني.`,
+        ),
+        L(
+          `**Competition.** Single-bid tenders ${m.singleBid}% against ${nat(TOTALS.singleBid)}% nationally; ${m.avgBidders.toFixed(1)} bidders on average against ${TOTALS.avgBidders.toFixed(1)}; direct and single source ${direct}% against ${nat(TOTALS.directShare)}%.`,
+          `**المنافسة.** المناقصات بمقدّم عطاء واحد ${m.singleBid}% مقابل ${nat(TOTALS.singleBid)}% وطنياً، ومتوسط عدد مقدّمي العطاءات ${m.avgBidders.toFixed(1)} مقابل ${TOTALS.avgBidders.toFixed(1)}، والدعوة المباشرة والعطاء الواحد ${direct}% مقابل ${nat(TOTALS.directShare)}%.`,
+        ),
+        L(
+          `**Time to award.** A median of ${m.daysToAward} days, against ${TOTALS.daysToAward} nationally.`,
+          `**مدة الإحالة.** الوسيط ${m.daysToAward} يوماً، مقابل ${TOTALS.daysToAward} يوماً على المستوى الوطني.`,
+        ),
+        `**${g.label}.** ${L('Ranked', 'ضمن الترتيب')}: ${ranked.join(' · ')}.${partial.length ? ` ${L('Not ranked, partial data', 'خارج الترتيب لبيانات جزئية')}: ${listAnd(partial)}.` : ''}`,
+      ],
+      close: weights(),
+    },
+    cites: [
+      { label: L(`Analytics · ${m.short}`, `التحليلات · ${m.short}`), to: { kind: 'analytics', ministry: id } },
+      { label: L(`${m.short} · flagged tenders`, `${m.short} · مناقصات عليها مؤشرات`), to: { kind: 'worklist', scope: { min: id } } },
+      ...(own ? [file(own.id)] : []),
+      ...(all ? [] : [DATA_PAGE]),
+    ],
+    next: [L('Which ministry has the highest risk index?', 'أي وزارة لديها أعلى مؤشر مخاطر؟')],
+  };
+}
+
+/** The ministries in order of risk index, as the scorecard ranks them. */
+function rankingTurn(): Turn {
+  const ranked = MINISTRIES.filter((m) => !isPartial(m.id)).sort((a, b) => b.risk - a.risk);
+  return {
+    q: '',
+    a: {
+      lead: L(
+        `${RANKED_COUNT} of the ${MINISTRIES.length} ministries have enough data to be ranked by risk index, 2026 to date. Highest first:`,
+        `لدى ${RANKED_COUNT} من الوزارات الاثنتي عشرة بيانات كافية لترتيبها حسب مؤشر المخاطر، 2026 حتى الآن. الأعلى أولاً:`,
+      ),
+      points: ranked.map((m, i) => {
+        const like = riskRank(m.id, true);
+        const peer = like ? L(` · ${like.rank} of ${like.of} like for like`, ` · ${like.rank} من ${like.of} في المقارنة بالمثيل`) : '';
+        return L(`**${i + 1}. ${m.short}**, ${m.risk} · ${iqd(m.flaggedValue)} flagged${peer}`, `**${i + 1}. ${m.short}**، ${m.risk} · ${iqd(m.flaggedValue)} مؤشَّرة${peer}`);
+      }),
+      close: L(
+        `Not ranked, on partial data: ${PARTIAL_NAMES}. Like for like ranks each ministry only against ministries that buy similar things.`,
+        `خارج الترتيب لبيانات جزئية: ${PARTIAL_NAMES}. المقارنة بالمثيل ترتّب كل وزارة مقابل الوزارات التي تشتري ما يماثل مشترياتها فقط.`,
+      ),
+    },
+    cites: [SCORECARD, DATA_PAGE],
+    next: [L('How does the Ministry of Health compare with other ministries?', 'كيف تقارن وزارة الصحة بالوزارات الأخرى؟')],
+  };
+}
+
+/** What each ministry may be called in a question, in either language. Higher Education is read before Education. */
+const MINISTRY_WORDS: [string, string[]][] = [
+  ['mohe', ['higher education', 'scientific research', 'تعليم عالي', 'بحث علمي']],
+  ['moe', ['electricity', 'كهرباء']],
+  ['moh', ['health', 'صحه']],
+  ['mot', ['transport', 'نقل']],
+  ['moch', ['construction and housing', 'housing', 'municipalities', 'public works', 'اعمار', 'اسكان', 'بلديات']],
+  ['motr', ['trade', 'تجاره']],
+  ['moo', ['oil', 'نفط']],
+  ['mowr', ['water resources', 'water', 'موارد مائيه']],
+  ['moc', ['communications', 'telecommunications', 'اتصالات']],
+  ['moed', ['education', 'تربيه']],
+  ['moim', ['industry and minerals', 'industry', 'minerals', 'صناعه', 'معادن']],
+  ['moa', ['agriculture', 'زراعه']],
+];
+/** The ministries a question names. Higher Education is not also read as Education. */
+function ministriesIn(w: Words): string[] {
+  const ids = MINISTRY_WORDS.filter(([, keys]) => w.has(...keys)).map(([id]) => id);
+  // "higher education" also says "education": Education counts only where the word comes a second time
+  return ids.includes('mohe') && w.count(['education']) < 2 ? ids.filter((id) => id !== 'moed') : ids;
+}
+/** Whether the question says more than the given words (by their forms) and words that name nothing. */
+function leftOver(text: string, known: string[][]): boolean {
+  return tokens(text)
+    .filter((t) => !isStop(t) && t.length >= 3)
+    .map(forms)
+    .some((f) => !isNeutral(f) && !known.some((k) => meet(k, f)));
 }
 
 function paymentsTurn(c: Ctx): Turn {
@@ -349,57 +476,88 @@ function paymentsTurn(c: Ctx): Turn {
 
 /* ───────────────────────── Reading a question ───────────────────────── */
 
-const AR_PREFIX = ['وال', 'بال', 'كال', 'فال', 'لل', 'ال', 'و', 'ب', 'ل', 'ف'];
-const EN_SUFFIX = ['ing', 'es', 'ed', 's', 'd'];
+const AR_PREFIX = ['وال', 'بال', 'كال', 'فال', 'لل', 'ال', 'و', 'ب', 'ل', 'ف', 'ك'];
+const AR_SUFFIX = ['ات', 'ون', 'ين', 'يه', 'ها', 'ه'];
 const isArabic = (w: string) => /[؀-ۿ]/.test(w);
-/** A word with the attachments it may carry taken off: Arabic prefixes, English endings. */
+/** An English word reduced to its stem: plurals and verb endings off, then a final e, so score, scored and scoring meet. */
+function stemEn(w: string): string {
+  let s = w;
+  if (s.length > 4 && s.endsWith('ies')) s = `${s.slice(0, -3)}y`;
+  else if (s.length > 5 && s.endsWith('ing')) s = s.slice(0, -3);
+  else if (s.length > 4 && s.endsWith('ed')) s = s.slice(0, -2);
+  else if (s.length > 4 && /(ss|x|z|ch|sh)es$/.test(s)) s = s.slice(0, -2);
+  else if (s.length > 3 && s.endsWith('s') && !/(ss|us|is)$/.test(s)) s = s.slice(0, -1);
+  if (s.length > 3 && s.endsWith('e')) s = s.slice(0, -1);
+  return s;
+}
+/**
+ * The forms a word can take: an English word and its stem; an Arabic word with its prefixes (the article,
+ * and, by, for) and its endings (plural, feminine) taken off. Two words meet when they share a form, so a
+ * word never matches part of another: "high" is not "highway", "threshold" does not contain "hold".
+ */
 function forms(w: string): string[] {
   const out = new Set([w]);
   if (isArabic(w)) {
+    const bases = [w];
     for (const p of AR_PREFIX)
-      if (w.startsWith(p) && w.length - p.length >= 2) {
+      if (w.startsWith(p) && w.length - p.length >= (p === 'ال' ? 2 : 3)) {
         const r = w.slice(p.length);
-        out.add(r);
-        if (r.startsWith('ال') && r.length > 3) out.add(r.slice(2));
+        bases.push(r);
+        if (r.startsWith('ال') && r.length > 4) bases.push(r.slice(2));
       }
-  } else for (const s of EN_SUFFIX) if (w.endsWith(s) && w.length - s.length >= 3) out.add(w.slice(0, -s.length));
+    for (const b of bases) {
+      out.add(b);
+      for (const s of AR_SUFFIX) if (b.endsWith(s) && b.length - s.length >= 3) out.add(b.slice(0, -s.length));
+    }
+  } else out.add(stemEn(w));
   return [...out];
 }
 const tokens = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const meet = (a: string[], b: string[]) => a.some((f) => b.includes(f));
 
-/** A question as whole words. A keyword matches a word, never part of one: "threshold" does not contain "hold". */
+/** A question as whole words. A keyword matches a word by its forms, never part of one. */
 class Words {
   readonly list: string[];
-  private readonly sets: Set<string>[];
+  private readonly sets: string[][];
   constructor(text: string) {
     this.list = tokens(text);
-    this.sets = this.list.map((w) => new Set(forms(w)));
+    this.sets = this.list.map(forms);
   }
   /** any of the keywords; a keyword of several words matches them in order */
   has(...keys: string[]): boolean {
     return keys.some((k) => {
-      const ks = tokens(k);
+      const ks = tokens(k).map(forms);
       if (!ks.length) return false;
-      for (let i = 0; i + ks.length <= this.sets.length; i++) if (ks.every((w, j) => this.sets[i + j].has(w))) return true;
+      for (let i = 0; i + ks.length <= this.sets.length; i++) if (ks.every((f, j) => meet(f, this.sets[i + j]))) return true;
       return false;
     });
   }
   /** how many of the words (by their forms) are among the given words */
   count(words: string[]): number {
-    const want = new Set(words);
-    return this.sets.filter((s) => [...s].some((f) => want.has(f))).length;
+    const want = words.map(forms);
+    return this.sets.filter((s) => want.some((f) => meet(f, s))).length;
   }
 }
 
 const K = {
   threshold: ['threshold', 'thresholds', 'cut off', 'cutoff', 'عتبه', 'عتبات'],
-  host: ['host', 'hosted', 'hosting', 'residency', 'region', 'sovereignty', 'data centre', 'data center', 'cloud', 'where is the data', 'استضافه', 'مستضافه', 'تستضاف', 'يستضاف', 'سحابه', 'سياده', 'مركز بيانات', 'تحفظ البيانات'],
+  host: ['host', 'hosted', 'hosting', 'residency', 'cloud region', 'data region', 'sovereignty', 'data centre', 'data center', 'cloud', 'where is the data', 'استضافه', 'مستضافه', 'تستضاف', 'يستضاف', 'سحابه', 'سياده', 'مركز بيانات', 'تحفظ البيانات'],
   role: ['role', 'roles', 'permission', 'permissions', 'access rights', 'who can', 'who may', 'duty officer', 'head of oversight', 'auditor', 'ministry user', 'دور', 'ادوار', 'صلاحيه', 'صلاحيات', 'الموظف المناوب', 'رئيس جهه الرقابه', 'مدقق', 'من يستطيع', 'من يمكنه'],
   how: ['how', 'made', 'calculated', 'computed', 'formula', 'weights', 'weighting', 'works', 'كيف', 'تحسب', 'تحتسب', 'يحسب', 'احتساب', 'حساب', 'معادله', 'اوزان'],
   score: ['score', 'scores', 'scoring', 'scored', 'درجه', 'درجات'],
   why: ['why', 'لماذا'],
   protect: ['protected', 'value protected', 'محميه', 'القيمه المحميه'],
-  coverage: ['coverage', 'partial', 'comparable', 'feed', 'feeds', 'data quality', 'تغطيه', 'جزئيه', 'مقارنه', 'جوده البيانات'],
+  coverage: ['coverage', 'partial', 'comparable', 'feed', 'feeds', 'data quality', 'تغطيه', 'جزئيه', 'قابله للمقارنه', 'جوده البيانات'],
+  /** a ministry set against others */
+  compare: [
+    'compare', 'comparison', 'versus', 'vs', 'rank', 'against', 'peer', 'like for like', 'benchmark', 'scorecard', 'stand', 'perform', 'performance',
+    'doing', 'position', 'relative', 'highest', 'lowest', 'worst', 'best', 'most', 'least', 'riskiest', 'risk index', 'other ministries',
+    'قارن', 'تقارن', 'يقارن', 'مقارنه', 'بالمقارنه', 'ترتيب', 'مرتبه', 'تصنيف', 'نظيراتها', 'نظيرات', 'اقرانها', 'مثيلاتها', 'بالمثيل', 'اداء', 'ادائها',
+    'موقع', 'الاعلي', 'الادني', 'الاسوا', 'الافضل', 'اكثر', 'اقل', 'مؤشر المخاطر', 'الوزارات الاخري', 'بقيه الوزارات', 'بطاقه الاداء',
+  ],
+  ministries: ['ministry', 'ministries', 'minister', 'وزاره', 'وزارات', 'وزير'],
+  /** the ministry of the record in view */
+  thisMinistry: ['this ministry', 'its ministry', 'هذه الوزاره', 'وزارتها'],
   elec: ['electricity', 'electric', 'power ministry', 'كهرباء', 'الكهرباء'],
   pay: ['payment', 'payments', 'release', 'releases', 'invoice', 'invoices', 'صرف', 'معامله', 'معاملات', 'دفعه', 'دفعات'],
   pause: ['pause', 'paused', 'hold', 'holds', 'held', 'award', 'awards', 'signature', 'sign', 'this week', 'تريث', 'يتريث', 'التريث', 'احاله', 'احالات', 'توقيع', 'هذا الاسبوع'],
@@ -413,17 +571,54 @@ const STOP = new Set(
     'would', 'should', 'there', 'their', 'its', 'it', 'be', 'from', 'or', 'not', 'no', 'please', 'record', 'records', 'tender', 'tenders', 'contract', 'contracts',
     'company', 'companies', 'supplier', 'suppliers', 'firm', 'firms', 'case', 'cases', 'file', 'files', 'ministry', 'payment', 'payments', 'request', 'requests',
     'award', 'awards', 'bid', 'bids', 'group', 'groups', 'general', 'al', 'el', 'dar', 'engineering', 'contracting', 'construction', 'works', 'trading', 'systems',
-    'services', 'supplies', 'iraq', 'iqd', 'bn', 'risk', 'risks', 'many', 'much', 'more', 'most', 'main',
+    'services', 'supplies', 'iraq', 'iqd', 'bn', 'risk', 'risks', 'many', 'much', 'more', 'most', 'main', 'ministries', 'minister', 'other', 'others', 'than',
+    'my', 'our', 'your', 'you', 'we', 'they', 'them', 'he', 'she', 'his', 'her', 'will', 'going', 'get', 'give', 'need', 'want', 'know', 'like', 'today', 'now',
+    'into', 'between', 'so', 'if', 'then', 'also', 'still', 'just', 'only', 'some', 'happen', 'happened', 'happening',
     'ما', 'ماذا', 'من', 'في', 'على', 'عن', 'الي', 'هل', 'كم', 'هذا', 'هذه', 'ذلك', 'التي', 'الذي', 'او', 'مع', 'كل', 'اعرض', 'ابحث', 'شركه', 'شركات', 'مناقصه',
     'مناقصات', 'عقد', 'عقود', 'ملف', 'ملفات', 'وزاره', 'مجهز', 'مجهزين', 'معامله', 'صرف', 'احاله', 'احالات', 'مجموعه', 'مقاولات', 'عامه', 'تجاره', 'مخاطر',
+    'وزارات', 'الوزارات', 'الوزاره', 'اخري', 'الاخري', 'بين', 'هي', 'هو', 'ان', 'لا', 'قد', 'كان', 'كيف', 'اين', 'متي', 'اي', 'هناك', 'الان', 'اليوم', 'لماذا',
   ].map(fold),
 );
 
+/** A word that says nothing about which record is meant; in Arabic also with its article or "and" attached. */
+const isStop = (w: string) => STOP.has(w) || (isArabic(w) && forms(w).some((f) => STOP.has(f)));
+
+/** Words that narrow a search without naming anything: a question may carry them and still be about a record. */
+const NEUTRAL = new Set(
+  [
+    'flagged', 'flag', 'high', 'highest', 'critical', 'medium', 'low', 'latest', 'recent', 'current', 'active', 'ongoing', 'pending', 'details', 'status',
+    'information', 'info', 'near', 'around', 'located', 'based', 'region', 'governorate', 'province', 'city', 'area', 'won', 'win', 'winner', 'lost',
+    'bidder', 'recommended', 'score', 'value', 'big', 'biggest', 'large', 'largest', 'top', 'profile', 'history', 'registered',
+    'مؤشره', 'عاليه', 'خطوره', 'حرجه', 'اخيره', 'حاليه', 'تفاصيل', 'محافظه', 'مدينه', 'منطقه', 'فاز', 'فازت', 'فائز', 'موصي', 'درجه', 'قيمه', 'اكبر', 'اعلي', 'سجل',
+  ].flatMap((w) => forms(fold(w))),
+);
+/** Places: a question that matches a record only by a place it names (the weather in Basra) is not about that record. */
+const PLACES = new Set(
+  [
+    'basra', 'baghdad', 'mosul', 'najaf', 'karbala', 'kirkuk', 'erbil', 'duhok', 'dohuk', 'sulaymaniyah', 'anbar', 'ramadi', 'fallujah', 'diyala', 'baqubah', 'wasit',
+    'kut', 'maysan', 'amarah', 'dhi', 'qar', 'nasiriyah', 'muthanna', 'samawah', 'qadisiyah', 'diwaniyah', 'babil', 'babylon', 'hillah', 'saladin', 'tikrit',
+    'nineveh', 'kufa', 'umm', 'qasr', 'khor', 'zubair', 'north', 'south', 'east', 'west', 'northern', 'southern', 'western', 'eastern', 'iraq',
+    'البصره', 'بغداد', 'الموصل', 'النجف', 'كربلاء', 'كركوك', 'اربيل', 'دهوك', 'السليمانيه', 'الانبار', 'الرمادي', 'الفلوجه', 'ديالي', 'بعقوبه', 'واسط', 'الكوت',
+    'ميسان', 'العماره', 'ذي', 'قار', 'الناصريه', 'المثني', 'السماوه', 'القادسيه', 'الديوانيه', 'بابل', 'الحله', 'تكريت', 'نينوي', 'الكوفه', 'ام', 'قصر', 'خور',
+    'الزبير', 'شمال', 'جنوب', 'الجنوب', 'الشمال', 'الغربي', 'العراق',
+  ].flatMap((w) => forms(fold(w))),
+);
+const isPlace = (f: string[]) => f.some((x) => PLACES.has(x));
+const isNeutral = (f: string[]) => f.some((x) => NEUTRAL.has(x));
+
 /* ── the records an answer can point to ── */
 
-type Rec = { line: string; cite: Cite; /** words of its names */ names: string[]; /** other words it can be found by */ more: string[]; initials: string[]; refs: string[] };
+type Rec = {
+  line: string;
+  cite: Cite;
+  /** words of its names */ names: string[];
+  /** other words it can be found by */ more: string[];
+  initials: string[];
+  refs: string[];
+  /** a company's name, which may be typed in part: "Zaqur" finds Zaqurah */ proper?: boolean;
+};
 const initialsIn = (s: string) => (s.match(/(?:\p{L}\.\s?){2,4}/gu) ?? []).map((m) => fold(m).replace(/[^\p{L}]/gu, ''));
-const wordsOf = (...s: (string | undefined)[]) => s.flatMap((x) => (x ? tokens(x) : [])).filter((w) => !STOP.has(w));
+const wordsOf = (...s: (string | undefined)[]) => s.flatMap((x) => (x ? tokens(x) : [])).filter((w) => !isStop(w));
 const short = (id: string) => id.split('-').slice(-2).join('-'); // MOE-2026-T-0417 → T-0417
 
 let INDEX: Rec[] | null = null;
@@ -445,6 +640,7 @@ function index(): Rec[] {
       more: wordsOf(s.find),
       initials: initialsIn(s.find),
       refs: s.pending ? [s.pending.ref] : [],
+      proper: true,
     });
   }
   for (const r of RINGS)
@@ -491,6 +687,7 @@ function index(): Rec[] {
       more: wordsOf(c.title),
       initials: [],
       refs: [c.id, short(c.id)],
+      proper: true,
     });
   for (const r of PAY_ROWS)
     recs.push({
@@ -500,16 +697,21 @@ function index(): Rec[] {
       more: wordsOf(r.title),
       initials: [],
       refs: [r.id],
+      proper: true,
     });
   INDEX = recs;
   return recs;
 }
 
-/** A word of the question against a word of a record: the same word, or the start of a longer one. */
-const meets = (q: string[], w: string) => q.some((f) => f === w || (f.length >= 4 && w.startsWith(f)));
+type QWord = { w: string; f: string[] };
+/**
+ * A word of the question against a word of a record: the same word in any of its forms. Only a company's name
+ * may be typed in part, and then by at least five letters and most of the word.
+ */
+const meets = (q: QWord, w: string, proper?: boolean) => meet(q.f, forms(w)) || (!!proper && q.w.length >= 5 && w.startsWith(q.w) && q.w.length * 5 >= w.length * 3);
 
 /** The records a question names: by reference first, then by the names of firms, people, groups and projects. */
-function lookup(text: string): Rec[] {
+function lookup(text: string, skip: (f: string[]) => boolean = () => false): Rec[] {
   const recs = index();
   const raw = text.toUpperCase();
   const refs = new Set<string>([
@@ -523,17 +725,26 @@ function lookup(text: string): Rec[] {
     const hit = recs.filter((r) => r.refs.some((x) => refs.has(x)) || (!refs.size && r.refs.some((x) => bare.some((d) => x.includes(`-${d}`)))));
     if (hit.length) return hit;
   }
-  const q = tokens(text).filter((w) => !STOP.has(w) && w.length >= 3).map(forms);
+  const q: QWord[] = tokens(text)
+    .filter((w) => !isStop(w) && w.length >= 3)
+    .map((w) => ({ w, f: forms(w) }))
+    .filter((x) => !skip(x.f));
   const singles = tokens(text).filter((w) => w.length === 1).join('');
   const scored = recs
     .map((r) => {
       let n = 0;
-      for (const f of q) {
-        if (r.names.some((w) => meets(f, w))) n += 3;
-        else if (r.more.some((w) => meets(f, w))) n += 1;
-      }
-      if (singles.length >= 2 && r.initials.some((i) => i.length >= 2 && singles.includes(i))) n += 3;
-      return { r, n };
+      const hit = q.map((x) => {
+        if (r.names.some((w) => meets(x, w, r.proper))) return (n += 3), true;
+        if (r.more.some((w) => meets(x, w, r.proper))) return (n += 1), true;
+        return false;
+      });
+      const initials = singles.length >= 2 && r.initials.some((i) => i.length >= 2 && singles.includes(i));
+      if (initials) n += 3;
+      // A record must be found by what the question names. One found only by a place it mentions, while the
+      // question asks about something else ("the weather in Basra"), is not the record asked about.
+      const named = initials || q.some((x, i) => hit[i] && !isPlace(x.f) && !isNeutral(x.f));
+      const covered = q.every((x, i) => hit[i] || isNeutral(x.f));
+      return { r, n: named || covered ? n : 0 };
     })
     .filter((x) => x.n > 0)
     .sort((a, b) => b.n - a.n);
@@ -578,7 +789,8 @@ function distance(a: string, b: string): number {
 }
 /** Names in the sample that the question nearly spells, to offer instead of a refusal. */
 function nearest(text: string): string[] {
-  const q = tokens(text).filter((w) => !STOP.has(w) && w.length >= 4);
+  // places and words that name nothing are not offered a spelling
+  const q = tokens(text).filter((w) => !isStop(w) && w.length >= 4 && !isPlace(forms(w)) && !isNeutral(forms(w)));
   if (!q.length) return [];
   // a supplier is matched on its names in both languages and offered under the name the interface uses
   const names: [string, string][] = [
@@ -588,7 +800,12 @@ function nearest(text: string): string[] {
   const out: string[] = [];
   for (const [n, by] of names) {
     const ws = wordsOf(by).filter((w) => w.length >= 4);
-    if (q.some((a) => ws.some((b) => distance(a, b) <= (b.length >= 7 ? 2 : 1))) && !out.includes(n)) out.push(n);
+    // a near miss, not the same word: a name the question spells exactly was already searched for
+    const near = (a: string, b: string) => {
+      const d = distance(a, b);
+      return d > 0 && d <= (b.length >= 7 ? 2 : 1);
+    };
+    if (q.some((a) => ws.some((b) => near(a, b))) && !out.includes(n)) out.push(n);
   }
   return out.slice(0, 3);
 }
@@ -622,7 +839,7 @@ export function chipTurn(id: ChipId, c: Ctx): Turn {
 function indicatorIn(w: Words): string | null {
   let best: { id: string; s: number } | null = null;
   for (const i of INDICATORS) {
-    const ws = tokens(i.name).filter((x) => !STOP.has(x) && x.length >= 3);
+    const ws = tokens(i.name).filter((x) => !isStop(x) && x.length >= 3);
     if (!ws.length) continue;
     const s = w.count(ws) / ws.length;
     if (s >= 0.5 && (!best || s > best.s)) best = { id: i.id, s };
@@ -632,16 +849,18 @@ function indicatorIn(w: Words): string | null {
 
 const FALLBACK: Turn['a'] = {
   lead: L(
-    'This demonstration has no prepared answer for that and found no sample record by that name. With live data the assistant would answer it from the tender files, supplier records and cases, and cite each one.',
-    'لا توجد في هذا العرض إجابة مُعدّة لذلك، ولم يُعثر على سجل في العيّنة بهذا الاسم. مع البيانات الحية يجيب المساعد من ملفات المناقصات وسجلات المجهّزين والملفات، ويذكر مصدر كل معلومة.',
+    'This demonstration has no prepared answer for that, and no sample record matches it. It answers from the sample tenders, suppliers, cases, contracts and payment requests, the ministry scorecard and the Method pages, and cites each one.',
+    'لا توجد في هذا العرض إجابة مُعدّة لذلك، ولا يطابقه أي سجل في العيّنة. يجيب العرض من مناقصات العيّنة ومجهّزيها وملفاتها وعقودها ومعاملات الصرف فيها، ومن بطاقة أداء الوزارات وصفحات المنهجية، ويذكر مصدر كل معلومة.',
   ),
   close: L('Try a reference, a company name, or one of these:', 'جرّب رقم مرجع، أو اسم شركة، أو أحد هذه الأسئلة:'),
 };
+const FALLBACK_NEXT = [
+  L('Zaqurah Power Engineering', 'زقورة لهندسة الطاقة'),
+  'PR-1127-03',
+  L('Who can change a threshold?', 'من يستطيع تغيير عتبة؟'),
+  L('How does the Ministry of Health compare with other ministries?', 'كيف تقارن وزارة الصحة بالوزارات الأخرى؟'),
+];
 
-/**
- * A typed question: a suggestion typed word for word, then the prepared answers by whole words, then the
- * records by reference or name. A miss offers the names it nearly matched, or questions that have answers.
- */
 /** The suggestion a typed question repeats word for word, in either language. */
 export function chipOf(text: string): ChipId | undefined {
   const bare = (s: string) => fold(s).replace(/[؟?.!]+$/u, '').trim();
@@ -649,6 +868,11 @@ export function chipOf(text: string): ChipId | undefined {
   return CHIPS.find((x) => [x.en, x.ar, x.qEn, x.qAr].some((s) => s && bare(s) === f))?.id;
 }
 
+/**
+ * A typed question: a suggestion typed word for word, then the prepared answers by whole words, then the
+ * records by reference or name. A miss offers the names it nearly matched, or says what the demonstration
+ * can answer and offers questions that have answers.
+ */
 export function answer(text: string, c: Ctx): Turn {
   const chipId = chipOf(text);
   const chip = chipId && CHIPS.find((x) => x.id === chipId);
@@ -664,8 +888,22 @@ export function answer(text: string, c: Ctx): Turn {
     return asTyped(id ? thresholdOfTurn(id) : thresholdWhoTurn());
   }
   if (w.has(...K.host)) return asTyped(hostingTurn());
-  if (w.has(...K.score) && w.has(...K.how) && !w.has(...K.why)) return asTyped(scoreTurn());
-  const found = lookup(text);
+  // A ministry set against the others: the one named, or the one of the record in view. A ministry named
+  // without the word "ministry" ("oil", "health") counts only when nothing else in the question is left over,
+  // so "the price of oil" is not a question about the Ministry of Oil.
+  const names = ministriesIn(w);
+  const named = names[0] ?? null;
+  const min = named ?? (w.has(...K.thisMinistry) && c.focus ? (tenderById(c.focus)?.ministry ?? null) : null);
+  const minWords = [...K.ministries, ...K.thisMinistry, ...MINISTRY_WORDS.filter(([id]) => id === min || names.includes(id)).flatMap(([, k]) => k)].flatMap(tokens).map(forms);
+  const explicit = w.has(...K.ministries) || !leftOver(text, [...minWords, ...K.compare.flatMap(tokens).map(forms)]);
+  const ranks = w.has(...K.compare);
+  // two ministries set side by side are answered with the ranking that holds both
+  if (names.length > 1 && ranks && explicit) return asTyped(rankingTurn());
+  if (min && ranks && explicit) return asTyped(ministryTurn(min));
+  if (!min && ranks && w.has(...K.ministries) && !w.has(...K.coverage)) return asTyped(rankingTurn());
+  // "Ministry of Transport" names the ministry, not the records that mention transport
+  const found = lookup(text, (f) => !!named && w.has(...K.ministries) && minWords.some((m) => meet(m, f)));
+  if (w.has(...K.score) && w.has(...K.how) && !w.has(...K.why) && !found.length) return asTyped(scoreTurn());
   const refd = found.filter((r) => r.cite.to.kind === 'tender');
   if (w.has(...K.why) || (w.has(...K.score) && refd.length)) {
     const id = refd[0]?.cite.to.kind === 'tender' ? refd[0].cite.to.id : c.focus ?? HERO_ID;
@@ -679,6 +917,7 @@ export function answer(text: string, c: Ctx): Turn {
   if (w.has(...K.elec)) return asTyped(elecTurn(isArabic(text) ? 'ar' : 'en'));
   if (w.has(...K.pay)) return asTyped(paymentsTurn(c));
   if (w.has(...K.pause)) return asTyped(pauseTurn(c));
+  if (min && explicit) return asTyped(ministryTurn(min));
   const near = nearest(text);
   if (near.length)
     return {
@@ -687,5 +926,5 @@ export function answer(text: string, c: Ctx): Turn {
       cites: [],
       next: near,
     };
-  return { q: text, a: FALLBACK, cites: [], next: [L('Zaqurah Power Engineering', 'زقورة لهندسة الطاقة'), 'PR-1127-03', L('Who can change a threshold?', 'من يستطيع تغيير عتبة؟')] };
+  return { q: text, a: FALLBACK, cites: [], next: FALLBACK_NEXT };
 }

@@ -232,7 +232,6 @@ export function AgentRun({ pending, tech, onTech, onDecide }: { pending: number;
               role="button"
               tabIndex={0}
               aria-pressed={sel === n.step}
-              aria-label={`${a.name}: ${s.title}`}
               onClick={() => {
                 stop();
                 setSel(n.step!);

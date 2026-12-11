@@ -608,9 +608,46 @@
   gap: 10px;
 }
 .finding-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: var(--r-xs);
   font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text-2);
+}
+.finding-n:hover,
+.finding-n:focus-visible {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.07);
+}
+.finding-n svg {
+  color: var(--text-3);
+}
+/* a finding and its line on the page, lit together */
+.finding {
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.finding.lit {
+  background: rgb(var(--crit-c) / 0.13);
+  border-color: rgb(var(--crit-c) / 0.55);
+}
+.finding.time.lit {
+  background: rgb(var(--high-c) / 0.13);
+  border-color: rgb(var(--high-c) / 0.55);
+}
+.paper p.hl {
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+.paper p.hl.spec.lit {
+  background: rgba(214, 52, 78, 0.36);
+  box-shadow: inset -5px 0 0 #c22f48, 0 0 0 1px rgba(194, 47, 72, 0.5);
+}
+.paper p.hl.time.lit {
+  background: rgba(226, 140, 40, 0.42);
+  box-shadow: inset -5px 0 0 #c4731b, 0 0 0 1px rgba(196, 115, 27, 0.5);
 }
 .finding-head .chip {
   height: 21px;
@@ -1148,6 +1185,19 @@
   line-height: 1.4;
   color: var(--text-3);
 }
+/* the comparison and its footnote sit at the foot of the card, level with the panels beside it */
+.as-stake .as-prices {
+  margin-bottom: 14px;
+}
+.as-stake .as-basis {
+  margin: 0 0 14px;
+}
+.as-stake .as-deltas {
+  margin-top: auto;
+}
+.as-stake .as-deltas + .as-fine {
+  margin-top: 0;
+}
 .as-facts {
   margin-top: 18px;
 }
@@ -1668,4 +1718,18 @@ tr[data-ev] {
   font-size: var(--fs-12);
   font-weight: 400;
   color: var(--text-3);
+}
+
+/* a company on the file opens its register entry */
+.sup-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--tint) / 0.28);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+}
+.sup-link:hover,
+.sup-link:focus-visible {
+  text-decoration-color: var(--gold-hi);
 }

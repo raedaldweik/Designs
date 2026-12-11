@@ -6,13 +6,14 @@ import { Legend, LineChart, type Line } from '../components/charts/LineChart';
 import { markProps, TipRow, useChartTip, type ChartTip } from '../components/charts/tip';
 import { Drawer } from '../components/Drawer';
 import { MinistryLogo } from '../components/ministry';
-import { AiTag, Empty, Metric, Money, PageHead, Panel, Score, Seg, useSize } from '../components/ui';
-import { CHECK_SPLIT, CONTRACTS, contractById, DUE_IN, FEATURED_PAY, HOLD_REASONS, isoPct, MATCH, PAY, PAY_FACTS, PAY_ROWS, PAY_STATE, type Check, type Contract, type PayRow, type PayState, type Vo } from '../data/contracts';
+import { AiTag, Empty, Metric, Money, Panel, Photo, Score, Seg, useSize } from '../components/ui';
+import { CHECK_SPLIT, CONTRACTS, contractById, DUE_IN, FEATURED_PAY, HOLD_REASONS, IMAGERY_AGE, isoPct, MATCH, PAY, PAY_FACTS, PAY_ROWS, PAY_STATE, type Check, type Contract, type PayRow, type PayState, type Vo } from '../data/contracts';
+import { closePreview, SearchBox, stepPreview, useShortWindow } from './Tenders';
 import { gapsOf } from '../data/fabric';
 import { indicatorById, METHOD_LABEL } from '../data/indicators';
 import { ministryById } from '../data/ministries';
 import { SECTION_PHOTO } from '../data/photos';
-import { baghdadTime, dayMonth, fmtPct, iqd, iqdBare, iqdParts, stamp } from '../lib/format';
+import { baghdadTime, dayMonth, daysLong, fmtPct, iqd, iqdBare, iqdParts, stamp } from '../lib/format';
 import { L, tr } from '../lib/i18n';
 import { OFFICER, useSession } from '../lib/session';
 
@@ -63,8 +64,8 @@ export function Contracts({
   const heldToday = Object.keys(holds).length;
   const due = useDueWeek();
   const tip = useChartTip();
+  const short = useShortWindow();
   const [check, setCheck] = useState<Check | 'all'>('all');
-  const maxValue = Math.max(...CHECK_SPLIT.map((c) => c.value));
   const tabs: { id: ContractsView; label: string; icon: typeof Activity; lede: string }[] = [
     {
       id: 'queue',
@@ -75,9 +76,37 @@ export function Contracts({
     { id: 'monitor', label: tr('Contract monitor'), icon: Activity, lede: tr('Payments, certified progress and variation orders for contracts in delivery, set against what imagery shows on site.') },
   ];
   const tab = tabs.find((t) => t.id === view) ?? tabs[0];
+  const nav = (
+    <nav className="an-tabs ct-tabs" aria-label={tr('Contract views')}>
+      {tabs.map((t) => (
+        <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => onView(t.id, t.id === 'monitor' && contractId ? { c: contractId } : undefined)}>
+          <t.icon size={15} strokeWidth={1.9} />
+          {t.label}
+        </button>
+      ))}
+    </nav>
+  );
   return (
-    <div className="view contracts">
-      <PageHead photo={SECTION_PHOTO.contracts} icon={ReceiptText} crumb={[tr('Contracts'), tab.label]} title={tr('Contracts')} lede={tab.lede}>
+    <div className={`view contracts ${short ? 'is-short' : ''}`}>
+      {/* the page head; in a short window the two views' tabs sit beside the title instead of under the head */}
+      <header className="pagehead has-photo">
+        <Photo id={SECTION_PHOTO.contracts} className="ph-photo" />
+        <div className="ph-main">
+          <div className="crumb">
+            <span className="crumb-ic">
+              <ReceiptText size={14} />
+            </span>
+            <span>{tr('Contracts')}</span>
+            <i />
+            <span>
+              <span>{tab.label}</span>
+            </span>
+          </div>
+          <h1>{tr('Contracts')}</h1>
+          {short && nav}
+          <p>{tab.lede}</p>
+        </div>
+        <div className="ph-side">
         {/* which check raised it: on the queue each card filters the list */}
         {tab.id === 'queue' ? (
           <div className="ct-checks" role="group" aria-label={tr('Filter by indicator')}>
@@ -87,10 +116,11 @@ export function Contracts({
               const node = () => (
                 <>
                   <b>{ind.name}</b>
-                  <TipRow label={tr('Requests not released')} value={c.n} />
+                  <TipRow label={tr('Requests not released')} value={tr('{a} of {b}', { a: c.n, b: PAY.flagged })} />
+                  <TipRow label={tr('Share of the count')} value={pct(c.n / PAY.flagged)} />
                   <TipRow label={tr('Value')} value={iqd(c.value)} />
                   <TipRow label={tr('Share of the flagged value')} value={pct(c.value / PAY.flaggedValue)} />
-                  <div className="tip-hint">{on ? tr('Select again to show every request') : tr('Select to show only these requests')}</div>
+                  <div className="tip-act">{on ? tr('Select again to show every request') : tr('Select to show only these requests')}</div>
                 </>
               );
               return (
@@ -98,9 +128,12 @@ export function Contracts({
                   key={c.id}
                   className={`panel tn-stage ct-check ${i === 0 ? 'is-key' : ''} ${on ? 'on' : ''}`}
                   aria-pressed={on}
-                  {...markProps<HTMLButtonElement>(tip, node, { onSelect: () => setCheck(on ? 'all' : c.id) })}
+                  {...markProps<HTMLButtonElement>(tip, node, { place: 'beside', onSelect: () => setCheck(on ? 'all' : c.id) })}
                 >
-                  <span className="tn-stage-label">{ind.name}</span>
+                  <span className="tn-stage-label">
+                    {i === 0 && <i className="tn-key" aria-hidden="true" />}
+                    {ind.name}
+                  </span>
                   <span className="ct-check-on" aria-hidden="true">
                     <Tick size={12} strokeWidth={2.8} />
                   </span>
@@ -110,8 +143,9 @@ export function Contracts({
                       {tr('requests')} · {iqd(c.value)}
                     </span>
                   </span>
+                  {/* the check's share of the flagged value */}
                   <span className="tn-stage-bar">
-                    <i style={{ width: `${(c.value / maxValue) * 100}%` }} />
+                    <i style={{ width: `${(c.value / PAY.flaggedValue) * 100}%` }} />
                   </span>
                 </button>
               );
@@ -132,16 +166,20 @@ export function Contracts({
             <Metric label={heldToday ? tr('Held today') : tr('Withheld or recovered in 2026')} value={heldToday ? heldToday : <Money bn={PAY.recovered} />} />
           </>
         )}
-      </PageHead>
-      <nav className="an-tabs" aria-label={tr('Contract views')}>
-        {tabs.map((t) => (
-          <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => onView(t.id, t.id === 'monitor' && contractId ? { c: contractId } : undefined)}>
-            <t.icon size={15} strokeWidth={1.9} />
-            {t.label}
-          </button>
-        ))}
-      </nav>
-      {tab.id === 'queue' && <PaymentQueue check={check} setCheck={setCheck} peek={requestId} onPeek={(id) => onStay('queue', id ? { req: id } : undefined)} onMonitor={(id) => onView('monitor', { c: id })} />}
+        </div>
+      </header>
+      {!short && nav}
+      {tab.id === 'queue' && (
+        <PaymentQueue
+          check={check}
+          setCheck={setCheck}
+          peek={requestId}
+          // opening a request is a step in the history, so Back closes it; stepping between requests is not
+          onPeek={(id) => stepPreview(!!requestId, () => onStay('queue', { req: id }))}
+          onClose={() => closePreview(() => onStay('queue'))}
+          onMonitor={(id) => onView('monitor', { c: id })}
+        />
+      )}
       {tab.id === 'monitor' && (
         <ContractMonitor sel={contractId ?? CONTRACTS[0].id} onSel={(id) => onStay('monitor', { c: id })} onOpenFile={onOpenFile} onOpenCase={onOpenCase} onQueue={() => onView('queue')} onRequest={(id) => onView('queue', { req: id })} />
       )}
@@ -155,7 +193,9 @@ type Status = PayState | 'held' | 'all';
 /** soonest release first; requests with an officer, then those already held, follow */
 const byRelease = (a: PayRow, b: PayRow) => (DUE_IN[a.id] ?? 99) - (DUE_IN[b.id] ?? 99);
 
-function PaymentQueue({ check, setCheck, peek, onPeek, onMonitor }: { check: Check | 'all'; setCheck: (c: Check | 'all') => void; peek: string | null; onPeek: (id: string | null) => void; onMonitor: (contractId: string) => void }) {
+function PaymentQueue({
+  check, setCheck, peek, onPeek, onClose, onMonitor,
+}: { check: Check | 'all'; setCheck: (c: Check | 'all') => void; peek: string | null; onPeek: (id: string) => void; onClose: () => void; onMonitor: (contractId: string) => void }) {
   const { holds } = useSession();
   const [state, setState] = useState<Status>('all');
   const [sort, setSort] = useState<'release' | 'amount'>('release');
@@ -205,13 +245,10 @@ function PaymentQueue({ check, setCheck, peek, onPeek, onMonitor }: { check: Che
             </button>
           )}
           <span className="sp" />
-          <label className="tn-search">
-            <Search size={14} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Search contract, contractor or place')} aria-label={tr('Search contract, contractor or place')} />
-          </label>
+          <SearchBox value={q} onChange={setQ} placeholder={tr('Search contract, contractor or place')} label={tr('Search contract, contractor or place')} />
         </header>
 
-        <div className="tf-tablewrap ct-scroll fit-scroll scroll-cue">
+        <div className="tf-tablewrap ct-scroll fit-scroll scroll-cue" tabIndex={0} role="group" aria-label={tr('Payment requests')}>
           <table className="tf-table tn-table ct-table">
             <thead>
               <tr>
@@ -306,12 +343,14 @@ function PaymentQueue({ check, setCheck, peek, onPeek, onMonitor }: { check: Che
         </footer>
       </section>
 
-      {peek && PAY_ROWS.some((r) => r.id === peek) && <PaymentPreview r={PAY_ROWS.find((r) => r.id === peek)!} rows={rows} onStep={onPeek} onClose={() => onPeek(null)} onMonitor={onMonitor} />}
+      {peek && PAY_ROWS.some((r) => r.id === peek) && <PaymentPreview r={PAY_ROWS.find((r) => r.id === peek)!} rows={rows} onStep={onPeek} onClose={onClose} onMonitor={onMonitor} />}
     </>
   );
 }
 
 type Rec = { act: 'held' | 'released'; by: string; at: number; reason: string; note: string };
+/** Newer imagery asked for in this session, by request. A demonstration action: kept until the page reloads. */
+const imageryAsked: Record<string, number> = {};
 
 /** One payment request, read beside the list: what was claimed, what the checks found, and whether to hold it. */
 function PaymentPreview({ r, rows, onStep, onClose, onMonitor }: { r: PayRow; rows: PayRow[]; onStep: (id: string) => void; onClose: () => void; onMonitor: (contractId: string) => void }) {
@@ -328,10 +367,16 @@ function PaymentPreview({ r, rows, onStep, onClose, onMonitor }: { r: PayRow; ro
   const c = r.monitor ? contractById(r.monitor) : undefined;
   const facts = PAY_FACTS[r.id];
   const reason = HOLD_REASONS[r.check];
+  const [newer, setNewer] = useState<number | undefined>(imageryAsked[r.id]);
+  const askImagery = () => {
+    imageryAsked[r.id] = demoNow();
+    setNewer(imageryAsked[r.id]);
+  };
   // a different request starts with nothing half-done
   useEffect(() => {
     setAsking(false);
     setNote('');
+    setNewer(imageryAsked[r.id]);
   }, [r.id]);
   // the sheet opens at the top of the drawer, its note ready to type in; the evidence stays below it
   useEffect(() => {
@@ -529,7 +574,7 @@ function PaymentPreview({ r, rows, onStep, onClose, onMonitor }: { r: PayRow; ro
                 <bdi className="mono">{c.id}</bdi> · {iqd(c.current)}
               </span>
             </h4>
-            <Progress c={c} amount={r.amount} tip={tip} />
+            <Progress c={c} amount={r.amount} tip={tip} note={r.id === FEATURED_PAY ? MATCH.certNote : undefined} />
           </section>
         )}
 
@@ -543,6 +588,49 @@ function PaymentPreview({ r, rows, onStep, onClose, onMonitor }: { r: PayRow; ro
                   {tr('Imagery of {d}', { d: MATCH.imagery })}
                 </span>
               </h4>
+              {/* how old and how coarse the imagery is, against the certificate it is read with */}
+              <div className="ct-age">
+                <dl>
+                  <div>
+                    <dt>{tr('Imagery')}</dt>
+                    <dd>
+                      {IMAGERY_AGE.imagery}
+                      <span>{tr('{m} m public pass', { m: IMAGERY_AGE.resolution })}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{tr('Certificate')}</dt>
+                    <dd>
+                      {IMAGERY_AGE.certificate}
+                      <span>{tr('Interim certificate 6')}</span>
+                    </dd>
+                  </div>
+                  <div className="is-gap">
+                    <dt>{tr('Gap')}</dt>
+                    <dd>
+                      {daysLong(IMAGERY_AGE.days)}
+                      <span>{tr('the imagery is older')}</span>
+                    </dd>
+                  </div>
+                </dl>
+                <p>{tr('The pass is 3 weeks older than the certificate, and at 10 m it counts pivot units and pump houses but cannot see pipes or panels. A newer, finer pass would settle the count before a hold.')}</p>
+                {newer ? (
+                  <p className="ct-age-done" role="status">
+                    <CircleCheck size={14} />
+                    <span>
+                      <b>{tr('Newer imagery requested')}</b>
+                      <span className="num">
+                        {OFFICER.name} · {stamp(newer)}
+                      </span>
+                      <span>{IMAGERY_AGE.ask}</span>
+                    </span>
+                  </p>
+                ) : (
+                  <button className="btn sm" onClick={askImagery}>
+                    <Satellite size={13} /> {tr('Request newer imagery')}
+                  </button>
+                )}
+              </div>
               <table className="ct-match">
                 <thead>
                   <tr>
@@ -622,7 +710,7 @@ function PaymentPreview({ r, rows, onStep, onClose, onMonitor }: { r: PayRow; ro
  * Paid against progress on one scale: paid (before and with the request), certified, seen in imagery, and the
  * verified progress the indicator compares payment with. Each bar shows its figures on hover or focus.
  */
-function Progress({ c, amount, tip }: { c: Contract; amount: number; tip: ChartTip }) {
+function Progress({ c, amount, tip, note }: { c: Contract; amount: number; tip: ChartTip; note?: string }) {
   const before = c.paid / c.current;
   const after = (c.paid + amount) / c.current;
   const ver = verifiedOf(c);
@@ -649,7 +737,7 @@ function Progress({ c, amount, tip }: { c: Contract; amount: number; tip: ChartT
         <>
           <b>{tr('Certified progress')}</b>
           <TipRow color={C.certified} label={tr('Share of the whole contract value')} value={pct(c.certified)} />
-          <div className="tip-hint">{tr('Certified by the resident engineer, across every item of the contract')}</div>
+          <div className="tip-hint">{tr('Certified by the resident engineer, weighted by value across every item of the contract')}</div>
         </>
       ),
     },
@@ -683,7 +771,7 @@ function Progress({ c, amount, tip }: { c: Contract; amount: number; tip: ChartT
     <>
       <div className="ct-prog">
         {rows.map((x) => (
-          <div key={x.k} className={`ct-prog-row ct-mark ${x.k}`} {...markProps<HTMLDivElement>(tip, x.node, { label: `${x.label}: ${x.v === null ? tr('Not visible from above') : pct(x.v)}` })}>
+          <div key={x.k} className={`ct-prog-row ct-mark ${x.k}`} {...markProps<HTMLDivElement>(tip, x.node, { role: 'group', label: `${x.label}: ${x.v === null ? tr('Not visible from above') : pct(x.v)}` })}>
             <span className="ct-prog-k">{x.label}</span>
             <span className="ct-prog-track">
               {x.k === 'paid' ? (
@@ -706,6 +794,12 @@ function Progress({ c, amount, tip }: { c: Contract; amount: number; tip: ChartT
         {tr('Paid {a} before this request and {b} with it.', { a: pct(before), b: pct(after) })}{' '}
         {ahead > 0 ? tr('That is {n} points ahead of verified progress, the lower of certified progress and progress seen in imagery.', { n: ahead }) : tr('That stays within verified progress, the lower of certified progress and progress seen in imagery.')}
       </p>
+      {note && (
+        <p className="ct-match-note">
+          <Info size={13} />
+          <span>{note}</span>
+        </p>
+      )}
     </>
   );
 }
@@ -717,6 +811,8 @@ function ContractMonitor({
 }: { sel: string; onSel: (id: string) => void; onOpenFile: (tid: string) => void; onOpenCase: (caseId?: string | null) => void; onQueue: () => void; onRequest: (id: string) => void }) {
   const c = contractById(sel) ?? CONTRACTS[0];
   const tip = useChartTip();
+  // the list reads in one stated order: highest risk score first, as the worklists do
+  const list = [...CONTRACTS].sort((a, b) => b.score - a.score);
   return (
     <div className="cd-body ct-body fit-grow">
       <aside className="panel cd-queue ct-queue">
@@ -725,9 +821,13 @@ function ContractMonitor({
             {tr('Contracts in delivery')}
             <span className="sub">{tr('{a} sample contracts of {b}', { a: CONTRACTS.length, b: PAY.contracts })}</span>
           </h2>
+          <span className="ct-sort">
+            <ArrowDown size={11} strokeWidth={2.6} />
+            {tr('Highest risk score first')}
+          </span>
         </header>
-        <ul className="ct-qlist fit-scroll scroll-cue">
-          {CONTRACTS.map((k) => {
+        <ul className="ct-qlist fit-scroll scroll-cue" tabIndex={0} aria-label={tr('Contracts in delivery')}>
+          {list.map((k) => {
             const paid = k.paid / k.current;
             const ver = verifiedOf(k);
             const node = () => (
@@ -812,20 +912,20 @@ function ContractFile({
     <>
       <section className="panel raised ct-head">
         <div className="ct-head-main">
+          {/* one line for who and when, the title, then the finding and its indicators */}
           <div className="cd-id">
             <bdi className="mono">{c.id}</bdi>
             <i />
             <span>{tr('In delivery')}</span>
             <i />
             <span>{c.period}</span>
-          </div>
-          <h2 className="display">{c.title}</h2>
-          <div className="cd-meta">
-            <MinistryLogo id={c.ministry} size={24} />
-            <span>
-              {ministry.name} · {c.supplier}
+            <i />
+            <span className="ct-party" title={ministry.name}>
+              <MinistryLogo id={c.ministry} size={18} />
+              {ministry.short} · {c.supplier}
             </span>
           </div>
+          <h2 className="display">{c.title}</h2>
           <p className="ct-finding">{c.finding}</p>
           <div className="ct-flags">
             {c.flags.map((f) => (
@@ -853,23 +953,40 @@ function ContractFile({
         </div>
       </section>
 
+      {/* the figures as one compact strip, each with its full reading on hover or focus */}
       <div className="ct-facts">
-        <div className="panel an-tile">
-          <span className="an-tile-label">{tr('Value at signature')}</span>
-          <b className="an-tile-val">
-            <Money bn={c.original} />
-          </b>
-          <span className="an-tile-note">{tr('{p} against the ministry estimate', { p: signedPct(c.original / c.estimate - 1) })}</span>
-        </div>
-        <div className={`panel an-tile ${growth > 0.15 ? 'is-key' : ''}`}>
-          <span className="an-tile-label">{feed === 'none' ? tr('Value on record') : tr('Current value')}</span>
-          <b className="an-tile-val">
-            <Money bn={c.current} />
-          </b>
-          <span className="an-tile-note">
-            {feed === 'none' ? tr('As signed: variation orders are not received from this ministry') : c.vos.length ? tr('{p} through {n} variation orders', { p: signedPct(growth), n: c.vos.length }) : tr('No variation order received')}
-          </span>
-        </div>
+        <FactTile
+          tip={tip}
+          label={tr('Value at signature')}
+          value={<Money bn={c.original} />}
+          text={iqd(c.original)}
+          note={tr('{p} against the estimate', { p: signedPct(c.original / c.estimate - 1) })}
+          node={() => (
+            <>
+              <b>{tr('Value at signature')}</b>
+              <TipRow label={c.points[0]} value={iqd(c.original)} />
+              <TipRow label={tr('Ministry estimate')} value={iqd(c.estimate)} />
+              <TipRow label={tr('Against the ministry estimate')} value={signedPct(c.original / c.estimate - 1)} />
+            </>
+          )}
+        />
+        <FactTile
+          tip={tip}
+          hot={growth > 0.15}
+          label={feed === 'none' ? tr('Value on record') : tr('Current value')}
+          value={<Money bn={c.current} />}
+          text={iqd(c.current)}
+          note={feed === 'none' ? tr('As signed') : c.vos.length ? tr('{p} through {n} orders', { p: signedPct(growth), n: c.vos.length }) : tr('No variation order received')}
+          node={() => (
+            <>
+              <b>{feed === 'none' ? tr('Value on record') : tr('Current value')}</b>
+              <TipRow label={c.points[c.points.length - 1]} value={iqd(c.current)} />
+              {c.vos.length > 0 && <TipRow label={tr('Added since signature')} value={`${iqd(c.current - c.original)} · ${signedPct(growth)}`} />}
+              {c.vos.length > 0 && <TipRow label={tr('Variation orders')} value={c.vos.length} />}
+              {feed === 'none' && <div className="tip-hint">{tr('As signed: variation orders are not received from this ministry')}</div>}
+            </>
+          )}
+        />
         <ProgTile
           tip={tip}
           label={tr('Paid to date')}
@@ -892,13 +1009,13 @@ function ContractFile({
           v={c.certified}
           mark={c.elapsed}
           cls="cert"
-          note={tr('{p} of the contract period has passed', { p: pct(c.elapsed) })}
+          note={tr('{p} of the period passed', { p: pct(c.elapsed) })}
           node={() => (
             <>
               <b>{tr('Certified progress')}</b>
               <TipRow color={C.certified} label={tr('Share of the whole contract value')} value={pct(c.certified)} />
               <TipRow label={tr('Contract period passed')} value={pct(c.elapsed)} />
-              <div className="tip-hint">{tr('The mark on the bar is the time passed')}</div>
+              <div className="tip-hint">{tr('Weighted by value across every item of the contract. The mark on the bar is the time passed.')}</div>
             </>
           )}
         />
@@ -909,7 +1026,7 @@ function ContractFile({
           mark={c.certified}
           cls="seen"
           hot={c.observed !== null && c.certified - c.observed > 0.15}
-          note={c.observed === null ? tr('These works cannot be seen from above') : tr('{n} points below certified progress', { n: Math.round((c.certified - c.observed) * 100) })}
+          note={c.observed === null ? tr('Not visible from above') : tr('{n} points below certified', { n: Math.round((c.certified - c.observed) * 100) })}
           node={() => (
             <>
               <b>{tr('Seen in imagery')}</b>
@@ -934,7 +1051,7 @@ function ContractFile({
               xTicks={ticks}
               xTickFmt={(i) => c.points[i]}
               endLabels
-              height={226}
+              height={196}
               label={tr('Paid, certified and observed progress over time')}
             />
           </div>
@@ -992,6 +1109,12 @@ function ContractFile({
               {feed === 'part' && <> {tr('This ministry sends only part of its amendments, so orders not received are not shown.')}</>}
             </p>
           )}
+          {c.vos.length > 0 && (
+            <p className="ct-vo-rule ct-vo-who">
+              <b>{tr('Approval')}</b>{' '}
+              {tr('Within the delegated ceiling of the ministry, the contracting entity approves variation orders. A cumulative increase above that ceiling rests with the minister or a higher authority. The ceiling is set for each ministry at deployment.')}
+            </p>
+          )}
         </Panel>
 
         <Panel
@@ -1045,7 +1168,7 @@ function ContractFile({
                     <TipRow label={tr('Still to recover')} value={c.advance.paid ? iqd(c.advance.paid - c.advance.recovered) : '—'} />
                   </>
                 ),
-                { label: tr('Advance recovered') },
+                { label: tr('Advance recovered'), role: 'group' },
               )}
             >
               <span>
@@ -1068,7 +1191,7 @@ function ContractFile({
                     <div className="tip-hint">{tr('Kept back from interim payments and released after the defects period')}</div>
                   </>
                 ),
-                { label: tr('Retention held') },
+                { label: tr('Retention held'), role: 'group' },
               )}
             >
               <span>
@@ -1093,10 +1216,21 @@ function ContractFile({
   );
 }
 
+/** A figure in the strip: its value and a short note, with the full reading on hover or focus. */
+function FactTile({ tip, label, value, text, note, node, hot }: { tip: ChartTip; label: string; value: ReactNode; text: string; note: ReactNode; node: () => ReactNode; hot?: boolean }) {
+  return (
+    <div className={`panel an-tile ct-ftile ct-mark ${hot ? 'is-key' : ''}`} {...markProps<HTMLDivElement>(tip, node, { role: 'group', label: `${label}: ${text}` })}>
+      <span className="an-tile-label">{label}</span>
+      <b className="an-tile-val">{value}</b>
+      <span className="an-tile-note">{note}</span>
+    </div>
+  );
+}
+
 /** A figure with its bar: the bar shows the share, the mark on it the figure it is read against. */
 function ProgTile({ tip, label, v, mark, cls, note, node, hot }: { tip: ChartTip; label: string; v: number | null; mark: number; cls: string; note: ReactNode; node: () => ReactNode; hot?: boolean }) {
   return (
-    <div className={`panel an-tile ct-ptile ct-mark ${hot ? 'is-key' : ''}`} {...markProps<HTMLDivElement>(tip, node, { label: `${label}: ${v === null ? '—' : pct(v)}` })}>
+    <div className={`panel an-tile ct-ptile ct-mark ${hot ? 'is-key' : ''}`} {...markProps<HTMLDivElement>(tip, node, { role: 'group', label: `${label}: ${v === null ? '—' : pct(v)}` })}>
       <span className="an-tile-label">{label}</span>
       <b className="an-tile-val">{v === null ? '—' : pct(v)}</b>
       <span className={`ct-tbar ${cls} ${v === null ? 'na' : ''}`} aria-hidden="true">
@@ -1127,9 +1261,9 @@ function ValueBridge({ c, feed, on, onVo, tip }: { c: Contract; feed: 'none' | '
     }),
     ...(feed === 'none' ? [] : [{ key: 'now', label: tr('Now'), sub: c.points[c.points.length - 1], from: c.current, to: c.current }]),
   ];
-  const rowH = 30;
-  const top = 30;
-  const bottom = 26;
+  const rowH = 27;
+  const top = 28;
+  const bottom = 24;
   const labW = Math.min(150, Math.max(96, w * 0.3));
   const valW = 58;
   const x0 = labW + 14;
@@ -1188,7 +1322,7 @@ function ValueBridge({ c, feed, on, onVo, tip }: { c: Contract; feed: 'none' | '
                 key={s.key}
                 className={`ct-step ${v ? 'vo' : 'end'} ${v && on === v.n ? 'on' : ''}`}
                 role={v ? 'button' : 'img'}
-                {...markProps<SVGGElement>(tip, node, { label: `${s.label}, ${s.sub}: ${v ? `+${fmt(v.amount)}` : fmt(s.to)}`, onSelect: v ? () => onVo(v.n) : undefined })}
+                {...markProps<SVGGElement>(tip, node, { label: v ? undefined : `${s.label} ${s.sub} ${fmt(s.to)}`, onSelect: v ? () => onVo(v.n) : undefined })}
               >
                 <rect className="ct-br-hit" x={0} y={y + 1} width={w} height={rowH - 2} rx={4} />
                 <text className="ct-br-lab" x={labW} y={cy + 4} textAnchor="end">

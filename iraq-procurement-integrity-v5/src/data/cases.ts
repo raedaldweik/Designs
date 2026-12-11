@@ -3,14 +3,14 @@ import type { Ruling } from '../lib/session';
 import { HERO, HERO_ID } from './tenders';
 
 /** Synthetic. The agent run, approvals and case register are scripted for the demonstration. */
-export const STAGES = [L('Detect', 'رصد'), L('Triage', 'فرز'), L('Review', 'مراجعة'), L('Refer', 'إحالة الملف'), L('Resolve', 'حسم')];
+export const STAGES = [L('Detect', 'رصد'), L('Triage', 'فرز'), L('Review', 'مراجعة'), L('Refer', 'رفع الملف'), L('Resolve', 'حسم')];
 export const ACTIVE_STAGE = 2;
 
 export const STAGE_COUNTS = [
   { stage: L('Awaiting triage', 'بانتظار الفرز'), n: 13 },
   { stage: L('In triage', 'قيد الفرز'), n: 41 },
   { stage: L('Under review', 'قيد المراجعة'), n: 58 },
-  { stage: L('Referred', 'ملفات محالة'), n: 31 },
+  { stage: L('Referred', 'مرفوعة إلى النزاهة'), n: 31 },
 ];
 export const OPEN_CASES = STAGE_COUNTS.reduce((a, s) => a + s.n, 0); // 143
 export const RESOLVED_YTD = 96;
@@ -138,18 +138,18 @@ export const APPROVALS: Approval[] = [
   },
   {
     id: 'refer',
-    title: L('Refer the network findings', 'إحالة نتائج تحليل الشبكة'),
+    title: L('Refer the network findings', 'رفع نتائج تحليل الشبكة إلى هيئة النزاهة'),
     by: A.graph,
     summary: L('A package of 14 exhibits on four connected firms, five awards and this recommendation, for the Commission of Integrity to assess.', 'ملف من 14 مرفقاً عن أربع شركات مرتبطة وخمس إحالات وهذه التوصية، يُعرض على هيئة النزاهة الاتحادية للنظر فيه.'),
     effect: L('Creates a sealed referral with a full evidence trail and sends it to the head of oversight for signature', 'يُنشأ ملف مختوم مع سجل كامل بالأدلة ويُرفع إلى رئيس جهة الرقابة للتوقيع'),
-    cta: L('Approve referral', 'الموافقة على إحالة النتائج'),
+    cta: L('Approve referral', 'الموافقة على الرفع إلى هيئة النزاهة'),
     note: L('Two bidders share a director and an address, and four firms have rotated five awards, with a sixth now recommended. These are matters for the Commission of Integrity to assess.', 'مقدّما عطاء يشتركان في المدير المفوّض والعنوان، وأربع شركات تناوبت على خمس إحالات والسادسة موصى بها الآن. هذه مسائل تنظر فيها هيئة النزاهة الاتحادية.'),
-    done: L('Sealed referral with 14 exhibits sent to the head of oversight for signature. It goes to the Commission of Integrity once signed.', 'رُفع ملف الإحالة المختوم مع 14 مرفقاً إلى رئيس جهة الرقابة للتوقيع، ويُرسل إلى هيئة النزاهة الاتحادية بعد توقيعه.'),
+    done: L('Sealed referral with 14 exhibits sent to the head of oversight for signature. It goes to the Commission of Integrity once signed.', 'رُفع الملف المختوم مع 14 مرفقاً إلى رئيس جهة الرقابة للتوقيع، ويُرسل إلى هيئة النزاهة الاتحادية بعد توقيعه.'),
     next: [
       { label: L('Signature by the head of oversight', 'توقيع رئيس جهة الرقابة'), when: L('Awaited', 'بالانتظار') },
       { label: L('Sent to the Commission of Integrity', 'الإرسال إلى هيئة النزاهة الاتحادية'), when: L('After signature', 'بعد التوقيع') },
     ],
-    undone: L('Referral recalled from the head of oversight before signature. Nothing was sent to the Commission of Integrity.', 'استُرجع ملف الإحالة من رئيس جهة الرقابة قبل التوقيع. لم يُرسل شيء إلى هيئة النزاهة الاتحادية.'),
+    undone: L('Referral recalled from the head of oversight before signature. Nothing was sent to the Commission of Integrity.', 'استُرجع الملف المختوم من رئيس جهة الرقابة قبل التوقيع. لم يُرسل شيء إلى هيئة النزاهة الاتحادية.'),
   },
 ];
 
@@ -177,16 +177,16 @@ const ST = {
   await: L('Awaiting triage', 'بانتظار الفرز'),
   review: L('Under review', 'قيد المراجعة'),
   triage: L('In triage', 'قيد الفرز'),
-  referred: L('Referred', 'أُحيل الملف'),
+  referred: L('Referred', 'رُفع إلى النزاهة'),
   /** approved by the officer and waiting for the head of oversight to sign */
-  signing: L('Referral awaiting signature', 'إحالة بانتظار التوقيع'),
+  signing: L('Referral awaiting signature', 'الرفع إلى النزاهة بانتظار التوقيع'),
 };
 const days = (n: number) => L(`${n} days`, n <= 10 ? `${n} أيام` : `${n} يوماً`);
 const OPEN = L('Open', 'مفتوح');
 export const CASE_STAGE = ST;
 export const REGISTER: { id: string; tender: string; title: string; ministry: string; stage: string; referred?: boolean; owner: string; age: number; value: number; score: number; due: string; urgent?: boolean }[] = [
   { id: 'IQ-2026-0417', tender: 'MOE-2026-T-0417', title: L('132 kV GIS substations, Basra North', 'محطات ثانوية غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', stage: ST.review, owner: L('R. A.', 'ر. ع.'), age: 3, value: 186.4, score: 94, due: days(3), urgent: true },
-  { id: 'IQ-2026-0409', tender: 'MOH-2026-T-1162', title: L('MRI and CT systems, teaching hospitals', 'أجهزة رنين ومفراس، المستشفيات التعليمية'), ministry: 'moh', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 5, value: 64.2, score: 88, due: days(6), urgent: true },
+  { id: 'IQ-2026-0409', tender: 'MOH-2026-T-1162', title: L('MRI and CT systems, teaching hospitals', 'أجهزة رنين ومفراس، المستشفيات التعليمية'), ministry: 'moh', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 5, value: 64.2, score: 88, due: days(2), urgent: true },
   { id: 'IQ-2026-0377', tender: 'MOCH-2025-C-0731', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', stage: ST.review, owner: L('H. K.', 'ح. ك.'), age: 19, value: 97.5, score: 86, due: OPEN },
   { id: 'IQ-2026-0362', tender: 'MOT-2026-D-0214', title: L('Umm Qasr maintenance dredging', 'حفر وصيانة قناة أم قصر'), ministry: 'mot', stage: ST.referred, referred: true, owner: L('R. A.', 'ر. ع.'), age: 27, value: 41.0, score: 81, due: L('With the Commission', 'لدى هيئة النزاهة') },
   { id: 'IQ-2026-0358', tender: 'MOED-2026-P-2209', title: L('School furniture, 14 directorates', 'أثاث مدرسي، 14 مديرية'), ministry: 'moed', stage: ST.review, owner: L('Z. F.', 'ز. ف.'), age: 31, value: 12.8, score: 79, due: days(8) },

@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Banknote, CalendarClock, Check, Flag, Gavel, Hand, Hourglass, Info, MapPinned, Minimize2, ShieldCheck, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Banknote, CalendarClock, Check, Flag, Gavel, Globe, Hand, Hourglass, Info, MapPinned, Minimize2, ShieldCheck, Sparkles, TrendingUp, Undo2 } from 'lucide-react';
 import type { Query, Section } from '../App';
 import { ScoreRing } from '../components/charts/Charts';
+import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { IraqMap, MAP_STEPS, type MapBox, type MapPin, type MapPoint } from '../components/IraqMap';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, Money, Panel, Photo, Score, Seg, SevChip, Stat, tabKeys, useNow, useTip } from '../components/ui';
 import { APPROVALS, decidedTitle, heroStanding, OPEN_CASES, outcomeOf, WEEK_MOVES } from '../data/cases';
-import { DUE_IN, duePayments } from '../data/contracts';
-import { GOVERNORATES, govById, type Governorate, MAX_SHARE } from '../data/governorates';
+import { DUE_IN, duePayments, PAY_ROWS } from '../data/contracts';
+import { CONTRACT_GOV, GOVERNORATES, govById, type Governorate, MAX_SHARE } from '../data/governorates';
 import { FAMILY_LABEL, familyOf, indicatorById, INDICATORS, METHOD_LABEL, TOTAL_FLAGS, type Indicator } from '../data/indicators';
 import { MINISTRIES, ministryById, TOTALS, type Ministry } from '../data/ministries';
 import { HERO, HERO_ID, SIGNALS, STAGE_SPLIT, tenderById, TENDERS, type SignalTarget, type Tender } from '../data/tenders';
@@ -35,6 +36,8 @@ const nb = (s: string) => s.replace(/ · /g, ' · ');
 /** References and Latin initials keep their own order inside Arabic text. */
 const isolate = (s: string): ReactNode => (AR ? s.split(/([A-Z]{2,}(?:-[A-Z0-9]+)+)/).map((p, i) => (i % 2 ? <bdi key={i}>{p}</bdi> : p)) : s);
 const signed = (d: number) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
+/** A number of days after "in" (خلال): Arabic puts the dual in the genitive there. */
+const within = (n: number) => (AR && n === 2 ? 'يومين' : daysLong(n));
 
 /** A headline sum with its unit in words: IQD 48.6 trillion. */
 function Sum({ bn }: { bn: number }) {
@@ -108,6 +111,9 @@ export function Oversight({
   const [layer, setLayer] = useState<Layer>('share');
   const [brk, setBrk] = useState<Breakdown>('ind');
   const [hover, setHover] = useState<string | null>(null);
+  // a severity pointed at in the map legend: its pins and queue rows stay lit
+  const [hiSev, setHiSev] = useState<Severity | null>(null);
+  const ctip = useChartTip();
   // the governorate the map is zoomed to, and whether its summary or a tender's brief is in the side pane
   const focus = gov && govById(gov) ? gov : null;
   const [govCard, setGovCard] = useState(!!focus && !selectedId);
@@ -208,15 +214,6 @@ export function Oversight({
   const duePay = duePayments(holds);
   const nDec = waiting.length;
   const nPay = duePay.length;
-  const waitCaption =
-    nDec + nPay
-      ? [
-          nDec ? (AR ? arCount(nDec, 'قرار واحد', 'قراران', 'قرارات', 'قراراً') : `${nDec} ${nDec === 1 ? 'decision' : 'decisions'}`) : null,
-          nPay ? (AR ? arCount(nPay, 'معاملة صرف واحدة', 'معاملتا صرف', 'معاملات صرف', 'معاملة صرف') : `${nPay} ${nPay === 1 ? 'payment request' : 'payment requests'}`) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : tr('Nothing waiting');
   const week: { k: string; v: readonly [number, number]; go: () => void; to: string }[] = [
     { k: tr('New flagged tenders'), v: WEEK_MOVES.flagged, go: () => onOpenTenders(), to: tr('Open the worklist') },
     { k: tr('Cases opened'), v: WEEK_MOVES.cases, go: () => onOpen('cases'), to: tr('Open the cases') },
@@ -227,6 +224,27 @@ export function Oversight({
   ];
   const openSignal = (to: SignalTarget) =>
     to.kind === 'tender' ? onOpenFile(to.id!) : to.kind === 'contract' ? onOpenContract(to.id!) : to.kind === 'request' ? onOpenRequest(to.id!) : onOpen('networks');
+
+  /* ── a governorate scope: what the sample data can tell for one governorate follows it; the rest says it is national ── */
+  const govOfId = (id?: string | null) => (id ? (tenderById(id)?.gov ?? CONTRACT_GOV[id] ?? null) : null);
+  const ours = (gid: string | null) => !focus || gid === focus;
+  // every decision waiting is on the case of one tender, so the decisions are in a governorate's scope only when that tender is
+  const decGov = govOfId(HERO_ID);
+  const decOurs = ours(decGov);
+  const signalGov = (to: SignalTarget) =>
+    to.kind === 'tender' || to.kind === 'contract' ? govOfId(to.id) : to.kind === 'request' ? govOfId(PAY_ROWS.find((r) => r.id === to.id)?.contractId) : null;
+  /** the label on the edge of a pane while a governorate is in focus: its name in gold, or "All of Iraq" in grey */
+  const scopeTag = (own: boolean) =>
+    fg ? (
+      <span className={`scope-tag ${own ? 'own' : ''}`}>
+        {own ? <MapPinned size={11} strokeWidth={2.2} /> : <Globe size={11} strokeWidth={2.2} />}
+        {own ? fg.name : tr('All of Iraq')}
+      </span>
+    ) : null;
+  const national = fg ? 'is-national' : '';
+  /* decisions still waiting come first and are counted; those taken today follow, muted, under their own line */
+  const caseLine = AR ? arCount(nDec, 'قرار واحد', 'قراران', 'قرارات', 'قراراً') : `${nDec} ${nDec === 1 ? 'decision' : 'decisions'}`;
+  const payLine = AR ? arCount(nPay, 'معاملة صرف واحدة', 'معاملتا صرف', 'معاملات صرف', 'معاملة صرف') : `${nPay} ${nPay === 1 ? 'payment request' : 'payment requests'}`;
 
   // four classes across the full range: equal steps of share, or of value on a compressed scale
   const maxV = Math.max(...GOVERNORATES.map((g) => g.value));
@@ -323,6 +341,59 @@ export function Oversight({
       <div className="tip-hint">{tr('Open the worklist at this stage')}</div>
     </>
   );
+  const SEV_RANGE: Record<Severity, string> = { critical: tr('Score 85 or above'), high: tr('Score 70 to 84'), medium: tr('Score 50 to 69'), low: tr('Score below 50') };
+  const sevTip = (s: Severity) => {
+    const ts = list.filter((t) => t.sev === s);
+    return (
+      <>
+        <b>
+          {SEV_LABEL[s]} · {tr('{n} in the queue', { n: ts.length })}
+        </b>
+        <div className="muted">{SEV_RANGE[s]}</div>
+        {ts.map((t) => (
+          <TipRow
+            key={t.id}
+            label={
+              <>
+                <span className="num">{String(t.n).padStart(2, '0')}</span> {ministryById(t.ministry).short} · {t.place}
+              </>
+            }
+            value={t.score}
+          />
+        ))}
+        <div className="tip-note">{tr('Lit on the map and in the queue')}</div>
+      </>
+    );
+  };
+  /** a legend entry lights its own pins and queue rows while it is pointed at or has the focus */
+  const sevMark = (s: Severity, n: number) => {
+    const m = markProps<HTMLSpanElement>(ctip, () => sevTip(s), { label: `${SEV_LABEL[s]} ${n}`, role: 'group' });
+    return {
+      ...m,
+      onMouseEnter: (e: React.MouseEvent<HTMLSpanElement>) => {
+        setHiSev(s);
+        m.onMouseEnter(e);
+      },
+      onMouseLeave: () => {
+        setHiSev(null);
+        m.onMouseLeave();
+      },
+      onFocus: (e: React.FocusEvent<HTMLSpanElement>) => {
+        setHiSev(s);
+        m.onFocus(e);
+      },
+      onBlur: () => {
+        setHiSev(null);
+        m.onBlur();
+      },
+    };
+  };
+  const ringInfo = sel ? (
+    <>
+      <TipRow label={tr('Indicators')} value={sel.flags.length} />
+      <TipRow label={tr('Stage')} value={stageOf(sel)} />
+    </>
+  ) : null;
 
   return (
     <div className="view oversight">
@@ -336,6 +407,8 @@ export function Oversight({
             pad={pad}
             avoid={box.avoid}
             values={values}
+            tone={layer === 'share' ? 'gold' : 'grey'}
+            hiSev={hiSev}
             pins={pins}
             selected={pinned}
             onSelect={pick}
@@ -361,8 +434,10 @@ export function Oversight({
         </div>
 
         {/* ── headline figures, one tile each; every one opens what it counts ── */}
-        <section className="ov-kpis" aria-label={tr('National figures')}>
+        <section className={`ov-kpis ${fg ? 'is-scoped' : ''}`} aria-label={fg ? tr('Figures for {g} and for all of Iraq', { g: fg.name }) : tr('National figures')}>
+          {/* a governorate in focus: the two figures the sample data holds per governorate follow it */}
           <button className="panel kpi" onClick={() => onOpen('analytics')} title={tr('Open the ministry scorecard')}>
+            {scopeTag(true)}
             <Stat
               label={
                 <>
@@ -370,11 +445,12 @@ export function Oversight({
                   <span>{tr('Contract value monitored in 2026')}</span>
                 </>
               }
-              value={<Sum bn={TOTALS.value} />}
-              note={`${usd(TOTALS.value)} · ${tr('{n} tenders', { n: fmtInt(TOTALS.tenders) })}`}
+              value={<Sum bn={fg ? fg.value : TOTALS.value} />}
+              note={fg ? `${usd(fg.value)} · ${tr('{p} of the national total', { p: fmtPct(fg.value / TOTALS.value, 0) })}` : `${usd(TOTALS.value)} · ${tr('{n} tenders', { n: fmtInt(TOTALS.tenders) })}`}
             />
           </button>
-          <button className="panel kpi" onClick={() => onOpenTenders()} title={tr('Open the worklist')}>
+          <button className="panel kpi" onClick={() => (fg ? onOpenTenders({ gov: fg.id }) : onOpenTenders())} title={tr('Open the worklist')}>
+            {scopeTag(true)}
             <Stat
               label={
                 <>
@@ -382,21 +458,24 @@ export function Oversight({
                   <span>{tr('Flagged tenders')}</span>
                 </>
               }
-              value={fmtInt(TOTALS.flagged)}
+              value={fmtInt(fg ? fg.flagged : TOTALS.flagged)}
               aside={
-                <span className="delta bad">
-                  <TrendingUp size={12} strokeWidth={2.4} />
-                  {tr('+{n} this week', { n: TOTALS.flaggedThisWeek })}
-                </span>
+                fg ? undefined : (
+                  <span className="delta bad">
+                    <TrendingUp size={12} strokeWidth={2.4} />
+                    {tr('+{n} this week', { n: TOTALS.flaggedThisWeek })}
+                  </span>
+                )
               }
               note={
                 <>
-                  {iqd(TOTALS.flaggedValue)} · {tr('{p} of value', { p: fmtPct(TOTALS.flaggedValue / TOTALS.value, 1) })}
+                  {iqd(fg ? fg.flaggedValue : TOTALS.flaggedValue)} · {tr('{p} of value', { p: fmtPct(fg ? fg.share : TOTALS.flaggedValue / TOTALS.value, 1) })}
                 </>
               }
             />
           </button>
-          <button className="panel kpi is-key" onClick={() => onOpenTenders({ stage: 'award' })} title={tr('Open the worklist at this stage')}>
+          <button className={`panel kpi is-key ${national}`} onClick={() => onOpenTenders({ stage: 'award', score: '70' })} title={tr('Open the worklist: awards pending signature, score 70 or above')}>
+            {scopeTag(false)}
             <Stat
               label={
                 <>
@@ -409,7 +488,8 @@ export function Oversight({
               note={tr('{v} not yet committed', { v: iqd(TOTALS.pausableValue - (standing.held ? HERO.bids[0].price : 0)) })}
             />
           </button>
-          <button className={`panel kpi ${waiting.length ? 'is-due' : ''}`} onClick={() => onOpenCase()} title={tr('Open the decisions')}>
+          <button className={`panel kpi ${waiting.length ? 'is-due' : ''} ${decOurs ? '' : national}`} onClick={() => onOpenCase(HERO.caseId, 'decisions')} title={tr('Open the decisions')}>
+            {scopeTag(decOurs)}
             <Stat
               label={
                 <>
@@ -418,11 +498,21 @@ export function Oversight({
                 </>
               }
               value={waiting.length}
-              aside={waiting.length ? <span className="delta bad">{tr('due in {d}', { d: daysLong(left.d) })}</span> : <span className="delta ok">{tr('{n} taken today', { n: ruled.length })}</span>}
-              note={tr('{n} open cases', { n: OPEN_CASES })}
+              aside={waiting.length ? <span className="delta bad">{tr('due in {d}', { d: within(left.d) })}</span> : <span className="delta ok">{tr('{n} taken today', { n: ruled.length })}</span>}
+              /* the decisions are all on one case, and the tile says so */
+              note={
+                waiting.length ? (
+                  <>
+                    {waiting.length === 1 ? tr('On case') : tr('All on case')} <bdi className="mono">{HERO.caseId}</bdi>
+                  </>
+                ) : (
+                  tr('{n} open cases', { n: OPEN_CASES })
+                )
+              }
             />
           </button>
-          <button className="panel kpi" onClick={() => onOpen('cases')} title={tr('Counted from cases resolved in 2026: awards held, re-tendered or repriced')}>
+          <button className={`panel kpi ${national}`} onClick={() => onOpen('cases')} title={tr('Counted from cases resolved in 2026: awards held, re-tendered or repriced')}>
+            {scopeTag(false)}
             <Stat
               label={
                 <>
@@ -464,10 +554,10 @@ export function Oversight({
               />
             </div>
             {fg && list.length === 0 && <p className="q-none">{tr('No tender from this governorate is in the priority queue with this filter.')}</p>}
-            <ol className="q-list scroll-cue">
+            <ol className={`q-list scroll-cue ${hiSev ? 'is-hi' : ''}`}>
               {list.map((t) => (
                 <li key={t.id}>
-                  <button className={`q-row ${t.sev} ${t.id === pinned ? 'on' : ''}`} onClick={() => pick(t.id)} onDoubleClick={() => onOpenFile(t.id)}>
+                  <button className={`q-row ${t.sev} ${t.id === pinned ? 'on' : ''} ${hiSev === t.sev ? 'hi' : ''}`} onClick={() => pick(t.id)} onDoubleClick={() => onOpenFile(t.id)}>
                     <span className="q-n num">{String(t.n).padStart(2, '0')}</span>
                     <MinistryLogo id={t.ministry} size={30} />
                     <span className="q-main">
@@ -519,14 +609,14 @@ export function Oversight({
                   { v: 'value', label: tr('Contract value') },
                 ]}
               />
-              {focus && <span className="map-note">{tr('The figures above are for all of Iraq')}</span>}
             </div>
-            <div className="map-legend" ref={legendRef}>
+            <div className={`map-legend tone-${layer === 'share' ? 'gold' : 'grey'}`} ref={legendRef}>
               <div className="ml-ramp">
+                <span className="ml-k">{layer === 'share' ? tr('Share flagged') : tr('Contract value')}</span>
                 <span className="num">{layer === 'share' ? <bdi>{fmtPct(minS, 0)}</bdi> : iqd(minV)}</span>
                 <span className="ml-steps">
                   {MAP_STEPS.map((o, i) => (
-                    <i key={i} tabIndex={0} aria-label={tr('Class {n} of 4', { n: i + 1 })} style={{ '--o': o } as React.CSSProperties} {...tipOn(() => classTip(i))} />
+                    <i key={i} role="img" tabIndex={0} aria-label={tr('Class {n} of 4', { n: i + 1 })} style={{ '--o': o } as React.CSSProperties} {...tipOn(() => classTip(i))} />
                   ))}
                 </span>
                 <span className="num">{layer === 'share' ? <bdi>{fmtPct(MAX_SHARE, 0)}</bdi> : iqd(maxV)}</span>
@@ -534,7 +624,7 @@ export function Oversight({
               <div className="ml-pins">
                 <span className="ml-k">{tr('In the queue')}</span>
                 {sevCounts.map((x) => (
-                  <span key={x.sev} className={`ml-sev ${x.sev}`}>
+                  <span key={x.sev} className={`ml-sev ${x.sev} ${hiSev === x.sev ? 'on' : ''}`} {...sevMark(x.sev, x.n)}>
                     <i />
                     {SEV_LABEL[x.sev]} <b className="num">{x.n}</b>
                   </span>
@@ -546,6 +636,7 @@ export function Oversight({
               </div>
             </div>
             {tip.el}
+            {ctip.el}
           </div>
 
           {/* ── the side pane: a governorate's summary, or the risk brief for the selected tender ── */}
@@ -573,7 +664,8 @@ export function Oversight({
               <h2 className="display">{nb(sel.title)}</h2>
 
               <div className="br-score">
-                <ScoreRing score={sel.score} size={shorter ? 52 : short ? 60 : 78} />
+                <ScoreRing score={sel.score} size={shorter ? 56 : short ? 62 : 78} info={ringInfo} infoText={AR ? arCount(sel.flags.length, 'مؤشر واحد', 'مؤشران', 'مؤشرات', 'مؤشراً') : `${sel.flags.length} ${sel.flags.length === 1 ? 'indicator' : 'indicators'}`} />
+                {/* the value, then the severity and the stage: they flow onto two lines at any width, and the severity always has its chip */}
                 <div className="br-figs">
                   <div className="br-value">
                     <span className="stat-val">
@@ -581,10 +673,8 @@ export function Oversight({
                     </span>
                     <span className="muted small">{usd(sel.value)}</span>
                   </div>
-                  <div className="br-stage">
-                    <SevChip sev={sel.sev} />
-                    <span className="chip">{stageOf(sel)}</span>
-                  </div>
+                  <SevChip sev={sel.sev} />
+                  <span className="chip br-stage">{stageOf(sel)}</span>
                 </div>
                 {sel.id === HERO_ID && standing.stage ? (
                   <div className="br-clock quiet">
@@ -596,7 +686,7 @@ export function Oversight({
                     <Hourglass size={12} />
                     {tr('Objection closes in')}{' '}
                     <b className="num">
-                      {AR ? daysLong(left.d) : `${left.d}d`} <span className="en">{left.clock}</span>
+                      {AR ? within(left.d) : `${left.d}d`} <span className="en">{left.clock}</span>
                     </b>
                   </div>
                 ) : (
@@ -654,52 +744,86 @@ export function Oversight({
       </div>
 
       {/* ── what is waiting, what moved, what came in, and the national breakdowns: one row, each list scrolling in its own panel ── */}
-      <section className="ov-low">
-        <div className="panel low-cell">
+      <section className={`ov-low ${fg ? 'is-scoped' : ''}`}>
+        {/* everything waiting on the officer, wherever it is: the decisions on their case first, then the payment requests;
+            what was decided today follows, muted, and is not counted */}
+        <div className={`panel low-cell low-wait ${national}`}>
+          {scopeTag(false)}
           <header>
             <h2>{tr('Waiting for a decision')}</h2>
-            <span className="muted small">{waitCaption}</span>
+            {nDec + nPay === 0 && <span className="muted small">{tr('Nothing waiting')}</span>}
           </header>
           <ul className="low-rows scroll-cue">
-            {APPROVALS.map((a) => {
-              const r = rulings[a.id];
-              return (
-                <li key={a.id}>
-                  <button onClick={() => onOpenCase(HERO.caseId, 'decisions')} className={r ? 'done' : ''}>
-                    <span className="lr-ic">{r ? <Check size={13} strokeWidth={2.6} /> : <Gavel size={13} />}</span>
-                    <span className="lr-main">
-                      <b>{r ? decidedTitle(a, r) : a.title}</b>
-                      <span className="lr-sub">
-                        <span>{tr('Basra North substations')}</span>·<bdi className="mono">{HERO.caseId}</bdi>
-                      </span>
-                    </span>
-                    <span className={`lr-when ${r ? '' : 'bad'}`}>{r ? (r.verdict !== 'approved' ? tr('Sent back') : a.id === 'refer' ? tr('Awaiting signature') : tr('Approved')) : tr('by {d}', { d: HERO.timeline[5].at })}</span>
-                  </button>
-                </li>
-              );
-            })}
+            {nDec > 0 && (
+              <li className={`lr-group ${decOurs ? 'ours' : ''}`}>
+                <span className="lr-gt" title={`${caseLine} ${tr('on case')} ${HERO.caseId} · ${tr('Basra North substations')}`}>
+                  <b>{caseLine}</b>
+                  <span className="lr-on"> {tr('on case')} </span>
+                  <span className="lr-dot"> · </span>
+                  <bdi className="mono">{HERO.caseId}</bdi>
+                </span>
+                <span className="lr-when bad">{tr('by {d}', { d: HERO.timeline[5].at })}</span>
+              </li>
+            )}
+            {waiting.map((a) => (
+              <li key={a.id} className={decOurs ? 'ours' : ''}>
+                <button className="lr-one" onClick={() => onOpenCase(HERO.caseId, 'decisions')} title={`${a.title} · ${tr('Basra North substations')} · ${HERO.caseId}`}>
+                  <span className="lr-ic">
+                    <Gavel size={13} />
+                  </span>
+                  <span className="lr-t">{a.title}</span>
+                </button>
+              </li>
+            ))}
+            {nPay > 0 && (
+              <li className="lr-group">
+                <span className="lr-gt">
+                  <b>{payLine}</b>
+                </span>
+              </li>
+            )}
             {duePay.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className={ours(govOfId(p.contractId)) ? 'ours' : ''}>
                 <button onClick={() => onOpenRequest(p.id)}>
                   <span className="lr-ic">
                     <Hand size={13} />
                   </span>
+                  {/* the group line names them payment requests: each row leads with its reference, which stays whole */}
                   <span className="lr-main">
                     <b>
-                      {tr('Payment request')} <bdi className="mono">{p.id}</bdi>
+                      <bdi className="mono">{p.id}</bdi>
                     </b>
                     <span>
-                      {p.title} · {iqd(p.amount)}
+                      {iqd(p.amount)} · {p.title}
                     </span>
                   </span>
-                  <span className="lr-when">{tr('release in {d}', { d: daysLong(DUE_IN[p.id]) })}</span>
+                  <span className="lr-when">{tr('release in {d}', { d: within(DUE_IN[p.id]) })}</span>
                 </button>
               </li>
             ))}
+            {ruled.length > 0 && (
+              <li className={`lr-group lr-taken ${decOurs ? 'ours' : ''}`}>
+                <span className="lr-gt">{tr('Taken today')}</span>
+              </li>
+            )}
+            {ruled.map((a) => {
+              const r = rulings[a.id]!;
+              const back = r.verdict !== 'approved';
+              return (
+                <li key={a.id} className={decOurs ? 'ours' : ''}>
+                  <button className={`lr-one taken ${back ? 'back' : 'done'}`} onClick={() => onOpenCase(HERO.caseId, 'decisions')}>
+                    <span className="lr-ic">{back ? <Undo2 size={13} /> : <Check size={13} strokeWidth={2.6} />}</span>
+                    <span className="lr-t">{back ? a.title : decidedTitle(a, r)}</span>
+                    <span className="lr-when">{back ? tr('Sent back') : a.id === 'refer' ? tr('Awaiting signature') : tr('Approved')}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
-        <div className="panel low-cell">
+        <div className={`panel low-cell ${national}`}>
+          {scopeTag(false)}
           <header>
             <h2>{tr('Changed this week')}</h2>
             <button className="low-link" onClick={onOpenBrief}>
@@ -714,24 +838,28 @@ export function Oversight({
             </li>
             {week.map((w) => (
               <li key={w.k}>
-                <button onClick={w.go} aria-label={`${w.k}: ${w.v[0]}, ${tr('Last week')} ${w.v[1]}`} {...tipOn(() => weekTip(w))}>
+                <button onClick={w.go} {...tipOn(() => weekTip(w))}>
                   <span>{w.k}</span>
                   <b className="num">{w.v[0]}</b>
-                  <span className="num">{w.v[1]}</span>
+                  <span className="num">
+                    <span className="vh">{tr('Last week')} </span>
+                    {w.v[1]}
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="panel low-cell">
+        <div className={`panel low-cell ${national}`}>
+          {scopeTag(false)}
           <header>
             <h2>{tr('Recent alerts')}</h2>
             <span className="muted small">{tr('Today')}</span>
           </header>
           <ul className="low-signals scroll-cue">
             {SIGNALS.map((x) => (
-              <li key={x.text} className={x.sev}>
+              <li key={x.text} className={`${x.sev} ${ours(signalGov(x.to)) ? 'ours' : ''}`}>
                 <button onClick={() => openSignal(x.to)}>
                   <i />
                   <span>{isolate(nb(x.text))}</span>
@@ -743,15 +871,16 @@ export function Oversight({
         </div>
 
         {/* ── the national breakdowns; each bar opens the list behind it ── */}
-        <div className="panel low-cell low-brk">
+        <div className={`panel low-cell low-brk ${national}`}>
+          {scopeTag(false)}
           <header>
-            <h2 className="vh">{tr('National breakdown')}</h2>
-            <div className="brk-tabs" role="tablist" aria-label={tr('National breakdown')} onKeyDown={tabKeys}>
+            <h2 id="brk-h">{tr('Breakdown')}</h2>
+            <div className="brk-tabs" role="tablist" aria-labelledby="brk-h" onKeyDown={tabKeys}>
               {(
                 [
-                  ['ind', tr('By indicator')],
-                  ['stage', tr('By stage')],
-                  ['min', tr('By ministry')],
+                  ['ind', tr('Indicator')],
+                  ['stage', tr('Stage')],
+                  ['min', tr('Ministry')],
                 ] as [Breakdown, string][]
               ).map(([k, label]) => (
                 <button key={k} role="tab" id={`brk-${k}`} aria-selected={brk === k} aria-controls="brk-panel" tabIndex={brk === k ? 0 : -1} onClick={() => setBrk(k)}>

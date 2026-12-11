@@ -1,4 +1,5 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { ArrowUpRight, Building2, ChevronDown, ChevronUp, CircleCheck, Clock3, Flag, Info, Search, TriangleAlert, Waypoints } from 'lucide-react';
 import { ScoreRing } from '../components/charts/Charts';
 import { Drawer } from '../components/Drawer';
@@ -8,7 +9,7 @@ import { contractById, PAY_ROWS, PAY_STATE } from '../data/contracts';
 import { indicatorById, METHOD_LABEL } from '../data/indicators';
 import { LINK_LABEL, LINKS, NODES, RINGS, ringTally } from '../data/network';
 import { recordFor } from '../data/records';
-import { decidedBids, matches, SCREEN_EVIDENCE, SCREENING_LABEL, SUPPLIERS, tendersOf, type Screening, type SupplierRow, type TenderOutcome } from '../data/suppliers';
+import { decidedBids, matches, openBids, SCREEN_EVIDENCE, SCREENING_LABEL, SUPPLIERS, tendersOf, type Screening, type SupplierRow, type TenderOutcome } from '../data/suppliers';
 import { fmtPct, iqd, iqdBare, SEV_LABEL, sevOf } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { useSession } from '../lib/session';
@@ -46,6 +47,22 @@ function scoreTip(s: SupplierRow) {
 }
 /** Bids that have a result. A supplier whose only bid is still open has no win rate yet. */
 const winRate = (s: SupplierRow) => (decidedBids(s) ? fmtPct(s.wins / decidedBids(s)) : '—');
+/** What every win rate in the register is taken over, for the column's readout. */
+const WIN_BASE = tr('Awards as a share of bids with a result. Bids on tenders still in evaluation or awaiting signature are left out.');
+/** One supplier's win rate with its base: the awards, the bids with a result, and the open bids left out. */
+function winTip(s: SupplierRow) {
+  const open = openBids(s);
+  return (
+    <>
+      <b>
+        {tr('Win rate')} · {winRate(s)}
+      </b>
+      <TipRow label={tr('Awards')} value={s.wins} />
+      <TipRow label={tr('Bids with a result')} value={decidedBids(s)} />
+      {open.length > 0 && <TipRow label={tr('Left out, no signed award yet')} value={<bdi className="mono">{open.map((t) => t.ref).join(' · ')}</bdi>} />}
+    </>
+  );
+}
 type Routes = {
   onOpenGroup: (ringId: string, supplierId?: string) => void;
   onOpenFile: (tid?: string) => void;
@@ -70,11 +87,17 @@ export function SupplierRegister({
   const peek = asked && SUPPLIERS.some((x) => x.id === asked) ? asked : null;
   const setPeek = (id: string | null) => (onSupplier ? onSupplier(id) : setOwn(id));
   const [q, setQ] = useState('');
+  const ctip = useChartTip();
   // the search reads the name in both languages, the people on the record, the city, the group and the tender references
   const rows = useMemo(
     () => SUPPLIERS.filter((s) => (filter === 'group' ? !!s.ring : filter === 'screening' ? s.screening !== 'clear' : true)).filter((s) => matches(s, q)),
     [filter, q],
   );
+  // a supplier opened from its address (#networks/register?s=<id>) or stepped to in the preview is brought into view
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (peek) scroller.current?.querySelector('tr.on')?.scrollIntoView({ block: 'nearest' });
+  }, [peek]);
   return (
     <Panel
       className="sr-panel"
@@ -100,7 +123,7 @@ export function SupplierRegister({
         </>
       }
     >
-      <div className="sr-scroll fit-scroll scroll-cue" tabIndex={0} role="region" aria-label={tr('Sample suppliers')}>
+      <div className="sr-scroll fit-scroll scroll-cue" ref={scroller} tabIndex={0} role="region" aria-label={tr('Sample suppliers')}>
       <table className="sr-table">
         <thead>
           <tr>
@@ -109,7 +132,25 @@ export function SupplierRegister({
             <th>{tr('Connected group')}</th>
             <th className="r">{tr('Bids')}</th>
             <th className="r">{tr('Awards')}</th>
-            <th className="r">{tr('Win rate')}</th>
+            <th className="r">
+              {/* every win rate is taken over the same base, and the header says which */}
+              <span
+                className="sr-th-tip"
+                {...markProps<HTMLSpanElement>(
+                  ctip,
+                  () => (
+                    <>
+                      <b>{tr('Win rate')}</b>
+                      <div className="sr-tip-note">{WIN_BASE}</div>
+                    </>
+                  ),
+                  { role: 'group', label: `${tr('Win rate')}: ${WIN_BASE}` },
+                )}
+              >
+                {tr('Win rate')}
+                <Info size={12} aria-hidden />
+              </span>
+            </th>
             <th className="r">{tr('Awarded value')}</th>
             <th>{tr('Indicators')}</th>
             <th>{tr('Screening')}</th>
@@ -137,7 +178,9 @@ export function SupplierRegister({
                   {s.wins}
                   {s.pending && <small className="sr-pend">{s.pending.kind === 'recommended' ? tr('1 recommended') : tr('1 in evaluation')}</small>}
                 </td>
-                <td className="r num">{winRate(s)}</td>
+                <td className="r num" onMouseMove={(e) => tip.show(e, winTip(s))} onMouseLeave={tip.hide}>
+                  {winRate(s)}
+                </td>
                 <td className="r num">
                   {s.value ? <Money bn={s.value} prefix={false} /> : '—'}
                   {s.pending && (
@@ -206,6 +249,7 @@ export function SupplierRegister({
         {tr('The supplier score combines indicators raised on the supplier\'s tenders, membership of a connected group and screening against debarment, sanctions and politically exposed persons lists. For review only.')}
       </p>
       {tip.el}
+      {ctip.el}
       {peek && (
         <SupplierPreview
           s={SUPPLIERS.find((x) => x.id === peek)!}
@@ -233,6 +277,7 @@ function SupplierPreview({
   const I = SCREEN_ICON[s.screening];
   const tenders = tendersOf(s);
   const beyond = s.bids - tenders.length; // bids on record that the sample does not hold
+  const open = openBids(s); // bids on tenders with no signed award yet, left out of the win rate
   const screen = SCREEN_EVIDENCE[s.id];
   const screenCase = screen ? caseByTender(screen.tender) : undefined;
   const asked = screen ? requested.includes(screen.tender) : false;
@@ -353,6 +398,22 @@ function SupplierPreview({
             <dd className="num">{s.value ? <Money bn={s.value} /> : '—'}</dd>
           </div>
         </dl>
+        {/* the base of the win rate, the same for every supplier */}
+        <p className="pv-base">
+          {decidedBids(s) === 0
+            ? tr('No bid has a result yet.')
+            : decidedBids(s) === 1
+              ? tr('Win rate on the 1 bid with a result.')
+              : tr('Win rate on the {n} bids with a result.', { n: decidedBids(s) })}
+          {open.length > 0 && (
+            <>
+              {' '}
+              {open.length === 1
+                ? tr('The bid on {t} is left out until its award is signed.', { t: open[0].ref })
+                : tr('The bids on {t} are left out until their awards are signed.', { t: open.map((t) => t.ref).join(', ') })}
+            </>
+          )}
+        </p>
         {s.pending && (
           <p className="pv-pending">
             <Clock3 size={13} />

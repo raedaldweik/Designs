@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Info } from 'lucide-react';
+import { ChartKey } from '../components/charts/LineChart';
 import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, Money, Panel, Seg, useSize } from '../components/ui';
@@ -150,22 +151,15 @@ export function RootCause({ head, onOpenFile, onOpenNetwork, onOpenTenders }: { 
         className="rc-tree-panel"
         title={tr('Decomposition of the change')}
         sub={tr('Flagged value · {a} against {b} · IQD bn', { a: PERIOD.cur.label, b: PERIOD.prev.label })}
-        right={
-          <>
-            <span className="rc-legend">
-              <span>
-                <i className="up" />
-                {tr('Increase')}
-              </span>
-              <span>
-                <i className="down" />
-                {tr('Decrease')}
-              </span>
-            </span>
-            <AiTag kind="sql" />
-          </>
-        }
+        right={<AiTag kind="sql" />}
       >
+        <ChartKey
+          box
+          items={[
+            { label: tr('Increase'), color: UP },
+            { label: tr('Decrease'), color: DOWN },
+          ]}
+        />
         <div className="rc-scroll fit-scroll scroll-cue">
         <div className="rc-tree" ref={wrap}>
           <svg className="rc-wires" width={size.w} height={size.h} aria-hidden>
@@ -183,11 +177,16 @@ export function RootCause({ head, onOpenFile, onOpenNetwork, onOpenTenders }: { 
 
           {cols.map((c, d) => {
             const { lo, hi } = range(c.nodes.map((n) => n.v));
+            // each column breaks down the row chosen in the column before it, and says so
+            const within = d ? tr('within {p}', { p: cols[d - 1].sel.label }) : tr('within the net change, {v}', { v: `+${NET_CHANGE} ${bnUnit}` });
             return (
               <div key={d} className="rc-col">
                 <header>
                   <span className="rc-n num">{d + 1}</span>
-                  <b>{LEVELS[d]}</b>
+                  <span className="rc-head">
+                    <b>{LEVELS[d]}</b>
+                    <small title={within}>{within}</small>
+                  </span>
                 </header>
                 <ul className="rc-stack">
                   {c.nodes.map((n) => {
@@ -200,14 +199,18 @@ export function RootCause({ head, onOpenFile, onOpenNetwork, onOpenTenders }: { 
                           }}
                           className={on ? 'on' : ''}
                           aria-pressed={on}
-                          onClick={() => setPath([...trail.slice(0, d).map((t) => t.id), n.id])}
+                          onClick={() => {
+                            // the drill redraws the columns under the pointer: the readout of the row clicked goes with it
+                            tip.hide();
+                            setPath([...trail.slice(0, d).map((t) => t.id), n.id]);
+                          }}
                           onMouseEnter={(e) => tip.beside(e.currentTarget, nodeTip(d, n))}
                           onMouseLeave={tip.hide}
                           onFocus={(e) => tip.beside(e.currentTarget, nodeTip(d, n))}
                           onBlur={tip.hide}
                         >
                           <span className="rc-row">
-                            {n.ministry && <MinistryLogo id={n.ministry} size={18} />}
+                            {n.ministry && <MinistryLogo id={n.ministry} size={16} />}
                             <span className="rc-name">{n.label}</span>
                             <b className="num en">{delta(n.v)}</b>
                           </span>
@@ -309,7 +312,7 @@ export function RootCause({ head, onOpenFile, onOpenNetwork, onOpenTenders }: { 
                                 {c.tender && <TipRow label={tr('Tender')} value={<bdi className="mono">{c.tender}</bdi>} />}
                               </>
                             ),
-                            { onSelect: c.tender ? () => onOpenFile(c.tender!) : () => onOpenTenders({ min: c.ministry }), label: `${c.title}: ${delta(c.v)} ${bnUnit}` },
+                            { role: 'button', onSelect: c.tender ? () => onOpenFile(c.tender!) : () => onOpenTenders({ min: c.ministry }), label: `${c.title}: ${delta(c.v)} ${bnUnit}` },
                           )}
                         >
                           <DeltaBar v={c.v} lo={conRange.lo} hi={conRange.hi} />

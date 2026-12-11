@@ -31,7 +31,7 @@ const UNRANKED = ROWS.filter((m) => isPartial(m.id));
 const MAX_FLAGGED = Math.max(...MINISTRIES.map((m) => m.flaggedValue));
 
 /** The weekly brief as a document: two A4 pages on white, made to be printed or saved as a PDF. */
-export function Brief({ onBack }: { onBack: () => void }) {
+export function Brief({ onBack, backLabel }: { onBack: () => void; backLabel: string }) {
   const session = useSession();
   const { rulings } = session;
   const pending = pendingAwards(rulings);
@@ -55,7 +55,7 @@ export function Brief({ onBack }: { onBack: () => void }) {
     <div className="brief">
       <aside className="brief-rail">
         <button className="btn ghost sm brief-back" onClick={onBack}>
-          <ArrowLeft size={14} className="flip" /> {tr('Analytics')}
+          <ArrowLeft size={14} className="flip" /> {backLabel}
         </button>
         <span className="crumb-ic">
           <FileText size={15} />
@@ -142,7 +142,7 @@ export function Brief({ onBack }: { onBack: () => void }) {
 
           <section>
             <h3>
-              {tr('Cases awaiting a decision')}
+              {tr('Cases with a decision due')}
               <small>
                 {tr('{n} cases', { n: BRIEF_DECISIONS.length })} · {tr('what is asked, the recommended option and who holds the case')}
               </small>
@@ -344,7 +344,7 @@ export function Brief({ onBack }: { onBack: () => void }) {
                   <th className="r">{tr('Share')}</th>
                   <th className="r">{tr('Single bid')}</th>
                   <th className="r">{tr('Bidders')}</th>
-                  <th className="r">{tr('12 months')}</th>
+                  <th className="r">{tr('Since Jan')}</th>
                   <th className="r">{tr('Coverage')}</th>
                   <th className="r">{tr('Index')}</th>
                 </tr>
@@ -371,7 +371,7 @@ export function Brief({ onBack }: { onBack: () => void }) {
                               <TipRow label={tr('Of value monitored')} value={fmtPct(m.flaggedValue / m.value, 1)} />
                               <TipRow label={tr('Of all flagged value')} value={fmtPct(m.flaggedValue / TOTALS.flaggedValue)} />
                             </>
-                          ), { label: `${m.short}: ${tr('Flagged value')} ${iqd(m.flaggedValue)}` })}
+                          ), { role: 'img', label: `${m.short}: ${tr('Flagged value')} ${iqd(m.flaggedValue)}` })}
                         >
                           <i style={{ width: `${(m.flaggedValue / MAX_FLAGGED) * 100}%` }} />
                           <span className="num">{fmtInt(m.flaggedValue)}</span>

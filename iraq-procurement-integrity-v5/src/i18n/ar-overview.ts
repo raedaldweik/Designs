@@ -20,4 +20,28 @@ export const DICT_OVERVIEW: Record<string, string> = {
   'Difference': 'الفرق',
   'points': 'نقطة',
   'Awaiting signature': 'بانتظار التوقيع',
+  // the score ring's readout
+  'Score': 'الدرجة',
+  'Band': 'الفئة',
+  'Critical': 'حرج',
+  'High': 'مرتفع',
+  'Medium': 'متوسط',
+  'Low': 'منخفض',
+  // the map legend's severities
+  'Score 85 or above': 'الدرجة 85 فأكثر',
+  'Score 70 to 84': 'الدرجة من 70 إلى 84',
+  'Score 50 to 69': 'الدرجة من 50 إلى 69',
+  'Score below 50': 'الدرجة دون 50',
+  '{n} in the queue': '{n} في القائمة',
+  'Lit on the map and in the queue': 'مُبرَزة على الخريطة وفي القائمة',
+  // a governorate scope
+  'Figures for {g} and for all of Iraq': 'أرقام {g} وأرقام عموم العراق',
+  '{p} of the national total': '{p} من المجموع الوطني',
+  'Open the worklist: awards pending signature, score 70 or above': 'فتح قائمة العمل: إحالات بانتظار التوقيع بدرجة 70 فأكثر',
+  // the decisions, all on one case
+  'On case': 'في الملف',
+  'All on case': 'كلها في الملف',
+  'on case': 'في الملف',
+  'Taken today': 'اتُّخذت اليوم',
+  'Breakdown': 'التوزيع',
 };

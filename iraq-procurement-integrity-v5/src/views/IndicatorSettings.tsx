@@ -29,8 +29,8 @@ export const OPEN_PROPOSALS: Proposal[] = [
     from: 12,
     value: 9,
     reason: L(
-      '41% of these alerts were upheld this year, the lowest share at the award stage. Alerts on companies registered 9 to 12 months before the notice were rarely upheld.',
-      'أُيّد 41% من هذه التنبيهات هذا العام، وهي أدنى نسبة في مرحلة الإحالة. والتنبيهات على شركات سُجّلت قبل الإعلان بمدة بين 9 أشهر و12 شهراً قلّما أُيّدت.',
+      '41% of the alerts reviewed this year were upheld, the lowest share at the award stage. Alerts on companies registered 9 to 12 months before the notice were rarely upheld.',
+      'أُيّد 41% من التنبيهات التي رُوجعت هذا العام، وهي أدنى نسبة في مرحلة الإحالة. والتنبيهات على شركات سُجّلت قبل الإعلان بمدة بين 9 أشهر و12 شهراً قلّما أُيّدت.',
     ),
     by: NS.name,
     role: NS.role,
@@ -139,20 +139,21 @@ export function IndicatorSettings({
     return out;
   }, [s]);
   const curve = xs.map((v) => backtest(id, v).alerts);
-  // the alerts officers upheld at each threshold, on the same count axis
-  const kept = xs.map((v) => {
-    const b = backtest(id, v);
-    return Math.round(b.alerts * b.upheld);
-  });
+  // the alerts officers upheld at each threshold, on the same count axis: the upheld share of those reviewed,
+  // the base the library card uses, so the live point of this line is the card's upheld count
+  const kept = xs.map((v) => backtest(id, v).kept);
   const yMax = Math.ceil(Math.max(...curve) / 100) * 100;
-  const lost = Math.max(0, Math.round(live.alerts * live.upheld - next.alerts * next.upheld));
+  const lost = Math.max(0, live.kept - next.kept);
   const delta = next.alerts - live.alerts;
   const points = Math.round((next.upheld - live.upheld) * 100);
+  const count = (a: number, b: number) => ({ a: fmtInt(a), b: fmtInt(b), d: b - a, n: fmtInt(Math.abs(b - a)), unit: '' });
 
   const rows = [
-    { k: tr('Alerts raised'), a: fmtInt(live.alerts), b: fmtInt(next.alerts), d: delta, n: fmtInt(Math.abs(delta)), unit: '' },
-    { k: tr('Upheld on review'), a: fmtPct(live.upheld), b: fmtPct(next.upheld), d: points, n: String(Math.abs(points)), unit: pointsWord(Math.abs(points)) },
-    { k: tr('Review hours a week'), a: fmtInt(live.hours), b: fmtInt(next.hours), d: next.hours - live.hours, n: fmtInt(Math.abs(next.hours - live.hours)), unit: '' },
+    { k: tr('Alerts raised'), ...count(live.alerts, next.alerts) },
+    { k: tr('Reviewed by an officer'), ...count(live.reviewed, next.reviewed) },
+    { k: tr('Upheld on review'), ...count(live.kept, next.kept) },
+    { k: tr('Share of reviewed upheld'), a: fmtPct(live.upheld), b: fmtPct(next.upheld), d: points, n: String(Math.abs(points)), unit: pointsWord(Math.abs(points)) },
+    { k: tr('Review hours a week'), ...count(live.hours, next.hours) },
   ];
   // who signs a change off, in order; the third step is where a proposal waits
   const steps = [

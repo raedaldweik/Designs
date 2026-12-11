@@ -207,3 +207,18 @@ export function Legend({ items, box }: { items: { label: string; color: string; 
     </span>
   );
 }
+
+/**
+ * A chart's key as its own row straight under the panel title, the one place every Analytics panel keeps it:
+ * an optional lead word, the swatches, and an optional note at the far end. The panel's top corner is left
+ * to its controls and method tag.
+ */
+export function ChartKey({ items, box, lead, note }: { items: { label: string; color: string; dashed?: boolean }[]; box?: boolean; lead?: string; note?: string }) {
+  return (
+    <div className="an-key">
+      {lead && <span className="an-key-k">{lead}</span>}
+      <Legend items={items} box={box} />
+      {note && <span className="an-key-note">{note}</span>}
+    </div>
+  );
+}

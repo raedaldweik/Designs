@@ -1025,3 +1025,220 @@
     height: 40px;
   }
 }
+
+/* ── Round eight: the monitor's two charts in the first view; a compact head and figure strip ── */
+/* the head: who and when on one line, the title, the finding and its indicators */
+.ct-head {
+  gap: 22px;
+  padding: 14px 20px 15px;
+}
+.ct-head h2 {
+  margin-top: 5px;
+  font-size: var(--fs-21);
+}
+.ct-head .cd-id {
+  row-gap: 4px;
+}
+.ct-party {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+}
+.ct-finding {
+  margin-top: 6px;
+  font-size: var(--fs-13);
+  line-height: 1.55;
+}
+.ct-flags {
+  margin-top: 8px;
+}
+.ct-head-side {
+  gap: 7px;
+  min-width: 176px;
+}
+.ct-score {
+  margin-bottom: 0;
+}
+.ct-head-side .btn {
+  height: 34px;
+}
+/* five figures as one strip, about 72 px high: label, value with its bar, a short note */
+.ct-facts .an-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  padding: 9px 14px 9px;
+}
+.ct-facts .an-tile > .an-tile-label,
+.ct-facts .an-tile > .an-tile-note {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-facts .an-tile-label {
+  font-size: var(--fs-12);
+}
+.ct-facts .an-tile > b {
+  margin-top: 3px;
+  font-size: var(--fs-21);
+}
+.ct-facts .an-tile > .ct-tbar {
+  margin: 3px 0 0;
+}
+.ct-facts .an-tile-note {
+  margin-top: 3px;
+}
+.ct-ftile {
+  cursor: default;
+}
+/* the charts a little shorter, the payments a little wider so a long Arabic date stays whole */
+.ct-lower {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.ct-certs li > :is(button, div) {
+  gap: 10px;
+}
+.ct-certs .ct-date {
+  overflow: visible;
+}
+.ct-vo-who {
+  padding-top: 0;
+  color: var(--text-3);
+}
+.ct-vo-who b {
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* the list's order, said under its title */
+.ct-queue > .ph {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.ct-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-basis: 100%;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+
+/* the imagery set against the certificate, in the quantity check */
+.ct-age {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 4px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: rgb(var(--tint) / 0.04);
+  border: 1px solid var(--line-soft);
+}
+.ct-age dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ct-age dt {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ct-age dd {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.ct-age dd span {
+  font-size: var(--fs-12);
+  font-weight: 400;
+  color: var(--text-2);
+}
+.ct-age .is-gap dd {
+  color: var(--high-hi);
+}
+.ct-age > p {
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.ct-age > .btn {
+  justify-self: start;
+}
+.ct-age-done {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.ct-age-done > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--sev-low);
+}
+.ct-age-done > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ct-age-done b {
+  color: var(--text);
+}
+
+/* ── A short window: the head folds to the title, the view tabs beside it and compact cards ── */
+.contracts.is-short .pagehead {
+  padding-block: 0 2px;
+  gap: 24px;
+}
+.contracts.is-short .pagehead .crumb {
+  display: none;
+}
+.contracts.is-short .ph-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 22px;
+}
+.contracts.is-short .pagehead h1 {
+  font-size: 26px;
+}
+.contracts.is-short .ph-main > p {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+.contracts.is-short .ct-tabs {
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+}
+.contracts.is-short .ct-tabs button {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+}
+.contracts.is-short .ct-tabs button[aria-current='page'] {
+  background: rgb(var(--tint) / 0.07);
+}
+.contracts.is-short .ct-tabs button[aria-current='page']::after {
+  inset-inline: 10px;
+  bottom: 0;
+}
+.contracts.is-short .ph-side .ct-check {
+  gap: 4px;
+  padding: 8px 12px 10px;
+}
+.contracts.is-short .ph-side .tn-stage-figs b {
+  font-size: var(--fs-21);
+}
+.contracts.is-short .ct-list {
+  padding-top: 12px;
+}

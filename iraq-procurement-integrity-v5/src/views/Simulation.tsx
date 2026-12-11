@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Legend, LineChart } from '../components/charts/LineChart';
+import { ChartKey, LineChart } from '../components/charts/LineChart';
 import { ArrowDown, ArrowUp, ArrowUpRight, Minus, RotateCcw } from 'lucide-react';
 import { Money, Panel, SimTag } from '../components/ui';
 import { ASSUMPTIONS, BASELINE, capacityOf, captureAt, casesAt, CURRENT, precisionAt, PRESETS, SIM, simulate, THRESHOLDS, type Outcome, type Scenario } from '../data/analytics';
@@ -25,9 +25,9 @@ function Range({ label, value, min, max, onChange, current, unit }: { label: str
           {unit && <small>{unit}</small>}
         </b>
       </span>
-      {/* runs with the page: in Arabic the low end is on the right */}
-      <input type="range" min={min} max={max} step={1} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ '--p': `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties} />
-      <span className="sm-range-ends num">
+      {/* a number line, so it runs left to right in both languages, as the charts beside it do */}
+      <input type="range" dir="ltr" min={min} max={max} step={1} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ '--p': `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties} />
+      <span className="sm-range-ends num" dir="ltr">
         <span>{min}</span>
         <em style={{ insetInlineStart: `${((current - min) / (max - min)) * 100}%` }}>{tr('Current {n}', { n: current })}</em>
         <span>{max}</span>
@@ -52,7 +52,7 @@ export function Simulation({ head, onOpenMethod }: { head: Head; onOpenMethod: (
   const capacity = capacityOf(s.reviewers);
 
   const kpis: Kpi[] = [
-    { key: 'cases', label: tr('Sent to triage per month'), value: Math.round(o.cases), note: tr('Triage capacity {n} · about 1 in 4 becomes a case, {c} a month', { n: Math.round(capacity), c: Math.round(o.opened) }), diff: Math.round(o.cases) - Math.round(BASELINE.cases), unit: '', better: 'none' },
+    { key: 'cases', label: tr('Flagged tenders to triage a month'), value: Math.round(o.cases), note: tr('Triage capacity {n} flagged tenders. About 1 in 4 triaged becomes a case: {c} cases a month', { n: Math.round(capacity), c: Math.round(o.opened) }), diff: Math.round(o.cases) - Math.round(BASELINE.cases), unit: '', better: 'none' },
     { key: 'precision', label: tr('Upheld rate'), value: fmtPct(o.precision), note: tr('Cases confirmed on review'), diff: Math.round(o.precision * 100) - Math.round(BASELINE.precision * 100), unit: ` ${tr('pts')}`, better: 'up' },
     { key: 'capture', label: tr('Upheld cases captured'), value: fmtPct(o.capture), note: tr('Of all cases that would be upheld'), diff: Math.round(o.capture * 100) - Math.round(BASELINE.capture * 100), unit: ` ${tr('pts')}`, better: 'up' },
     { key: 'days', label: tr('Median days to decision'), value: Math.round(o.days), note: tr('At week 12 · {n} today', { n: MEDIAN_DAYS_TO_RESOLVE }), diff: Math.round(o.days) - Math.round(BASELINE.days), unit: '', better: 'down' },
@@ -147,8 +147,8 @@ export function Simulation({ head, onOpenMethod }: { head: Head; onOpenMethod: (
             <Panel
               className="sm-chart"
               title={tr('Upheld rate and capture')}
-              right={<Legend items={[{ label: tr('Upheld rate'), color: C.a }, { label: tr('Captured'), color: C.b }]} />}
             >
+              <ChartKey items={[{ label: tr('Upheld rate'), color: C.a }, { label: tr('Captured'), color: C.b }]} />
               <div className={`pb ${dodge}`}>
                 <LineChart
                   fill
@@ -169,7 +169,8 @@ export function Simulation({ head, onOpenMethod }: { head: Head; onOpenMethod: (
                 />
               </div>
             </Panel>
-            <Panel className="sm-chart" title={tr('Sent to triage per month')}>
+            <Panel className="sm-chart" title={tr('Flagged tenders to triage a month')}>
+              <ChartKey items={[{ label: tr('Flagged tenders'), color: C.scenario }, { label: tr('Triage capacity'), color: 'var(--text-2)', dashed: true }]} />
               <div className="pb">
                 <LineChart
                   fill
@@ -179,7 +180,7 @@ export function Simulation({ head, onOpenMethod }: { head: Head; onOpenMethod: (
                   xFmt={(v) => tr('Threshold {n}', { n: v })}
                   yMax={200}
                   yFmt={(v) => String(Math.round(v))}
-                  lines={[{ key: 'n', label: tr('Sent to triage per month'), color: C.scenario, values: THRESHOLDS.map(casesAt) }]}
+                  lines={[{ key: 'n', label: tr('Flagged tenders to triage'), color: C.scenario, values: THRESHOLDS.map(casesAt) }]}
                   mark={s.threshold}
                   base={CURRENT.threshold}
                   hline={{ y: capacity, label: tr('Triage capacity'), short: tr('Capacity'), start: true }}
@@ -191,8 +192,8 @@ export function Simulation({ head, onOpenMethod }: { head: Head; onOpenMethod: (
             <Panel
               className="sm-chart"
               title={tr('Open cases, next 12 weeks')}
-              right={<Legend items={isCurrent ? [{ label: tr('Current policy'), color: C.current, dashed: true }] : [{ label: preset?.label ?? tr('Custom scenario'), color: C.scenario }, { label: tr('Current policy'), color: C.current, dashed: true }]} />}
             >
+              <ChartKey items={isCurrent ? [{ label: tr('Current policy'), color: C.current, dashed: true }] : [{ label: preset?.label ?? tr('Custom scenario'), color: C.scenario }, { label: tr('Current policy'), color: C.current, dashed: true }]} />
               <div className="pb">
                 <LineChart
                   fill
@@ -227,7 +228,7 @@ export function Simulation({ head, onOpenMethod }: { head: Head; onOpenMethod: (
                     <th className="r">{tr('Threshold')}</th>
                     <th className="r">{tr('Reviewers')}</th>
                     <th>{tr('Automatic hold')}</th>
-                    <th className="r">{tr('To triage a month')}</th>
+                    <th className="r c-tri">{tr('Flagged to triage a month')}</th>
                     <th className="r">{tr('Upheld rate')}</th>
                     <th className="r">{tr('Captured')}</th>
                     <th className="r">{tr('Open cases, week 12')}</th>

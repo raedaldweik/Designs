@@ -636,6 +636,26 @@ li.cd-tile.done {
 .dec-actions .btn.primary {
   flex: 1;
 }
+/* an open decision keeps its actions at the foot of the list while the card runs on below it */
+.app.is-fit .dec.open .dec-actions {
+  position: sticky;
+  bottom: -12px;
+  z-index: 2;
+  margin: 12px -14px -14px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  background: rgb(27 28 31 / 0.94);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+/* the note scrolls to just above those actions, not under them */
+.app.is-fit .dec-confirm .dec-note {
+  scroll-margin-bottom: 76px;
+}
+.app.is-fit .dec.confirming .dec-actions {
+  background: rgb(33 31 27 / 0.95);
+}
 /* before a choice is made the button states what is needed, and stays readable */
 .dec-actions .btn.primary[disabled] {
   opacity: 1;
@@ -1024,6 +1044,13 @@ li.cd-tile.done {
   opacity: 1;
   transform: none;
 }
+/* the output keeps its own lines: the card never squeezes it into a half line */
+.ar-node > .ar-out {
+  flex: none;
+}
+[dir='rtl'] .ar-out {
+  line-height: 1.6;
+}
 .ar-tools {
   display: flex;
   flex-wrap: wrap;
@@ -1059,6 +1086,14 @@ li.cd-tile.done {
 .ar-node.officer .btn {
   margin-top: auto;
   align-self: stretch;
+  min-width: 0;
+  padding-inline: 8px;
+}
+/* the button label shrinks with the card rather than spilling over its edge */
+.ar-node.officer .btn > :not(svg) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ar-node.officer.idle .ar-top b {
   color: var(--text-2);
@@ -1412,6 +1447,46 @@ li.cd-tile.done {
   color: var(--text-3);
 }
 
+/* a sample case: the decision its own officer has to take, as the weekly brief lists it */
+.cd-ask {
+  padding-bottom: 16px;
+}
+.cd-ask .ph > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.cd-ask-title {
+  display: block;
+  padding: 0 18px 12px;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.cd-ask dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 28px;
+  padding: 12px 18px 0;
+  border-top: 1px solid var(--line);
+  margin: 0 18px;
+  padding-inline: 0;
+}
+.cd-ask dl div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cd-ask dt {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.cd-ask dd {
+  font-size: var(--fs-13);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
 /* a sample case: why it is open */
 .cd-why {
   padding-bottom: 6px;
@@ -1466,8 +1541,14 @@ li.cd-tile.done {
 .ph-side button.cd-tile {
   background: rgb(var(--pane) / 0.9);
 }
+/* the closed total sits in its own quieter box: readable on any picture, and plainly not a filter */
 .ph-side li.cd-tile.done {
-  padding-block: 4px;
+  padding: 11px 14px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgb(var(--deep) / 0.78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .ph-side .cd-tile > b {
   font-size: var(--fs-24);
@@ -1532,10 +1613,25 @@ li.cd-tile.done {
   color: var(--text);
 }
 .cq-none {
-  padding: 10px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 4px 0;
+  padding: 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
   font-size: var(--fs-12);
   line-height: 1.5;
   color: var(--text-3);
+}
+.cq-none b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+}
+.cq-none .btn {
+  margin-top: 4px;
 }
 /* a case asked for today has no number yet: hatched, to set it apart from the numbered cases */
 .cd-queue button.cq-asked {
@@ -1603,20 +1699,24 @@ li.cd-tile.done {
 }
 
 /* what the approved decisions set in motion, at the top of the observations column */
+/* one row: the heading, then each date that now applies, wrapping only when there are several */
 .cd-found > .cd-follow {
-  margin: 16px 18px 6px;
-  padding: 10px 12px;
-  gap: 6px 20px;
+  margin: 14px 18px 4px;
+  padding: 9px 12px;
+  gap: 4px 20px;
   border: 0;
   border-radius: var(--r-sm);
   background: rgb(var(--gold-c) / 0.07);
   box-shadow: inset 0 0 0 1px var(--line-gold);
 }
 .cd-found > .cd-follow li {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
   white-space: normal;
 }
-.cd-found > .cd-follow .cd-follow-h {
-  flex-basis: 100%;
+.cd-found > .cd-follow li b {
+  font-size: var(--fs-13);
 }
 
 /* ── One screen: the queue and the open case each scroll inside their own panel ── */
@@ -1691,15 +1791,118 @@ li.cd-tile.done {
   }
   /* the diagram tightens; each card's full output is in the step detail below it */
   .app.is-fit .ar-map:not(.tech) {
-    grid-template-rows: repeat(3, 100px);
+    grid-template-rows: repeat(3, 116px);
   }
   .app.is-fit .ar-out {
     -webkit-line-clamp: 2;
+  }
+  [dir='rtl'] .app.is-fit .ar-map:not(.tech) {
+    grid-template-rows: repeat(3, 124px);
   }
   .app.is-fit .cd-run > .run-list {
     flex: 1 1 0;
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
+  }
+}
+
+/* a short window: the stage tiles keep their figures (the median is in each tile's readout), the case head
+   tightens, so the agent run and the decisions start higher */
+@media (min-width: 1181px) and (min-height: 600px) and (max-height: 860px) {
+  .app.is-fit .ph-side .cd-pipe-note {
+    display: none;
+  }
+  .app.is-fit .ph-side .cd-tile,
+  .app.is-fit .ph-side li.cd-tile.done {
+    padding: 9px 13px 11px;
+  }
+  .app.is-fit .ph-side .cd-tile > b {
+    font-size: var(--fs-21);
+  }
+  .app.is-fit .cd-casehead {
+    gap: 10px 18px;
+    padding-top: 12px;
+  }
+  .app.is-fit .cd-casehead .cd-meta {
+    margin-top: 6px;
+  }
+  .app.is-fit .cd-clock {
+    padding: 9px 16px;
+  }
+  .app.is-fit .cd-clock b {
+    font-size: 28px;
+  }
+  [dir='rtl'] .app.is-fit .cd-clock b {
+    font-size: 22px;
+  }
+  .app.is-fit .ar-map:not(.tech) {
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+  /* a laptop screen: the line under the title repeats the Decisions count and the clock, so it gives way, and the
+     case head, the panel heads and the options tighten until a decision's options and its buttons are all in view */
+  .app.is-fit .cases .pagehead p {
+    display: none;
+  }
+  .app.is-fit .cd-casehead {
+    padding-top: 10px;
+  }
+  .app.is-fit .cd-title h2 {
+    margin-top: 4px;
+  }
+  .app.is-fit .cd-casehead .cd-meta img,
+  .app.is-fit .cd-casehead .cd-meta .mlogo {
+    width: 22px;
+    height: 22px;
+  }
+  .app.is-fit .cd-stage {
+    padding-block: 5px;
+  }
+  .app.is-fit .cd-stage li {
+    gap: 3px;
+  }
+  .app.is-fit .cd-two > .panel > header.ph {
+    min-height: 44px;
+    padding-block: 10px 6px;
+  }
+  .app.is-fit .dec-head {
+    padding-block: 9px;
+  }
+  .app.is-fit .dec-body > p {
+    line-height: 1.45;
+  }
+  .app.is-fit .opts {
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .app.is-fit .opts button {
+    padding-block: 7px;
+  }
+  .app.is-fit .opts em {
+    padding-block: 0;
+    line-height: 18px;
+  }
+  .app.is-fit .opts .fit {
+    width: 76px;
+  }
+  .app.is-fit .dec.open .dec-actions {
+    padding-block: 8px 12px;
+  }
+  /* Arabic sets each line taller, so its lines close up a little more */
+  [dir='rtl'] .app.is-fit .cd-title h2 {
+    line-height: 1.3;
+  }
+  [dir='rtl'] .app.is-fit .cd-two > .panel > header.ph {
+    padding-block: 8px 4px;
+  }
+  [dir='rtl'] .app.is-fit .dec-head {
+    padding-block: 7px;
+  }
+  [dir='rtl'] .app.is-fit .opts {
+    gap: 4px;
+  }
+  [dir='rtl'] .app.is-fit .opts button {
+    padding-block: 5px;
   }
 }

@@ -63,7 +63,6 @@ const UPHELD: Record<string, number> = {
   rush: 0.36, withdraw: 0.67, concentration: 0.47, sanction: 0.84, extend: 0.51, dupinv: 0.89, acct: 0.77, staff: 0.72,
 };
 export const upheldOf = (id: string) => UPHELD[id];
-export const UPHELD_OVERALL = INDICATORS.reduce((a, i) => a + i.count * UPHELD[i.id], 0) / INDICATORS.reduce((a, i) => a + i.count, 0);
 export const TOTAL_FLAGS = INDICATORS.reduce((a, i) => a + i.count, 0); // 3,615
 
 /** How many of the flags raised in 2026 an officer has reviewed so far; the upheld share is taken over these. Synthetic. */
@@ -74,6 +73,10 @@ const REVIEWED: Record<string, number> = {
 };
 export const reviewedOf = (id: string) => REVIEWED[id];
 export const TOTAL_REVIEWED = INDICATORS.reduce((a, i) => a + REVIEWED[i.id], 0); // 3,128
+/** The alerts an officer upheld so far: the upheld share of those reviewed. The card, its tooltip and the back-test all read this. */
+export const upheldCount = (id: string) => Math.round(REVIEWED[id] * UPHELD[id]);
+/** The share upheld across the library, on the same base: upheld over reviewed. */
+export const UPHELD_OVERALL = INDICATORS.reduce((a, i) => a + upheldCount(i.id), 0) / TOTAL_REVIEWED;
 
 /**
  * How a score is put together. The same figures are quoted on the Method page and on every tender file:
@@ -124,13 +127,18 @@ const SETTINGS: Record<string, Setting> = {
 };
 export const settingOf = (id: string) => SETTINGS[id];
 
-/** What an indicator would have raised on the 2026 records at a given threshold. A smooth synthetic curve through the live figures. */
-export function backtest(id: string, v: number): { alerts: number; upheld: number; hours: number } {
+/**
+ * What an indicator would have raised on the 2026 records at a given threshold. A smooth synthetic curve through the
+ * live figures. The upheld share is taken over the alerts reviewed, as on the library card; at any threshold the same
+ * part of the alerts is reviewed as at the live one. At the live threshold it returns the card's figures exactly.
+ */
+export function backtest(id: string, v: number): { alerts: number; reviewed: number; upheld: number; kept: number; hours: number } {
   const s = SETTINGS[id];
   const i = indicatorById(id);
   // t > 0 moves towards more alerts, t < 0 towards fewer
   const t = ((v - s.value) / (s.max - s.min)) * (s.more === 'up' ? 1 : -1);
   const alerts = Math.max(Math.round(i.count * 0.12), Math.round(i.count * (1 + 2.1 * t + 1.3 * t * t)));
-  const upheld = Math.min(0.97, Math.max(0.22, UPHELD[id] - 0.42 * t));
-  return { alerts, upheld, hours: Math.round((alerts * 1.6) / 49) };
+  const reviewed = Math.round((alerts * REVIEWED[id]) / i.count);
+  const upheld = t === 0 ? UPHELD[id] : Math.min(0.97, Math.max(0.22, UPHELD[id] - 0.42 * t));
+  return { alerts, reviewed, upheld, kept: Math.round(reviewed * upheld), hours: Math.round((alerts * 1.6) / 49) };
 }

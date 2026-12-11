@@ -51,6 +51,22 @@ export const GOVERNORATES: Governorate[] = RAW.map(([id, en, ar, capital, lon, l
 export const govById = (id: string) => GOVERNORATES.find((g) => g.id === id);
 export const MAX_SHARE = Math.max(...GOVERNORATES.map((g) => g.share));
 
+/** Where each sample contract with a payment request is delivered, so a governorate scope can tell its own requests from the rest. */
+export const CONTRACT_GOV: Record<string, string> = {
+  'MOA-2026-C-0418': 'IQ.WA',
+  'MOCH-2025-C-0731': 'IQ.NI',
+  'MOWR-2026-C-1127': 'IQ.MA',
+  'MOE-2025-C-0655': 'IQ.MA',
+  'MOT-2026-D-0214': 'IQ.BA',
+  'MOH-2026-C-0988': 'IQ.BG',
+  'MOC-2025-C-0342': 'IQ.AN',
+  'MOTR-2026-C-1304': 'IQ.QA',
+  'MOCH-2026-C-0771': 'IQ.KA',
+  'MOE-2026-C-0389': 'IQ.DI',
+  'MOCH-2026-C-0526': 'IQ.TS',
+  'MOH-2025-C-0903': 'IQ.NA',
+};
+
 /** Neighbouring names, for cartographic context only. */
 export const NEIGHBOURS: { name: string; lon: number; lat: number }[] = [
   { name: L('Türkiye', 'تركيا'), lon: 41.6, lat: 38.0 },

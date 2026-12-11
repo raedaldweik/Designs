@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bell, ChartColumn, FileSearch, Gavel, Layers, Radar, ReceiptText, Sparkles, Waypoints } from 'lucide-react';
+import { ArrowRight, Bell, ChartColumn, CircleCheck, FileSearch, Gavel, Layers, Radar, ReceiptText, Sparkles, Waypoints } from 'lucide-react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { Landing } from './views/Landing';
 import { Oversight } from './views/Oversight';
@@ -14,10 +14,10 @@ import { Brief } from './views/Brief';
 import { Assistant } from './components/Assistant';
 import { Emblem } from './components/ministry';
 import { Clock, LangButton } from './components/ui';
-import { APPROVALS, REGISTER } from './data/cases';
-import { DUE_IN, duePayments } from './data/contracts';
+import { APPROVALS, decidedTitle, REGISTER } from './data/cases';
+import { DUE_IN, duePayments, PAY_ROWS } from './data/contracts';
 import { HERO_ID, tenderById } from './data/tenders';
-import { arCount, daysLong, iqd } from './lib/format';
+import { arCount, baghdadTime, daysLong, iqd } from './lib/format';
 import { AR, L, tr } from './lib/i18n';
 import { demoNow } from './lib/now';
 import { OFFICER, SessionContext, useSession, type Session } from './lib/session';
@@ -91,6 +91,17 @@ function Inbox({ pending, onCase, onRequest }: { pending: number; onCase: () => 
   const due = duePayments(holds, 2);
   const waiting = APPROVALS.filter((a) => !rulings[a.id]);
   const n = pending + due.length;
+  /* what the officer has already done today, newest first, so a hold that lets the next request in still shows */
+  const done = [
+    ...APPROVALS.flatMap((a) => {
+      const r = rulings[a.id];
+      return r ? [{ k: a.id, at: r.at, title: decidedTitle(a, r), what: r.verdict === 'approved' ? tr('Approved') : tr('Sent back'), go: onCase }] : [];
+    }),
+    ...PAY_ROWS.flatMap((p) => {
+      const h = holds[p.id];
+      return h ? [{ k: p.id, at: h.at, title: p.title, what: `${tr('Payment held')} · ${p.id}`, go: () => onRequest(p.id) }] : [];
+    }),
+  ].sort((a, b) => b.at - a.at);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
@@ -164,6 +175,29 @@ function Inbox({ pending, onCase, onRequest }: { pending: number; onCase: () => 
               <p className="inbox-none">{tr('No flagged request is due this week.')}</p>
             )}
           </section>
+          {done.length > 0 && (
+            <section className="inbox-done">
+              <h3>
+                {tr('Done today')}
+                <span className="num">{done.length}</span>
+              </h3>
+              <ul>
+                {done.map((d) => (
+                  <li key={d.k}>
+                    <button onClick={pick(d.go)}>
+                      <CircleCheck size={14} />
+                      <span>
+                        <b>{d.title}</b>
+                        <small>
+                          {d.what} · <span className="num">{baghdadTime(new Date(d.at)).time}</span>
+                        </small>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       )}
     </div>
@@ -259,6 +293,11 @@ function Account({ onRoles }: { onRoles: () => void }) {
 
 export default function App() {
   const [route, setRoute] = useState(readHash);
+  /* the page the officer was on before the brief, for the brief's back link */
+  const cameFrom = useRef<Tab | null>(null);
+  useEffect(() => {
+    if (route.tab !== 'brief') cameFrom.current = route.tab;
+  }, [route.tab]);
   const { tab, id, sub, q } = route;
   const [rulings, setRulings] = useState<Session['rulings']>({});
   const [log, setLog] = useState<Session['log']>([]);
@@ -379,12 +418,15 @@ export default function App() {
     document.title = tab === 'brief' ? `${tr('Weekly brief')} · ${tr('Procurement integrity')}` : record ? `${record} · ${tr('Procurement integrity')}` : section ? `${section.title} · ${tr('Procurement integrity')}` : tr('National procurement integrity platform');
   }, [section, tab, id]);
 
-  // the weekly brief is a document of its own: paper on the page, no navigation, ready to print
+  // the weekly brief is a document of its own: paper on the page, no navigation, ready to print.
+  // Its back link names the page it was opened from and returns there; opened from a link, it goes to Analytics.
   if (tab === 'brief') {
+    const from = cameFrom.current;
+    const fromLabel = from ? (SECTIONS.find((x) => x.id === from)?.label ?? tr('Back')) : tr('Analytics');
     return (
       <SessionContext.Provider value={session}>
         <div className="backdrop" />
-        <Brief onBack={() => window.history.length > 1 ? window.history.back() : go('analytics')} />
+        <Brief backLabel={fromLabel} onBack={() => (from ? window.history.back() : go('analytics'))} />
       </SessionContext.Provider>
     );
   }
@@ -426,7 +468,8 @@ export default function App() {
             <div className="bar-end">
               <button className="bar-btn ask" onClick={() => setAsking(true)} aria-label={tr('Ask the assistant')} title={tr('Ask the assistant')}>
                 <Sparkles size={15} />
-                <span>{tr('Ask the assistant')}</span>
+                <span className="ask-long">{tr('Ask the assistant')}</span>
+                <span className="ask-short">{tr('Ask')}</span>
                 <kbd>⌘K</kbd>
               </button>
               <i className="bar-sep" />
@@ -492,7 +535,7 @@ export default function App() {
                 onOpenRequest={(rid) => go('contracts', null, null, { req: rid })}
               />
             )}
-            {tab === 'cases' && <CaseDesk caseId={id} view={sub} onCase={(cid, v) => stay('cases', cid, v)} onOpenFile={(tid, v) => go('tender', tid, v)} onOpenNetwork={() => go('networks')} />}
+            {tab === 'cases' && <CaseDesk caseId={id} view={sub ?? (!id && pending > 0 ? 'decisions' : null)} onCase={(cid, v) => stay('cases', cid, v)} onOpenFile={(tid, v) => go('tender', tid, v)} onOpenNetwork={() => go('networks')} />}
             {tab === 'analytics' && (
               <Analytics
                 view={(id as AnalyticsView) ?? 'benchmarking'}
@@ -524,6 +567,7 @@ export default function App() {
           onOpenRequest={(rid) => go('contracts', null, null, { req: rid })}
           onOpenSupplier={(sid) => go('networks', 'register', null, { s: sid })}
           onOpenMethod={(v) => go('fabric', v ?? null)}
+          onOpenAnalytics={(m) => go('analytics', null, null, m ? { m } : {})}
         />
       )}
     </SessionContext.Provider>

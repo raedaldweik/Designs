@@ -45,7 +45,7 @@ const IND_POOL = ['spec', 'linked', 'price', 'single', 'window', 'amend', 'direc
 const OTHER_IND = { id: 'other', label: L('Other indicators', 'مؤشرات أخرى') };
 const SUPPLIERS = [
   { id: 's1', label: L('Largest supplier', 'أكبر مجهّز') },
-  { id: 's5', label: L('Next five suppliers', 'المجهّزون الخمسة التالون') },
+  { id: 's5', label: L('Next five suppliers', 'الخمسة التالون') },
   { id: 'sx', label: L('All other suppliers', 'بقية المجهّزين') },
 ];
 const ringName = (id: string) => {
@@ -140,7 +140,7 @@ export const CONTRIBUTORS: { id: string; title: string; ministry: string; cause:
   { id: 'c1', title: L('132 kV GIS substations, Basra North', 'محطات ثانوية غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', cause: L('Award recommended on a specification that admits one model', 'توصية بالإحالة على مواصفة لا تقبل إلا طرازاً واحداً'), v: 186.4, tender: 'MOE-2026-T-0417', ring: 'south' },
   { id: 'c2', title: L('MRI and CT systems, six teaching hospitals', 'أجهزة رنين ومفراس لستة مستشفيات تعليمية'), ministry: 'moh', cause: L('Unit prices 42% above comparable contracts', 'أسعار الوحدات أعلى بنسبة 42% من العقود المماثلة'), v: 64.2, tender: 'MOH-2026-T-1162', ring: 'imaging' },
   { id: 'c3', title: L('Maintenance dredging, Umm Qasr', 'حفر وصيانة قناة أم قصر'), ministry: 'mot', cause: L('Fourth consecutive direct award to one contractor', 'رابع دعوة مباشرة على التوالي للمقاول نفسه'), v: 41, tender: 'MOT-2026-D-0214' },
-  { id: 'c4', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', cause: L('Fourth variation order approved on 4 Sep', 'أُقرّ أمر التغيير الرابع في 4 أيلول'), v: 37, tender: 'MOCH-2025-C-0731' },
+  { id: 'c4', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', cause: L('Variation order 4 (4 Sep) took amendments to 31%; the 20% threshold was crossed at order 3 (Mar)', 'رفع أمر التغيير الرابع (4 أيلول) التعديلات إلى 31%، وتجاوزت حدّ 20% عند الأمر الثالث (آذار)'), v: 37, tender: 'MOCH-2025-C-0731' },
   { id: 'c5', title: L('School furniture and supplies', 'الأثاث واللوازم المدرسية'), ministry: 'moed', cause: L('Supplies for other directorates moved to three open tenders', 'نُقلت مشتريات اللوازم لمديريات أخرى إلى ثلاث مناقصات عامة'), v: -14 },
   { id: 'c6', title: L('University construction programme', 'برنامج الأبنية الجامعية'), ministry: 'mohe', cause: L('Two flagged awards cancelled and re-tendered', 'أُلغيت إحالتان عليهما مؤشرات وأُعيد إعلان المناقصتين'), v: -8 },
 ];
@@ -276,7 +276,7 @@ export const PARTIAL_NAMES = (() => {
 
 /* ───────────────────────── Weekly brief ─────────────────────────
  * What the brief in Analytics and the printed brief both say, so the two cannot disagree. Figures are drawn
- * at 10:45 on 9 December; a decision the officer takes today is stated with its own time. */
+ * at 10:48 on 9 December, the time on the app's clock; a decision the officer takes today is stated with its own time. */
 
 type Rulings = Partial<Record<string, Ruling>>;
 /** Estimated overpayment on the Basra recommendation: the recommended bid against the model benchmark. */
@@ -338,18 +338,8 @@ export type BriefDecision = {
 const owner = (caseId: string, role: string) => `${REGISTER.find((c) => c.id === caseId)?.owner ?? ''}${L(', ', '، ')}${role}`;
 const ROLE = { duty: L('duty officer', 'الموظف المناوب'), officer: L('case officer', 'موظف الملف') };
 const HOLD = APPROVALS[0].options?.find((o) => o.rec);
+/** Cases with a decision due, soonest first. A decision is due when the objection period closes, the last day it can still change the award. */
 export const BRIEF_DECISIONS: BriefDecision[] = [
-  {
-    caseId: HERO.caseId, view: 'decisions', tender: HERO_ID, ministry: 'moe', approval: 'pause',
-    title: L('Hold the signature on Basra North substations', 'التريّث في توقيع عقد محطات شمال البصرة'),
-    subject: L('Basra North substations', 'محطات شمال البصرة'),
-    actions: L('3 proposed actions: hold, committee letter, referral', '3 إجراءات مقترحة: التريّث، وكتاب إلى اللجنة، وإحالة'),
-    basis: L(`IQD 186.4 bn recommended · estimated overpayment IQD ${HERO_OVERPAY} bn`, `186.4 مليار د.ع موصى بإحالتها · زيادة تقديرية في السعر ${HERO_OVERPAY} مليار د.ع`),
-    ask: L('Approve a hold on the 13 Dec signature', 'الموافقة على التريّث في توقيع 13 كانون الأول'),
-    rec: HOLD ? `${HOLD.k} · ${HOLD.name}` : '',
-    owner: owner(HERO.caseId, ROLE.duty),
-    due: L('12 Dec', '12 كانون الأول'),
-  },
   {
     caseId: 'IQ-2026-0409', tender: 'MOH-2026-T-1162', ministry: 'moh',
     title: tr('Re-benchmark imaging prices before signature'),
@@ -357,7 +347,18 @@ export const BRIEF_DECISIONS: BriefDecision[] = [
     ask: L('Decide whether to sign at the bid prices', 'البتّ في التوقيع بالأسعار المقدَّمة'),
     rec: L('Re-benchmark, then negotiate the price', 'إعادة مقارنة الأسعار ثم التفاوض عليها'),
     owner: owner('IQ-2026-0409', ROLE.officer),
-    due: L('15 Dec', '15 كانون الأول'),
+    due: L('11 Dec', '11 كانون الأول'),
+  },
+  {
+    caseId: HERO.caseId, view: 'decisions', tender: HERO_ID, ministry: 'moe', approval: 'pause',
+    title: L('Hold the signature on Basra North substations', 'التريّث في توقيع عقد محطات شمال البصرة'),
+    subject: L('Basra North substations', 'محطات شمال البصرة'),
+    actions: L('3 proposed actions: hold, committee letter, referral', '3 إجراءات مقترحة: التريّث، وكتاب إلى اللجنة، ورفع إلى هيئة النزاهة'),
+    basis: L(`IQD 186.4 bn recommended · estimated overpayment IQD ${HERO_OVERPAY} bn`, `186.4 مليار د.ع موصى بإحالتها · زيادة تقديرية في السعر ${HERO_OVERPAY} مليار د.ع`),
+    ask: L('Approve a hold on the 13 Dec signature', 'الموافقة على التريّث في توقيع 13 كانون الأول'),
+    rec: HOLD ? `${HOLD.k} · ${HOLD.name}` : '',
+    owner: owner(HERO.caseId, ROLE.duty),
+    due: L('12 Dec', '12 كانون الأول'),
   },
   {
     caseId: 'IQ-2026-0358', tender: 'MOED-2026-P-2209', ministry: 'moed',
@@ -405,8 +406,8 @@ export function weekMoves(s: { rulings: Rulings; holds: Partial<Record<string, H
   ];
 }
 
-/** The figures are drawn at 10:45. A decision taken today moves the stamp to that decision's time. */
-const DRAWN = baghdad(12, 9, 10, 45);
+/** The figures are drawn at 10:48, the app's clock. A decision taken today moves the stamp to that decision's time. */
+const DRAWN = baghdad(12, 9, 10, 48);
 export function briefAsOf(s: { rulings: Rulings; holds: Partial<Record<string, Hold>> }): string {
   const times = [...Object.values(s.rulings), ...Object.values(s.holds)].map((x) => x?.at ?? 0);
   return stamp(Math.max(DRAWN, ...times));

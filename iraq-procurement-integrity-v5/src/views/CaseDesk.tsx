@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, CalendarClock, Check, ChevronDown, Download, Flag, Gavel, Info, ListChecks, ListFilter, PenLine, Radar, RotateCcw, Scale, ScanText, ShieldCheck, Undo2, UserCheck, Waypoints, Workflow, Wrench, X } from 'lucide-react';
+import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, PageHead, Panel, Photo, Score, SevChip, SimTag, tabKeys, useNow, type AiKind } from '../components/ui';
 import { ACTIVE_STAGE, AGENTS, APPROVALS, CASE_STAGE, decidedTitle, MEDIAN_DAYS_TO_RESOLVE, OPEN_CASES, outcomeOf, PIPELINE_DAYS, REGISTER, RESOLVED_YTD, RUN_LEAD_MIN, STAGE_COUNTS, STAGES, stepMinute, STEPS, type Approval } from '../data/cases';
+import { BRIEF_DECISIONS } from '../data/analytics';
 import { indicatorById } from '../data/indicators';
 import { ministryById } from '../data/ministries';
 import { HERO, nextStep, tenderById } from '../data/tenders';
 import { saveCsv } from '../lib/export';
-import { arCount, baghdadTime, countdown, dayMonth, daysLong, daysShort, iqd, SEV_LABEL, sevOf, stamp } from '../lib/format';
+import { arCount, baghdadTime, countdown, dayMonth, daysLong, daysShort, fmtPct, iqd, SEV_LABEL, sevOf, stamp } from '../lib/format';
 import { AR, tr } from '../lib/i18n';
 import { DEMO_START } from '../lib/now';
 import { OFFICER, useSession, type LogEntry, type Ruling, type Verdict } from '../lib/session';
@@ -19,7 +21,7 @@ const STEP_ICON: Record<string, typeof Workflow> = Object.fromEntries(AGENTS.map
 type Case = (typeof REGISTER)[number];
 
 const pendingLine = (n: number, d: string) =>
-  AR ? `${arCount(n, 'قرار واحد', 'قراران', 'قرارات', 'قراراً')} بانتظار الموافقة. أقرب موعد خلال ${d}.` : `${n} ${n === 1 ? 'decision' : 'decisions'} pending. Nearest deadline in ${d}.`;
+  AR ? `${arCount(n, 'قرار واحد', 'قراران', 'قرارات', 'قراراً')} بانتظارك على ملف واحد. أقرب موعد خلال ${d}.` : `${n} ${n === 1 ? 'decision' : 'decisions'} waiting for you on 1 case, due in ${d}.`;
 const waiting = (n: number) =>
   n === 0 ? tr('All decisions taken') : AR ? `بانتظار ${arCount(n, 'قرار واحد', 'قرارين', 'قرارات', 'قراراً')}` : `Waiting on ${n} ${n === 1 ? 'decision' : 'decisions'}`;
 
@@ -54,6 +56,9 @@ export function CaseDesk({
   const asked = requested.map((tid) => tenderById(tid)).filter((t) => !!t);
   const rows = REGISTER.filter((r) => only == null || tileOf(r) === only);
   const shownAsked = only == null || only === 0 ? asked : [];
+  const tip = useChartTip();
+  const openNow = pipe.reduce((a, s) => a + s.n, 0);
+  const inSample = (i: number) => REGISTER.filter((r) => tileOf(r) === i).length + (i === 0 ? asked.length : 0);
 
   return (
     <div className="view cases">
@@ -68,7 +73,24 @@ export function CaseDesk({
         <ol className="cd-pipe" aria-label={tr('Cases by stage')}>
           {pipe.map((s, i) => (
             <li key={s.label}>
-              <button className={`panel cd-tile ${only === i ? 'on' : ''}`} aria-pressed={only === i} onClick={() => setOnly(only === i ? null : i)} title={tr('Show this stage in the queue')}>
+              <button
+                className={`panel cd-tile ${only === i ? 'on' : ''}`}
+                aria-pressed={only === i}
+                {...markProps<HTMLButtonElement>(
+                  tip,
+                  () => (
+                    <>
+                      <b>{s.label}</b>
+                      <TipRow color="var(--gold)" label={tr('Open cases at this stage')} value={<bdi className="num">{s.n}</bdi>} on />
+                      <TipRow label={tr('Share of open cases')} value={<bdi className="num">{fmtPct(s.n / openNow)}</bdi>} />
+                      <TipRow label={tr('Median time in stage')} value={daysLong(PIPELINE_DAYS[i])} />
+                      <TipRow label={tr('In this sample')} value={<bdi className="num">{inSample(i)}</bdi>} />
+                      <div className="tip-act">{only === i ? tr('Select to show every stage') : tr('Select to show this stage in the queue')}</div>
+                    </>
+                  ),
+                  { place: 'beside', onSelect: () => setOnly(only === i ? null : i) },
+                )}
+              >
                 <span className="cd-pipe-top">{s.label}</span>
                 <b className="num">{s.n}</b>
                 <span className="cd-pipe-note">{s.note}</span>
@@ -79,12 +101,23 @@ export function CaseDesk({
             </li>
           ))}
           {/* closed cases are a total, not a stage of the queue */}
-          <li className="cd-tile done">
+          <li
+            className="cd-tile done"
+            {...markProps<HTMLLIElement>(tip, () => (
+              <>
+                <b>{tr('Resolved in 2026')}</b>
+                <TipRow label={tr('Cases closed')} value={<bdi className="num">{RESOLVED_YTD}</bdi>} />
+                <TipRow label={tr('Median from detection to close')} value={daysLong(MEDIAN_DAYS_TO_RESOLVE)} />
+                <div className="tip-hint">{tr('A total beside the stages; closed cases are not in the queue')}</div>
+              </>
+            ), { place: 'beside' })}
+          >
             <span className="cd-pipe-top">{tr('Resolved in 2026')}</span>
             <b className="num">{RESOLVED_YTD}</b>
             <span className="cd-pipe-note">{tr('median {d} from detection', { d: daysShort(MEDIAN_DAYS_TO_RESOLVE) })}</span>
           </li>
         </ol>
+        {tip.el}
       </PageHead>
 
       <div className="cd-body fit-grow">
@@ -127,7 +160,15 @@ export function CaseDesk({
                 </button>
               </li>
             ))}
-            {rows.length + shownAsked.length === 0 && <li className="cq-none">{tr('No sample case is at this stage. The queue shows {a} of {b} open cases.', { a: REGISTER.length + asked.length, b: OPEN_CASES + asked.length })}</li>}
+            {rows.length + shownAsked.length === 0 && only != null && (
+              <li className="cq-none">
+                <b>{tr('None of the {n} cases at this stage is in the sample', { n: pipe[only].n })}</b>
+                <span>{only === 0 ? tr('A tender sent for review from the worklist or a tender file joins this stage and shows here.') : tr('The queue shows {a} of {b} open cases.', { a: REGISTER.length + asked.length, b: OPEN_CASES + asked.length })}</span>
+                <button className="btn sm" onClick={() => setOnly(null)}>
+                  {tr('Show all')}
+                </button>
+              </li>
+            )}
             {rows.map((r) => (
               <li key={r.id}>
                 <button className={r.id === c.id ? 'on' : ''} aria-pressed={r.id === c.id} onClick={() => onCase(r.id)}>
@@ -140,6 +181,7 @@ export function CaseDesk({
                     <span className="cq-tags">
                       <span className={`chip ${r.referred || (r.id === HERO.caseId && referred) ? 'blue' : ''}`}>{stageOf(r)}</span>
                       {r.id === HERO.caseId && pending.length > 0 && <span className="chip warn">{tr('{n} to decide', { n: pending.length })}</span>}
+                      {r.id !== HERO.caseId && BRIEF_DECISIONS.some((d) => d.caseId === r.id) && <span className="chip">{tr('Decision due')}</span>}
                     </span>
                   </span>
                   <span className={`cq-due ${r.urgent ? 'bad' : ''}`}>
@@ -241,6 +283,9 @@ function HeroCase({
     })
     .filter((x) => !!x);
   const withdrawn = log.filter((e) => e.act === 'withdrawn').length;
+  /* a decision sent back for revision issued nothing, so it is not in force */
+  const inForce = decided.filter((a) => rulings[a.id]!.verdict === 'approved').length;
+  const sentBack = decided.length - inForce;
   /* the record as rows, for the screen and for the file an auditor takes away */
   const record = [
     ...STEPS.map((x) => ({ at: stepAt(x.t), who: x.agent, role: tr('Agent'), what: x.title, detail: x.body, note: '' })),
@@ -399,7 +444,7 @@ function HeroCase({
             className="cd-run"
             serif
             title={tr('Audit trail')}
-            sub={`${tr('{d} · {a} agent steps · {b} of {c} decisions in force', { d: stamp(DEMO_START).split(/[,،]/)[0], a: STEPS.length, b: decided.length, c: APPROVALS.length })}${withdrawn ? ` · ${tr('{n} withdrawn', { n: withdrawn })}` : ''}`}
+            sub={`${tr('{d} · {a} agent steps · {b} of {c} decisions in force', { d: stamp(DEMO_START).split(/[,،]/)[0], a: STEPS.length, b: inForce, c: APPROVALS.length })}${sentBack ? ` · ${tr('{n} sent back', { n: sentBack })}` : ''}${withdrawn ? ` · ${tr('{n} withdrawn', { n: withdrawn })}` : ''}`}
             right={
               <>
                 <SimTag label={tr('Scripted run')} />
@@ -420,7 +465,7 @@ function HeroCase({
               </>
             }
           >
-            <ol className="run-list dated scroll-cue">
+            <ol className="run-list dated scroll-cue" tabIndex={0} aria-label={tr('Audit trail')}>
               {STEPS.map((x) => {
                 const I = STEP_ICON[x.agent] ?? Workflow;
                 return (
@@ -498,6 +543,8 @@ function HeroCase({
 function SampleCase({ c, onOpenFile, onOpenHero }: { c: Case; onOpenFile: (tenderId: string) => void; onOpenHero: () => void }) {
   const t = tenderById(c.tender);
   const opened = DEMO_START - c.age * 86400000;
+  /* the decision the weekly brief lists for this case, which its own officer takes */
+  const ask = BRIEF_DECISIONS.find((d) => d.caseId === c.id && !d.approval);
   return (
     <>
       <CaseHead c={c}>
@@ -526,6 +573,35 @@ function SampleCase({ c, onOpenFile, onOpenHero }: { c: Case; onOpenFile: (tende
           <b className={c.urgent ? 'bad' : ''}>{c.due}</b>
         </div>
       </section>
+      {ask && (
+        <section className="panel cd-ask">
+          <header className="ph">
+            <Gavel size={15} />
+            <h3 className="serif">{tr('Decision due')}</h3>
+            <span className="sp" />
+            <span className="chip warn">{tr('Due {d}', { d: ask.due })}</span>
+          </header>
+          <b className="cd-ask-title">{ask.title}</b>
+          <dl>
+            <div>
+              <dt>{tr('Asked')}</dt>
+              <dd>{ask.ask}</dd>
+            </div>
+            <div>
+              <dt>{tr('Recommended')}</dt>
+              <dd>{ask.rec}</dd>
+            </div>
+            <div>
+              <dt>{tr('Basis')}</dt>
+              <dd>{ask.basis}</dd>
+            </div>
+            <div>
+              <dt>{tr('Owner')}</dt>
+              <dd>{ask.owner}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
       {t && (
         <section className="panel cd-why">
           <header className="ph">
@@ -741,6 +817,14 @@ function DecisionCard({
             <textarea
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              ref={(el) => {
+                // the confirmation replaces the choice: bring it into view with the note ready
+                if (el && !el.dataset.seen) {
+                  el.dataset.seen = '1';
+                  el.closest('.dec-note')?.scrollIntoView({ block: 'nearest' });
+                  el.focus({ preventScroll: true });
+                }
+              }}
               rows={3}
               placeholder={ok ? (chosen?.instead && !chosen.note ? tr('State why this option is taken in place of the recommended one') : undefined) : tr('What should be revised before this comes back')}
             />

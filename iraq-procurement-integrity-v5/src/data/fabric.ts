@@ -1,4 +1,6 @@
+import { arCount } from '../lib/format';
 import { L } from '../lib/i18n';
+import { CONTRACTS, PAY_ROWS } from './contracts';
 import { INDICATORS } from './indicators';
 
 /** How the platform would be built. Volumes are synthetic; the Google Cloud mapping is the proposed production path. */
@@ -10,6 +12,12 @@ export const PIPELINE: { n: string; name: string; what: string; metric: string; 
   { n: '05', name: L('Score', 'التقييم'), what: L('Indicators from rules, statistics, models and graph patterns are combined into one explained score', 'مؤشرات من القواعد والإحصاء والنماذج وأنماط الشبكة تُجمع في درجة واحدة مفسَّرة'), metric: L('2,140 tenders scored / 30 d', '2,140 مناقصة مقيَّمة / 30 يوماً'), gcp: 'BigQuery ML · Contribution analysis' },
   { n: '06', name: L('Reason and act', 'التحليل والإجراء'), what: L('Agents assemble the case and draft the paperwork; an officer approves every action', 'الوكلاء الآليون يجمعون الملف ويصوغون المخاطبات، والموظف المختص يوافق على كل إجراء'), metric: L('6 agents · 14 tools', '6 وكلاء آليين · 14 أداة'), gcp: 'Gemini · Agent Development Kit · Agent Runtime' },
 ];
+
+/** The payment sample, counted from the records the Contracts pages show, so the two can never disagree. */
+const PAY_SCOPE = L(
+  `${PAY_ROWS.length} sample payment requests and ${CONTRACTS.length} sample contracts, authored`,
+  `${arCount(PAY_ROWS.length, 'معاملة صرف واحدة', 'معاملتا صرف', 'معاملات صرف', 'معاملة صرف')} و${arCount(CONTRACTS.length, 'عقد واحد', 'عقدان', 'عقود', 'عقداً')} في العيّنة، موضوعة يدوياً`,
+);
 
 /** how far along each production path is on Google Cloud, as read in December 2026 */
 export const AVAIL = { ga: L('Available', 'متاح'), preview: L('Preview', 'معاينة'), custom: L('Custom build', 'بناء خاص') };
@@ -24,7 +32,7 @@ export const LEDGER: { cap: string; here: string; live: boolean; path: string; a
   { cap: L('Risk scores and drivers', 'درجات الخطورة وأسبابها'), here: L('Authored figures, not model output', 'أرقام موضوعة يدوياً لا ناتج نماذج'), live: false, path: L('BigQuery ML, with its own explanations', 'BigQuery ML مع تفسيراته'), avail: 'ga' },
   { cap: L('Change analysis', 'تحليل التغيّر'), here: L('Authored breakdown of the sample figures', 'تفصيل موضوع يدوياً للأرقام النموذجية'), live: false, path: 'BigQuery contribution analysis', avail: 'ga' },
   { cap: L('Scenario simulation', 'محاكاة السيناريوهات'), here: L('Illustrative model computed in the browser', 'نموذج توضيحي يُحسب داخل المتصفح'), live: true, path: L('Custom model · Cloud Run', 'نموذج خاص · Cloud Run'), avail: 'custom' },
-  { cap: L('Payment screening', 'تدقيق معاملات الصرف'), here: L('Nine sample requests and four sample contracts, authored', 'تسع معاملات وأربعة عقود نموذجية موضوعة يدوياً'), live: false, path: 'BigQuery · Earth Engine', avail: 'custom' },
+  { cap: L('Payment screening', 'تدقيق معاملات الصرف'), here: PAY_SCOPE, live: false, path: 'BigQuery · Earth Engine', avail: 'custom' },
   { cap: L('Indicator thresholds', 'عتبات المؤشرات'), here: L('Illustrative back-test curve computed in the browser', 'منحنى اختبار توضيحي يُحسب داخل المتصفح'), live: true, path: 'Dataform · BigQuery', avail: 'ga' },
   { cap: L('Printed weekly brief', 'الموجز الأسبوعي المطبوع'), here: L('Laid out in the browser and printed by it', 'يُنسَّق داخل المتصفح ويُطبع منه'), live: true, path: 'Gemini · Cloud Run', avail: 'ga' },
   { cap: L('Assistant and agents', 'المساعد والوكلاء الآليون'), here: L('Scripted answers and a scripted run', 'إجابات وتشغيل معدّان مسبقاً'), live: false, path: 'Gemini · Agent Development Kit · Agent Runtime', avail: 'ga' },
@@ -84,7 +92,7 @@ export const HOSTING: { name: string; where: string; runs: string; limit: string
 export type RuleLink = 'worklist' | 'decisions' | 'file' | 'audit';
 export const GUARDRAILS: { title: string; text: string; go: RuleLink; action: string }[] = [
   { title: L('Review-only indicators', 'مؤشرات لأغراض المراجعة'), text: L('An indicator opens a review. Conclusions are reached by an officer.', 'المؤشر يفتح مراجعة، والاستنتاج يعود إلى الموظف المختص.'), go: 'worklist', action: L('Tenders under review', 'المناقصات قيد المراجعة') },
-  { title: L('Officer approval', 'موافقة الموظف المختص'), text: L('Agents read, compare and draft. Letters, holds and referrals require approval by a named officer.', 'الوكلاء الآليون يقرأون ويقارنون ويصوغون. الكتب والتريّث وإحالة الملفات تتطلب موافقة موظف مسمّى.'), go: 'decisions', action: L('Decisions on the Basra North case', 'قرارات ملف شمال البصرة') },
+  { title: L('Officer approval', 'موافقة الموظف المختص'), text: L('Agents read, compare and draft. Letters, holds and referrals require approval by a named officer.', 'الوكلاء الآليون يقرأون ويقارنون ويصوغون. الكتب والتريّث والرفع إلى هيئة النزاهة تتطلب موافقة موظف مسمّى.'), go: 'decisions', action: L('Decisions on the Basra North case', 'قرارات ملف شمال البصرة') },
   { title: L('Source traceability', 'الإسناد إلى المصدر'), text: L('Scores list their drivers. Answers cite the tender, clause or record they are based on.', 'الدرجات تُعرض مع أسبابها، والإجابات تذكر المناقصة أو الفقرة أو السجل الذي استندت إليه.'), go: 'file', action: L('Drivers and sources on a tender file', 'الأسباب والمصادر في ملف مناقصة') },
   { title: L('Audit trail', 'سجل التدقيق'), text: L('Every view, query and decision is logged.', 'كل اطلاع واستعلام وقرار يُدوَّن في سجل التدقيق.'), go: 'audit', action: L('Audit trail of the Basra North case', 'سجل التدقيق لملف شمال البصرة') },
 ];
@@ -157,8 +165,8 @@ export function gapsOf(ministry: string): { off: string[]; part: string[]; missi
  */
 export type RoleId = 'duty' | 'head' | 'ministry' | 'auditor' | 'committee';
 export const ROLES: { id: RoleId; name: string; who: string }[] = [
-  { id: 'duty', name: L('Duty officer', 'الموظف المناوب'), who: L('Works the queue, decides cases and approves referrals', 'يتابع قائمة العمل ويبتّ في الملفات ويوافق على إحالتها') },
-  { id: 'head', name: L('Head of oversight', 'رئيس جهة الرقابة'), who: L('Directs the officers and signs referrals to the Commission of Integrity', 'يدير الموظفين ويوقّع إحالة الملفات إلى هيئة النزاهة الاتحادية') },
+  { id: 'duty', name: L('Duty officer', 'الموظف المناوب'), who: L('Works the queue, decides cases and approves referrals', 'يتابع قائمة العمل ويبتّ في الملفات ويوافق على رفعها إلى هيئة النزاهة') },
+  { id: 'head', name: L('Head of oversight', 'رئيس جهة الرقابة'), who: L('Directs the officers and signs referrals to the Commission of Integrity', 'يدير الموظفين ويوقّع رفع الملفات إلى هيئة النزاهة الاتحادية') },
   { id: 'ministry', name: L('Ministry user', 'مستخدم الوزارة'), who: L('Answers queries on its own tenders', 'يجيب عن الاستيضاحات الخاصة بمناقصات وزارته') },
   { id: 'auditor', name: L('Auditor', 'المدقّق'), who: L('Reads everything and changes nothing', 'يطّلع على كل شيء ولا يغيّر شيئاً') },
   { id: 'committee', name: L('Methodology committee', 'لجنة المنهجية'), who: L('Owns the indicators and thresholds', 'مسؤولة عن المؤشرات والعتبات') },
@@ -167,8 +175,8 @@ const ALL = L('All ministries', 'كل الوزارات');
 export const PERMISSIONS: { cap: string; grants: (boolean | string)[] }[] = [
   { cap: L('Sees tenders and contracts of', 'يطّلع على مناقصات وعقود'), grants: [ALL, ALL, L('Own ministry only', 'وزارته فقط'), ALL, L('Indicator statistics only', 'إحصاءات المؤشرات فقط')] },
   { cap: L('Approves holds and letters to ministries', 'يوافق على التريّث ومخاطبة الوزارات'), grants: [true, true, false, false, false] },
-  { cap: L('Approves a referral', 'يوافق على إحالة الملف'), grants: [true, false, false, false, false] },
-  { cap: L('Signs a referral and sends it to the Commission of Integrity', 'يوقّع الإحالة ويرسلها إلى هيئة النزاهة الاتحادية'), grants: [false, true, false, false, false] },
+  { cap: L('Approves a referral', 'يوافق على رفع الملف إلى هيئة النزاهة'), grants: [true, false, false, false, false] },
+  { cap: L('Signs a referral and sends it to the Commission of Integrity', 'يوقّع رفع الملف ويرسله إلى هيئة النزاهة الاتحادية'), grants: [false, true, false, false, false] },
   { cap: L('Holds a payment', 'يقرّر التريّث بصرف معاملة'), grants: [true, true, false, false, false] },
   { cap: L('Proposes a threshold change', 'يقترح تغيير عتبة'), grants: [true, true, false, false, false] },
   { cap: L('Approves a threshold change', 'يصادق على تغيير عتبة'), grants: [false, false, false, false, true] },
@@ -177,7 +185,7 @@ export const PERMISSIONS: { cap: string; grants: (boolean | string)[] }[] = [
 /** Who sits on the committee that owns the thresholds. */
 export const COMMITTEE = L('A chair named by the oversight body, two senior auditors, a legal adviser and the lead analyst. It takes no part in case work.', 'رئيس تسمّيه جهة الرقابة، ومدقّقان أقدمان، ومستشار قانوني، وكبير المحلّلين. ولا تشارك في العمل على الملفات.');
 export const ROLE_RULES: string[] = [
-  L('A referral is approved by the duty officer and signed by the head of oversight. Only then is it sent to the Commission of Integrity.', 'يوافق الموظف المناوب على إحالة الملف، ويوقّعها رئيس جهة الرقابة، وبعدها فقط تُرسَل إلى هيئة النزاهة الاتحادية.'),
+  L('A referral is approved by the duty officer and signed by the head of oversight. Only then is it sent to the Commission of Integrity.', 'يوافق الموظف المناوب على رفع الملف، ويوقّعه رئيس جهة الرقابة، وبعدها فقط يُرسَل إلى هيئة النزاهة الاتحادية.'),
   L('Nobody approves their own proposal.', 'لا يصادق أحد على مقترح قدّمه بنفسه.'),
   L('An auditor reads every record and every log entry and can change none of them.', 'المدقّق يطّلع على كل سجل وكل قيد في سجل التدقيق ولا يستطيع تغيير أيٍّ منها.'),
   L('Illustrative. Accounts, roles and committee membership are set with the oversight body at deployment.', 'توضيحي. تُحدَّد الحسابات والأدوار وعضوية اللجنة مع جهة الرقابة عند التشغيل.'),
@@ -190,7 +198,7 @@ export const LEGAL = {
   issuer: L('Issued by the Ministry of Planning', 'صادرة عن وزارة التخطيط'),
   points: [
     L('The procurement terms used on screen follow the wording of the Instructions.', 'مصطلحات التعاقد المستخدمة على الشاشة تتبع صياغة التعليمات.'),
-    L('The article relied on for each kind of action (a hold on signature, a letter to a ministry, a referral, a hold on payment) is set with the legal department at deployment and printed on the document that action issues.', 'المادة التي يستند إليها كل نوع من الإجراءات (التريّث بالتوقيع، مخاطبة الوزارة، إحالة الملف، التريّث بالصرف) تُحدَّد مع الدائرة القانونية عند التشغيل وتُثبَّت في الكتاب الصادر بذلك الإجراء.'),
+    L('The article relied on for each kind of action (a hold on signature, a letter to a ministry, a referral, a hold on payment) is set with the legal department at deployment and printed on the document that action issues.', 'المادة التي يستند إليها كل نوع من الإجراءات (التريّث بالتوقيع، مخاطبة الوزارة، الرفع إلى هيئة النزاهة، التريّث بالصرف) تُحدَّد مع الدائرة القانونية عند التشغيل وتُثبَّت في الكتاب الصادر بذلك الإجراء.'),
     L('No article numbers are shown in this demonstration.', 'لا تُعرض أرقام مواد في هذا العرض التجريبي.'),
   ],
 };
@@ -198,17 +206,22 @@ export const LEGAL = {
 /**
  * A sample of the access log: who opened or exported the records of one tender on one day. Initials only.
  * Every view, export and decision is logged in the same way.
+ *
+ * The day agrees with the case's audit trail (cases.ts, run start RUN_LEAD_MIN before the 10:48 clock): the award
+ * recommendation and its evaluation report arrive at 10:10, the case opens at 10:12 and the price comparison is done
+ * at 10:19. Every entry is at or before 10:48 and after the record it opens exists.
  */
 export const ACCESS_LOG: { tender: string; day: string; rows: { at: string; who: string; role: RoleId; act: 'view' | 'export'; what: string }[] } = {
   tender: 'MOE-2026-T-0417',
   day: L('9 Dec 2026', '9 كانون الأول 2026'),
   rows: [
+    // the tender was already on the worklist at 71 on tender-stage indicators
     { at: '08:12', who: L('R. A.', 'ر. ع.'), role: 'duty', act: 'view', what: L('Tender file', 'ملف المناقصة') },
-    { at: '08:40', who: L('R. A.', 'ر. ع.'), role: 'duty', act: 'export', what: L('Evaluation report, PDF', 'محضر التحليل، PDF') },
-    { at: '10:05', who: L('H. M.', 'ح. م.'), role: 'head', act: 'view', what: L('Case summary', 'خلاصة الملف') },
-    { at: '11:32', who: L('S. K.', 'س. ك.'), role: 'ministry', act: 'view', what: L('Query on its tender', 'الاستيضاح الخاص بمناقصة وزارته') },
-    { at: '13:47', who: L('A. N.', 'ع. ن.'), role: 'auditor', act: 'view', what: L('Audit log of the case', 'سجل التدقيق للملف') },
-    { at: '15:20', who: L('R. A.', 'ر. ع.'), role: 'duty', act: 'export', what: L('Bid comparison, spreadsheet', 'جدول مقارنة العطاءات') },
+    { at: '10:14', who: L('R. A.', 'ر. ع.'), role: 'duty', act: 'export', what: L('Evaluation report, PDF', 'محضر التحليل، PDF') },
+    { at: '10:22', who: L('H. M.', 'ح. م.'), role: 'head', act: 'view', what: L('Case summary', 'خلاصة الملف') },
+    { at: '10:27', who: L('S. K.', 'س. ك.'), role: 'ministry', act: 'view', what: L('Award recommendation on its tender', 'التوصية بالإحالة على مناقصة وزارته') },
+    { at: '10:36', who: L('A. N.', 'ع. ن.'), role: 'auditor', act: 'view', what: L('Audit log of the case', 'سجل التدقيق للملف') },
+    { at: '10:44', who: L('R. A.', 'ر. ع.'), role: 'duty', act: 'export', what: L('Bid comparison, spreadsheet', 'جدول مقارنة العطاءات') },
   ],
 };
 export const ACCESS_ACT = { view: L('Viewed', 'اطّلاع'), export: L('Exported', 'تصدير') };

@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpRight, CornerDownLeft, Send, Sparkles, X } from 'lucide-react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type WheelEvent } from 'react';
+import { ArrowUpRight, CornerDownLeft, Info, Send, Sparkles, X } from 'lucide-react';
 import type { Query, Route } from '../App';
 import { answer, chipOf, chipTurn, SUGGESTIONS, whyTurn, type ChipId, type Cite, type Ctx, type Turn } from '../data/assistant';
 import { HERO_ID, tenderById } from '../data/tenders';
@@ -31,7 +31,7 @@ function Text({ text, ar }: { text: string; ar: boolean }) {
  * scripted in this build; the layout is what a grounded answer would use.
  */
 export function Assistant({
-  route, onClose, onOpenFile, onOpenNetwork, onOpenTenders, onOpenCase, onOpenContract, onOpenRequest, onOpenSupplier, onOpenMethod,
+  route, onClose, onOpenFile, onOpenNetwork, onOpenTenders, onOpenCase, onOpenContract, onOpenRequest, onOpenSupplier, onOpenMethod, onOpenAnalytics,
 }: {
   route: Route;
   onClose: () => void;
@@ -43,6 +43,8 @@ export function Assistant({
   onOpenRequest: (id: string) => void;
   onOpenSupplier: (id: string) => void;
   onOpenMethod: (view?: 'data' | 'architecture') => void;
+  /** the ministry scorecard, with a ministry selected; without it the address is set and the app follows it */
+  onOpenAnalytics?: (ministry?: string) => void;
 }) {
   const focus = route.tab === 'tender' && route.id ? (tenderById(route.id) ?? null) : null;
   const { rulings, holds } = useSession();
@@ -119,11 +121,24 @@ export function Assistant({
     else if (to.kind === 'request') onOpenRequest(to.id);
     else if (to.kind === 'supplier') onOpenSupplier(to.id);
     else if (to.kind === 'method') onOpenMethod(to.view);
-    else onOpenTenders(to.scope);
+    else if (to.kind === 'analytics') {
+      if (onOpenAnalytics) onOpenAnalytics(to.ministry);
+      else window.location.hash = to.ministry ? `#analytics?m=${to.ministry}` : '#analytics';
+    } else onOpenTenders(to.scope);
     // where the panel covers the page, it steps aside for the record
     if (window.innerWidth < 900) onClose();
   };
   const asked = (id: ChipId) => turns.some((t) => t.chip === id);
+  const left = SUGGESTIONS.filter((s) => !asked(s.id));
+  // after the first question the suggestions fold into one row, so the answer keeps the room
+  const folded = said.length > 0;
+  const [about, setAbout] = useState(false);
+  // the folded row scrolls sideways; a mouse wheel moves it too
+  const sideways = (e: WheelEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    el.scrollLeft += AR ? -e.deltaY : e.deltaY;
+  };
 
   return (
     <div className="drawer ask" role="dialog" aria-modal="false" aria-label={tr('Assistant')} ref={box}>
@@ -206,14 +221,38 @@ export function Assistant({
         })}
       </div>
       <div className="drawer-foot">
-        <div className="suggest">
-          {SUGGESTIONS.filter((s) => !asked(s.id)).map((s) => (
-            <button key={s.id} onClick={() => add(chipTurn(s.id, ctx), s.id)}>
-              {s.label}
-            </button>
+        {left.length > 0 &&
+          (folded ? (
+            <div className="suggest folded">
+              <span className="suggest-k" aria-hidden="true">
+                {tr('Suggested')}
+              </span>
+              <div className="suggest-row" role="group" aria-label={tr('Suggested questions')} tabIndex={0} onWheel={sideways}>
+                {left.map((s) => (
+                  <button key={s.id} onClick={() => add(chipTurn(s.id, ctx), s.id)}>
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="suggest" role="group" aria-label={tr('Suggested questions')}>
+              {left.map((s) => (
+                <button key={s.id} onClick={() => add(chipTurn(s.id, ctx), s.id)}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
           ))}
+        <div className="ask-scope">
+          <button type="button" className="ask-about" aria-expanded={about} aria-controls="ask-about" onClick={() => setAbout((a) => !a)}>
+            <Info size={12} />
+            <span>{tr('Answers cite the sample records and take no action')}</span>
+          </button>
+          <p id="ask-about" hidden={!about}>
+            {tr('Answers draw on the tender files, supplier records and cases in this demonstration, and cite them. The assistant cannot issue a hold, a letter or a referral.')}
+          </p>
         </div>
-        <p className="ask-scope">{tr('Answers draw on the tender files, supplier records and cases in this demonstration, and cite them. The assistant cannot issue a hold, a letter or a referral.')}</p>
         <form className="ask-input" onSubmit={send}>
           <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('Ask a question, or type a reference or a company')} aria-label={tr('Question')} dir="auto" />
           <button className="send" type="submit" aria-label={tr('Send')} disabled={!text.trim()}>

@@ -134,10 +134,15 @@ export const MATCH = {
     { item: L('PVC main line', 'الخط الرئيس PVC'), unit: L('km', 'كم'), contract: 64, invoiced: 51, certified: 51, seen: null as number | null },
     { item: L('Control panels', 'لوحات السيطرة'), unit: L('units', 'وحدة'), contract: 18, invoiced: 14, certified: 14, seen: null as number | null },
   ],
-  /** why the contract's certified share differs from the shares in this table */
+  /** why the contract's certified share differs from the shares in this table: the four lines are 86% of the value, at about 79% each, and the rest is at 0, so 0.86 × 0.79 = 68% */
   byValue: LP(
-    'By quantity, the four lines are certified at 78% to 80%. The contract also covers land preparation, commissioning and training, which are not started, so certified progress across the whole contract value is 68%.',
-    'بحسب الكمية، أُيّد إنجاز الفقرات الأربع بنسب بين 78% و80%. ويشمل العقد كذلك تهيئة الأرض والتشغيل والتدريب، ولم يبدأ أيٌّ منها، لذا فالإنجاز المؤيَّد من قيمة العقد كلها 68%.',
+    'By quantity, the four lines are certified at 78% to 80%. They make up 86% of the contract value. Land preparation, commissioning and training make up the other 14% and have not started, so certified progress across the whole contract value is 68%.',
+    'بحسب الكمية، أُيّد إنجاز الفقرات الأربع بنسب بين 78% و80%، وهي تمثّل 86% من قيمة العقد. أما تهيئة الأرض والتشغيل والتدريب فتمثّل 14% الباقية ولم يبدأ أيٌّ منها، لذا فالإنجاز المؤيَّد من قيمة العقد كلها 68%.',
+  ),
+  /** the same, said under the progress bars */
+  certNote: LP(
+    'Certified 68% is weighted by value across the whole contract. The four lines in the quantity check below, 86% of the value, stand at 78% to 80%; the other 14% has not started.',
+    'الإنجاز المؤيَّد 68% موزون بالقيمة على العقد كله. الفقرات الأربع في تدقيق الكميات أدناه، وهي 86% من القيمة، أُيّدت بنسب بين 78% و80%، أما 14% الباقية فلم تبدأ.',
   ),
   checks: [
     { ok: true, text: L('Invoice number not used before', 'رقم القائمة التجارية غير مستخدم سابقاً') },
@@ -145,6 +150,16 @@ export const MATCH = {
     { ok: false, text: L('Invoiced quantity exceeds certified quantity on 1 line', 'الكمية في القائمة التجارية تزيد على الكمية المؤيَّدة في فقرة واحدة') },
     { ok: false, text: L('Certified quantities are not supported by imagery on 2 lines', 'الكميات المؤيَّدة لا تسندها الصور الفضائية في فقرتين') },
   ],
+};
+
+/** The imagery the quantity check rests on, set against the certificate it is read with: 10 Nov against 1 Dec. */
+export const IMAGERY_AGE = {
+  imagery: L('10 Nov 2026', '10 تشرين الثاني 2026'),
+  certificate: L('1 Dec 2026', '1 كانون الأول 2026'),
+  resolution: 10, // metres per pixel
+  days: 21,
+  /** what a newer pass is asked for: a demonstration action */
+  ask: L('A pass at 0.5 m or finer over the site', 'مرور بدقة 0.5 م أو أفضل فوق الموقع'),
 };
 
 /* ───────────────────────── Contracts in delivery ───────────────────────── */

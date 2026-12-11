@@ -27,15 +27,28 @@
 .tn-stage:hover {
   border-color: var(--line-2);
 }
-/* the stage that matters most is tinted; only the stage that is filtering the list is outlined */
-.tn-stage.is-key {
-  background: linear-gradient(180deg, rgb(var(--key-a) / 0.55), rgb(var(--key-b) / 0.6));
-}
+/* gold fills only the stage that is filtering the list; the stage that matters most carries a small gold dot */
 .tn-stage.on {
   border-color: var(--gold-hi);
+  background: linear-gradient(180deg, rgb(var(--key-a) / 0.55), rgb(var(--key-b) / 0.6));
   box-shadow:
     inset 0 0 0 1px var(--gold-hi),
     0 24px 60px -36px rgb(var(--gold-c) / 0.5);
+}
+.tn-key {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: var(--gold-hi);
+  box-shadow: 0 0 0 3px rgb(var(--gold-c) / 0.18);
+}
+.tn-stage:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
 }
 .tn-stage-on {
   display: none;
@@ -67,7 +80,7 @@
   font-size: var(--fs-13);
   color: var(--text-2);
 }
-.tn-stage.is-key .tn-stage-label {
+.tn-stage.on .tn-stage-label {
   color: var(--gold-hi);
 }
 .tn-can {
@@ -82,10 +95,6 @@
   color: var(--text);
   background: rgb(var(--tint) / 0.07);
   white-space: nowrap;
-}
-.tn-stage.is-key .tn-can {
-  color: var(--gold-hi);
-  background: rgb(var(--gold-c) / 0.18);
 }
 .tn-stage-figs {
   display: flex;
@@ -118,7 +127,7 @@
   animation: grow 0.4s var(--ease) both;
   transform-origin: 0 50%;
 }
-.tn-stage.is-key .tn-stage-bar i {
+.tn-stage.on .tn-stage-bar i {
   background: var(--gold);
 }
 [dir='rtl'] .tn-stage-bar i {
@@ -178,6 +187,36 @@
 }
 .tn-search input::placeholder {
   color: var(--text-3);
+}
+.tn-search {
+  cursor: text;
+}
+.tn-search > svg {
+  flex: none;
+}
+/* the way to empty the box, once there is something in it */
+.tn-clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: -6px;
+  border-radius: 50%;
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.08);
+  cursor: pointer;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.tn-clear:hover {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.16);
+}
+.tn-clear:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 1px;
 }
 .tn-filters {
   display: flex;
@@ -489,9 +528,16 @@
 .tn-pick:focus-within {
   border-color: var(--line-gold);
 }
+.tn-pick {
+  position: relative;
+  padding-inline: 12px 10px;
+}
+/* every drop-down draws its own chevron at the end of its box, so all of them look and line up alike */
 .tn-pick select {
   max-width: 168px;
   height: 100%;
+  padding-inline: 0 22px;
+  margin-inline-end: -22px;
   font: inherit;
   font-size: var(--fs-13);
   color: var(--text);
@@ -499,6 +545,17 @@
   border: 0;
   outline: 0;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+.tn-pick-chev {
+  flex: none;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.tn-pick:hover .tn-pick-chev {
+  color: var(--text-2);
 }
 .tn-pick select option {
   color: var(--text);
@@ -551,7 +608,7 @@ button.tn-case:hover {
   padding: 11px 14px 13px;
   background: var(--glass-dense);
 }
-.ph-side .tn-stage.is-key {
+.ph-side .tn-stage.on {
   background: linear-gradient(180deg, rgb(var(--key-a) / 0.72), rgb(var(--key-b) / 0.78));
 }
 .ph-side .tn-stage {
@@ -673,4 +730,205 @@ button.tn-case:hover {
   white-space: normal;
   line-height: 1.3;
   overflow-wrap: normal;
+}
+
+/* ── Round eight: two-line rows, so eight or more show on a laptop screen ── */
+.tf-table.tn-table td {
+  padding-block: 7px;
+}
+.tn-table .tn-name b,
+.tn-table .tn-why > span:last-child,
+.tn-table .tn-do > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tn-table .tn-name b {
+  font-size: var(--fs-13);
+}
+.tn-table .tn-name > span,
+.tn-table .tn-why > span:last-child,
+.tn-table .tn-do > span {
+  margin-top: 2px;
+}
+.tn-table .tn-do b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tn-table .tn-flags .chip {
+  max-width: calc(100% - 30px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tn-table col.c-why {
+  width: 23%;
+}
+.tn-table col.c-do {
+  width: 18%;
+}
+.tn-table col.c-case {
+  width: 156px;
+}
+/* a long case stage ("Referral awaiting signature") wraps inside its chip rather than leaving the column */
+.tn-case {
+  max-width: 100%;
+}
+.tn-case .chip {
+  height: auto;
+  min-height: 20px;
+  max-width: 100%;
+  padding-block: 2px;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: start;
+}
+.tn-case .mono {
+  font-size: var(--fs-12);
+}
+.tn-case {
+  gap: 3px;
+}
+
+/* the amount in the preview reads as one figure */
+.tn-pv-value {
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+.tn-pv-value > b {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+.tn-pv-value > b small {
+  margin-inline: 0 4px;
+}
+.tn-pv-value > b small.unit {
+  margin-inline: 4px 0;
+}
+
+/* ── A short window: the head folds to the title and three compact stage cards, the filters join the search row ── */
+.tenders.is-short .pagehead .crumb {
+  display: none;
+}
+.tenders.is-short .pagehead {
+  padding-block: 0 2px;
+  gap: 24px;
+}
+.tenders.is-short .pagehead h1 {
+  font-size: 26px;
+}
+.tenders.is-short .pagehead p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+.tenders.is-short .ph-side {
+  flex-basis: min(62%, 940px);
+}
+/* a stage card on two lines: its name and count, then what can be done and the value */
+.tenders.is-short .ph-side .tn-stage {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 12px 10px;
+}
+.tenders.is-short .tn-key {
+  margin-inline-end: 6px;
+}
+.tenders.is-short .ph-side .tn-stage-figs {
+  display: contents;
+}
+.tenders.is-short .ph-side .tn-stage-label {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tenders.is-short .ph-side .tn-stage-figs b {
+  grid-area: 1 / 2;
+  justify-self: end;
+  font-size: var(--fs-21);
+}
+.tenders.is-short .ph-side :is(.tn-can, .tn-stage-on) {
+  grid-area: 2 / 1 / 3 / -1;
+  justify-self: start;
+  margin-top: 0;
+  max-width: calc(100% - 80px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tenders.is-short .ph-side .tn-stage-figs > span {
+  grid-area: 2 / 1 / 3 / -1;
+  justify-self: end;
+}
+.tenders.is-short .tn-unit {
+  display: none;
+}
+.tenders.is-short .tn-list {
+  padding-top: 12px;
+}
+.tenders.is-short .tn-tools.is-one {
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-bottom: 10px;
+}
+.tenders.is-short .tn-tools.is-one h2 {
+  margin-inline-end: 4px;
+  font-size: var(--fs-18);
+}
+.tenders.is-short .tn-tools.is-one :is(.tn-pick, .tn-search) {
+  height: 34px;
+}
+.tenders.is-short .tn-tools.is-one .tn-pick select {
+  max-width: 160px;
+}
+.tenders.is-short .tn-tools.is-one .tn-search {
+  flex: 0 1 260px;
+  width: auto;
+  min-width: 160px;
+}
+.tenders.is-short .tn-tools.is-one .tn-applied {
+  height: 34px;
+}
+.tenders.is-short .tn-table thead th {
+  padding-block: 6px 7px;
+}
+.tenders.is-short .tn-foot {
+  padding-top: 8px;
+}
+.tn-table .tn-flags .chip {
+  height: 20px;
+}
+.tn-table .tn-why > span:last-child,
+.tn-table .tn-do > span,
+.tn-table .tn-name > span {
+  line-height: 16px;
+}
+/* Arabic lines run taller: a lower line-height and a pixel less padding keep eight rows in view */
+[dir='rtl'] .tf-table.tn-table td {
+  padding-block: 5px;
+  line-height: 1.5;
+}
+[dir='rtl'] .tn-table .tn-name b {
+  line-height: 1.5;
+}
+[dir='rtl'] .tn-table .tn-why > span:last-child,
+[dir='rtl'] .tn-table .tn-do > span,
+[dir='rtl'] .tn-table .tn-name > span {
+  line-height: 18px;
+}
+.tenders.is-short .ph-side {
+  flex-basis: min(64%, 960px);
+}
+.tenders.is-short .tn-filters.is-chips {
+  gap: 8px;
+  margin: -2px 0 10px;
+}
+.tenders.is-short .tn-filters.is-chips .tn-applied {
+  height: 30px;
 }

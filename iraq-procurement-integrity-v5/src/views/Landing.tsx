@@ -111,7 +111,7 @@ export function Landing({
               <b className="num">{fmtInt(TOTALS.flagged)}</b> {tr('flagged tenders')}
             </button>
             <i />
-            <button onClick={() => onOpenTenders({ stage: 'award' })}>
+            <button onClick={() => onOpenTenders({ stage: 'award', score: '70' })}>
               <b className="num">{TOTALS.pausable - (held ? 1 : 0)}</b> {tr('high-risk awards pending signature')}
             </button>
             <i />

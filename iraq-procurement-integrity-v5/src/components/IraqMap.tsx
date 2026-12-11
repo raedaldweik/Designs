@@ -11,8 +11,9 @@ export type MapPin = { id: string; n?: number; lon: number; lat: number; sev: Se
 export type MapPoint = { clientX: number; clientY: number };
 /** A box, in the map's own pixels, that labels keep clear of: a legend or a control drawn over the map. */
 export type MapBox = [number, number, number, number];
-/** The fill strength of each of the four classes the governorates are drawn in; the legend draws the same four. */
-export const MAP_STEPS = [0.07, 0.2, 0.36, 0.56];
+/** The fill strength of each of the four classes the governorates are drawn in; the legend draws the same four.
+    The steps are spaced so that neighbouring classes stay apart over the night imagery. */
+export const MAP_STEPS = [0.04, 0.19, 0.4, 0.7];
 const stepOf = (v: number) => MAP_STEPS[Math.max(0, Math.min(3, Math.floor(v * 4)))];
 
 type Props = {
@@ -41,6 +42,10 @@ type Props = {
   onPickGov?: (id: string) => void;
   /** artwork mode: imagery, border and rivers only */
   art?: boolean;
+  /** the colour the classes are drawn in: gold for the key measure, grey for context such as contract value */
+  tone?: 'gold' | 'grey';
+  /** a severity pointed at in the legend: its pins stay lit and the others step back */
+  hiSev?: Severity | null;
 };
 
 const BAGHDAD: [number, number] = [44.37, 33.31];
@@ -49,7 +54,7 @@ const BAGHDAD: [number, number] = [44.37, 33.31];
  * Iraq at night. The base is NASA's Black Marble composite, toned to neutral black with gold lights and screened over the palette's night colour,
  * in the same Mercator projection as the vector layers drawn over it.
  */
-export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect, flows, labels, context, hoverGov, onHoverGov, onHoverPin, avoid = [], focus = null, onPickGov, art }: Props) {
+export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect, flows, labels, context, hoverGov, onHoverGov, onHoverPin, avoid = [], focus = null, onPickGov, art, tone = 'gold', hiSev = null }: Props) {
   const uid = useId().replace(/:/g, '');
   const padKey = typeof pad === 'number' ? String(pad) : pad.join();
   // where the map should rest, and the size of the country at rest (marks are sized to it)
@@ -225,7 +230,7 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
   }
 
   return (
-    <div className={`iraq-wrap ${art ? 'is-art' : ''} ${values && !art ? 'is-data' : ''}`} style={{ width: w, height: h }}>
+    <div className={`iraq-wrap ${art ? 'is-art' : ''} ${values && !art ? `is-data tone-${tone}` : ''} ${hiSev ? 'is-hi' : ''}`} style={{ width: w, height: h }}>
       <svg className="iraq" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role={art ? 'presentation' : 'group'} aria-label={art ? undefined : tr('Map of Iraq by governorate')}>
         <defs>
           {/* the imagery dissolves into the page instead of ending at an edge */}
@@ -336,7 +341,7 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
             {pins.map((p) => {
               const to = at(p.id);
               if (Math.hypot(to[0] - origin[0], to[1] - origin[1]) < 14) return null;
-              return <path key={p.id} d={arc(origin, to, to[0] < origin[0] ? -0.2 : 0.2)} className={p.id === selected ? 'on' : ''} />;
+              return <path key={p.id} d={arc(origin, to, to[0] < origin[0] ? -0.2 : 0.2)} className={`${p.id === selected ? 'on' : ''} ${hiSev && p.sev !== hiSev ? 'dim' : ''}`} />;
             })}
           </g>
         )}
@@ -352,7 +357,7 @@ export function IraqMap({ w, h, pad = 18, values, pins = [], selected, onSelect,
                   <g
                     key={p.id}
                     transform={`translate(${x} ${y})`}
-                    className={`pin ${p.sev} ${on ? 'on' : ''}`}
+                    className={`pin ${p.sev} ${on ? 'on' : ''} ${hiSev ? (p.sev === hiSev ? 'hi' : 'dim') : ''}`}
                     onClick={() => onSelect?.(p.id)}
                     role="button"
                     tabIndex={0}

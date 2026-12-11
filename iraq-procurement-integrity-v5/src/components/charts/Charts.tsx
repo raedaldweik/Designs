@@ -4,25 +4,60 @@ import { useSize } from '../ui';
 import { tr } from '../../lib/i18n';
 import { markProps, TipRow, useChartTip } from './tip';
 
-/** The risk score as a dial. The numeral is the point; the ring is the band. */
-export function ScoreRing({ score, size = 92, label = tr('Risk score') }: { score: number; size?: number; label?: string }) {
-  const r = size / 2 - 6;
+/**
+ * The risk score as a dial. The numeral is the point; the ring is the band. It reads out on hover and on focus:
+ * the score, its band, and any lines the caller adds (for example the number of indicators).
+ */
+export function ScoreRing({ score, size = 92, label = tr('Risk score'), info, infoText }: {
+  score: number;
+  size?: number;
+  label?: string;
+  /** more rows for the readout */
+  info?: ReactNode;
+  /** the same in words, appended to the accessible name */
+  infoText?: string;
+}) {
+  const tip = useChartTip();
+  const sev = sevOf(score);
+  const band = { critical: tr('Critical'), high: tr('High'), medium: tr('Medium'), low: tr('Low') }[sev];
+  const colour = { critical: 'var(--sev-critical)', high: 'var(--sev-high)', medium: 'var(--sev-medium)', low: 'var(--n-3)' }[sev];
+  // a small ring has a thinner stroke, and room inside for the numeral only: "of 100" is in the readout and the name
+  const sw = size < 72 ? 4 : 5;
+  const r = size / 2 - sw - 1;
   const c = 2 * Math.PI * r;
   const span = 0.76; // leave a gap at the bottom
+  const roomy = size >= 72;
+  const name = [`${label}: ${score} ${tr('of 100')}`, band, infoText].filter(Boolean).join(' · ');
   return (
-    <div className={`score-ring ${sevOf(score)}`} style={{ width: size, height: size }} role="img" aria-label={`${label}: ${score} ${tr('of 100')}`}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <g transform={`rotate(${90 + (1 - span) * 180} ${size / 2} ${size / 2})`} fill="none" strokeLinecap="round" strokeWidth={5}>
+    <div
+      className={`score-ring ${sev}`}
+      style={{ width: size, height: size }}
+      {...markProps<HTMLDivElement>(
+        tip,
+        () => (
+          <>
+            <b>{label}</b>
+            <TipRow label={tr('Score')} value={`${score} ${tr('of 100')}`} />
+            <TipRow color={colour} label={tr('Band')} value={band} />
+            {info}
+          </>
+        ),
+        { label: name, role: 'img', place: 'beside' },
+      )}
+    >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <g transform={`rotate(${90 + (1 - span) * 180} ${size / 2} ${size / 2})`} fill="none" strokeLinecap="round" strokeWidth={sw}>
           <circle cx={size / 2} cy={size / 2} r={r} className="track" strokeDasharray={`${c * span} ${c}`} />
           <circle cx={size / 2} cy={size / 2} r={r} className="arc" strokeDasharray={`${c * span * (score / 100)} ${c}`} />
         </g>
       </svg>
-      <div className="score-ring-in">
-        <b className="num" style={{ fontSize: size * 0.36 }}>
+      <div className="score-ring-in" aria-hidden="true">
+        <b className="num" style={{ fontSize: Math.round(size * (roomy ? 0.34 : 0.4)) }}>
           {score}
         </b>
-        <span style={{ fontSize: Math.max(12, size * 0.095) }}>{tr('of 100')}</span>
+        {roomy && <span style={{ fontSize: Math.max(12, Math.round(size * 0.1)), marginTop: Math.round(size * 0.03) }}>{tr('of 100')}</span>}
       </div>
+      {tip.el}
     </div>
   );
 }

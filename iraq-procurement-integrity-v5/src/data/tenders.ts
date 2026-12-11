@@ -42,7 +42,7 @@ export const TENDERS: Tender[] = [
   T(5, 'MOED-2026-P-2209', L('School furniture for 14 education directorates', 'أثاث مدرسي لأربع عشرة مديرية تربية'), 'moed', 'IQ.KA', L('Karbala', 'كربلاء'), 44.02, 32.62, 12.8, 79,
     ['split', 'linked'], L('23 orders placed just under the approval threshold', '23 أمر شراء بقيمة تقل قليلاً عن سقف الصلاحية'), L('Ordering', 'قيد الشراء'), 402),
   T(6, 'MOWR-2026-T-0388', L('Pumping station rehabilitation, Dhi Qar', 'تأهيل محطات الضخ في ذي قار'), 'mowr', 'IQ.DQ', L('Nasiriyah', 'الناصرية'), 46.26, 31.04, 28.3, 77,
-    ['rotation', 'cover'], L('Four firms have taken turns winning five tenders', 'أربع شركات تناوبت على الفوز في خمس مناقصات'), L('Evaluation', 'قيد التحليل'), 515, true),
+    ['rotation', 'cover'], L('4 firms have taken turns winning 4 awards; this 5th tender is in evaluation', '4 شركات تناوبت على الفوز بـ4 إحالات، وهذه المناقصة الخامسة قيد التحليل'), L('Evaluation', 'قيد التحليل'), 515, true),
   T(7, 'MOTR-2026-T-0096', L('Flour milling and transport, public distribution', 'طحن ونقل الطحين لنظام البطاقة التموينية'), 'motr', 'IQ.BB', L('Hillah', 'الحلة'), 44.43, 32.48, 33.6, 74,
     ['coi', 'window'], L('A committee member is linked to the lead bidder', 'عضو في لجنة تحليل وتقييم العطاءات تربطه صلة بمقدّم العطاء الأول'), L('Evaluation', 'قيد التحليل'), 760, true),
   T(8, 'MOO-2026-T-0553', L('Pipeline corrosion inspection services', 'خدمات فحص تآكل الأنابيب'), 'moo', 'IQ.TS', L('Kirkuk', 'كركوك'), 44.39, 35.47, 22.1, 71,
@@ -68,6 +68,16 @@ export const STAGE_SPLIT: { id: StageGroup; label: string; can: string; n: numbe
   { id: 'award', label: L('Awarded, pending signature', 'أُحيلت وبانتظار التوقيع'), can: L('Hold possible', 'التريّث ممكن'), n: 71, value: 890 },
   { id: 'signed', label: L('Contract in delivery', 'عقود قيد التنفيذ'), can: L('Monitoring and recovery', 'متابعة واسترداد'), n: 699, value: 1880 },
 ];
+/**
+ * The same three stages for the tenders scoring 70 or above, the high-risk band the Overview counts.
+ * The award row is the Overview's "High-risk awards pending signature" (TOTALS.pausable, TOTALS.pausableValue).
+ */
+export const HIGH_SCORE = 70;
+export const STAGE_SPLIT_HIGH: Record<StageGroup, { n: number; value: number }> = {
+  open: { n: 118, value: 471 },
+  award: { n: 23, value: 612 },
+  signed: { n: 164, value: 806 },
+};
 const GROUP: Record<number, StageGroup> = { 1: 'award', 2: 'award', 3: 'signed', 4: 'signed', 5: 'signed', 6: 'open', 7: 'open', 8: 'award', 9: 'award', 10: 'signed', 11: 'signed', 12: 'open' };
 export const stageGroup = (t: Tender): StageGroup => GROUP[t.n];
 /** The next date or fact that matters for each sample tender. */
@@ -107,7 +117,7 @@ export const HERO = {
   drivers: [
     { id: 'spec', pts: 19, note: L('Clauses 4.2.3 and 4.2.4 admit a single model', 'الفقرتان 4.2.3 و4.2.4 لا تقبلان إلا طرازاً واحداً') },
     { id: 'linked', pts: 18, note: L('Winner and second bidder share a director and an address', 'الفائز وصاحب العطاء الثاني يشتركان في المدير المفوّض والعنوان') },
-    { id: 'cover', pts: 16, note: L('Line-item prices move in lockstep, r = 0.998', 'أسعار الفقرات تتحرك معاً، معامل الارتباط 0.998') },
+    { id: 'cover', pts: 16, note: L('Line-item prices move in lockstep, r\u00a0=\u00a00.998', 'أسعار الفقرات تتحرك معاً، معامل الارتباط\u00a00.998') },
     { id: 'price', pts: 13, note: L('31% above 12 comparable substations', 'أعلى بنسبة 31% من 12 محطة مماثلة') },
     { id: 'window', pts: 9, note: L('9 days to bid; comparable tenders allow 34', '9 أيام للتقديم، والمعتاد في المناقصات المماثلة 34') },
     { id: 'newco', pts: 7, note: L('Winner registered five months before the notice', 'سُجّلت الشركة الفائزة قبل الإعلان بخمسة أشهر') },
@@ -128,8 +138,8 @@ export const HERO = {
     { label: L('Price against benchmark', 'السعر مقابل المرجعي'), here: 131, norm: 100, unit: '%', highIsWorse: true },
   ],
   bids: [
-    { id: 'A', name: L('Zaqurah Power Engineering', 'زقورة لهندسة الطاقة'), alt: L('زقورة لهندسة الطاقة', 'Zaqurah Power Engineering'), price: 186.4, tech: 91, registered: L('Jun 2026', 'حزيران 2026'), fresh: true, win: true, result: L('Recommended', 'موصى بها'), notes: [L('New company', 'شركة حديثة'), L('Shares director with B', 'مدير مفوّض مشترك مع (ب)')] },
-    { id: 'B', name: L('Sawari Al-Khaleej Contracting', 'صواري الخليج للمقاولات'), alt: L('صواري الخليج للمقاولات', 'Sawari Al-Khaleej Contracting'), price: 195.5, tech: 78, registered: L('Mar 2019', 'آذار 2019'), fresh: false, win: false, result: L('Second', 'الثاني'), notes: [L('Shares director and address with A', 'مدير مفوّض وعنوان مشتركان مع (أ)')] },
+    { id: 'A', name: L('Zaqurah Power Engineering', 'زقورة لهندسة الطاقة'), alt: L('زقورة لهندسة الطاقة', 'Zaqurah Power Engineering'), price: 186.4, tech: 91, registered: L('Jun 2026', 'حزيران 2026'), fresh: true, win: true, result: L('Recommended', 'موصى بها'), notes: [L('New company', 'شركة حديثة'), L('Shares director and address with B', 'مدير مفوّض وعنوان مشتركان مع (ب)')] },
+    { id: 'B', name: L('Sawari Al-Khaleej Contracting', 'صواري الخليج للمقاولات'), alt: L('صواري الخليج للمقاولات', 'Sawari Al-Khaleej Contracting'), price: 195.5, tech: 78, registered: L('Mar 2019', 'آذار 2019'), fresh: false, win: false, result: L('Second', 'الثاني'), notes: [L('Shares director and address with A', 'مدير مفوّض وعنوان مشتركان مع (أ)'), L('Shares phone number with C', 'رقم هاتف مشترك مع (ج)')] },
     { id: 'C', name: L('Barq Al-Janoub Electrical', 'برق الجنوب الكهربائية'), alt: L('برق الجنوب الكهربائية', 'Barq Al-Janoub Electrical'), price: 195.9, tech: 74, registered: L('Sep 2017', 'أيلول 2017'), fresh: false, win: false, result: L('Third', 'الثالث'), notes: [L('Shares phone number with B', 'رقم هاتف مشترك مع (ب)')] },
   ],
   lineItems: 212,

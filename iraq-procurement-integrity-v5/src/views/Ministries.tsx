@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight, Check, ChevronRight, Info, Printer, Undo2 } from 'lucide-react';
 import { MixBar, ScoreRing, Spark, StackedColumns } from '../components/charts/Charts';
-import { Legend } from '../components/charts/LineChart';
+import { ChartKey } from '../components/charts/LineChart';
 import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, Money, Panel, Rich, Score, Seg } from '../components/ui';
@@ -28,6 +28,8 @@ const share = fmtPct(TOTALS.flaggedValue / TOTALS.value, 1);
 const signed = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}`;
 const change = (m: Ministry) => m.trend[11] - m.trend[0];
 const INDEX_RULE = INDEX_WEIGHTS.map((w) => `${w.k} ${w.w}%`).join(' · ');
+/** a share against the national figure, both to one decimal, so the two sides and their difference agree */
+const pct1 = (v: number) => `${v.toFixed(1)}%`;
 
 type SortKey = 'risk' | 'value' | 'flaggedValue' | 'singleBid' | 'avgBidders' | 'change' | 'coverage';
 const SORT: Record<SortKey, (m: Ministry) => number> = {
@@ -155,7 +157,7 @@ export function Ministries({
                     <TipRow label={tr('Of all flagged value')} value={fmtPct(r.flaggedValue / TOTALS.flaggedValue)} />
                   </>
                 ),
-                { onSelect: () => pick(r.id), label: `${r.short}: ${tr('Flagged value')} ${iqd(r.flaggedValue)}` },
+                { role: 'button', onSelect: () => pick(r.id), label: `${r.short}: ${tr('Flagged value')} ${iqd(r.flaggedValue)}` },
               )}
             >
               <i style={{ width: `${(r.flaggedValue / maxFlagged) * 100}%` }} />
@@ -176,11 +178,11 @@ export function Ministries({
             <Spark
               values={r.trend}
               w={56}
-              h={22}
+              h={18}
               color={d > 2 ? WORSE : d < -2 ? BETTER : 'var(--text-3)'}
               labels={TREND_LABELS}
               title={`${r.short} · ${tr('Risk index')}`}
-              extra={<TipRow label={tr('Change over 12 months')} value={`${signed(d)} ${tr('pts')}`} />}
+              extra={<TipRow label={tr('Change since January')} value={`${signed(d)} ${tr('pts')}`} />}
               onSelect={() => pick(r.id)}
             />
             <span className={`num en ${d > 2 ? 'up' : d < -2 ? 'down' : ''}`}>{signed(d)}</span>
@@ -198,7 +200,7 @@ export function Ministries({
         </td>
         <td className="r">
           <span className={`sc-idx ${part ? 'part' : ''}`}>
-            <Score value={r.risk} size={17} />
+            <Score value={r.risk} size={16} />
           </span>
         </td>
         <td className="c-go">
@@ -230,9 +232,7 @@ export function Ministries({
                     { v: 'peer', label: tr('Like for like') },
                   ]}
                 />
-              ) : (
-                <Legend box items={FAMILIES.map((f, i) => ({ label: f, color: STEPS[i] }))} />
-              )}
+              ) : null}
               <Seg
                 label={tr('Show')}
                 value={show}
@@ -247,6 +247,7 @@ export function Ministries({
         >
           {show === 'table' ? (
             <>
+              <ChartKey box lead={tr('Method mix')} items={METHODS.map((x, i) => ({ label: x, color: STEPS[i] }))} note={tr('Index change: points, January to December 2026')} />
               {like && <p className="sc-peer-note">{tr('Like for like ranks each ministry only against ministries that buy similar things: infrastructure and energy, or goods and services.')}</p>}
               <div className="sc-scroll fit-scroll scroll-cue">
                 <table className="sc-table">
@@ -275,26 +276,30 @@ export function Ministries({
                         {g.label && (
                           <tr className="sc-group">
                             <td colSpan={11}>
-                              <b>{g.label}</b> <span>{tr('{n} ranked', { n: g.ranked.length })}</span>
+                              <span className="sc-grp">
+                                <b>{g.label}</b>
+                                <span>{tr('{n} ranked', { n: g.ranked.length })}</span>
+                              </span>
                             </td>
                           </tr>
                         )}
                         {g.ranked.map(row)}
                         {g.partial.length > 0 && (
-                          <tr className="sc-unranked">
+                          <tr className="sc-group sc-unranked">
                             <td colSpan={11}>
-                              <span>
-                                <b>{tr('Not ranked · partial data')}</b> {tr('Under {p} of their records arrive, so their index is not comparable.', { p: fmtPct(COVERAGE_FLOOR) })}
+                              <span className="sc-grp">
+                                <b>{tr('Not ranked · partial data')}</b>
+                                <span>{tr('Under {p} of their records arrive, so their index is not comparable.', { p: fmtPct(COVERAGE_FLOOR) })}</span>
+                                <button
+                                  className="sc-link"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onOpenData();
+                                  }}
+                                >
+                                  {tr('Data sources')} <ArrowUpRight size={12} className="flip" />
+                                </button>
                               </span>
-                              <button
-                                className="sc-link"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onOpenData();
-                                }}
-                              >
-                                {tr('Data sources')} <ArrowUpRight size={12} className="flip" />
-                              </button>
                             </td>
                           </tr>
                         )}
@@ -305,16 +310,6 @@ export function Ministries({
                 </table>
               </div>
               <footer className="sc-foot">
-                <div className="sc-legend">
-                  <span className="sc-legend-k">{tr('Method mix')}</span>
-                  {METHODS.map((x, i) => (
-                    <span key={x}>
-                      <i style={{ background: STEPS[i] }} />
-                      {x}
-                    </span>
-                  ))}
-                  <span className="sc-legend-k sc-legend-gap">{tr('Index change: points over 12 months')}</span>
-                </div>
                 <p className="sc-rule">
                   <Info size={13} />
                   <span>
@@ -324,6 +319,8 @@ export function Ministries({
               </footer>
             </>
           ) : (
+            <>
+            <ChartKey box items={FAMILIES.map((f, i) => ({ label: f, color: STEPS[i] }))} />
             <div className="fm-box">
               <StackedColumns
                 fill
@@ -336,6 +333,7 @@ export function Ministries({
                 label={`${tr('Flagged value by month')}, ${tr('IQD bn · 2026 to date')}`}
               />
             </div>
+            </>
           )}
         </Panel>
 
@@ -352,7 +350,7 @@ export function Ministries({
                   v: 'decisions',
                   label: (
                     <>
-                      {tr('Decisions')}{open > 0 && <span className="seg-n num">{open}</span>}
+                      {tr('Cases due')}{open > 0 && <span className="seg-n num">{open}</span>}
                     </>
                   ),
                 },
@@ -399,7 +397,7 @@ export function Ministries({
             {side === 'decisions' && (
               <div className="mb-asks">
                 <p className="mb-asks-head">
-                  <b>{tr('Cases awaiting a decision')}</b> <span>{tr('{n} cases', { n: BRIEF_DECISIONS.length })}</span>
+                  <b>{tr('Cases with a decision due')}</b> <span>{tr('{n} cases', { n: BRIEF_DECISIONS.length })}</span>
                 </p>
                 <ol>
                   {BRIEF_DECISIONS.map((a) => {
@@ -478,10 +476,10 @@ function Profile({
   const cov = coverageById(m.id);
   const part = isPartial(m.id);
   const compare = [
-    { k: tr('Single-bid tenders'), v: m.singleBid, nat: TOTALS.singleBid, max: 40, fmt: (v: number) => `${Math.round(v)}%`, worse: m.singleBid > TOTALS.singleBid, unit: tr('pts') },
-    { k: tr('Direct and single source'), v: direct, nat: TOTALS.directShare, max: 40, fmt: (v: number) => `${Math.round(v)}%`, worse: direct > TOTALS.directShare, unit: tr('pts') },
-    { k: tr('Average bidders'), v: m.avgBidders, nat: TOTALS.avgBidders, max: 6, fmt: (v: number) => v.toFixed(1), worse: m.avgBidders < TOTALS.avgBidders, unit: '' },
-    { k: tr('Median days to award'), v: m.daysToAward, nat: TOTALS.daysToAward, max: 90, fmt: (v: number) => daysShort(Math.round(v)), worse: m.daysToAward > TOTALS.daysToAward, unit: tr('days') },
+    { k: tr('Single-bid tenders'), v: m.singleBid, nat: TOTALS.singleBid, max: 40, fmt: pct1, dp: 1, worse: m.singleBid > TOTALS.singleBid, unit: tr('pts') },
+    { k: tr('Direct and single source'), v: direct, nat: TOTALS.directShare, max: 40, fmt: pct1, dp: 1, worse: direct > TOTALS.directShare, unit: tr('pts') },
+    { k: tr('Average bidders'), v: m.avgBidders, nat: TOTALS.avgBidders, max: 6, fmt: (v: number) => v.toFixed(1), dp: 1, worse: m.avgBidders < TOTALS.avgBidders, unit: '' },
+    { k: tr('Median days to award'), v: m.daysToAward, nat: TOTALS.daysToAward, max: 90, fmt: (v: number) => daysShort(Math.round(v)), dp: 0, worse: m.daysToAward > TOTALS.daysToAward, unit: tr('days') },
   ];
   return (
     <div className="mb-profile">
@@ -499,7 +497,7 @@ function Profile({
         <div>
           <b>{rankText(m.id, like)}</b>
           <span>
-            {d > 2 ? tr('Up {n} points over 12 months', { n: d }) : d < -2 ? tr('Down {n} points over 12 months', { n: Math.abs(d) }) : tr('Steady over 12 months')}
+            {d > 2 ? tr('Up {n} points since January', { n: d }) : d < -2 ? tr('Down {n} points since January', { n: Math.abs(d) }) : tr('Steady since January')}
           </span>
           <Spark values={m.trend} w={150} h={30} color={SEV_COLOR[sevOf(m.risk)]} labels={TREND_LABELS} title={`${m.short} · ${tr('Risk index')}`} />
         </div>
@@ -523,7 +521,10 @@ function Profile({
           </span>
         </div>
         {compare.map((r) => {
-          const gap = r.v - r.nat;
+          // the difference of the two figures as shown, at their precision
+          const shown = (v: number) => Number(v.toFixed(r.dp));
+          const gap = shown(r.v) - shown(r.nat);
+          const diff = `${gap > 0 ? '+' : gap < 0 ? '−' : ''}${Math.abs(gap).toFixed(r.dp)}`;
           return (
             <div
               key={r.k}
@@ -534,7 +535,7 @@ function Profile({
                   <b>{r.k}</b>
                   <TipRow color={r.worse ? WORSE : 'var(--text-2)'} label={m.short} value={r.fmt(r.v)} on />
                   <TipRow color="var(--text)" label={tr('National')} value={r.fmt(r.nat)} />
-                  <TipRow label={tr('Difference')} value={`${signed(Math.round(gap * 10) / 10)}${r.unit ? ` ${r.unit}` : ''}`} />
+                  <TipRow label={tr('Difference')} value={`${diff}${r.unit ? ` ${r.unit}` : ''}`} />
                 </>
               ), { label: `${r.k}: ${r.fmt(r.v)}, ${tr('National')} ${r.fmt(r.nat)}` })}
             >

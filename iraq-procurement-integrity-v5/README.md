@@ -41,6 +41,44 @@ works through what they found. The reports are not in the repository; the change
 | Arabic | About 130 corrections from the read-through: terms aligned with the Instructions for the Implementation of Public Contracts No. 1 of 2025, Western digits throughout, percent signs kept with their numbers, plural forms after numbers |
 | Entrance picture | The view from orbit is now rendered from the app's own map (`tools/render-orbit.cjs`). The AI-generated picture it replaces drew the border wrongly; it is still in V4 and in git history |
 
+### Second review round
+
+Fresh reviewers looked at the result: 8.3 for visual design and 8.2 for interaction, 8.6 for business
+value and 8.3 for usability. They also listed 26 places where the same fact read differently on two
+screens. This round fixes those and adds two things the owner asked for:
+
+| Part | Change |
+| --- | --- |
+| One screen | The working pages (Overview, Tenders, Contracts queue and monitor, Suppliers graph and register, Cases, the three Analytics views) fit the window without the page scrolling, from 1366 × 660 up, in both languages. Long lists scroll inside their panel and fade at the edge while there is more below. The tender file, Method and the brief are documents and still scroll |
+| Charts | Every chart answers the pointer and the keyboard with the same readout: map governorates and markers, legends, bars, the tender timeline and its norms, the line-item scatter, comparables, the bidder graph, the supplier network, the change tree, the projections, the payment and variation-order charts, the method charts. Where a mark leads somewhere, a click or Enter opens it, and the readout says where. Shared code in `src/components/charts/tip.tsx` |
+| Facts | The 26 disagreements are reconciled: one name per company (Barq Al-Janoub), one count of awards pending signature, held payments counted the same on every screen, an unsigned referral not counted as referred, figures stamped with the time they were taken |
+| Bell | Lists what waits on the officer: the three decisions on the Basra case with their deadline, and the flagged payment requests due for release this week. Each opens its record |
+| Tender file | After a decision the timeline shows the officer's step and what follows it (hold ends, ministry decision due), the recommended actions name the option taken, and the bidder graph highlights a firm's links while it is read |
+| Brief | A decided case says what was decided and whether it was the recommended option; the two A4 sheets still hold after every decision. The summary no longer repeats the four figures above it |
+| Assistant | Docks beside the page instead of covering it, keeps the page usable, and answers from the same figures the screens show |
+| Accessibility | axe-core reports no violations on any screen in either language: chart marks carry roles, every control's spoken name starts with the words it shows, inner scrolling lists take keyboard focus |
+
+### Third review round
+
+The third reviewers scored 8.6 for visual design, 8.5 for interaction, 8.8 for business value and 8.3 for
+usability. This round works through their list:
+
+| Part | Change |
+| --- | --- |
+| Decisions | At 1366 × 768 a decision's three options and its Approve and Send back buttons are all in view without scrolling, in both languages. The buttons stay pinned to the foot of the open card, and the note is brought into view when the confirm step opens. *What happens next* is one line |
+| Cases | `#cases` opens on the decisions while any are waiting. The stage tiles give their count, share, median time and sample size on hover and focus, and a stage with no sample case says so. Cases 0409 and 0358 show the decision the brief lists for them, with their own officer and due date. The audit trail counts a sent-back decision as sent back, not in force |
+| Bell | After a hold or a decision, *Done today* lists what was done and when, so a count that refills with the next request no longer reads as if nothing happened |
+| Tender file | Company names open their entry in the supplier register. Financial exposure shows what its benchmark rests on: 12 comparable substations and their price range. In Document analysis a finding and its line on the page light up together. Red in the evidence cards marks only figures whose label names the norm they exceed. The bidder chips match: A and B share a director and an address, and B and C share a phone |
+| Tenders and Contracts | The worklist and the payment queue show 8 full rows at 1366 × 768; on short screens the page head tightens and the filters share one row with the search box. The pending-awards figure opens the 23 awards scored 70 or above, with a chip that removes the filter. A tender's case chip follows the case, so it reads *Referral awaiting signature* once the referral is approved. Back closes a preview. Search boxes clear with × or Escape. Both monitor charts are in the first view |
+| Payment checks | The sprinkler request compares the imagery date with the certificate date (21 days apart) and records a request for newer imagery. Certified 68% is explained as weighted by value across the whole contract. Variation orders say who approves them, without citing an article |
+| Method | The indicator library is one grid in stage order. The access log fits the morning's events. The back-test uses the same base as the card. Product names are no longer gold. Stage tiles give a readout and filter on click |
+| Suppliers | The register shows 8 rows at 1366 × 768 and every column in Arabic. Win rates leave out bids on unsigned awards and say so. Rotation rows light their tender in the graph |
+| Arabic | Referral to the Commission of Integrity reads «رفع إلى هيئة النزاهة», so إحالة keeps its procurement meaning of an award. One-line labels no longer clip the dots under ي and ب |
+| Analytics | All 12 ministries show in the scorecard and all 10 rows in change analysis at 1366 × 768. Each chart's key sits under its title. The Arabic slider and time axes run left to right like the numbers on them. The national comparison uses one precision. The Mosul–Duhok change names the variation order that crossed the threshold. The triage figure is labelled as flagged tenders sent to triage, with how many become cases |
+| Brief | Drawn at 10:48, the demonstration's time. *Cases with a decision due* lists 0409, 0417 and 0358, soonest first. The back link returns to the page the brief was opened from |
+| Assistant | Words match whole words in both languages, so "high" no longer finds "highway" and a place alone ("the weather in Basra") no longer pulls up a record. It compares any ministry with its peers, or ranks them all, from the scorecard's own figures. The suggestions fold into one row after the first question |
+| Shell | The assistant button keeps a short *Ask* label on laptop widths |
+
 A concept platform for following public procurement across the ministries of Iraq: it scores tenders
 against integrity indicators, shows the evidence behind each score, traces links between bidders, and
 prepares the paperwork for an officer to approve.

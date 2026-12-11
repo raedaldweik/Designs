@@ -100,8 +100,15 @@ export const SUPPLIERS: SupplierRow[] = [
   S({ id: 'hat', en: 'Hatra Electromechanical', ar: 'الحضر للأعمال الكهروميكانيكية', reg: '2009', city: C.mosul, bids: 7, wins: 1, value: 27.8, flags: [], score: 19, node: 'i3' }),
 ];
 
-/** Bids with a result: a recommendation or an evaluation is not one yet, so it does not count for or against the win rate. */
-export const decidedBids = (s: SupplierRow) => s.bids - (s.pending ? 1 : 0);
+/** The outcomes that are not a result yet: the tender is in evaluation, or its award is recommended and not signed. */
+const OPEN_OUTCOMES: TenderOutcome[] = ['rec', 'eval', 'notrec'];
+/** Bids on tenders with no signed award yet, whoever is recommended: they count neither for nor against the win rate. */
+export const openBids = (s: SupplierRow) => tendersOf(s).filter((t) => OPEN_OUTCOMES.includes(t.outcome));
+/**
+ * Bids with a result. One base for every supplier: a bid on a tender still in evaluation or awaiting signature is left
+ * out, whether this supplier is the one recommended or not.
+ */
+export const decidedBids = (s: SupplierRow) => s.bids - openBids(s).length;
 
 /**
  * What a screening result rests on. A match is a lead for the officer to verify with the registrar.

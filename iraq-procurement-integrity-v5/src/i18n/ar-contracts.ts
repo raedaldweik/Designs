@@ -62,4 +62,38 @@ export const DICT_CONTRACTS: Record<string, string> = {
   'Against the ministry estimate': 'مقارنةً بالكلفة التخمينية',
   'Added since signature': 'المضاف منذ التوقيع',
   'Variation orders: not received from this ministry': 'أوامر التغيير: لا تصل من هذه الوزارة',
+  // round eight: the figure strip, the list order, who approves an increase
+  'Highest risk score first': 'الأعلى درجةَ خطورة أولاً',
+  '{p} against the estimate': '{p} مقارنةً بالكلفة التخمينية',
+  'As signed': 'كما وُقّع',
+  '{p} through {n} orders': '{p} عبر {n} أوامر تغيير',
+  '{p} of the period passed': 'انقضى {p} من المدة',
+  'Weighted by value across every item of the contract. The mark on the bar is the time passed.': 'موزون بالقيمة على جميع فقرات العقد. العلامة على الشريط هي المدة المنقضية.',
+  '{n} points below certified': 'أدنى من المؤيَّد بـ{n} نقطة',
+  Approval: 'الموافقة',
+  'Within the delegated ceiling of the ministry, the contracting entity approves variation orders. A cumulative increase above that ceiling rests with the minister or a higher authority. The ceiling is set for each ministry at deployment.':
+    'ضمن سقف الصلاحية المخوَّلة للوزارة تُقرّ جهة التعاقد أوامر التغيير، أما الزيادة التراكمية فوق هذا السقف فتعود إلى الوزير أو إلى جهة أعلى. يُحدَّد سقف كل وزارة عند تشغيل المنصة.',
+  // the request drawer: imagery against the certificate, certified progress by value
+  'Certified by the resident engineer, weighted by value across every item of the contract': 'يؤيّده المهندس المقيم، موزوناً بالقيمة على جميع فقرات العقد',
+  Imagery: 'الصور الفضائية',
+  '{m} m public pass': 'مرور علني بدقة {m} م',
+  Certificate: 'الشهادة',
+  'Interim certificate 6': 'الشهادة المرحلية 6',
+  Gap: 'الفارق',
+  'the imagery is older': 'الصور أقدم',
+  'The pass is 3 weeks older than the certificate, and at 10 m it counts pivot units and pump houses but cannot see pipes or panels. A newer, finer pass would settle the count before a hold.':
+    'المرور أقدم من الشهادة بثلاثة أسابيع، وبدقة 10 م يُظهر المرشّات المحورية وبيوت المضخات ولا يُظهر الأنابيب ولا اللوحات. مرورٌ أحدث وأدق يحسم العدّ قبل التريّث.',
+  'Newer imagery requested': 'طُلبت صور أحدث',
+  'Request newer imagery': 'طلب صور أحدث',
+  // the cards' readouts, shared with the worklist
+  'Share of the count': 'الحصة من العدد',
+  // the worklist
+  'Clear the search': 'مسح البحث',
+  '{n} or above': '{n} فأكثر',
+  'All indicator families': 'كل فئات المؤشرات',
+  'Tenders scoring {n} or above': 'مناقصات بدرجة {n} فأكثر',
+  'Held today, not counted': 'جرى التريّث فيها اليوم، فلا تُحسب',
+  'Select again to show every stage': 'اختر مرة أخرى لعرض كل المراحل',
+  'Select to show only this stage': 'اختر لعرض هذه المرحلة فقط',
+  'Select a row to preview it, or its arrow to open the tender file.': 'اختر صفاً لمعاينته، أو سهمه لفتح ملف المناقصة.',
 };

@@ -1,5 +1,6 @@
 /* Iraq at night: satellite imagery under hairline governorates, the two rivers and the data. */
 .iraq-wrap {
+  --map-grey: rgb(var(--map-grey-c, 201 204 211));
   position: relative;
   overflow: hidden;
 }
@@ -19,7 +20,16 @@
 }
 /* where the governorates carry figures, the city lights step back so the four classes read first */
 .is-data .iraq .night {
-  opacity: 0.58;
+  opacity: 0.5;
+}
+/* contract value is context, drawn in grey; the share flagged is the key measure, drawn in gold. The lights turn grey
+   too in that mode, so the two maps cannot be taken for each other at a glance */
+.tone-grey .iraq .govs path {
+  fill: var(--map-grey);
+}
+.tone-grey .iraq .night {
+  opacity: 0.4;
+  filter: grayscale(1);
 }
 .iraq .veil {
   fill: rgb(var(--deep) / 0.6);
@@ -179,6 +189,24 @@
 }
 .iraq .pin:focus-visible .disc {
   stroke-width: 2.6;
+}
+/* a severity pointed at in the legend: its pins stay lit, ringed, and the others step back */
+.iraq .pin,
+.iraq .flows path {
+  transition: opacity 0.2s;
+}
+.iraq .pin.dim {
+  opacity: 0.22;
+}
+.iraq .flows path.dim {
+  opacity: 0.04;
+}
+.iraq .pin.hi .disc {
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 6px var(--c));
+}
+.is-hi .iraq .pin.dim .pulse {
+  display: none;
 }
 .iraq .pin .pulse {
   fill: none;
