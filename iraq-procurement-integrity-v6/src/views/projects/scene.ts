@@ -14,7 +14,7 @@ type Pt = [number, number];
 
 /** the world every scene is drawn in; the middle of it holds everything that matters */
 export const WORLD = { w: 2000, h: 1200 };
-const SAFE = { x: 330, y: 200, w: 1340, h: 800 };
+const SAFE = { x: 300, y: 165, w: 1400, h: 870 };
 
 /** a counted object as the overlay outlines it: seen in the scene, certified but not seen, or still to come */
 export type Mark = { state: 'seen' | 'cert' | 'plan'; circle?: [number, number, number]; rect?: [number, number, number, number]; poly?: Pt[] };
@@ -233,9 +233,9 @@ function strokeLine(ctx: C, pts: Pt[], w: number, col: string, dash?: number[]) 
 function water(ctx: C, pts: Pt[], w: number, o: { bank?: boolean } = {}) {
   if (o.bank !== false) strokeLine(ctx, pts, w + 26, 'rgba(70,84,52,0.75)');
   strokeLine(ctx, pts, w + 8, 'rgba(128,122,98,0.9)');
-  strokeLine(ctx, pts, w, css([56, 82, 84]));
-  strokeLine(ctx, pts, w * 0.55, css([46, 72, 78]));
-  strokeLine(ctx, pts, w * 0.18, 'rgba(70,98,100,0.5)');
+  // shallow at the edges, darker toward the channel, in small steps so no band shows
+  const n = w > 60 ? 10 : 3;
+  for (let k = 0; k < n; k++) strokeLine(ctx, pts, w * (1 - k / n), css(mix([66, 90, 86], [44, 70, 77], Math.sqrt(k / (n - 1 || 1)))));
 }
 /** a smooth curve through points, sampled finely, with the distance along it */
 function spline(ctrl: Pt[], per = 24) {
@@ -384,9 +384,9 @@ type Maker = (p: Project, t: Track, seed: number) => Scene;
 const pivots: Maker = (p, t, seed) => {
   const cols = 8;
   const rows = 5;
-  const cell = 160;
+  const cell = 150;
   const x0 = WORLD.w / 2 - (cols * cell) / 2;
-  const y0 = 230;
+  const y0 = 250;
   const r0 = rng(seed + 1);
   const cells = Array.from({ length: cols * rows }, (_, i) => {
     const c = i % cols;
@@ -493,7 +493,7 @@ const road: Maker = (p, t, seed) => {
   const surfaced = (i: number) => t.seen[i];
   const graded = (i: number) => Math.min(wadiKm - 0.5, surfaced(i) + 8.5);
   return {
-    ground: () => groundTexture(seed, HILLS, { freq: 4, relief: 9 }),
+    ground: () => groundTexture(seed, HILLS, { freq: 3.4, relief: 5 }),
     base: (ctx) => {
       const r = rng(seed + 4);
       // rain-fed fields in the low ground
@@ -833,8 +833,8 @@ const grid = (cols: number, rows: number, w: number, h: number, gx: number, gy: 
 };
 /** columns on a grid inside a footprint */
 function frame(ctx: C, [x, y, w, h]: [number, number, number, number], share: number, ht: number) {
-  const nx = Math.max(2, Math.round(w / 26));
-  const ny = Math.max(2, Math.round(h / 26));
+  const nx = Math.max(2, Math.round(w / 34));
+  const ny = Math.max(2, Math.round(h / 34));
   let k = 0;
   for (let i = 0; i <= nx; i++)
     for (let j = 0; j <= ny; j++) {
@@ -876,12 +876,12 @@ const UNIT_KINDS: Partial<Record<Project['kind'], UnitKind>> = {
     },
     draw: (ctx, u, s, r) => {
       if (s >= 1) {
-        building(ctx, u[0], u[1], u[2], u[3], 60, [208, 206, 200]);
+        building(ctx, u[0], u[1], u[2], u[3], 34, [208, 206, 200]);
         rooftop(ctx, u, r);
       } else if (s > 0) {
         pad(ctx, u);
-        building(ctx, u[0], u[1], u[2], u[3] * s, 40, [188, 186, 180]);
-        frame(ctx, u, 1, 54);
+        frame(ctx, u, 1, 12);
+        building(ctx, u[0], u[1] + u[3] * (1 - s), u[2], u[3] * s, 22, [188, 186, 180]);
       } else pad(ctx, u, [150, 140, 120]);
     },
     lead: 2,
@@ -900,12 +900,12 @@ const UNIT_KINDS: Partial<Record<Project['kind'], UnitKind>> = {
     },
     draw: (ctx, u, s, r) => {
       if (s >= 1) {
-        building(ctx, u[0], u[1], u[2], u[3], 44, vary([214, 208, 194], r, 6));
+        building(ctx, u[0], u[1], u[2], u[3], 28, vary([214, 208, 194], r, 6));
         ctx.fillStyle = 'rgba(50,50,50,0.7)';
         for (let k = 0; k < 4; k++) ctx.fillRect(u[0] + 10 + k * 22, u[1] + 8, 4, 4);
       } else if (s > 0.5) {
         pad(ctx, u);
-        frame(ctx, u, 1, 34);
+        frame(ctx, u, 1, 10);
       } else if (s > 0) pad(ctx, u);
     },
     lead: 14,
@@ -925,15 +925,23 @@ const UNIT_KINDS: Partial<Record<Project['kind'], UnitKind>> = {
       strokeLine(ctx, [[400, 300], [400, 1000]], 14, css([88, 86, 84]));
       building(ctx, 420, 300, 40, 60, 8, [226, 224, 216]);
       speckle(ctx, r, [470, 280, 1060, 640], 400, [[150, 138, 112], [210, 200, 176]], 2);
+      // the header pipes along each row, laid before the units arrive
+      const g = grid(8, 5, 70, 70, 46, 46);
+      for (let row = 0; row < 5; row++) {
+        const y = g[row * 8][1] + 82;
+        strokeLine(ctx, [[g[0][0] - 20, y], [g[7][0] + 90, y]], 3, 'rgba(206,204,196,0.75)');
+        strokeLine(ctx, [[g[0][0] - 20, y + 2.5], [g[7][0] + 90, y + 2.5]], 1.2, 'rgba(18,16,12,0.35)');
+      }
+      strokeLine(ctx, [[g[0][0] - 20, g[0][1] + 82], [g[0][0] - 20, g[32][1] + 82]], 4, 'rgba(206,204,196,0.75)');
     },
     draw: (ctx, u, s) => {
       if (s <= 0) return;
       pad(ctx, u, [182, 180, 172]);
       if (s < 1) return;
       building(ctx, u[0] + 8, u[1] + 40, u[2] - 16, 20, 8, [222, 226, 228]);
-      ctx.fillStyle = SHADOW;
+      ctx.fillStyle = 'rgba(18,16,12,0.3)';
       ctx.beginPath();
-      ctx.arc(u[0] + 35 + SH[0] * 20, u[1] + 24 + SH[1] * 20, 15, 0, Math.PI * 2);
+      ctx.arc(u[0] + 35 + SH[0] * 9, u[1] + 24 + SH[1] * 9, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = css([150, 172, 184]);
       ctx.beginPath();
@@ -962,7 +970,7 @@ const UNIT_KINDS: Partial<Record<Project['kind'], UnitKind>> = {
       const cx = u[0] + u[2] / 2;
       const cy = u[1] + u[3] / 2;
       const R = u[2] / 2 - 4;
-      strokeLine(ctx, [[cx, cy], [cx + SH[0] * 110, cy + SH[1] * 110]], R * 2, 'rgba(18,16,12,0.42)');
+      strokeLine(ctx, [[cx, cy], [cx + SH[0] * 70, cy + SH[1] * 70]], R * 2, 'rgba(18,16,12,0.36)');
       const roof: RGB = s >= 1 ? [214, 218, 220] : [132, 112, 94];
       const g = ctx.createRadialGradient(cx + R * 0.3, cy + R * 0.3, R * 0.1, cx, cy, R);
       g.addColorStop(0, css(mix(roof, [255, 255, 255], 0.2)));

@@ -434,6 +434,21 @@
   font-weight: 600;
   color: var(--text);
 }
+/* the reading rule for every group: shown for review, not a finding */
+.nw-caveat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block: 6px 0;
+  margin-inline: 22px;
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.nw-caveat svg {
+  flex: none;
+  color: var(--text-3);
+}
 /* on a short screen the panel's head gives its room to the evidence under it */
 @media (max-height: 840px) {
   .nw-d-head {

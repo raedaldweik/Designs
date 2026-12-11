@@ -7,7 +7,7 @@ import { Panel, Seg } from '../../components/ui';
 import { ministryById } from '../../data/ministries';
 import { MONTHLY } from '../../data/spend';
 import { MONTH_END, NATIONAL, PLAN, PLAN_TODAY, reasonsOf, SCOPES, TODAY, valueAt, type Reason, type Scope } from '../../data/spending';
-import { fmtInt, fmtPct, iqd, iqdBare } from '../../lib/format';
+import { fmtInt, fmtPct, iqd } from '../../lib/format';
 import { tr } from '../../lib/i18n';
 import { useNav } from '../../lib/route';
 import { C, TimeChart } from './charts';
@@ -44,9 +44,9 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
     return (
       <>
         <b>{monthLabel(x)}</b>
-        {p !== null && <TipRow color={C.paid} label={tr('Paid')} value={`${fmtPct(p, 1)} · ${iqd(p * s.allocated)}`} />}
-        <TipRow color={C.plan} dashed label={tr('Plan')} value={fmtPct(plan, 1)} />
-        {p !== null && <TipRow label={tr('Behind plan')} value={`${ptsBare(plan - p)} · ${iqd((plan - p) * s.allocated)}`} />}
+        {p !== null && <TipRow color={C.paid} label={tr('Paid')} value={`${fmtPct(p, 1)} · ${iqd(Math.round(p * s.allocated))}`} />}
+        <TipRow color={C.plan} dashed label={tr('Spending plan')} value={fmtPct(plan, 1)} />
+        {p !== null && <TipRow label={tr('Behind plan')} value={`${ptsBare(plan - p)} · ${iqd(Math.round((plan - p) * s.allocated))}`} />}
         {nat !== null && <TipRow color={C.ref} label={tr('All ministries')} value={fmtPct(nat, 1)} />}
       </>
     );
@@ -59,11 +59,6 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
           className="sp-panel sp-curve"
           title={tr('Cumulative share paid against plan, 2026')}
           sub={name}
-          right={
-            <span className="sp-head-fig">
-              {tr('Behind plan today')} <b className="num">{ptsBare(s.gapPts)}</b> · <b className="num">{iqd(s.gapIqd)}</b>
-            </span>
-          }
         >
           <ChartKey
             items={[
@@ -71,7 +66,7 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
               { label: tr('Plan agreed with the Ministry of Finance'), color: C.plan, dashed: true },
               ...(s.id ? [{ label: tr('All ministries'), color: C.ref }] : []),
             ]}
-            note={tr('Shaded: behind plan')}
+            note={tr('Shaded: behind plan, {p} · {v} today', { p: ptsBare(s.gapPts), v: iqd(Math.round(s.gapIqd)) })}
           />
           <div className="sp-plot">
             <TimeChart
@@ -81,15 +76,15 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
               yFmt={(v) => fmtPct(v)}
               xTicks={MONTH_END.map((d, i) => ({ x: d - 15, label: MONTHLY.months[i] }))}
               series={[
-                { key: 'plan', label: tr('Plan'), color: C.plan, pts: PLAN, dashed: true },
+                { key: 'plan', label: tr('Spending plan'), color: C.plan, pts: PLAN, dashed: true },
                 ...(s.id ? [{ key: 'nat', label: tr('All ministries'), color: C.ref, pts: NATIONAL.paidPts, thin: true }] : []),
                 { key: 'paid', label: tr('Paid'), color: C.paid, pts: s.paidPts },
               ]}
               gap={{ upper: PLAN, lower: s.paidPts }}
               today={{ x: TODAY, label: tr('Today') }}
               labels={[
-                { x: TODAY, y: s.paidShare, text: `${tr('Paid')} ${fmtPct(s.paidShare, 1)}`, anchor: 'end', dx: -9, dy: 11, strong: true },
-                { x: TODAY, y: PLAN_TODAY, text: `${tr('Plan')} ${fmtPct(PLAN_TODAY, 1)}`, anchor: 'end', dx: -9, dy: -11 },
+                { x: TODAY, y: s.paidShare, text: tr('Paid {p}', { p: fmtPct(s.paidShare, 1) }), anchor: 'end', dx: -9, dy: 11, strong: true },
+                { x: TODAY, y: PLAN_TODAY, text: tr('Plan {p}', { p: fmtPct(PLAN_TODAY, 1) }), anchor: 'end', dx: -9, dy: -11 },
               ]}
               stops={[...MONTH_END.slice(0, 11), TODAY, 365]}
               readout={readout}
@@ -103,17 +98,17 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
             {worst.map((w, i) => {
               const on = s.id === w.id;
               const r = reasonsOf(w);
-              const nm = ministryById(w.id).short;
+              const nm = ministryById(w.id!).short;
               return (
                 <li key={w.id}>
                   <button className={`sp-where-item ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => onMinistry(on ? null : w.id)}>
                     <span className="sp-where-top">
                       <span className="sp-rank num">{i + 1}</span>
-                      <MinistryLogo id={w.id} size={20} />
+                      <MinistryLogo id={w.id!} size={20} />
                       <span className="sp-where-name">{nm}</span>
                     </span>
                     <span className="sp-where-fig">
-                      <b className="num">{iqd(w.gapIqd)}</b>
+                      <b className="num">{iqd(Math.round(w.gapIqd))}</b>
                       <span>{tr('{p} behind plan', { p: ptsBare(w.gapPts, 0) })}</span>
                     </span>
                     <span className="sp-where-why">{reasonText(w, r[0])}</span>
@@ -128,18 +123,9 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
       <Panel
         className="sp-panel sp-mins"
         title={tr('Ministries')}
-        sub={tr('Select one to filter the page')}
+        sub={tr('Select one to filter the page · IQD bn')}
         right={<Seg label={tr('Sort ministries')} value={sort} onChange={setSort} options={[{ v: 'gap', label: tr('Behind plan') }, { v: 'paid', label: tr('Paid share') }, { v: 'allocated', label: tr('Allocation') }]} />}
       >
-        <ChartKey
-          box
-          items={[
-            { label: tr('Paid'), color: C.paid },
-            { label: tr('Committed'), color: C.committed },
-            { label: tr('Allocation'), color: 'rgb(var(--tint) / 0.16)' },
-          ]}
-          note={tr('Tick: forecast at 31 Dec · dashed: plan to date')}
-        />
         <div className="sp-mins-head" aria-hidden="true">
           <span>{tr('Ministry')}</span>
           <span className="r">{tr('Allocation')}</span>
@@ -158,7 +144,7 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
                 <TipRow color={C.committed} label={tr('Committed')} value={`${fmtPct(r.committedShare, 1)} · ${iqd(r.committed)}`} />
                 <TipRow color={C.paid} label={tr('Paid')} value={`${fmtPct(r.paidShare, 1)} · ${iqd(r.paid)}`} />
                 <TipRow label={tr('Forecast at 31 Dec')} value={`${fmtPct(r.yearEnd[1])} (${fmtPct(r.yearEnd[0])}–${fmtPct(r.yearEnd[2])})`} />
-                <TipRow label={tr('Behind plan')} value={`${ptsBare(r.gapPts)} · ${iqd(r.gapIqd)}`} />
+                <TipRow label={tr('Behind plan')} value={`${ptsBare(r.gapPts)} · ${iqd(Math.round(r.gapIqd))}`} />
                 <TipRow label={tr('Projects')} value={tr('{n} · {d} delayed · {s} stalled', { n: fmtInt(r.projects), d: fmtInt(r.delayed), s: fmtInt(r.stalled) })} />
                 <div className="tip-act">{on ? tr('Select again to show all ministries') : tr('Select to show this ministry')}</div>
               </>
@@ -168,13 +154,13 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
                 <button
                   className={`sp-min ${on ? 'on' : ''}`}
                   aria-pressed={on}
-                  {...markProps<HTMLButtonElement>(tip, node, { place: 'beside', label: `${nm}, ${tr('paid')} ${fmtPct(r.paidShare, 1)}`, onSelect: () => onMinistry(on ? null : r.id) })}
+                  {...markProps<HTMLButtonElement>(tip, node, { place: 'beside', onSelect: () => onMinistry(on ? null : r.id) })}
                 >
                   <span className="sp-min-name">
                     <MinistryLogo id={r.id!} size={20} />
                     <span>{nm}</span>
                   </span>
-                  <span className="r num sp-min-alloc">{iqdBare(r.allocated)}</span>
+                  <span className="r num sp-min-alloc">{fmtInt(r.allocated)}</span>
                   <span className="sp-stack">
                     <i className="c" style={{ width: `${r.committedShare * 100}%` }} />
                     <i className="p" style={{ width: `${r.paidShare * 100}%` }} />
@@ -183,7 +169,7 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
                   </span>
                   <span className="r num sp-min-paid">{fmtPct(r.paidShare, 1)}</span>
                   <span className="r sp-min-gap">
-                    <b className="num">{iqdBare(r.gapIqd)}</b>
+                    <b className="num">{fmtInt(r.gapIqd)}</b>
                     <small className="num">{ptsBare(r.gapPts, 0)}</small>
                   </span>
                 </button>
@@ -192,8 +178,27 @@ export function BudgetView({ s, onMinistry }: { s: Scope; onMinistry: (id: strin
           })}
         </ul>
         <div className="sp-mins-foot">
-          <span>
-            {tr('Plan to date {p} for every ministry. Behind plan: what the plan expected paid by today, less what was paid.', { p: fmtPct(PLAN_TODAY, 1) })}
+          <span className="sp-stack-key">
+            <span>
+              <i className="k-p" />
+              {tr('Paid')}
+            </span>
+            <span>
+              <i className="k-c" />
+              {tr('Committed')}
+            </span>
+            <span>
+              <i className="k-a" />
+              {tr('Allocation')}
+            </span>
+            <span>
+              <i className="k-ye" />
+              {tr('Forecast at 31 Dec')}
+            </span>
+            <span>
+              <i className="k-plan" />
+              {tr('Plan to date, {p}', { p: fmtPct(PLAN_TODAY, 1) })}
+            </span>
           </span>
           {s.id && (
             <button className="sp-link" onClick={() => go('projects', null, null, { status: 'delayed', m: s.id! })}>

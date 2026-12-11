@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { markProps, TipRow, useChartTip } from '../../components/charts/tip';
 import { useSize } from '../../components/ui';
 import { valueAt, type Pt } from '../../data/spending';
+import { AR } from '../../lib/i18n';
 
 /** Series colours: what is paid is gold everywhere on the page; plans and references are greys. */
 export const C = {
@@ -15,7 +16,18 @@ export const C = {
 };
 
 export type TSeries = { key: string; label: string; color: string; pts: Pt[]; dashed?: boolean; thin?: boolean };
-export type TLabel = { x: number; y: number; text: string; anchor?: 'start' | 'end' | 'middle'; dx?: number; dy?: number; strong?: boolean };
+export type TLabel = { x: number; y: number; text: string; anchor?: 'start' | 'end' | 'middle'; dx?: number; dy?: number; strong?: boolean; noDot?: boolean };
+
+/** round steps for an axis that starts at zero: about three ticks, and the top just above the data */
+export function niceAxis(max: number, count = 3) {
+  const raw = max / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((m) => m >= raw)!;
+  const top = Math.ceil(max / step) * step;
+  const ticks: number[] = [];
+  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(Number(v.toFixed(6)));
+  return { yMax: Math.max(top, max * 1.04), ticks };
+}
 
 /**
  * A line chart along the days of 2026, on one axis. Lines, a shaded band, a shaded gap between two lines, a mark
@@ -154,8 +166,16 @@ export function TimeChart({
           ))}
           {labels.map((l, i) => (
             <g key={i}>
-              <circle cx={X(l.x)} cy={Y(l.y)} r={3.5} className="sp-dot" />
-              <text x={X(l.x) + (l.dx ?? 0)} y={Y(l.y) + (l.dy ?? 0)} dy="0.32em" className={`sp-label ${l.strong ? 'strong' : ''}`} textAnchor={l.anchor ?? 'start'}>
+              {!l.noDot && <circle cx={X(l.x)} cy={Y(l.y)} r={3.5} className="sp-dot" />}
+              {/* Arabic words with a figure read right to left; the anchor is mirrored with them, so the label keeps its side of the point */}
+              <text
+                x={X(l.x) + (l.dx ?? 0)}
+                y={Y(l.y) + (l.dy ?? 0)}
+                dy="0.32em"
+                className={`sp-label ${l.strong ? 'strong' : ''}`}
+                direction={AR ? 'rtl' : undefined}
+                textAnchor={AR ? ({ start: 'end', end: 'start', middle: 'middle' } as const)[l.anchor ?? 'start'] : (l.anchor ?? 'start')}
+              >
                 {l.text}
               </text>
             </g>
@@ -195,7 +215,8 @@ export function Columns({ bars, yMax, yTicks, yFmt, label, minH = 120 }: { bars:
   const [ref, { w, h }] = useSize<HTMLDivElement>();
   const tip = useChartTip();
   const H = Math.max(minH, h);
-  const pad = { l: 40, r: 6, t: 16, b: 22 };
+  // the axis takes the room its longest figure needs
+  const pad = { l: Math.max(30, 12 + 6.4 * Math.max(...yTicks.map((t) => yFmt(t).length))), r: 6, t: 16, b: 22 };
   const iw = Math.max(10, w - pad.l - pad.r);
   const ih = Math.max(10, H - pad.t - pad.b);
   const Y = (v: number) => pad.t + ih - (Math.min(v, yMax) / yMax) * ih;

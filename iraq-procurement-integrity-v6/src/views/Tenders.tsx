@@ -266,12 +266,7 @@ export function Tenders({ scope, onScope, onOpen }: { scope: Query; onScope: (q:
         icon={FileSearch}
         crumb={[tr('Tenders'), tr('Risk indicators and prices')]}
         title={tr('Tenders')}
-        lede={tr('{n} tenders in 2026 carry one or more risk indicators for review, worth {v} or {p} of contract value. Unit prices are compared with {l} price lines from past contracts.', {
-          n: fmtInt(TOTALS.flagged),
-          v: iqd(TOTALS.flaggedValue),
-          p: fmtPct(TOTALS.flaggedValue / TOTALS.value, 1),
-          l: PRICE_LINES_PAST,
-        })}
+        lede={tr('{n} tenders with risk indicators in 2026, worth {v}. Each price is checked against {l} past price lines.', { n: fmtInt(TOTALS.flagged), v: iqd(TOTALS.flaggedValue), l: PRICE_LINES_PAST })}
       >
         {/* ── how far along they are: before award, before signature, or in delivery ── */}
         <div className="tn-stages" role="group" aria-label={tr('Filter by stage')}>

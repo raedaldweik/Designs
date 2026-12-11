@@ -8,7 +8,7 @@ import { CHECK_IDS, KEY_IDS, KEY_LABEL, ROLES, SOURCE_META, type CheckId, type S
 import { fmtInt } from '../../lib/format';
 import { tr } from '../../lib/i18n';
 import { follow, toHash, useNav, type Query, type Section } from '../../lib/route';
-import { CheckMark, curve, facing, pct1, relRect, useReducedMotion, type Rect } from './shared';
+import { CheckMark, curve, dirOf, facing, pct1, relRect, useReducedMotion, type Rect } from './shared';
 
 const KIND_ICON: Record<Source['kind'], typeof Server> = { system: Server, documents: FileText, imagery: ImageIcon, registry: Building2, bank: Landmark };
 
@@ -16,7 +16,7 @@ const CHECK_LABEL: Record<CheckId, string> = {
   complete: tr('Completeness'),
   dupes: tr('Duplicates'),
   fresh: tr('Freshness'),
-  format: tr('Format'),
+  format: tr('Formats'),
 };
 
 /** what one check found on one source at this morning's load */
@@ -39,11 +39,11 @@ const HUB_CHECKS: { id: CheckId; ok: boolean; value: string }[] = [
 ];
 
 const USE_LINKS: { tab: Section; label: string; note: string; icon: typeof Wallet }[] = [
-  { tab: 'spending', label: tr('Spending'), note: tr('Budget, releases and payments'), icon: Wallet },
-  { tab: 'projects', label: tr('Projects'), note: tr('Payments beside imagery'), icon: Satellite },
-  { tab: 'tender', label: tr('Tenders'), note: tr('Bids and price lines'), icon: FileSearch },
-  { tab: 'networks', label: tr('Suppliers'), note: tr('Companies, people, accounts'), icon: Waypoints },
-  { tab: 'ask', label: tr('Ask'), note: tr('Questions in Arabic or English'), icon: MessagesSquare },
+  { tab: 'spending', label: tr('Spending'), note: tr('Budget and payments'), icon: Wallet },
+  { tab: 'projects', label: tr('Projects'), note: tr('Paid against imagery'), icon: Satellite },
+  { tab: 'tender', label: tr('Tenders'), note: tr('Bids and prices'), icon: FileSearch },
+  { tab: 'networks', label: tr('Suppliers'), note: tr('Companies and links'), icon: Waypoints },
+  { tab: 'ask', label: tr('Ask'), note: tr('Arabic or English'), icon: MessagesSquare },
 ];
 
 type Geo = { w: number; h: number; src: Rect[]; hub: Rect; uses: Rect[] };
@@ -124,7 +124,10 @@ function Flow({ sel, onPick }: { sel: string; onPick: (id: string) => void }) {
 
       {/* the reading-start column: where the data comes from */}
       <div className="dt-col dt-col-src">
-        <div className="dt-cap">{tr('10 systems, each kept by its owner')}</div>
+        <div className="dt-cap dt-cap-src">
+          <span>{tr('10 systems, each kept by its owner')}</span>
+          <span>{tr('Last load · quality')}</span>
+        </div>
         <ul className="dt-srcs">
           {SOURCES.map((s) => {
             const m = SOURCE_META[s.id];
@@ -153,16 +156,18 @@ function Flow({ sel, onPick }: { sel: string; onPick: (id: string) => void }) {
                       <span className="num">{m.count}</span>
                       <i aria-hidden="true">·</i>
                       <span>{s.refreshed}</span>
-                      <i aria-hidden="true">·</i>
-                      <span>
-                        {tr('loaded')} <span className="num">{m.loaded}</span>
-                      </span>
                     </span>
                   </span>
-                  <span className={`dt-q ${m.warn ? 'warn' : 'ok'}`}>
-                    <CheckMark ok={!m.warn} size={12} />
-                    <span className="num">{pct1(m.quality)}</span>
-                    {m.warn && <span className="vh">{tr('1 warning')}</span>}
+                  <span className="dt-src-end">
+                    <span className="dt-src-t">
+                      <span className="vh">{tr('Last load today')}</span>
+                      <span className="num">{m.loaded}</span>
+                    </span>
+                    <span className={`dt-q ${m.warn ? 'warn' : 'ok'}`}>
+                      <CheckMark ok={!m.warn} size={12} />
+                      <span className="num">{pct1(m.quality)}</span>
+                      {m.warn && <span className="vh">{tr('1 warning')}</span>}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -216,7 +221,7 @@ function Flow({ sel, onPick }: { sel: string; onPick: (id: string) => void }) {
             <Database size={15} strokeWidth={1.9} aria-hidden="true" />
             <span>
               <b>{tr('One governed record')}</b>
-              <small>{tr('Refreshed every morning at 06:00')}</small>
+              <small>{tr('Access by role, every query logged')}</small>
             </span>
           </footer>
         </div>
@@ -318,7 +323,7 @@ function Detail({ id }: { id: string }) {
             <div key={k}>
               <dt>{k}</dt>
               <dd>
-                <bdi>{v}</bdi>
+                <bdi dir={dirOf(v)}>{v}</bdi>
               </dd>
             </div>
           ))}
@@ -347,11 +352,11 @@ function Detail({ id }: { id: string }) {
   );
 }
 
-const RULES: { icon: typeof Landmark; text: string }[] = [
-  { icon: Landmark, text: tr('Each source stays with its ministry') },
-  { icon: CalendarClock, text: tr('A copy is taken on a schedule') },
-  { icon: UserCheck, text: tr('Each person sees what their role allows') },
-  { icon: ScrollText, text: tr('Every query and answer is logged') },
+const RULES: { icon: typeof Landmark; text: string; short: string }[] = [
+  { icon: Landmark, text: tr('Each source stays with its ministry'), short: tr('Kept by its ministry') },
+  { icon: CalendarClock, text: tr('A copy is taken on a schedule'), short: tr('Copied on a schedule') },
+  { icon: UserCheck, text: tr('Each person sees what their role allows'), short: tr('Access by role') },
+  { icon: ScrollText, text: tr('Every query and answer is logged'), short: tr('Every query logged') },
 ];
 
 export function Sources({ q }: { q: Query }) {
@@ -371,7 +376,8 @@ export function Sources({ q }: { q: Query }) {
           {RULES.map((r) => (
             <span key={r.text}>
               <r.icon size={13} strokeWidth={1.9} aria-hidden="true" />
-              {r.text}
+              <span className="dt-rule-l">{r.text}</span>
+              <span className="dt-rule-s">{r.short}</span>
             </span>
           ))}
         </footer>

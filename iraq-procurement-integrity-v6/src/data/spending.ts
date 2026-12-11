@@ -174,10 +174,10 @@ export function reasonsOf(s: Scope): Reason[] {
 
 /** what the forecast is built from, and how much each moves it */
 export const DRIVERS = [
-  { id: 'pattern', weight: 0.38, label: L('Payment patterns of the last 6 years', 'أنماط الصرف في السنوات الست الماضية'), note: L('How each ministry has paid through the year since 2020, December included', 'كيف صرفت كل وزارة على مدار السنة منذ 2020، بما فيه كانون الأول') },
-  { id: 'schedule', weight: 0.29, label: L('Contract payment schedules', 'جداول الدفع في العقود'), note: L('Instalments due under 3,180 signed contracts, by date', 'الدفعات المستحقة بموجب 3,180 عقداً موقّعاً، حسب التاريخ') },
-  { id: 'imagery', weight: 0.19, label: L('Project delays measured from imagery', 'تأخر المشاريع مقيساً من الصور'), note: L('Progress counted on 3,920 sites imaged this month', 'الإنجاز محسوباً في 3,920 موقعاً صُوّرت هذا الشهر') },
-  { id: 'certs', weight: 0.14, label: L('Certificates waiting for payment', 'شهادات إنجاز تنتظر الصرف'), note: L('IQD 940 bn certified and unpaid for more than 30 days', '940 مليار د.ع مصادَق عليها ولم تُصرف منذ أكثر من 30 يوماً') },
+  { id: 'pattern', weight: 0.38, short: L('Payment patterns, last 6 years', 'أنماط الصرف، آخر 6 سنوات'), label: L('Payment patterns of the last 6 years', 'أنماط الصرف في السنوات الست الماضية'), note: L('How each ministry has paid through the year since 2020, December included', 'كيف صرفت كل وزارة على مدار السنة منذ 2020، بما فيه كانون الأول') },
+  { id: 'schedule', weight: 0.29, short: L('Contract payment schedules', 'جداول الدفع في العقود'), label: L('Contract payment schedules', 'جداول الدفع في العقود'), note: L('Instalments due under 3,180 signed contracts, by date', 'الدفعات المستحقة بموجب 3,180 عقداً موقّعاً، حسب التاريخ') },
+  { id: 'imagery', weight: 0.19, short: L('Delays measured from imagery', 'التأخر مقيساً من الصور'), label: L('Project delays measured from imagery', 'تأخر المشاريع مقيساً من الصور'), note: L('Progress counted on 3,920 sites imaged this month', 'الإنجاز محسوباً في 3,920 موقعاً صُوّرت هذا الشهر') },
+  { id: 'certs', weight: 0.14, short: L('Certificates waiting for payment', 'شهادات تنتظر الصرف'), label: L('Certificates waiting for payment', 'شهادات إنجاز تنتظر الصرف'), note: L('IQD 940 bn certified and unpaid for more than 30 days', '940 مليار د.ع مصادَق عليها ولم تُصرف منذ أكثر من 30 يوماً') },
 ];
 
 /* ───────────────────────── What-if ───────────────────────── */

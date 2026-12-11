@@ -15,6 +15,10 @@ export function useReducedMotion() {
   return r;
 }
 
+/** Arabic letters anywhere: the value reads right to left; otherwise a code or a number reads left to right in both languages */
+export const isAr = (s: string) => /[\u0600-\u06FF]/.test(s);
+export const dirOf = (s: string): 'rtl' | 'ltr' => (isAr(s) ? 'rtl' : 'ltr');
+
 export const sourceName = (id: string) => SOURCES.find((s) => s.id === id)?.name ?? id;
 
 /** 99.5% · 100%: a share kept to one decimal where it matters */

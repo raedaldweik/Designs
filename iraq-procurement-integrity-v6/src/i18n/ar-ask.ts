@@ -1,3 +1,63 @@
 /** Arabic for the interface strings of this area, keyed by their English text. */
 export const DICT_ASK: Record<string, string> = {
+  // the page
+  'Ask the data': 'اسأل البيانات',
+  'Answers come from the same governed data as every page, with a chart, the figures and the sources used.': 'تأتي الإجابات من البيانات نفسها الخاضعة للحوكمة التي تعتمدها صفحات المنصة كلها، مع رسم بياني والأرقام والمصادر المستخدمة.',
+  'Ministries you can see': 'الوزارات المتاحة لك',
+  'Data as of': 'البيانات حتى',
+  'Today 06:00': 'اليوم 06:00',
+  'Your access: all ministries and governorates': 'صلاحيتك: كل الوزارات والمحافظات',
+  'New conversation': 'محادثة جديدة',
+  'Questions and answers': 'الأسئلة والإجابات',
+  'Ask about the 2026 investment budget': 'اسأل عن الموازنة الاستثمارية لعام 2026',
+  'Type in Arabic or English, or start with one of these. Each answer shows a chart, the figures behind it and the sources it used, and keeps to what your role may see.':
+    'اكتب سؤالك بالعربية أو بالإنجليزية، أو ابدأ بأحد هذه الأسئلة. تعرض كل إجابة رسماً بيانياً والأرقام التي بُنيت عليها والمصادر المستخدمة، وتلتزم بما تسمح به صلاحيتك.',
+  'Ask in Arabic or English, then press Enter': 'اسأل بالعربية أو بالإنجليزية ثم اضغط مفتاح الإدخال',
+  'Answers in this demo are prepared in advance from the sample data': 'الإجابات في هذا العرض مُعدّة مسبقاً من البيانات التجريبية',
+  'Suggested questions by topic': 'أسئلة مقترحة حسب الموضوع',
+  'Answers use the same data and permissions as the rest of the platform. Your role sees all 12 ministries and 18 governorates.':
+    'تعتمد الإجابات البيانات والصلاحيات نفسها المعتمدة في المنصة كلها، وتتيح لك صلاحيتك الاطلاع على الوزارات الـ12 والمحافظات الـ18 كلها.',
+  '{a} of {b}': '{a} من {b}',
+  '{n} of {t}': '{n} من {t}',
+
+  // a question and its answer
+  'in English': 'بالإنجليزية',
+  'in Arabic': 'بالعربية',
+  'Asked in English': 'سؤال بالإنجليزية',
+  'Asked in Arabic': 'سؤال بالعربية',
+  'Read as': 'فُهم على أنه',
+  'Answer': 'الإجابة',
+  'Understood the question, asked {lang}, as: {q}.': 'فهم السؤال المطروح {lang} على أنه: {q}.',
+  'Sources used': 'المصادر المستخدمة',
+  'refreshed today 06:00': 'حُدّثت اليوم 06:00',
+  'Records': 'السجلات',
+  'Updated at source': 'التحديث في المصدر',
+  'Copied to the platform': 'النسخ إلى المنصة',
+  'Select to open the data sources': 'اختر لفتح مصادر البيانات',
+  'How this was answered': 'كيف أُعدّت الإجابة',
+  'Show the figures as': 'عرض الأرقام بصيغة',
+  'Chart': 'رسم بياني',
+  'Table': 'جدول',
+  'Open in the platform': 'فتح في المنصة',
+  'Ask next': 'أسئلة تالية',
+  'No match': 'لا تطابق',
+  'Looking for a question the data can answer': 'البحث عن سؤال تجيب عنه البيانات',
+  'No answer to this from the platform’s data. Answers cover the 2026 investment budget, projects, tenders and suppliers of the 12 ministries, and nothing outside them is guessed. Questions that can be answered now:':
+    'لا تتوفر إجابة عن هذا السؤال في بيانات المنصة. تغطي الإجابات الموازنة الاستثمارية لعام 2026 ومشاريع الوزارات الـ12 ومناقصاتها ومورّديها، ولا يُخمَّن شيء خارجها. الأسئلة التي يمكن الإجابة عنها الآن:',
+
+  // charts
+  'Spending plan': 'خطة الصرف',
+  'December, to 9 Dec': 'كانون الأول، حتى 9 ك1',
+  'Forecast for 31 Dec': 'التوقع في 31 ك1',
+  'forecast for 31 Dec': 'التوقع في 31 ك1',
+  'Arrow keys move between months.': 'تنقّل بين الأشهر بمفاتيح الأسهم.',
+  'Scheduled in the contracts': 'المجدول في العقود',
+  'Below schedule': 'دون المجدول',
+  'Seen built': 'الإنجاز الظاهر',
+  'Select to open the project': 'اختر لفتح المشروع',
+  'Delayed': 'متأخر',
+  'Behind in all': 'المتأخرة كلها',
+  'Company': 'شركة',
+  'Account': 'حساب',
+  'Select to open its record': 'اختر لفتح سجلها',
 };

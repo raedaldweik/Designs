@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Building2, ChevronDown, Gauge, SlidersHorizontal, TrendingUp, Wallet, X } from 'lucide-react';
 import { MinistryLogo } from '../components/ministry';
-import { Money, PageHead } from '../components/ui';
+import { Money, PageHead, SimTag } from '../components/ui';
 import { ministryById } from '../data/ministries';
 import { SECTION_PHOTO } from '../data/photos';
 import { BUDGET, SPEND } from '../data/spend';
@@ -24,6 +24,14 @@ function Fig({ label, value, note, keyed }: { label: ReactNode; value: ReactNode
     </div>
   );
 }
+
+/** combinations a presenter can show in one click */
+const PRESETS: { id: string; label: string; s: Scenario }[] = [
+  { id: 'owed', label: tr('Pay what is owed'), s: { certs: 100, hold: false, stalled: 0, move: 10 } },
+  { id: 'verify', label: tr('Verify before paying'), s: { certs: 0, hold: true, stalled: 400, move: 0 } },
+  { id: 'all', label: tr('All four'), s: { certs: 100, hold: true, stalled: 400, move: 20 } },
+];
+const same = (a: Scenario, b: Scenario) => a.certs === b.certs && a.hold === b.hold && a.stalled === b.stalled && a.move === b.move;
 
 const VIEWS: { v: SpendingView; label: string; icon: typeof Gauge }[] = [
   { v: 'budget', label: tr('Budget execution'), icon: Gauge },
@@ -79,14 +87,20 @@ export function Spending({ view, q }: { view: SpendingView; q: Query }) {
     );
 
   const head = {
-    budget: { crumb: tr('Budget execution'), title: tr('2026 investment budget'), lede: tr('Allocated, committed and paid for 12 ministries, from the budget, contract and payment systems at 06:00 today.') },
+    budget: {
+      crumb: tr('Budget execution'),
+      title: tr('2026 investment budget'),
+      lede: m
+        ? tr('Allocated, committed and paid for the {m}, from the budget, contract and payment systems at 06:00 today.', { m: ministryById(m).brief })
+        : tr('Allocated, committed and paid for 12 ministries, from the budget, contract and payment systems at 06:00 today.'),
+    },
     forecast: { crumb: tr('Forecast'), title: tr('Year-end forecast'), lede: tr('Where spending will land by 31 December, and the cash signed contracts will need from January to June 2027.') },
     whatif: { crumb: tr('What-if'), title: tr('What-if simulation'), lede: tr('Policy choices tried against the forecast before they are made, with the arithmetic shown.') },
   }[view];
 
   return (
     <div className={`view spending sp-${view}`}>
-      <PageHead photo={SECTION_PHOTO.spending} icon={Wallet} crumb={[tr('Spending'), head.crumb]} title={head.title} quiet={view !== 'whatif' && name ? name : undefined} lede={head.lede}>
+      <PageHead photo={SECTION_PHOTO.spending} icon={Wallet} crumb={[tr('Spending'), head.crumb]} title={head.title} quiet={view !== 'whatif' && name ? `· ${name}` : undefined} lede={head.lede}>
         <div className="sp-figs">{figs}</div>
       </PageHead>
 
@@ -125,7 +139,18 @@ export function Spending({ view, q }: { view: SpendingView; q: Query }) {
             )}
           </div>
         ) : (
-          <span className="sp-bar-note">{tr('All 12 ministries · the ministry filter applies to the other two views')}</span>
+          <span className="sp-bar-note">
+            <span className="sp-presets" role="group" aria-label={tr('Try a combination')}>
+              <span>{tr('Try')}</span>
+              {PRESETS.map((p) => (
+                <button key={p.id} aria-pressed={same(p.s, scn)} onClick={() => setScn(p.s)}>
+                  {p.label}
+                </button>
+              ))}
+            </span>
+            <SimTag label={tr('Simulation on synthetic data')} />
+            <span>{tr('All 12 ministries')}</span>
+          </span>
         )}
       </div>
 

@@ -27,7 +27,7 @@ export type BarsSpec = {
   a: string;
   fmt: (v: number) => string;
   /** a second measure in its own column, on its own scale */
-  b?: { label: string; fmt: (v: number) => string };
+  b?: { label: string; fmt: (v: number) => string; /** in the readout, where the unit is not in view */ tip?: (v: number) => string };
   /** a reference drawn across every bar, such as a national figure */
   ref?: { v: number; label: string };
   max?: number;
@@ -82,6 +82,8 @@ export type Answer = {
 
 /* ───────────────────────── helpers ───────────────────────── */
 
+/** IQD 1.31 tn, kept on one line inside a sentence */
+const m = (bn: number) => iqd(bn).replace(/ /g, '\u00A0');
 const pct0 = (v: number) => fmtPct(v, 0);
 const pct1 = (v: number) => fmtPct(v, 1);
 const short = (id: string) => ministryById(id).short;
@@ -100,6 +102,8 @@ const STALLED_DRAW = 0.7;
 export const STALLED = BUDGET.map((b) => ({ id: b.id, projects: b.projects, stalled: b.stalled, paid: b.paid, onStalled: Math.round(((b.paid * b.stalled) / b.projects) * STALLED_DRAW * 10) / 10 })).sort(
   (a, b) => b.stalled - a.stalled || b.onStalled - a.onStalled,
 );
+/** the ministries named in the chart; the rest share a row */
+const STALLED_SHOWN = 7;
 const stalledPaid = Math.round(STALLED.reduce((a, s) => a + s.onStalled, 0) * 10) / 10;
 const [s1, s2, s3] = STALLED;
 
@@ -110,8 +114,8 @@ const stalled: Answer = {
   intent: L('stalled projects counted by ministry, with what was paid on them in 2026', 'عدد المشاريع المتلكئة حسب الوزارة، وما صُرف عليها في 2026'),
   keys: [['stall', 4], ['stopped', 2], ['no change', 2], ['not moving', 2], ['halted', 2], ['delay', 1], ['متلكي', 4], ['تلكو', 4], ['متوقف', 2], ['توقف', 2], ['متاخر', 1]],
   text: L(
-    `**${PROJECT_TOTALS.stalled} projects** are stalled across the 12 ministries, with no visible change on site for 90 days or more. **${short(s1.id)} has the most, with ${s1.stalled}**, followed by ${short(s2.id)} with ${s2.stalled} and ${short(s3.id)} with ${s3.stalled}. **${iqd(stalledPaid)}** has been paid on these projects in 2026, ${pct1(stalledPaid / SPEND.paid)} of all payments this year.`,
-    `في الوزارات الـ12 **${PROJECT_TOTALS.stalled} مشروع متلكئ** لم يظهر في مواقعها أي تغيّر منذ 90 يوماً أو أكثر. **أكثرها في ${short(s1.id)} بـ${s1.stalled} مشروعاً**، تليها ${short(s2.id)} بـ${s2.stalled} مشروعاً ثم ${short(s3.id)} بـ${s3.stalled} مشروعاً. وصُرف على هذه المشاريع في 2026 **${iqd(stalledPaid)}**، أي ${pct1(stalledPaid / SPEND.paid)} من مجمل الصرف هذا العام.`,
+    `**${PROJECT_TOTALS.stalled} projects** are stalled across the 12 ministries, with no visible change on site for 90 days or more. **${short(s1.id)} has the most, with ${s1.stalled}**, followed by ${short(s2.id)} with ${s2.stalled} and ${short(s3.id)} with ${s3.stalled}. **${m(stalledPaid)}** has been paid on these projects in 2026, ${pct1(stalledPaid / SPEND.paid)} of all payments this year.`,
+    `يوجد **${PROJECT_TOTALS.stalled} مشروع متلكئ** في الوزارات الـ12، أي مشاريع لم يظهر في مواقعها أي تغيّر منذ 90 يوماً أو أكثر. **أكثرها في ${short(s1.id)} بـ${s1.stalled} مشروعاً**، تليها ${short(s2.id)} بـ${s2.stalled} مشروعاً ثم ${short(s3.id)} بـ${s3.stalled} مشروعاً. وصُرف على هذه المشاريع في 2026 **${m(stalledPaid)}**، أي ${pct1(stalledPaid / SPEND.paid)} من مجمل الصرف هذا العام.`,
   ),
   chart: {
     title: L('Stalled projects and what was paid on them in 2026, by ministry', 'المشاريع المتلكئة وما صُرف عليها في 2026، حسب الوزارة'),
@@ -119,26 +123,30 @@ const stalled: Answer = {
       kind: 'bars',
       a: L('Stalled projects', 'المشاريع المتلكئة'),
       fmt: n,
-      b: { label: L('Paid on them, 2026', 'المصروف عليها، 2026'), fmt: (v) => v.toFixed(1) },
+      b: { label: L('Paid on them in 2026, IQD bn', 'المصروف عليها في 2026، مليار د.ع'), fmt: (v) => v.toFixed(1), tip: iqd },
       hint: L('Select to open these projects', 'اختر لفتح هذه المشاريع'),
-      rows: STALLED.map((s) => ({
-        key: s.id,
-        label: short(s.id),
-        value: s.stalled,
-        value2: s.onStalled,
-        to: { tab: 'projects', q: { status: 'stalled', min: s.id } },
-        tip: [
-          [L('Stalled', 'متلكئ'), L(`${s.stalled} of ${n(s.projects)} projects`, `${s.stalled} من ${n(s.projects)} مشروع`)],
-          [L('Share of its projects', 'نسبتها من مشاريع الوزارة'), pct1(s.stalled / s.projects)],
-          [L('Paid on them in 2026', 'المصروف عليها في 2026'), iqd(s.onStalled)],
-          [L('Share of its 2026 payments', 'نسبتها من صرف الوزارة في 2026'), pct1(s.onStalled / s.paid)],
-        ],
-      })),
+      rows: [
+        ...STALLED.slice(0, STALLED_SHOWN).map((s) => ({
+          key: s.id,
+          label: short(s.id),
+          value: s.stalled,
+          value2: s.onStalled,
+          to: { tab: 'projects' as const, q: { status: 'stalled', min: s.id } },
+          tip: [
+            [L('Of its active projects', 'من مشاريع الوزارة القائمة'), L(`${s.stalled} of ${n(s.projects)}, ${pct1(s.stalled / s.projects)}`, `${s.stalled} من ${n(s.projects)}، ${pct1(s.stalled / s.projects)}`)],
+            [L('Share of its 2026 payments', 'نسبتها من صرف الوزارة في 2026'), pct1(s.onStalled / s.paid)],
+          ] as [string, string][],
+        })),
+        {
+          key: 'rest',
+          label: L(`${STALLED.length - STALLED_SHOWN} other ministries`, `${STALLED.length - STALLED_SHOWN} وزارات أخرى`),
+          value: STALLED.slice(STALLED_SHOWN).reduce((a, s) => a + s.stalled, 0),
+          value2: Math.round(STALLED.slice(STALLED_SHOWN).reduce((a, s) => a + s.onStalled, 0) * 10) / 10,
+          to: { tab: 'projects', q: { status: 'stalled' } },
+          tip: STALLED.slice(STALLED_SHOWN).map((s) => [short(s.id), L(`${s.stalled} · ${iqd(s.onStalled)}`, `${s.stalled} · ${iqd(s.onStalled)}`)] as [string, string]),
+        },
+      ],
     },
-    legend: [
-      { label: L('Stalled projects', 'المشاريع المتلكئة'), color: 'var(--gold)', box: true },
-      { label: L('Paid on them in 2026, IQD bn', 'المصروف عليها في 2026، مليار د.ع'), color: 'var(--n-2)', box: true },
-    ],
   },
   table: {
     head: [L('Ministry', 'الوزارة'), L('Active projects', 'المشاريع القائمة'), L('Stalled', 'المتلكئة'), L('Share stalled', 'نسبة المتلكئة'), L('Paid on stalled, 2026', 'المصروف على المتلكئة، 2026')],
@@ -174,8 +182,8 @@ const yearend: Answer = {
   intent: L('the share of the 2026 investment budget forecast to be paid by 31 December', 'نسبة ما يُتوقع صرفه من الموازنة الاستثمارية لعام 2026 حتى 31 كانون الأول'),
   keys: [['year end', 4], ['year-end', 4], ['end of the year', 4], ['end of year', 4], ['31 december', 4], ['december', 2], ['execution', 2], ['will be spent', 3], ['spent by', 2], ['budget', 1], ['forecast', 1], ['نهايه السنه', 4], ['نهايه العام', 4], ['كانون الاول', 3], ['31 ك1', 3], ['تنفيذ', 2], ['سيصرف', 3], ['موازنه', 1], ['الموازنه', 1]],
   text: L(
-    `The forecast is **about ${pct0(SPEND.yearEnd[1])}** of the ${iqd(SPEND.allocated)} investment budget by 31 December, within a range of ${pct0(SPEND.yearEnd[0])} to ${pct0(SPEND.yearEnd[2])}. **${pct1(paidShare)} has been paid** so far, against ${pct0(novPlan)} in the spending plan by the end of November. At the likely rate about **${iqd(unspent)}** will be left unspent at year end.`,
-    `يُتوقع صرف **نحو ${pct0(SPEND.yearEnd[1])}** من الموازنة الاستثمارية البالغة ${iqd(SPEND.allocated)} حتى 31 كانون الأول، ضمن مدى بين ${pct0(SPEND.yearEnd[0])} و${pct0(SPEND.yearEnd[2])}. **صُرف حتى الآن ${pct1(paidShare)}**، مقابل ${pct0(novPlan)} في خطة الصرف حتى نهاية تشرين الثاني. وبالمعدّل المرجّح يبقى **نحو ${iqd(unspent)}** دون صرف في نهاية السنة.`,
+    `The forecast is **about ${pct0(SPEND.yearEnd[1])}** of the ${m(SPEND.allocated)} investment budget by 31 December, within a range of ${pct0(SPEND.yearEnd[0])} to ${pct0(SPEND.yearEnd[2])}. **${pct1(paidShare)} has been paid** so far, against ${pct0(novPlan)} in the spending plan by the end of November. At the likely rate about **${m(unspent)}** will be left unspent at year end.`,
+    `يُتوقع صرف **نحو ${pct0(SPEND.yearEnd[1])}** من الموازنة الاستثمارية البالغة ${m(SPEND.allocated)} حتى 31 كانون الأول، ضمن مدى بين ${pct0(SPEND.yearEnd[0])} و${pct0(SPEND.yearEnd[2])}. **صُرف حتى الآن ${pct1(paidShare)}**، مقابل ${pct0(novPlan)} في خطة الصرف حتى نهاية تشرين الثاني. وبالمعدّل المرجّح يبقى **نحو ${m(unspent)}** دون صرف في نهاية السنة.`,
   ),
   chart: {
     title: L('Share of the 2026 investment budget paid, by month, against plan', 'نسبة المصروف من الموازنة الاستثمارية لعام 2026 شهرياً مقارنة بالخطة'),
@@ -221,8 +229,8 @@ const paidahead: Answer = {
   intent: L('projects where payments run ahead of the works measured on site', 'المشاريع التي يسبق فيها الصرفُ الإنجازَ المقيس في الموقع'),
   keys: [['paid more', 4], ['paid ahead', 4], ['ahead of', 2], ['than what is built', 4], ['than built', 4], ['built', 2], ['overpaid', 4], ['over-paid', 4], ['progress', 1], ['اكثر مما انجز', 4], ['يسبق', 3], ['يسبق الانجاز', 4], ['انجز', 2], ['الانجاز', 1], ['المنجز', 2]],
   text: L(
-    `**${PROJECT_TOTALS.paidAhead} projects** have been paid ahead of what imagery and certificates show built, by **${iqd(PROJECT_TOTALS.paidAheadValue)}** in all. The widest gap is on the **Wasit irrigation pivots: ${pct0(wasit.paid)} paid, ${pct0(wasit.built)} seen** on the ground. The **Diwaniyah grain silo** follows, at ${pct0(silo.paid)} paid and ${pct0(silo.built)} seen.`,
-    `في **${PROJECT_TOTALS.paidAhead} مشروعاً** سبق الصرفُ ما تُظهره الصور وشهادات الإنجاز، بفارق إجمالي قدره **${iqd(PROJECT_TOTALS.paidAheadValue)}**. وأوسع فجوة في **منظومات الري بالرش في واسط: صُرف ${pct0(wasit.paid)} ويظهر على الأرض ${pct0(wasit.built)}**، يليها **سايلو الحبوب في الديوانية** بصرف ${pct0(silo.paid)} وإنجاز ظاهر ${pct0(silo.built)}.`,
+    `**${PROJECT_TOTALS.paidAhead} projects** have been paid ahead of what imagery and certificates show built, by **${m(PROJECT_TOTALS.paidAheadValue)}** in all. The widest gap is on the **Wasit irrigation pivots: ${pct0(wasit.paid)} paid, ${pct0(wasit.built)} seen** on the ground. The **Diwaniyah grain silo** follows, at ${pct0(silo.paid)} paid and ${pct0(silo.built)} seen.`,
+    `في **${PROJECT_TOTALS.paidAhead} مشروعاً** سبق الصرفُ ما تُظهره الصور وشهادات الإنجاز، بفارق إجمالي قدره **${m(PROJECT_TOTALS.paidAheadValue)}**. وأوسع فجوة في **منظومات الري بالرش في واسط: صُرف ${pct0(wasit.paid)} ويظهر على الأرض ${pct0(wasit.built)}**، يليها **سايلو الحبوب في الديوانية** بصرف ${pct0(silo.paid)} وإنجاز ظاهر ${pct0(silo.built)}.`,
   ),
   chart: {
     title: L('Share paid and share seen built, featured projects', 'نسبة الصرف ونسبة الإنجاز الظاهر، المشاريع المختارة'),
@@ -260,6 +268,9 @@ const add = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const F = FORECAST_2027;
 const cash = { scheduled: add(F.scheduled), likely: add(F.likely), low: add(F.low), high: add(F.high) };
 const peak = F.likely.indexOf(Math.max(...F.likely));
+const H1 = [L('January', 'كانون الثاني'), L('February', 'شباط'), L('March', 'آذار'), L('April', 'نيسان'), L('May', 'أيار'), L('June', 'حزيران')];
+/** Short month names on the axis in English; full names in Arabic, where the short form of January (ك2) reads oddly on its own. */
+const H1_AXIS = F.months.map((mo, i) => L(mo, H1[i]));
 
 const cash2027: Answer = {
   id: 'cash2027',
@@ -268,12 +279,12 @@ const cash2027: Answer = {
   intent: L('payments falling due under signed contracts from January to June 2027', 'المبالغ المستحقة بموجب العقود الموقّعة من كانون الثاني إلى حزيران 2027'),
   keys: [['2027', 3], ['cash', 4], ['liquidity', 4], ['first half', 3], ['fall due', 3], ['next year', 2], ['سيوله', 4], ['النصف الاول', 3], ['مستحق', 2], ['العام المقبل', 2], ['السنه القادمه', 2]],
   text: L(
-    `Signed contracts schedule **${iqd(cash.scheduled)}** of payments from January to June 2027. The forecast is **about ${iqd(cash.likely)}**, between ${iqd(cash.low)} and ${iqd(cash.high)}, because works on delayed projects will reach their payment stages later than the contracts say. **${F.months[peak]} is the heaviest month**, at about ${iqd(F.likely[peak])}.`,
-    `تُجدول العقود الموقّعة **${iqd(cash.scheduled)}** من الدفعات بين كانون الثاني وحزيران 2027. والمتوقع **نحو ${iqd(cash.likely)}**، بين ${iqd(cash.low)} و${iqd(cash.high)}، لأن الأعمال في المشاريع المتأخرة ستبلغ مراحل الدفع بعد مواعيدها في العقود. **و${F.months[peak]} أثقل الأشهر** بنحو ${iqd(F.likely[peak])}.`,
+    `Signed contracts schedule **${m(cash.scheduled)}** of payments from January to June 2027. The forecast is **about ${m(cash.likely)}**, between ${m(cash.low)} and ${m(cash.high)}, because works on delayed projects will reach their payment stages later than the contracts say. **${H1[peak]} is the heaviest month**, at about ${m(F.likely[peak])}.`,
+    `تُجدول العقود الموقّعة **${m(cash.scheduled)}** من الدفعات بين كانون الثاني وحزيران 2027. والمتوقع **نحو ${m(cash.likely)}**، بين ${m(cash.low)} و${m(cash.high)}، لأن الأعمال في المشاريع المتأخرة ستبلغ مراحل الدفع بعد مواعيدها في العقود. **و${H1[peak]} أثقل الأشهر** بنحو ${m(F.likely[peak])}.`,
   ),
   chart: {
-    title: L('Payments due under signed contracts, January to June 2027, IQD bn', 'الدفعات المستحقة بموجب العقود الموقّعة، كانون الثاني إلى حزيران 2027، مليار د.ع'),
-    spec: { kind: 'cash', months: F.months, scheduled: F.scheduled, likely: F.likely, low: F.low, high: F.high },
+    title: L('Contract payments due, January to June 2027, IQD bn', 'دفعات العقود المستحقة، كانون الثاني إلى حزيران 2027، مليار د.ع'),
+    spec: { kind: 'cash', months: H1_AXIS, scheduled: F.scheduled, likely: F.likely, low: F.low, high: F.high },
     legend: [
       { label: L('Scheduled in the contracts', 'المجدول في العقود'), color: 'var(--n-1)', box: true },
       { label: L('Likely, with range', 'المرجّح مع المدى'), color: 'var(--gold)', box: true },
@@ -281,7 +292,7 @@ const cash2027: Answer = {
   },
   table: {
     head: [L('Month', 'الشهر'), L('Scheduled', 'المجدول'), L('Likely', 'المرجّح'), L('Low', 'الأدنى'), L('High', 'الأعلى')],
-    rows: F.months.map((m, i) => [`${m} 2027`, iqd(F.scheduled[i]), iqd(F.likely[i]), iqd(F.low[i]), iqd(F.high[i])]),
+    rows: H1_AXIS.map((m, i) => [`${m} 2027`, iqd(F.scheduled[i]), iqd(F.likely[i]), iqd(F.low[i]), iqd(F.high[i])]),
     foot: [L('January to June', 'كانون الثاني إلى حزيران'), iqd(cash.scheduled), iqd(cash.likely), iqd(cash.low), iqd(cash.high)],
   },
   sources: ['docs', 'payments', 'plan', 'imagery'],
@@ -307,8 +318,8 @@ const health: Answer = {
   intent: L('Ministry of Health payments in 2026 against its spending plan', 'صرف وزارة الصحة في 2026 مقارنة بخطة الصرف'),
   keys: [['health', 5], ['hospital', 2], ['moh', 4], ['صحه', 5], ['مستشفي', 2]],
   text: L(
-    `The Ministry of Health has paid **${iqd(moh.paid)}, ${pct0(moh.paid / moh.allocated)}** of its ${iqd(moh.allocated)} investment budget, against ${pct0(novPlan)} planned by the end of November. **${iqd(moh.committed)}** is committed under signed contracts. The forecast for 31 December is **about ${pct0(moh.yearEnd[1])}** (${pct0(moh.yearEnd[0])} to ${pct0(moh.yearEnd[2])}), below the national ${pct0(SPEND.yearEnd[1])}.`,
-    `صرفت وزارة الصحة **${iqd(moh.paid)}، أي ${pct0(moh.paid / moh.allocated)}** من موازنتها الاستثمارية البالغة ${iqd(moh.allocated)}، مقابل ${pct0(novPlan)} في الخطة حتى نهاية تشرين الثاني. **والمُلتزَم به ${iqd(moh.committed)}** بموجب عقود موقّعة. ويُتوقع أن يبلغ الصرف **نحو ${pct0(moh.yearEnd[1])}** في 31 كانون الأول (بين ${pct0(moh.yearEnd[0])} و${pct0(moh.yearEnd[2])})، دون المعدّل الوطني البالغ ${pct0(SPEND.yearEnd[1])}.`,
+    `The Ministry of Health has paid **${m(moh.paid)}, ${pct0(moh.paid / moh.allocated)}** of its ${m(moh.allocated)} investment budget, against ${pct0(novPlan)} planned by the end of November. **${m(moh.committed)}** is committed under signed contracts. The forecast for 31 December is **about ${pct0(moh.yearEnd[1])}** (${pct0(moh.yearEnd[0])} to ${pct0(moh.yearEnd[2])}), below the national ${pct0(SPEND.yearEnd[1])}.`,
+    `صرفت وزارة الصحة **${m(moh.paid)}، أي ${pct0(moh.paid / moh.allocated)}** من موازنتها الاستثمارية البالغة ${m(moh.allocated)}، مقابل ${pct0(novPlan)} في الخطة حتى نهاية تشرين الثاني. **والمُلتزَم به ${m(moh.committed)}** بموجب عقود موقّعة. ويُتوقع أن يبلغ الصرف **نحو ${pct0(moh.yearEnd[1])}** في 31 كانون الأول (بين ${pct0(moh.yearEnd[0])} و${pct0(moh.yearEnd[2])})، دون المعدّل الوطني البالغ ${pct0(SPEND.yearEnd[1])}.`,
   ),
   chart: {
     title: L('Ministry of Health: share of its 2026 investment budget paid, against plan', 'وزارة الصحة: نسبة المصروف من موازنتها الاستثمارية لعام 2026 مقارنة بالخطة'),
@@ -376,11 +387,11 @@ const schools: Answer = {
     `**${behind} مشروعاً من أصل ${n(moed.projects)}** من مشاريع المدارس في وزارة التربية متأخرة عن جدولها: ${moed.delayed} متأخراً و${moed.stalled} متلكئاً. **أكثرها في ${g1.label} (${tot(g1)}) و${g2.label} (${tot(g2)}) و${g3.label} (${tot(g3)})**. وفي البصرة لم يتغيّر موقع مدرسة الزبير ذات الـ24 صفاً **منذ 18 آب**، وقد صُرف ${pct0(zubair.paid)} من قيمتها وأُنجز ${pct0(zubair.built)}.`,
   ),
   chart: {
-    title: L('Ministry of Education school projects behind schedule, by governorate', 'مشاريع المدارس المتأخرة في وزارة التربية، حسب المحافظة'),
+    title: L('School projects behind schedule, by governorate', 'مشاريع المدارس المتأخرة عن جدولها، حسب المحافظة'),
     spec: { kind: 'map', rows: SCHOOLS, note: L('Schools in the Kurdistan Region are built under its own ministry and are not in this data.', 'تُبنى مدارس إقليم كردستان عبر وزارة الإقليم، فلا تشملها هذه البيانات.') },
     legend: [
-      { label: L('Delayed', 'متأخر'), color: 'var(--gold)', box: true },
-      { label: L('Stalled', 'متلكئ'), color: 'var(--gold-hi)', box: true },
+      { label: L('Delayed', 'متأخر'), color: 'var(--n-2)', box: true },
+      { label: L('Stalled', 'متلكئ'), color: 'var(--gold)', box: true },
     ],
   },
   table: {
@@ -410,8 +421,8 @@ const savings: Answer = {
   intent: L('value recovered or avoided in 2026 by price checks, payment holds and duplicate invoices stopped', 'القيمة المستردّة أو المتجنَّبة في 2026 بمراجعة الأسعار وإيقاف الدفعات والفواتير المكرّرة'),
   keys: [['saved', 4], ['saving', 4], ['recovered', 4], ['avoided', 3], ['price check', 3], ['value for money', 3], ['وفر', 4], ['توفير', 4], ['استرد', 4], ['مراجعه الاسعار', 3]],
   text: L(
-    `**${iqd(SAVINGS.total)}** was recovered or avoided in 2026. **${iqd(SAVINGS.prices)}** came from awards repriced or re-tendered after a price check against similar purchases. Payments held until the works were confirmed saved ${iqd(SAVINGS.payments)}, and stopping duplicate invoices saved ${iqd(SAVINGS.duplicates)}.`,
-    `استُردّ أو تُجنّب صرف **${iqd(SAVINGS.total)}** في 2026، منها **${iqd(SAVINGS.prices)}** من إحالات أُعيد تسعيرها أو طرحها بعد مقارنة أسعارها بمشتريات مماثلة. ووفّر إيقاف الدفعات حتى تأكّد الإنجاز ${iqd(SAVINGS.payments)}، وإيقاف الفواتير المكرّرة ${iqd(SAVINGS.duplicates)}.`,
+    `**${m(SAVINGS.total)}** was recovered or avoided in 2026. **${m(SAVINGS.prices)}** came from awards repriced or re-tendered after a price check against similar purchases. Payments held until the works were confirmed saved ${m(SAVINGS.payments)}, and stopping duplicate invoices saved ${m(SAVINGS.duplicates)}.`,
+    `استُردّ أو تُجنّب صرف **${m(SAVINGS.total)}** في 2026، منها **${m(SAVINGS.prices)}** من إحالات أُعيد تسعيرها أو طرحها بعد مقارنة أسعارها بمشتريات مماثلة. ووفّر إيقاف الدفعات حتى تأكّد الإنجاز ${m(SAVINGS.payments)}، وإيقاف الفواتير المكرّرة ${m(SAVINGS.duplicates)}.`,
   ),
   chart: {
     title: L('Value recovered or avoided in 2026, by check, IQD bn', 'القيمة المستردّة أو المتجنَّبة في 2026 حسب نوع المراجعة، مليار د.ع'),

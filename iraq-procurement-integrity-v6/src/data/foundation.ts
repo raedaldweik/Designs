@@ -236,17 +236,17 @@ export const CERT_BEFORE = CERT_TOTAL - CERT_DUE;
 /** a field read from the page: as printed, what it was read as, and how sure the reading is */
 export type DocField = { id: BoxId; label: string; read: string; norm?: string; conf: number; hand?: boolean };
 export const DOC_FIELDS: DocField[] = [
-  { id: 'contract', label: L('Contract number', 'رقم العقد'), read: 'MOA-2026-C-0418', norm: L('Matched to the contract register', 'مطابق لسجل العقود'), conf: 0.99 },
-  { id: 'project', label: L('Project', 'المشروع'), read: 'منظومات الري بالرش في محافظة واسط', norm: L('PRJ-WA-0418 · Sprinkler irrigation systems, Wasit', 'PRJ-WA-0418 · منظومات الري بالرش، واسط'), conf: 0.98 },
-  { id: 'contractor', label: L('Contractor', 'المتعاقد'), read: 'شركة وادي الساقي للري', norm: L('Wadi Al-Saqi Irrigation · matched to the company record', 'وادي الساقي للري · مطابق لسجل الشركة'), conf: 0.97 },
+  { id: 'contract', label: L('Contract number', 'رقم العقد'), read: 'MOA-2026-C-0418', norm: L('Found in the contract register', 'موجود في سجل العقود'), conf: 0.99 },
+  { id: 'project', label: L('Project', 'المشروع'), read: 'منظومات الري بالرش في محافظة واسط', norm: L('Project PRJ-WA-0418', 'المشروع PRJ-WA-0418'), conf: 0.98 },
+  { id: 'contractor', label: L('Contractor', 'المتعاقد'), read: 'شركة وادي الساقي للري', norm: L('Wadi Al-Saqi Irrigation, in the registry', 'وادي الساقي للري، في سجل الشركات'), conf: 0.97 },
   { id: 'certno', label: L('Certificate number', 'رقم الشهادة'), read: '6', norm: L('Interim certificate 6', 'شهادة مرحلية 6'), conf: 0.99 },
-  { id: 'date', label: L('Date', 'التاريخ'), read: '1/12/2026', norm: L('Tuesday 1 December 2026', 'الثلاثاء 1 كانون الأول 2026'), conf: 0.99 },
+  { id: 'date', label: L('Date', 'التاريخ'), read: '1/12/2026', norm: L('Tue 1 Dec 2026', 'الثلاثاء 1 ك1 2026'), conf: 0.99 },
   { id: 'period', label: L('Period', 'المدة'), read: 'من 1/11/2026 ولغاية 30/11/2026', norm: L('November 2026', 'تشرين الثاني 2026'), conf: 0.97 },
-  { id: 'total', label: L('Total to date', 'المجموع لغاية تاريخه'), read: '6,380,060,000', norm: L('IQD 6.38 bn, 68% of the contract', '6.38 مليار د.ع، 68% من قيمة العقد'), conf: 0.98 },
-  { id: 'due', label: L('Due on this certificate', 'المستحق بهذه الشهادة'), read: '900,000,000', norm: L('IQD 0.9 bn · payment request PR-0418-06', '0.9 مليار د.ع · معاملة الصرف PR-0418-06'), conf: 0.98 },
-  { id: 'received', label: L('Received by accounts, handwritten', 'تاريخ الورود، بخط اليد'), read: 'وردنا 2/12', norm: L('2 December 2026, or 7 December', '2 كانون الأول 2026، أو 7 كانون الأول'), conf: 0.61, hand: true },
+  { id: 'total', label: L('Total to date', 'المجموع لغاية تاريخه'), read: '6,380,060,000', norm: L('IQD 6.38 bn · 68% of the contract', '6.38 مليار د.ع · 68% من العقد'), conf: 0.98 },
+  { id: 'due', label: L('Due on this certificate', 'المستحق بهذه الشهادة'), read: '900,000,000', norm: L('IQD 0.9 bn · request PR-0418-06', '0.9 مليار د.ع · المعاملة PR-0418-06'), conf: 0.98 },
+  { id: 'received', label: L('Received by accounts, handwritten', 'تاريخ الورود، بخط اليد'), read: 'وردنا 2/12', norm: L('2 Dec 2026, or 7 Dec', '2 ك1 2026، أو 7 ك1'), conf: 0.61, hand: true },
   { id: 'signature', label: L('Signature', 'التوقيع'), read: L('Present', 'موجود'), norm: L('Resident engineer M. T.', 'المهندس المقيم م. ت.'), conf: 0.99 },
-  { id: 'stamp', label: L('Stamp', 'الختم'), read: L('Present', 'موجود'), norm: L('Wasit Agriculture Directorate, projects section', 'مديرية زراعة واسط، قسم المشاريع'), conf: 0.96 },
+  { id: 'stamp', label: L('Stamp', 'الختم'), read: L('Present', 'موجود'), norm: L('Wasit Agriculture Directorate', 'مديرية زراعة واسط'), conf: 0.96 },
 ];
 
 /** pages read in 2026 by document type; the share each reads without a person */
@@ -268,6 +268,20 @@ export const EVIDENCE: { id: EvidenceId; label: string; value: string; score: nu
   { id: 'addr', label: L('Same address', 'العنوان نفسه'), value: L('Al-Sahla, Kufa, Najaf', 'حي السهلة، الكوفة، النجف'), score: 0.91 },
   { id: 'acct', label: L('Same bank account', 'الحساب المصرفي نفسه'), value: '•••• 4471', score: 1 },
 ];
+
+/** shorter names for the sources where a record line has little room */
+export const SOURCE_SHORT: Record<string, string> = {
+  budget: L('Budget', 'الموازنة'),
+  plan: L('Project register', 'سجل المشاريع'),
+  tenders: L('Tenders', 'المناقصات'),
+  docs: L('Contract documents', 'وثائق العقود'),
+  payments: L('Payment requests', 'معاملات الصرف'),
+  registry: L('Company registry', 'سجل الشركات'),
+  debar: L('Debarment lists', 'قوائم الإقصاء'),
+  bank: L('Bank accounts', 'الحسابات المصرفية'),
+  imagery: L('Imagery', 'الصور الفضائية'),
+  prices: L('Price lines', 'فقرات الأسعار'),
+};
 
 /** the same company as seven records spell it; `source` is an id in SOURCES */
 export type MatchRecord = { id: string; name: string; script: 'ar' | 'en'; source: string; where?: string; ref: string; name_score: number; has: EvidenceId[]; note?: string };
@@ -335,12 +349,12 @@ export const CAP_LABEL: Record<CapId, string> = {
 };
 /** where each capability works today */
 export const CAP_TODAY: Record<CapId, string> = {
-  imagery: L('47,200 scenes over project sites', '47,200 صورة لمواقع المشاريع'),
-  reading: L('1.24 M pages read in 2026', '1.24 مليون صفحة مقروءة في 2026'),
-  matching: L('88,400 registrations, 63,000 companies', '88,400 تسجيل تعود إلى 63,000 شركة'),
-  forecast: L('Spending to 31 December and cash for 2027', 'الصرف حتى 31 كانون الأول وسيولة 2027'),
-  questions: L('Answers with a chart, figures and sources', 'إجابات برسم بياني وأرقام ومصادر'),
-};
+  imagery: L('47,200 scenes of project sites', '47,200 صورة لمواقع المشاريع'),
+  reading: L('1.24 M pages read in 2026', '1.24 مليون صفحة في 2026'),
+  matching: L('63,000 companies from 88,400', '63,000 شركة من 88,400 تسجيل'),
+  forecast: L('Spending to year end', 'الصرف حتى نهاية السنة'),
+  questions: L('Answers cite their sources', 'إجابات تذكر مصادرها'),
+}
 
 export type UseId = 'customs' | 'medicine' | 'agriculture' | 'citizens';
 export const USES: { id: UseId; title: string; text: string; adds: string; caps: CapId[] }[] = [

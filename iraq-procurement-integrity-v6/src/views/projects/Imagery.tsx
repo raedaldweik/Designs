@@ -3,12 +3,9 @@ import { Columns2, Pause, Play, ScanSearch } from 'lucide-react';
 import { useSize } from '../../components/ui';
 import { SCENE_DATES, type Track } from '../../data/projects';
 import type { Project } from '../../data/spend';
-import { fmtPct } from '../../lib/format';
 import { AR, tr } from '../../lib/i18n';
+import { pctIn, qty } from './fmt';
 import { paintBase, paintMonth, sceneOf, viewOf, type Mark } from './scene';
-
-/** a quantity as the page writes it: kilometres to one decimal, everything else whole */
-export const qty = (p: Project, v: number) => (p.kind === 'road' ? v.toFixed(1).replace(/\.0$/, '') : String(Math.round(v)));
 
 /* the ground textures take a moment to make, so each is made once per project for the whole session */
 const GROUND = new Map<string, HTMLCanvasElement>();
@@ -153,7 +150,7 @@ export function Imagery({ p, t, month, onMonth }: { p: Project; t: Track; month:
           <span className="pj-plate-k">{tr('Counted in this scene')}</span>
           <span className="pj-count-row">
             <b className="num">{qty(p, seen)}</b>
-            <span>{ahead ? tr('of {n} certified', { n: qty(p, cert) }) : tr('of {n} in the contract', { n: qty(p, p.measure.of) })}</span>
+            <span>{ahead ? tr('of {n} certified', { n: qty(p, cert) }) : tr('of {n}', { n: qty(p, p.measure.of) })}</span>
           </span>
           <span className="pj-plate-s">
             {p.measure.unit}
@@ -228,14 +225,14 @@ export function Imagery({ p, t, month, onMonth }: { p: Project; t: Track; month:
               onMonth(Number(e.target.value));
             }}
             aria-label={tr('Scene date')}
-            aria-valuetext={`${date.long}: ${tr('{p} built', { p: fmtPct(t.built[month]) })}`}
+            aria-valuetext={`${date.long}: ${tr('{p} built', { p: pctIn(t.built[month]) })}`}
             style={{ '--at': `${(month / last) * 100}%` } as CSSProperties}
           />
           <div className="pj-ticks" aria-hidden="true">
             {SCENE_DATES.map((d, i) => (
               <span key={i} className={i === month ? 'on' : ''} style={{ left: `${(i / last) * 100}%` }} onClick={() => onMonth(i)} dir={AR ? 'rtl' : 'ltr'}>
                 <b>{d.short}</b>
-                <small className="num">{tr('{p} built', { p: fmtPct(t.built[i]) })}</small>
+                <small className="num">{tr('{p} built', { p: pctIn(t.built[i]) })}</small>
               </span>
             ))}
           </div>

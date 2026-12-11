@@ -2,7 +2,7 @@ import type { CSSProperties, Dispatch, ReactNode, SetStateAction } from 'react';
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import { ChartKey } from '../../components/charts/LineChart';
 import { TipRow } from '../../components/charts/tip';
-import { Panel, SimTag } from '../../components/ui';
+import { Panel } from '../../components/ui';
 import { ministryById } from '../../data/ministries';
 import { FORECAST_2027, MONTHLY, PROJECT_TOTALS, SPEND } from '../../data/spend';
 import {
@@ -11,8 +11,8 @@ import {
 import { fmtInt, fmtPct, iqd, iqdBare } from '../../lib/format';
 import { tr } from '../../lib/i18n';
 import { useNav } from '../../lib/route';
-import { C, Columns, TimeChart, type Bar } from './charts';
-import { DAY_LABEL, pts, signed, signedIqd } from './fmt';
+import { C, Columns, niceAxis, TimeChart, type Bar } from './charts';
+import { DAY_LABEL, iqdSmall, pts, signed, signedIqd } from './fmt';
 
 const same = (a: Scenario, b: Scenario) => a.certs === b.certs && a.hold === b.hold && a.stalled === b.stalled && a.move === b.move;
 const names = (ids: string[]) => ids.map((id) => ministryById(id).short).join(tr(', '));
@@ -22,11 +22,11 @@ function Range({ label, value, shown, min, max, step, onChange, children }: { la
   return (
     <div className="sp-lever">
       <label className="sp-range">
-        <span className="sp-range-top">
-          <span>{label}</span>
+        <span className="sp-range-label">{label}</span>
+        <span className="sp-range-row">
+          <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ '--p': `${((value - min) / (max - min)) * 100}%` } as CSSProperties} />
           <b className="num">{shown}</b>
         </span>
-        <input type="range" dir="ltr" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ '--p': `${((value - min) / (max - min)) * 100}%` } as CSSProperties} />
       </label>
       {children}
     </div>
@@ -58,7 +58,7 @@ export function WhatIfView({ scn, setScn, out }: { scn: Scenario; setScn: Dispat
   const up = out.exec >= BASE_RESULT.exec;
 
   /* ── cash by month, 2027 ── */
-  const cashMax = Math.ceil(Math.max(...BASE_OUT.cash) / 500) * 500;
+  const cashAx = niceAxis(Math.max(...BASE_OUT.cash));
   const cashBars: Bar[] = FORECAST_2027.months.map((m, i) => ({
     key: m,
     label: m,
@@ -88,12 +88,18 @@ export function WhatIfView({ scn, setScn, out }: { scn: Scenario; setScn: Dispat
 
   return (
     <section className="sp-body sp-wi-grid fit-grow">
-      <Panel className="sp-panel sp-levers" title={tr('Policy choices')} right={<SimTag label={tr('Simulation on synthetic data')} />}>
+      <Panel
+        className="sp-panel sp-levers"
+        title={tr('Policy choices')}
+        right={
+          <button className="btn sm ghost sp-reset" onClick={() => setScn(BASE)} disabled={isBase}>
+            <RotateCcw size={13} /> {tr('Reset')}
+          </button>
+        }
+      >
         <div className="sp-levers-body fit-scroll">
           <Range label={tr('Pay certificates waiting more than 30 days')} value={scn.certs} shown={fmtPct(scn.certs / 100)} min={0} max={100} step={10} onChange={(v) => set('certs', v)}>
-            <p className="sp-how">
-              {tr('{v} of {w} waiting paid by 31 December. {p} of it would otherwise fall due January to June 2027.', { v: iqd(paidNow), w: iqd(CERTS_WAITING), p: fmtPct(COEF.certsCash) })}
-            </p>
+            <p className="sp-how">{tr('{v} of {w} paid now · {p} of it was due Jan–Jun 2027', { v: iqd(paidNow), w: iqd(CERTS_WAITING), p: fmtPct(COEF.certsCash) })}</p>
           </Range>
 
           <div className="sp-lever">
@@ -102,13 +108,11 @@ export function WhatIfView({ scn, setScn, out }: { scn: Scenario; setScn: Dispat
               <span className="sp-switch" aria-hidden="true" />
               <span>
                 <b>{tr('Hold payments running ahead of works until verified')}</b>
-                <small>
-                  {tr('{n} projects paid {v} beyond what imagery and certificates show built.', { n: fmtInt(PROJECT_TOTALS.paidAhead), v: iqd(PROJECT_TOTALS.paidAheadValue) })}
-                </small>
+                <small>{tr('{n} projects paid {v} beyond what is built', { n: fmtInt(PROJECT_TOTALS.paidAhead), v: iqd(PROJECT_TOTALS.paidAheadValue) })}</small>
               </span>
             </label>
             <p className="sp-how">
-              {tr('Holds {a} due in December and {b} due by June that are not expected to be verified in time.', { a: iqd(COEF.holdDec), b: iqd(COEF.holdH1) })}{' '}
+              {tr('Holds {a} in December and {b} to June', { a: iqd(COEF.holdDec), b: iqd(COEF.holdH1) })}
               <button className="sp-link" onClick={() => go('projects', null, null, { status: 'paidAhead' })}>
                 {tr('The projects')}
                 <ArrowUpRight size={12} className="flip" />
@@ -117,20 +121,13 @@ export function WhatIfView({ scn, setScn, out }: { scn: Scenario; setScn: Dispat
           </div>
 
           <Range label={tr('Re-tender or close stalled projects')} value={scn.stalled} shown={tr('{a} of {b}', { a: fmtInt(scn.stalled), b: fmtInt(PROJECT_TOTALS.stalled) })} min={0} max={PROJECT_TOTALS.stalled} step={20} onChange={(v) => set('stalled', v)}>
-            <p className="sp-how">
-              {tr('Each one: {a} less paid to the old contractor, net of a new advance, and {b} recovered. 3 in 10 of those due in 2027 then finish on time.', { a: iqd(COEF.stalledCash), b: iqd(COEF.stalledProtect) })}
-            </p>
+            <p className="sp-how">{tr('Each: {a} less cash, {b} recovered · 3 in 10 of those due in 2027 finish on time', { a: iqdSmall(COEF.stalledCash), b: iqdSmall(COEF.stalledProtect) })}</p>
           </Range>
 
-          <Range label={tr('Move allocation from the slowest ministries to the fastest')} value={scn.move} shown={fmtPct(scn.move / 100)} min={0} max={MOVE_MAX} step={1} onChange={(v) => set('move', v)}>
-            <p className="sp-how">
-              {tr('{v} moved from {a} to {b}, who pay {p} of it by 31 December against certificates already waiting.', { v: iqd(moved), a: names(SLOW), b: names(FAST), p: fmtPct(COEF.moveAbsorb) })}
-            </p>
+          <Range label={tr('Move allocation from slowest to fastest ministries')} value={scn.move} shown={fmtPct(scn.move / 100)} min={0} max={MOVE_MAX} step={1} onChange={(v) => set('move', v)}>
+            <p className="sp-how">{tr('{v} moved · {p} of it paid by 31 December', { v: iqd(moved), p: fmtPct(COEF.moveAbsorb) })}</p>
+            <p className="sp-how sp-how-who">{tr('From {a} to {b}', { a: names(SLOW), b: names(FAST) })}</p>
           </Range>
-
-          <button className="btn sm ghost sp-reset" onClick={() => setScn(BASE)} disabled={isBase}>
-            <RotateCcw size={13} /> {tr('Reset to the base forecast')}
-          </button>
         </div>
       </Panel>
 
@@ -164,6 +161,7 @@ export function WhatIfView({ scn, setScn, out }: { scn: Scenario; setScn: Dispat
                   ...(isBase ? [] : [{ x: 365, y: out.exec, text: fmtPct(out.exec, 1), anchor: 'start' as const, dx: 9, dy: up ? -9 : 9, strong: true }]),
                 ]}
                 endPad={58}
+                minH={90}
                 stops={[MONTH_END[8], MONTH_END[9], MONTH_END[10], ...FORECAST_DAYS]}
                 readout={readout}
                 label={tr('Share of the 2026 budget paid from October to 31 December, base forecast against the scenario')}
@@ -179,7 +177,7 @@ export function WhatIfView({ scn, setScn, out }: { scn: Scenario; setScn: Dispat
               ]}
             />
             <div className="sp-plot">
-              <Columns bars={cashBars} yMax={cashMax} yTicks={[0, cashMax / 2, cashMax]} yFmt={(v) => (v ? iqdBare(v) : '0')} label={tr('Cash needed each month, January to June 2027, base against scenario')} minH={100} />
+              <Columns bars={cashBars} yMax={cashAx.yMax} yTicks={cashAx.ticks} yFmt={(v) => (v ? iqdBare(v) : '0')} label={tr('Cash needed each month, January to June 2027, base against scenario')} minH={80} />
             </div>
           </Panel>
         </div>

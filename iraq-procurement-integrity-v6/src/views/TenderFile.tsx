@@ -23,7 +23,7 @@ const letter = (k: string) => (AR ? ({ A: 'أ', B: 'ب', C: 'ج' } as Record<str
 const iso = (s: string) => (AR ? `\u2066${s}\u2069` : s);
 const signed = (v: number, digits = 0) => iso(`${v >= 0 ? '+' : '−'}${fmtPct(Math.abs(v), digits)}`);
 /** a unit price in IQD millions: whole above 100, with decimals below */
-const unitM = (v: number) => (v >= 100 ? fmtInt(v) : v.toFixed(v < 10 ? 2 : 1));
+const unitM = (v: number) => (v >= 100 || Number.isInteger(v) ? fmtInt(v) : v.toFixed(v < 10 ? 2 : 1));
 
 /** The evidence sections, in the order of the procurement. Each indicator points at the one that supports it. */
 const SECTIONS = ['process', 'bids', 'doc', 'parties'] as const;
@@ -641,15 +641,26 @@ function Bids() {
     <>
       <div className="tf-bids-top">
         <PriceBenchmark />
-        <Panel className="tf-card tf-similar" serif title={tr('Similar contracts')} sub={tr('The whole contract, cost per MVA')}>
+        <Panel className="tf-card tf-similar" serif title={tr('Similar contracts')} right={<AiTag kind="ml" label={tr('Benchmark')} />}>
+          <dl className="tf-pfigs">
+            <div className="bad">
+              <dt>{tr('above the benchmark')}</dt>
+              <dd className="num">
+                <bdi>{signed(win / HERO.benchmark - 1)}</bdi>
+              </dd>
+            </div>
+            <div className="bad">
+              <dt>{tr('above the dearest similar contract')}</dt>
+              <dd className="num">
+                <bdi>{signed(here / Math.max(...HERO.comparables) - 1)}</bdi>
+              </dd>
+            </div>
+          </dl>
           <figure>
-            <figcaption>
-              <span>{tr('Twelve 132 kV substations since 2023, benchmark = 100')}</span>
-            </figcaption>
             <Comparables />
-            <p className="fig-note">
-              <Rich text={tr('The recommended bid is **{a}** above the benchmark and **{b}** above the dearest comparable contract.', { a: `${here - 100}%`, b: fmtPct(here / Math.max(...HERO.comparables) - 1) })} />
-            </p>
+            <figcaption>
+              <span>{tr('The whole contract, cost per MVA, against twelve 132 kV substations since 2023 (benchmark = 100)')}</span>
+            </figcaption>
           </figure>
         </Panel>
       </div>
@@ -747,7 +758,7 @@ function PriceBenchmark() {
   const [ref, { w }] = useSize<HTMLDivElement>();
   const tip = useChartTip();
   const [hot, setHot] = useState<number | null>(null); // the line lit, from the chart or the list
-  const h = 206;
+  const h = 190;
   const pad = { l: 14, r: 14, t: 26, b: 30 };
   const lo = 0.76;
   const hi = 1.5;
@@ -756,9 +767,10 @@ function PriceBenchmark() {
   const rad = (l: PriceLine) => Math.min(8, 2.1 + Math.sqrt(l.value) * 1.5);
   const far = (l: PriceLine) => l.ratio > LINE_RANGE.far;
   // the named lines far above the range, largest amount above the median first
-  const top = PRICE_FAR.lines.filter((l) => l.item).sort((a, b) => b.value * (1 - 1 / b.ratio) - a.value * (1 - 1 / a.ratio));
-  const restFar = PRICE_FAR.lines.filter((l) => !l.item);
-  const restAbove = restFar.reduce((a, l) => a + l.value * (1 - 1 / l.ratio), 0);
+  const top = PRICE_FAR.lines
+    .filter((l) => l.item)
+    .sort((a, b) => b.value * (1 - 1 / b.ratio) - a.value * (1 - 1 / a.ratio))
+    .slice(0, 4);
   const readout = (l: PriceLine) => (
     <>
       <b>
@@ -800,29 +812,21 @@ function PriceBenchmark() {
           <Ev id="bids">{tr('Price benchmark')}</Ev>
         </h2>
         <span className="sp" />
+        <dl className="tf-pfigs">
+          <div className="bad">
+            <dt>{tr('lines far above the usual range')}</dt>
+            <dd className="num">{PRICE_FAR.n}</dd>
+          </div>
+          <div className="bad">
+            <dt>{tr('above the median on those lines')}</dt>
+            <dd className="num">
+              <Money bn={PRICE_FAR.above} />
+            </dd>
+          </div>
+        </dl>
         <AiTag kind="ml" label={tr('Price benchmark')} />
       </header>
-      <p className="tf-prices-lede">{tr('Unit prices compared with {p} price lines from past contracts, adjusted for region and date', { p: PRICE_LINES_PAST })}</p>
-      <dl className="tf-pfigs">
-        <div>
-          <dt>{tr('Lines in the bid')}</dt>
-          <dd className="num">{HERO.lineItems}</dd>
-        </div>
-        <div>
-          <dt>{tr('Past price lines')}</dt>
-          <dd className="num">{PRICE_LINES_PAST}</dd>
-        </div>
-        <div className="bad">
-          <dt>{tr('Far above the usual range')}</dt>
-          <dd className="num">{PRICE_FAR.n}</dd>
-        </div>
-        <div className="bad">
-          <dt>{tr('Above the median on those lines')}</dt>
-          <dd className="num">
-            <Money bn={PRICE_FAR.above} />
-          </dd>
-        </div>
-      </dl>
+      <p className="tf-prices-lede">{tr('{n} unit prices in the recommended bid, compared with {p} price lines from past contracts, adjusted for region and date', { n: HERO.lineItems, p: PRICE_LINES_PAST })}</p>
       <div className="tf-pbody">
         <figure className="tf-pchart">
           <div ref={ref} className="chart" style={{ height: h }}>
@@ -877,7 +881,7 @@ function PriceBenchmark() {
           <div className="legend pb-legend">
             <span>
               <i className="pb-k far" />
-              {tr('Line far above the usual range')}
+              {tr('Far above the usual range')}
             </span>
             <span>
               <i className="pb-k" />
@@ -887,14 +891,15 @@ function PriceBenchmark() {
           </div>
         </figure>
         <div className="tf-plist">
-          <h3>{tr('Largest lines far above the usual range')}</h3>
           <table className="pb-table">
             <thead>
               <tr>
-                <th>{tr('Item')}</th>
+                <th>{tr('Largest lines far above')}</th>
                 <th className="r">{tr('Bid')}</th>
                 <th className="r">{tr('Median')}</th>
-                <th className="r">{tr('Above')}</th>
+                <th className="r">
+                  <span className="vh">{tr('Against the median')}</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -922,9 +927,7 @@ function PriceBenchmark() {
                 >
                   <td>
                     <b>{l.item}</b>
-                    <span>
-                      {tr('Line {n}', { n: l.n })} · {l.qty}
-                    </span>
+                    <span>{l.qty}</span>
                   </td>
                   <td className="r num">{unitM(l.unit!)}</td>
                   <td className="r num">{unitM(l.median!)}</td>
@@ -936,12 +939,13 @@ function PriceBenchmark() {
             </tbody>
           </table>
           <p className="pb-more">
-            {tr('Unit prices in IQD m.')} {tr('{n} smaller lines far above the range add {v}.', { n: restFar.length, v: iqd(restAbove) })}
+            {tr('Unit prices in IQD m. {n} smaller lines far above the range add {v}.', { n: PRICE_FAR.n - top.length, v: iqd(PRICE_FAR.above - top.reduce((a, l) => a + l.value * (1 - 1 / l.ratio), 0)) })}
           </p>
         </div>
       </div>
-      <p className="fig-note pb-note">
-        <Rich text={tr('**{n}** of {m} lines sit far above the usual range of similar purchases. They are shown for review before the award is signed on {d}.', { n: PRICE_FAR.n, m: HERO.lineItems, d: HERO.signature })} />
+      <p className="pb-note">
+        <Info size={13} />
+        <Rich text={tr('Lines far above the usual range are shown for review before the award is signed on **{d}**. A price above the range is a question to ask, not a finding.', { d: HERO.signature })} />
       </p>
     </section>
   );
@@ -1066,8 +1070,8 @@ function LineItemScatter() {
 function Comparables() {
   const [ref, { w }] = useSize<HTMLDivElement>();
   const tip = useChartTip();
-  const h = 210;
-  const pad = { l: 14, r: 22, t: 60, b: 44 };
+  const h = 176;
+  const pad = { l: 14, r: 22, t: 50, b: 44 };
   const lo = 80;
   const hi = 140;
   const x = (v: number) => pad.l + ((v - lo) / (hi - lo)) * (w - pad.l - pad.r);

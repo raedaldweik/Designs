@@ -1,13 +1,11 @@
-import { Satellite } from 'lucide-react';
-import { PageHead } from '../components/ui';
-import { SECTION_PHOTO } from '../data/photos';
-import { tr } from '../lib/i18n';
+import { projectById } from '../data/spend';
 import type { Query } from '../lib/route';
-/** Public projects and what satellite imagery shows of them. Placeholder until built. */
+import { ProjectDetail } from './projects/ProjectDetail';
+import { ProjectList } from './projects/ProjectList';
+
+/** Public projects and what satellite imagery shows of them: the national picture, or one project's site. */
 export function Projects({ id, q }: { id: string | null; q: Query }) {
-  return (
-    <div className="view projects">
-      <PageHead photo={SECTION_PHOTO.projects} icon={Satellite} crumb={[tr('Projects')]} title={tr('Projects')} lede="Placeholder: being built." />
-    </div>
-  );
+  const p = id ? projectById(id) : undefined;
+  // keyed by project, so moving to another project starts at its latest scene
+  return p ? <ProjectDetail key={p.id} p={p} /> : <ProjectList q={q} />;
 }
