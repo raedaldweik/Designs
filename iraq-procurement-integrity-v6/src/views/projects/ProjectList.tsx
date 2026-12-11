@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ArrowUpRight, Satellite } from 'lucide-react';
+import { ArrowUpRight, Building2, ChevronDown, Satellite, X } from 'lucide-react';
 import { IraqMap, MAP_STEPS, type MapBox } from '../../components/IraqMap';
 import { markProps, TipRow, useChartTip } from '../../components/charts/tip';
 import { MinistryLogo } from '../../components/ministry';
 import { Money, PageHead, Seg, SevChip, useSize } from '../../components/ui';
 import { govById } from '../../data/governorates';
+import { MINISTRIES } from '../../data/ministries';
 import { SECTION_PHOTO } from '../../data/photos';
 import { LATE_EDGES, LATE_VALUES, lateShare, numberOf, paidBeyond, STATUS_ORDER, STATUS_SEV, trackOf } from '../../data/projects';
 import { GOV_PROJECTS, ministryName, PROJECT_TOTALS, PROJECTS, STATUS_LABEL, type Project, type ProjectStatus } from '../../data/spend';
@@ -14,6 +15,10 @@ import { useNav, type Query } from '../../lib/route';
 import { pctIn, qty } from './fmt';
 
 type Filter = ProjectStatus | 'all';
+
+/** The ministries in the picker, by name in the interface language. */
+const PICK = [...MINISTRIES].sort((a, b) => a.short.localeCompare(b.short, AR ? 'ar' : 'en'));
+const isMinistry = (id: string | undefined): id is string => !!id && MINISTRIES.some((x) => x.id === id);
 
 /** The national totals for each status, so a filter on the sample can say how many there are in all. */
 const STATUS_TOTAL: Record<ProjectStatus, number> = {
@@ -49,7 +54,7 @@ export function projectTip(p: Project, act?: string) {
       <b>{p.title}</b>
       <TipRow label={tr('Status')} value={STATUS_LABEL[p.status]} />
       <TipRow color="var(--gold)" label={tr('Paid')} value={fmtPct(p.paid)} />
-      <TipRow color="var(--s1)" label={tr('Certified')} value={fmtPct(p.certified)} />
+      <TipRow color="var(--n-3)" label={tr('Certified')} value={fmtPct(p.certified)} />
       <TipRow color="var(--text)" label={tr('Seen built in imagery')} value={fmtPct(p.built)} />
       <TipRow color="var(--n-2)" dashed label={tr('Contract time elapsed')} value={fmtPct(t.elapsed[t.elapsed.length - 1])} />
       {beyond > 0.05 && <TipRow label={tr('Paid ahead of what is built')} value={iqd(beyond)} />}
@@ -61,8 +66,18 @@ export function projectTip(p: Project, act?: string) {
 export function ProjectList({ q }: { q: Query }) {
   const { go, stay } = useNav();
   const filter: Filter = STATUS_ORDER.includes(q.status as ProjectStatus) ? (q.status as ProjectStatus) : 'all';
-  const setFilter = (s: Filter) => stay('projects', null, null, s === 'all' ? {} : { status: s });
-  const rows = PROJECTS.filter((p) => filter === 'all' || p.status === filter);
+  // the ministry filter is `m`, as on Spending and Overview, so other pages can link in with it
+  const m = isMinistry(q.m) ? q.m : null;
+  const setQuery = (status: Filter, min: string | null) => {
+    const next: Query = {};
+    if (status !== 'all') next.status = status;
+    if (min) next.m = min;
+    stay('projects', null, null, next);
+  };
+  const setFilter = (s: Filter) => setQuery(s, m);
+  const setMinistry = (id: string | null) => setQuery(filter, id);
+  const ofMinistry = PROJECTS.filter((p) => !m || p.ministry === m);
+  const rows = ofMinistry.filter((p) => filter === 'all' || p.status === filter);
   const [hover, setHover] = useState<string | null>(null);
   const [mapBox, { w, h }] = useSize<HTMLDivElement>();
   const mapTip = useChartTip();
@@ -70,7 +85,7 @@ export function ProjectList({ q }: { q: Query }) {
   const [hoverGov, setHoverGov] = useState<string | null>(null);
   const open = (id: string) => go('projects', id);
 
-  const pins = PROJECTS.map((p) => ({ id: p.id, n: numberOf(p.id), lon: p.lon, lat: p.lat, sev: STATUS_SEV[p.status], title: `${p.title} · ${STATUS_LABEL[p.status]}`, sub: `${ministryName(p.ministry)} · ${p.place}` }));
+  const pins = ofMinistry.map((p) => ({ id: p.id, n: numberOf(p.id), lon: p.lon, lat: p.lat, sev: STATUS_SEV[p.status], title: `${p.title} · ${STATUS_LABEL[p.status]}`, sub: `${ministryName(p.ministry)} · ${p.place}` }));
   // the legend sits in the empty corner to the south-west of the country; labels keep clear of it
   const legendW = Math.min(236, w * 0.46);
   const avoid: MapBox[] = [[0, h - 70, legendW + 16, h]];
@@ -91,8 +106,9 @@ export function ProjectList({ q }: { q: Query }) {
     );
   };
 
-  const count =
-    filter === 'all'
+  const count = m
+    ? tr('{a} of {b} in the sample', { a: rows.length, b: PROJECTS.length })
+    : filter === 'all'
       ? tr('{a} of {b} active projects', { a: rows.length, b: fmtInt(PROJECT_TOTALS.active) })
       : tr('{a} of {b} in this status', { a: rows.length, b: fmtInt(STATUS_TOTAL[filter]) });
 
@@ -199,6 +215,26 @@ export function ProjectList({ q }: { q: Query }) {
               <span className="sub">{count}</span>
             </h2>
             <span className="sp" />
+            <div className="pj-mfilter">
+              {m && <MinistryLogo id={m} size={20} />}
+              <label className="pj-pick">
+                {!m && <Building2 size={14} aria-hidden="true" />}
+                <select aria-label={tr('Ministry')} value={m ?? ''} onChange={(e) => setMinistry(e.target.value || null)}>
+                  <option value="">{tr('All ministries')}</option>
+                  {PICK.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.short}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={14} className="pj-pick-chev" aria-hidden="true" />
+              </label>
+              {m && (
+                <button className="pj-clear" onClick={() => setMinistry(null)} aria-label={tr('Show all ministries')} title={tr('Show all ministries')}>
+                  <X size={14} strokeWidth={2.2} />
+                </button>
+              )}
+            </div>
             <Seg
               label={tr('Status')}
               value={filter}
@@ -215,6 +251,14 @@ export function ProjectList({ q }: { q: Query }) {
             <span />
           </div>
           <ul className="pj-rows fit-scroll" tabIndex={0} aria-label={tr('Sample projects')}>
+            {rows.length === 0 && (
+              <li className="pj-empty">
+                <p>{m && filter === 'all' ? tr('No sample project for this ministry') : tr('Nothing in the sample fits these filters.')}</p>
+                <button className="btn sm" onClick={() => setQuery('all', null)}>
+                  {tr('Clear filters')}
+                </button>
+              </li>
+            )}
             {rows.map((p) => {
               const mp = markProps<HTMLDivElement>(listTip, () => projectTip(p, tr('Select to open the project')), { role: 'button', place: 'beside', onSelect: () => open(p.id) });
               return (

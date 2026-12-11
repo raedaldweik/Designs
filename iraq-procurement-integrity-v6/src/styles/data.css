@@ -411,7 +411,7 @@
   line-height: 1.35;
   color: var(--text-2);
 }
-.dt-rules span {
+.dt-rules > span {
   display: flex;
   align-items: flex-start;
   gap: 7px;
@@ -423,17 +423,17 @@
 }
 
 /* governance rules: the short wording where the line would wrap */
-.dt-rule-s {
+.dt-rules .dt-rule-s {
   display: none;
 }
 @media (max-width: 1500px), (max-height: 740px) {
-  .dt-rule-l {
+  .dt-rules .dt-rule-l {
     display: none;
   }
-  .dt-rule-s {
+  .dt-rules .dt-rule-s {
     display: inline;
   }
-  .dt-rules span {
+  .dt-rules > span {
     align-items: center;
   }
   .dt-rules svg {
@@ -1266,6 +1266,88 @@
   font-weight: 550;
   color: var(--text);
 }
+/* pages by month: only where the panel has the height for it; a time axis, so it reads left to right */
+.dt-months-wrap {
+  display: none;
+}
+.dt-months-wrap h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dt-months-wrap h3 span {
+  font-weight: 400;
+}
+.dt-months {
+  direction: ltr;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 6px;
+}
+.dt-mo {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 4px 2px 2px;
+  border-radius: var(--r-xs);
+}
+.dt-mo:hover,
+.dt-mo:focus-visible {
+  background: rgb(var(--tint) / 0.06);
+}
+.dt-mo-bar {
+  flex: 1;
+  min-height: 0;
+  border-bottom: 1px solid var(--line-2);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.dt-mo-bar i {
+  width: min(100%, 22px);
+  border-radius: 3px 3px 0 0;
+  background: rgb(var(--gold-c) / 0.75);
+}
+.dt-mo.part .dt-mo-bar i {
+  background: repeating-linear-gradient(135deg, rgb(var(--gold-c) / 0.7) 0 3px, rgb(var(--gold-c) / 0.25) 3px 6px);
+}
+.dt-mo:hover .dt-mo-bar i,
+.dt-mo:focus-visible .dt-mo-bar i {
+  background: var(--gold-hi);
+}
+.dt-mo small {
+  font-size: var(--fs-12);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+@media (min-width: 1500px) and (min-height: 960px) {
+  .dt-figs-body {
+    display: flex;
+    flex-direction: column;
+  }
+  .dt-figs-body > * {
+    flex-shrink: 0;
+  }
+  .dt-figs-body > .dt-months-wrap {
+    flex: 1 0 150px;
+    display: flex;
+    flex-direction: column;
+  }
+}
+@media (min-width: 1500px) and (min-height: 900px) {
+  .dt-read-body {
+    grid-template-columns: minmax(0, 1.12fr) minmax(320px, 1fr);
+  }
+  .dt-types li {
+    min-height: 30px;
+    font-size: var(--fs-13);
+  }
+}
 .dt-toproj {
   flex: none;
 }
@@ -1637,7 +1719,7 @@
     padding-inline: 14px;
   }
   .dt-rec-name {
-    font-size: var(--fs-16);
+    font-size: var(--fs-14);
   }
   .dt-rec-src {
     font-size: var(--fs-13);
@@ -1689,6 +1771,12 @@
   }
   .dt-result-link b {
     font-size: var(--fs-14);
+  }
+}
+
+@media (min-width: 1800px) and (min-height: 900px) {
+  .dt-rec-name {
+    font-size: var(--fs-16);
   }
 }
 
@@ -2044,6 +2132,56 @@
 .dt-ureuse li.on {
   border-color: rgb(var(--gold-c) / 0.6);
   background: rgb(var(--gold-c) / 0.22);
+}
+/* a sample question, where the cards have the height for it */
+.dt-uask {
+  display: none;
+  margin: 0;
+  padding-inline: 16px;
+}
+.dt-uask figcaption {
+  margin-bottom: 6px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.dt-uask blockquote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: rgb(var(--tint) / 0.035);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text);
+}
+.dt-uask blockquote svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--gold);
+}
+@media (min-width: 1500px) and (min-height: 1000px) {
+  .dt-ucard {
+    gap: 9px;
+  }
+  .dt-ucard .dt-ucard-h {
+    font-size: var(--fs-18);
+  }
+  .dt-ucard p {
+    font-size: var(--fs-14);
+  }
+  .dt-uadds {
+    font-size: var(--fs-13);
+  }
+  .dt-uask {
+    display: block;
+    margin-top: auto;
+  }
+  .dt-uask + .dt-ureuse {
+    margin-top: 14px;
+  }
 }
 .dt-found {
   flex: none;

@@ -134,7 +134,7 @@ export const RECORDS: Record<string, TenderRecord> = {
     drivers: [
       { id: 'direct', pts: 34, note: L('Fourth direct invitation in a row to one contractor; no justification memo on file', 'رابع دعوة مباشرة على التوالي للمقاول نفسه، ولا توجد مذكرة تسويغ في الملف') },
       { id: 'single', pts: 24, note: L('No other firm was invited; 5 dredging contractors are registered', 'لم تُدعَ شركة أخرى، و5 مقاولي حفر بحري مسجّلون') },
-      { id: 'prepay', pts: 9, note: L('The second request comes six weeks after signature with 6% of the dredging certified against a 20% advance', 'المعاملة الثانية بعد التوقيع بستة أسابيع، والمؤيَّد 6% من الحفر مقابل سلفة 20%') },
+      { id: 'prepay', pts: 9, note: L('The second payment claim comes six weeks after signature with 6% of the dredging certified against a 20% advance', 'المطالبة بالدفعة الثانية جاءت بعد التوقيع بستة أسابيع، والمؤيَّد 6% من الحفر مقابل سلفة 20%') },
     ],
     stake: { amount: 41.0, label: L('Awarded without competition', 'أُحيل من دون منافسة'), basis: L('The whole contract value. A 20% advance of IQD 8.2 bn was paid at signature.', 'قيمة العقد كاملة. صُرفت عند التوقيع سلفة مقدَّمة بنسبة 20% قدرها 8.2 مليار د.ع.') },
     span: L('6 weeks since signature · 3 indicators', '6 أسابيع منذ التوقيع · 3 مؤشرات'),
@@ -143,7 +143,7 @@ export const RECORDS: Record<string, TenderRecord> = {
       { at: D('21 Sep', '21 أيلول'), label: L('Direct invitation issued', 'إصدار الدعوة المباشرة'), day: 14, flag: 'direct', flagText: L('No justification on file', 'لا مسوّغ في الملف'), atNode: true },
       { at: D('05 Oct', '5 تشرين الأول'), label: L('Offer received', 'استلام العرض'), day: 28, flag: 'single', flagText: L('1 firm invited', 'شركة واحدة مدعوّة') },
       { at: D('26 Oct', '26 تشرين الأول'), label: S.signed, day: 49 },
-      { at: D('07 Dec', '7 كانون الأول'), label: L('Second payment request', 'معاملة الصرف الثانية'), day: 91, now: true, flag: 'prepay', flagText: L('6% certified', 'المؤيَّد 6%') },
+      { at: D('07 Dec', '7 كانون الأول'), label: L('Second payment in review', 'الدفعة الثانية قيد التدقيق'), day: 91, now: true, flag: 'prepay', flagText: L('6% certified', 'المؤيَّد 6%') },
     ],
     norms: [
       { label: L('Direct awards in a row', 'دعوات مباشرة متتالية'), here: 4, norm: 1, unit: '', highIsWorse: true, against: AG.contracts },

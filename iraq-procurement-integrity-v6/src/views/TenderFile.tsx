@@ -397,6 +397,8 @@ function Assessment({ onOpenData, onEvidence, onPrices }: { onOpenData: () => vo
     { title: tr('Objection period closes'), detail: L('Sunday 13 December, 15:00', 'الأحد 13 كانون الأول، الساعة 15:00') },
     { title: tr('Signature planned'), detail: L('Monday 14 December', 'الاثنين 14 كانون الأول') },
     { title: tr('Price lines for review'), detail: tr('{a} of {b} lines far above the usual range', { a: PRICE_FAR.n, b: HERO.lineItems }) },
+    { title: tr('Clauses to check'), detail: tr('{n} clauses in the tender document, including 4.2.3', { n: FINDINGS.length }) },
+    { title: tr('After signature'), detail: tr('Payments and progress are followed against site imagery') },
   ];
   return (
     <section className="tf-assess">
@@ -945,7 +947,9 @@ function PriceBenchmark() {
       </div>
       <p className="pb-note">
         <Info size={13} />
-        <Rich text={tr('Lines far above the usual range are shown for review before the award is signed on **{d}**. A price above the range is a question to ask, not a finding.', { d: HERO.signature })} />
+        <span>
+          <Rich text={tr('Lines far above the usual range are shown for review before the award is signed on **{d}**. A price above the range is a question to ask, not a finding.', { d: HERO.signature })} />
+        </span>
       </p>
     </section>
   );

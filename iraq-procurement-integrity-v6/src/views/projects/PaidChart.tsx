@@ -4,14 +4,14 @@ import { markProps, TipRow, useChartTip } from '../../components/charts/tip';
 import { SCENE_DATES, type Track } from '../../data/projects';
 import type { Project } from '../../data/spend';
 import { fmtPct, iqd } from '../../lib/format';
-import { tr } from '../../lib/i18n';
+import { AR, tr } from '../../lib/i18n';
 
 /** the four series, each with one colour that means nothing else on the page; status colours are never used here */
 export const SERIES = [
   { key: 'paid', label: tr('Paid'), color: 'var(--gold)' },
-  { key: 'certified', label: tr('Certified'), color: 'var(--s1)' },
+  { key: 'certified', label: tr('Certified'), color: 'var(--n-3)' },
   { key: 'built', label: tr('Seen built'), color: 'var(--text)' },
-  { key: 'elapsed', label: tr('Time elapsed'), color: 'var(--n-2)', dashed: true },
+  { key: 'elapsed', label: tr('Time elapsed'), color: 'var(--n-1)', dashed: true },
 ] as const;
 export type SeriesKey = (typeof SERIES)[number]['key'];
 
@@ -77,7 +77,7 @@ export function PaidChart({ p, t, month, onMonth }: { p: Project; t: Track; mont
             </g>
           ))}
           {SCENE_DATES.map((d, i) => (
-            <text key={i} x={x(i)} y={pad.t + ih + 17} className={`tick ${i === month ? 'on' : ''}`} textAnchor="middle">
+            <text key={i} x={x(i)} y={pad.t + ih + 17} className={`tick ${i === month ? 'on' : ''}`} textAnchor="middle" direction={AR ? 'rtl' : undefined}>
               {d.short}
             </text>
           ))}

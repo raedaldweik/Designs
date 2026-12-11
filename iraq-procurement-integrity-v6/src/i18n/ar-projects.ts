@@ -69,4 +69,6 @@ export const DICT_PROJECTS: Record<string, string> = {
   Pause: 'إيقاف مؤقت',
   'Play the six scenes': 'عرض الصور الست تباعاً',
   'Scene date': 'تاريخ الصورة',
+  '{a} of {b} in the sample': '{a} من {b} في العيّنة',
+  'No sample project for this ministry': 'لا مشروع لهذه الوزارة في العيّنة',
 };

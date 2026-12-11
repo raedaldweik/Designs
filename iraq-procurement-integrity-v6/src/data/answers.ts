@@ -131,7 +131,7 @@ const stalled: Answer = {
           label: short(s.id),
           value: s.stalled,
           value2: s.onStalled,
-          to: { tab: 'projects' as const, q: { status: 'stalled', min: s.id } },
+          to: { tab: 'projects' as const, q: { status: 'stalled', m: s.id } },
           tip: [
             [L('Of its active projects', 'من مشاريع الوزارة القائمة'), L(`${s.stalled} of ${n(s.projects)}, ${pct1(s.stalled / s.projects)}`, `${s.stalled} من ${n(s.projects)}، ${pct1(s.stalled / s.projects)}`)],
             [L('Share of its 2026 payments', 'نسبتها من صرف الوزارة في 2026'), pct1(s.onStalled / s.paid)],
@@ -327,7 +327,7 @@ const health: Answer = {
     legend: [
       { label: L('Spending plan', 'خطة الصرف'), color: 'var(--n-2)', dashed: true },
       { label: L('Health, paid', 'الصحة، المصروف'), color: 'var(--gold)' },
-      { label: L('All ministries, paid', 'كل الوزارات، المصروف'), color: 'var(--s1)' },
+      { label: L('All ministries, paid', 'كل الوزارات، المصروف'), color: 'var(--n-2)' },
       { label: L('Forecast to 31 Dec', 'التوقع حتى 31 ك1'), color: 'var(--gold-hi)', dashed: true },
     ],
   },
@@ -348,7 +348,7 @@ const health: Answer = {
   ],
   links: [
     { label: L('Open Health in Spending', 'فتح الصحة في الصرف'), to: { tab: 'spending', q: { m: 'moh' } } },
-    { label: L('Open Health projects', 'فتح مشاريع الصحة'), to: { tab: 'projects', q: { min: 'moh' } } },
+    { label: L('Open Health projects', 'فتح مشاريع الصحة'), to: { tab: 'projects', q: { m: 'moh' } } },
   ],
   next: ['yearend', 'stalled', 'cash2027'],
 };
@@ -407,7 +407,7 @@ const schools: Answer = {
   ],
   links: [
     { label: L('Open the Zubair school', 'فتح مدرسة الزبير'), to: { tab: 'projects', id: zubair.id } },
-    { label: L('Open delayed school projects', 'فتح مشاريع المدارس المتأخرة'), to: { tab: 'projects', q: { status: 'delayed', min: 'moed' } } },
+    { label: L('Open delayed school projects', 'فتح مشاريع المدارس المتأخرة'), to: { tab: 'projects', q: { status: 'delayed', m: 'moed' } } },
   ],
   next: ['stalled', 'paidahead', 'health'],
 };

@@ -905,7 +905,7 @@
 }
 .ak-compare {
   fill: none;
-  stroke: var(--s1);
+  stroke: var(--n-2);
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
@@ -947,7 +947,7 @@
   fill: var(--n-2);
 }
 .ak-hdot.cmp {
-  fill: var(--s1);
+  fill: var(--n-2);
 }
 .ak-col {
   outline: none;

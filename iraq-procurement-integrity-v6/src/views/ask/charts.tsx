@@ -119,7 +119,7 @@ export function Trend({ spec, label }: { spec: TrendSpec; label: string }) {
         <b>{last ? tr('December, to 9 Dec') : spec.months[i]}</b>
         <TipRow color="var(--n-2)" dashed label={tr('Spending plan')} value={pct(spec.plan[i])} />
         <TipRow color="var(--gold)" label={spec.paidLabel} value={fmtPct(spec.paid[i], 1)} on />
-        {spec.compare && <TipRow color="var(--s1)" label={spec.compare.label} value={fmtPct(spec.compare.values[i], 1)} />}
+        {spec.compare && <TipRow color="var(--n-2)" label={spec.compare.label} value={fmtPct(spec.compare.values[i], 1)} />}
         {last && <TipRow color="var(--gold-hi)" dashed label={tr('Forecast for 31 Dec')} value={`${pct(mid)} (${pct(lo)}–${pct(hi)})`} />}
       </>,
     );

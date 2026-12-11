@@ -87,7 +87,7 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     sample: [
       [L('Tender number', 'رقم المناقصة'), 'MOA-2026-C-0418'],
       [L('Method', 'أسلوب التعاقد'), L('Open tender, 5 bids', 'مناقصة عامة، 5 عطاءات')],
-      [L('Bids opened', 'فتح العطاءات'), L('14 Jan 2026', '14 ك2 2026')],
+      [L('Bids opened', 'فتح العطاءات'), L('14 Jan 2026', '14 كانون الثاني 2026')],
       [L('Awarded to', 'أُحيلت إلى'), L('Wadi Al-Saqi Irrigation', 'وادي الساقي للري')],
     ],
   },
@@ -103,7 +103,7 @@ export const SOURCE_META: Record<string, SourceMeta> = {
       [L('Document', 'الوثيقة'), L('Completion certificate 6', 'شهادة إنجاز مرحلية 6')],
       [L('Contract number', 'رقم العقد'), 'MOA-2026-C-0418'],
       [L('Fields read', 'الحقول المقروءة'), L('15, of which 1 sent to a person', '15، أُحيل منها حقل واحد إلى موظف')],
-      [L('Filed', 'تاريخ الإيداع'), L('2 Dec 2026', '2 ك1 2026')],
+      [L('Filed', 'تاريخ الإيداع'), L('2 Dec 2026', '2 كانون الأول 2026')],
     ],
     more: 'reading',
   },
@@ -118,7 +118,7 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     sample: [
       [L('Request', 'المعاملة'), 'PR-0418-06'],
       [L('Contract number', 'رقم العقد'), 'MOA-2026-C-0418'],
-      [L('Certificate', 'شهادة الإنجاز'), L('No. 6 of 1 Dec 2026', 'رقم 6 في 1 ك1 2026')],
+      [L('Certificate', 'شهادة الإنجاز'), L('No. 6 of 1 Dec 2026', 'رقم 6 في 1 كانون الأول 2026')],
       [L('Amount', 'المبلغ'), L('IQD 900,000,000', '900,000,000 د.ع')],
       [L('Status', 'الحالة'), L('Waiting for release', 'بانتظار الإطلاق')],
     ],
@@ -187,7 +187,7 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     keys: ['contract'],
     sample: [
       [L('Site', 'الموقع'), L('PRJ-WA-0418, Kut', 'PRJ-WA-0418، الكوت')],
-      [L('Scene', 'الصورة'), L('10 Nov 2026', '10 ت2 2026')],
+      [L('Scene', 'الصورة'), L('10 Nov 2026', '10 تشرين الثاني 2026')],
       [L('Cloud cover', 'الغطاء الغيمي'), '0%'],
       [L('Pivot units counted', 'المنظومات المحوريّة المحصاة'), '13'],
     ],
@@ -240,11 +240,11 @@ export const DOC_FIELDS: DocField[] = [
   { id: 'project', label: L('Project', 'المشروع'), read: 'منظومات الري بالرش في محافظة واسط', norm: L('Project PRJ-WA-0418', 'المشروع PRJ-WA-0418'), conf: 0.98 },
   { id: 'contractor', label: L('Contractor', 'المتعاقد'), read: 'شركة وادي الساقي للري', norm: L('Wadi Al-Saqi Irrigation, in the registry', 'وادي الساقي للري، في سجل الشركات'), conf: 0.97 },
   { id: 'certno', label: L('Certificate number', 'رقم الشهادة'), read: '6', norm: L('Interim certificate 6', 'شهادة مرحلية 6'), conf: 0.99 },
-  { id: 'date', label: L('Date', 'التاريخ'), read: '1/12/2026', norm: L('Tue 1 Dec 2026', 'الثلاثاء 1 ك1 2026'), conf: 0.99 },
+  { id: 'date', label: L('Date', 'التاريخ'), read: '1/12/2026', norm: L('Tue 1 Dec 2026', 'الثلاثاء 1 كانون الأول 2026'), conf: 0.99 },
   { id: 'period', label: L('Period', 'المدة'), read: 'من 1/11/2026 ولغاية 30/11/2026', norm: L('November 2026', 'تشرين الثاني 2026'), conf: 0.97 },
   { id: 'total', label: L('Total to date', 'المجموع لغاية تاريخه'), read: '6,380,060,000', norm: L('IQD 6.38 bn · 68% of the contract', '6.38 مليار د.ع · 68% من العقد'), conf: 0.98 },
   { id: 'due', label: L('Due on this certificate', 'المستحق بهذه الشهادة'), read: '900,000,000', norm: L('IQD 0.9 bn · request PR-0418-06', '0.9 مليار د.ع · المعاملة PR-0418-06'), conf: 0.98 },
-  { id: 'received', label: L('Received by accounts, handwritten', 'تاريخ الورود، بخط اليد'), read: 'وردنا 2/12', norm: L('2 Dec 2026, or 7 Dec', '2 ك1 2026، أو 7 ك1'), conf: 0.61, hand: true },
+  { id: 'received', label: L('Received by accounts, handwritten', 'تاريخ الورود، بخط اليد'), read: 'وردنا 2/12', norm: L('2 Dec 2026, or 7 Dec', '2 كانون الأول 2026، أو 7 كانون الأول'), conf: 0.61, hand: true },
   { id: 'signature', label: L('Signature', 'التوقيع'), read: L('Present', 'موجود'), norm: L('Resident engineer M. T.', 'المهندس المقيم م. ت.'), conf: 0.99 },
   { id: 'stamp', label: L('Stamp', 'الختم'), read: L('Present', 'موجود'), norm: L('Wasit Agriculture Directorate', 'مديرية زراعة واسط'), conf: 0.96 },
 ];
@@ -373,7 +373,7 @@ export const CAP_TODAY: Record<CapId, string> = {
 }
 
 export type UseId = 'customs' | 'medicine' | 'agriculture' | 'citizens';
-export const USES: { id: UseId; title: string; text: string; adds: string; caps: CapId[] }[] = [
+export const USES: { id: UseId; title: string; text: string; adds: string; ask: string; caps: CapId[] }[] = [
   {
     id: 'customs',
     title: L('Customs and tax revenue', 'الإيرادات الكمركية والضريبية'),
@@ -382,6 +382,7 @@ export const USES: { id: UseId; title: string; text: string; adds: string; caps:
       'قراءة التصاريح الكمركية والفواتير، ومطابقة المستوردين مع سجل الشركات والملفات الضريبية، ووضع القيم المصرّح بها بجانب أسعار السلع نفسها.',
     ),
     adds: L('Customs declarations, tax files', 'التصاريح الكمركية، الملفات الضريبية'),
+    ask: L('Which goods were declared this year below the price the state paid for the same goods?', 'ما السلع التي صُرّح عنها هذا العام بأقل من السعر الذي دفعته الدولة للسلع نفسها؟'),
     caps: ['reading', 'matching', 'forecast', 'questions'],
   },
   {
@@ -392,6 +393,7 @@ export const USES: { id: UseId; title: string; text: string; adds: string; caps:
       'التنبؤ باستهلاك كل مستشفى من الأدوية الأساسية ومقارنته بالمخزون والطلبيات، فتظهر حالات النقص قبل أسابيع، حسب المحافظة.',
     ),
     adds: L('Hospital dispensing and stock records', 'سجلات الصرف والمخزون في المستشفيات'),
+    ask: L('Which hospitals in Basra will run short of insulin before March?', 'أيّ مستشفيات البصرة سينفد لديها الأنسولين قبل آذار؟'),
     caps: ['forecast', 'reading', 'matching', 'questions'],
   },
   {
@@ -402,6 +404,7 @@ export const USES: { id: UseId; title: string; text: string; adds: string; caps:
       'قياس المساحة المزروعة بكل محصول من الصور الفضائية في كل موسم، ووضعها بجانب دعم البذور والأسمدة المصروف في كل قضاء.',
     ),
     adds: L('Farmer register, subsidy payments', 'سجل المزارعين، مدفوعات الدعم'),
+    ask: L('In which districts was fertiliser support paid for more land than was planted?', 'في أيّ الأقضية صُرف دعم الأسمدة لمساحة أكبر مما زُرع فعلاً؟'),
     caps: ['imagery', 'matching', 'forecast', 'questions'],
   },
   {
@@ -412,6 +415,7 @@ export const USES: { id: UseId; title: string; text: string; adds: string; caps:
       'قراءة الشكاوى والطلبات بالعربية، مطبوعة أو مكتوبة بخط اليد، وإحالة كل منها إلى الدائرة المختصة، فتظهر معاً الشكاوى المتكررة عن خدمة أو مكان واحد.',
     ),
     adds: L('Complaints and requests from service offices', 'الشكاوى والطلبات من دوائر الخدمات'),
+    ask: L('Which complaints about water supply in Najaf are still open after 30 days?', 'ما الشكاوى المتعلقة بتجهيز الماء في النجف التي ما زالت مفتوحة بعد 30 يوماً؟'),
     caps: ['reading', 'matching', 'questions'],
   },
 ];

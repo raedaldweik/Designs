@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { ArrowRight, Check, Search, ScanText, Undo2, UserCheck } from 'lucide-react';
 import { markProps, TipRow, useChartTip } from '../../components/charts/tip';
 import { useSize } from '../../components/ui';
-import { AUTO_SHARE, CERT_BEFORE, CERT_DUE, CERT_LINES, CERT_TOTAL, DOC_FIELDS, DOC_TYPES, PAGES_2026, type BoxId, type DocField } from '../../data/foundation';
+import { AUTO_SHARE, CERT_BEFORE, CERT_DUE, CERT_LINES, CERT_TOTAL, DOC_FIELDS, DOC_TYPES, PAGES_2026, PAGES_BY_MONTH, type BoxId, type DocField } from '../../data/foundation';
 import { projectById } from '../../data/spend';
 import { baghdadTime, fmtInt, fmtPct } from '../../lib/format';
 import { tr } from '../../lib/i18n';
@@ -401,6 +401,7 @@ function Fields({ hot, onHot, review, onReview }: { hot: BoxId | null; onHot: (b
 function Figures() {
   const tip = useChartTip();
   const max = Math.max(...DOC_TYPES.map((d) => d.pages));
+  const maxMonth = Math.max(...PAGES_BY_MONTH.map((m) => m.pages));
   const auto = AUTO_SHARE;
   const split = [
     { id: 'auto', label: tr('Read automatically'), v: auto },
@@ -471,6 +472,35 @@ function Figures() {
             </li>
           ))}
         </ul>
+        <div className="dt-months-wrap">
+          <h3>
+            {tr('Pages read by month')}
+            <span>{tr('December to the 9th')}</span>
+          </h3>
+          <div className="dt-months" role="group" aria-label={tr('Pages read by month')}>
+            {PAGES_BY_MONTH.map((m, i) => (
+              <span
+                key={m.full}
+                className={`dt-mo ${i === PAGES_BY_MONTH.length - 1 ? 'part' : ''}`}
+                {...markProps<HTMLSpanElement>(
+                  tip,
+                  () => (
+                    <>
+                      <b>{m.full}</b>
+                      <TipRow label={tr('Pages read')} value={fmtInt(m.pages)} />
+                    </>
+                  ),
+                  { role: 'img', label: `${m.full}: ${fmtInt(m.pages)}` },
+                )}
+              >
+                <span className="dt-mo-bar" aria-hidden="true">
+                  <i style={{ height: `${(m.pages / maxMonth) * 100}%` }} />
+                </span>
+                <small aria-hidden="true">{m.m}</small>
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
       {tip.el}
     </section>

@@ -107,6 +107,13 @@ export function Uses() {
                   {tr('Would add')}: {u.adds}
                 </span>
               </div>
+              <figure className="dt-uask">
+                <figcaption>{tr('A question it could answer')}</figcaption>
+                <blockquote>
+                  <MessagesSquare size={13} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{u.ask}</span>
+                </blockquote>
+              </figure>
               <div className="dt-ureuse">
                 <span className="dt-ureuse-h">{tr('Reuses')}</span>
                 <ul>
