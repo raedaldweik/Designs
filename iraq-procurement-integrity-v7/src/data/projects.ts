@@ -9,22 +9,43 @@ import { tenderById } from './tenders';
  * and contractor. The last value of every series is the project's figure in spend.ts.
  */
 
-/** the six scenes, all weekdays: 10 Jun, 8 Jul, 12 Aug, 9 Sep, 7 Oct and 10 Nov 2026 */
+/**
+ * The six scenes, all weekdays: 8 Jul, 12 Aug, 9 Sep, 7 Oct, 10 Nov and 7 Dec 2026. They are the months spend.ts
+ * labels Jul to Dec, and they align by index with each project's `scenes`. In Wasit, certificate 6 of 1 Dec falls
+ * between the last two: the scene of 7 Dec is the first after it.
+ */
 export const SCENE_DATES = [
-  { day: 10, month: 6, short: L('10 Jun', '10 حزيران'), long: L('10 Jun 2026', '10 حزيران 2026') },
   { day: 8, month: 7, short: L('8 Jul', '8 تموز'), long: L('8 Jul 2026', '8 تموز 2026') },
   { day: 12, month: 8, short: L('12 Aug', '12 آب'), long: L('12 Aug 2026', '12 آب 2026') },
   { day: 9, month: 9, short: L('9 Sep', '9 أيلول'), long: L('9 Sep 2026', '9 أيلول 2026') },
   { day: 7, month: 10, short: L('7 Oct', '7 ت1'), long: L('7 Oct 2026', '7 تشرين الأول 2026') },
   { day: 10, month: 11, short: L('10 Nov', '10 ت2'), long: L('10 Nov 2026', '10 تشرين الثاني 2026') },
+  { day: 7, month: 12, short: L('7 Dec', '7 ك1'), long: L('7 Dec 2026', '7 كانون الأول 2026') },
 ];
+
+/**
+ * Where a dated event sits between the scenes, as a fractional scene index: 1 Dec is 21 of the 27 days from the
+ * scene of 10 Nov to the scene of 7 Dec, so 4.78.
+ */
+export const sceneAt = (month: number, day: number) => {
+  const t = (m: number, d: number) => Date.UTC(2026, m - 1, d);
+  const at = t(month, day);
+  for (let i = 0; i < SCENE_DATES.length - 1; i++) {
+    const a = t(SCENE_DATES[i].month, SCENE_DATES[i].day);
+    const b = t(SCENE_DATES[i + 1].month, SCENE_DATES[i + 1].day);
+    if (at >= a && at <= b) return i + (at - a) / (b - a);
+  }
+  return at < t(SCENE_DATES[0].month, SCENE_DATES[0].day) ? 0 : SCENE_DATES.length - 1;
+};
+/** Wasit's certificate 6, dated 1 Dec 2026: between the scenes of 10 Nov and 7 Dec */
+export const CERT6_AT = sceneAt(12, 1);
 
 /** status shown with the severity colours: stalled is the most serious, on track the least */
 export const STATUS_SEV: Record<ProjectStatus, Severity> = { stalled: 'critical', paidAhead: 'high', delayed: 'medium', onTrack: 'low' };
 export const STATUS_ORDER: ProjectStatus[] = ['stalled', 'paidAhead', 'delayed', 'onTrack'];
 
 type Extra = {
-  /** share of value paid at each scene date, Jun to Nov; the last is today's figure */
+  /** share of value paid at each scene date, 8 Jul to 7 Dec; the last is the project's figure in spend.ts */
   paid: number[];
   certified: number[];
   /** contract period in months */
@@ -36,7 +57,9 @@ type Extra = {
 };
 
 const EXTRA: Record<string, Extra> = {
-  'PRJ-WA-0418': { paid: [0.32, 0.41, 0.5, 0.58, 0.64, 0.7], certified: [0.3, 0.39, 0.48, 0.56, 0.62, 0.68], months: 18, certifiedUnits: 33 },
+  // Wasit: certified 58% on 10 Nov (certificates 1 to 5, foundation.ts CERT_BEFORE), 68% on 7 Dec after certificate 6
+  // of 1 Dec (IQD 900 m due, request PR-0418-06 not yet released). Paid 70% on 7 Dec includes the advance not yet recovered.
+  'PRJ-WA-0418': { paid: [0.32, 0.41, 0.5, 0.58, 0.64, 0.7], certified: [0.3, 0.37, 0.44, 0.51, 0.58, 0.68], months: 18, certifiedUnits: 33 },
   'PRJ-NI-0731': { paid: [0.42, 0.46, 0.5, 0.54, 0.57, 0.6], certified: [0.39, 0.43, 0.47, 0.51, 0.54, 0.57], months: 30 },
   'PRJ-BA-2207': { paid: [0.3, 0.36, 0.45, 0.45, 0.45, 0.45], certified: [0.25, 0.32, 0.4, 0.4, 0.4, 0.4], months: 18 },
   'PRJ-NI-0612': { paid: [0.37, 0.4, 0.43, 0.46, 0.49, 0.52], certified: [0.39, 0.42, 0.46, 0.49, 0.52, 0.55], months: 36 },

@@ -141,4 +141,6 @@ export const DICT_V6: Record<string, string> = {
   'Agents check a payment and draft a briefing; a person approves it.': 'يفحص الوكلاء دفعة ويعدّون موجزاً، ويوافق عليه موظف.',
   'agents in one review': 'وكلاء في مراجعة واحدة',
   Capabilities: 'القدرات',
+  'Match confidence, illustrative': 'ثقة المطابقة، قيمة توضيحية',
+  'Confidence of the match, illustrative': 'ثقة المطابقة، قيمة توضيحية',
 };

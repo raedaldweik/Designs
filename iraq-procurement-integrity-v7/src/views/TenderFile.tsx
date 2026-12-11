@@ -1410,7 +1410,7 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
                   <b>{e.text}</b>
                   <span>{e.source}</span>
                 </span>
-                <span className="tf-rec-conf" title={tr('Confidence of the match')}>
+                <span className="tf-rec-conf" title={tr('Confidence of the match, illustrative')}>
                   <span>{tr('Match')}</span>
                   <b className="num">{fmtPct(e.conf)}</b>
                 </span>

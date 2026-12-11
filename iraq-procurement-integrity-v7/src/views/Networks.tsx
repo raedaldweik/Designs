@@ -634,7 +634,7 @@ export function Networks({
                 </span>
                 {record.conf ? (
                   <span>
-                    {tr('Match confidence')} <b className="num">{fmtPct(record.conf)}</b>
+                    {tr('Match confidence, illustrative')} <b className="num">{fmtPct(record.conf)}</b>
                   </span>
                 ) : (
                   <span>{tr('Recorded outcome')}</span>
