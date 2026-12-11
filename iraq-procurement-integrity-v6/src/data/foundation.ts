@@ -259,6 +259,22 @@ export const DOC_TYPES: { name: string; pages: number; auto: number }[] = [
 export const PAGES_2026 = DOC_TYPES.reduce((a, d) => a + d.pages, 0); // 1,240,000
 export const AUTO_SHARE = DOC_TYPES.reduce((a, d) => a + d.pages * d.auto, 0) / PAGES_2026; // 0.96
 
+/** Pages read each month of 2026, adding up to the 1.24 million; December runs to the 9th. */
+export const PAGES_BY_MONTH: { m: string; full: string; pages: number }[] = [
+  { m: L('Jan', 'ك2'), full: L('January 2026', 'كانون الثاني 2026'), pages: 85_000 },
+  { m: L('Feb', 'شباط'), full: L('February 2026', 'شباط 2026'), pages: 91_000 },
+  { m: L('Mar', 'آذار'), full: L('March 2026', 'آذار 2026'), pages: 99_000 },
+  { m: L('Apr', 'نيسان'), full: L('April 2026', 'نيسان 2026'), pages: 104_000 },
+  { m: L('May', 'أيار'), full: L('May 2026', 'أيار 2026'), pages: 107_000 },
+  { m: L('Jun', 'حزيران'), full: L('June 2026', 'حزيران 2026'), pages: 112_000 },
+  { m: L('Jul', 'تموز'), full: L('July 2026', 'تموز 2026'), pages: 115_000 },
+  { m: L('Aug', 'آب'), full: L('August 2026', 'آب 2026'), pages: 118_000 },
+  { m: L('Sep', 'أيلول'), full: L('September 2026', 'أيلول 2026'), pages: 123_000 },
+  { m: L('Oct', 'ت1'), full: L('October 2026', 'تشرين الأول 2026'), pages: 130_000 },
+  { m: L('Nov', 'ت2'), full: L('November 2026', 'تشرين الثاني 2026'), pages: 126_000 },
+  { m: L('Dec', 'ك1'), full: L('December 2026, to the 9th', 'كانون الأول 2026، حتى يوم 9'), pages: 30_000 },
+];
+
 /* ───────────────────────── Matching records ───────────────────────── */
 
 export type EvidenceId = 'reg' | 'dir' | 'addr' | 'acct';
