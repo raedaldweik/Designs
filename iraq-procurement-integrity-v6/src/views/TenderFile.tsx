@@ -22,6 +22,8 @@ const letter = (k: string) => (AR ? ({ A: 'أ', B: 'ب', C: 'ج' } as Record<str
 /** In Arabic a signed percentage keeps its sign before the digits only inside a left-to-right isolate. */
 const iso = (s: string) => (AR ? `\u2066${s}\u2069` : s);
 const signed = (v: number, digits = 0) => iso(`${v >= 0 ? '+' : '−'}${fmtPct(Math.abs(v), digits)}`);
+/** a unit price in IQD millions: whole above 100, with decimals below */
+const unitM = (v: number) => (v >= 100 ? fmtInt(v) : v.toFixed(v < 10 ? 2 : 1));
 
 /** The evidence sections, in the order of the procurement. Each indicator points at the one that supports it. */
 const SECTIONS = ['process', 'bids', 'doc', 'parties'] as const;
@@ -765,8 +767,8 @@ function PriceBenchmark() {
       </b>
       {l.unit != null && l.median != null && (
         <>
-          <TipRow color={far(l) ? 'var(--sev-critical)' : 'var(--text-2)'} label={tr('Bid unit price, IQD m')} value={<bdi className="num">{fmtInt(l.unit)}</bdi>} />
-          <TipRow color="rgb(var(--tint) / .4)" label={tr('Median of similar purchases')} value={<bdi className="num">{fmtInt(l.median)}</bdi>} />
+          <TipRow color={far(l) ? 'var(--sev-critical)' : 'var(--text-2)'} label={tr('Bid unit price, IQD m')} value={<bdi className="num">{unitM(l.unit)}</bdi>} />
+          <TipRow color="rgb(var(--tint) / .4)" label={tr('Median of similar purchases')} value={<bdi className="num">{unitM(l.median)}</bdi>} />
           <TipRow label={tr('Past price lines compared')} value={<bdi className="num">{fmtInt(l.past ?? 0)}</bdi>} />
         </>
       )}
@@ -793,16 +795,14 @@ function PriceBenchmark() {
   const ticks = [0.8, 1, 1.2, 1.4];
   return (
     <section className="panel tf-card tf-prices" data-tour="tender-prices" data-ev="price" id="ev-prices">
-      <header className="ph tf-prices-head">
-        <div>
-          <h2>
-            <Ev id="bids">{tr('Price benchmark')}</Ev>
-          </h2>
-          <p>{tr('Unit prices compared with {p} price lines from past contracts, adjusted for region and date', { p: PRICE_LINES_PAST })}</p>
-        </div>
+      <header className="ph">
+        <h2 className="serif">
+          <Ev id="bids">{tr('Price benchmark')}</Ev>
+        </h2>
         <span className="sp" />
         <AiTag kind="ml" label={tr('Price benchmark')} />
       </header>
+      <p className="tf-prices-lede">{tr('Unit prices compared with {p} price lines from past contracts, adjusted for region and date', { p: PRICE_LINES_PAST })}</p>
       <dl className="tf-pfigs">
         <div>
           <dt>{tr('Lines in the bid')}</dt>
@@ -832,7 +832,6 @@ function PriceBenchmark() {
                 height={h}
                 role="img"
                 tabIndex={0}
-                dir="ltr"
                 aria-label={tr('Dot plot of the {n} bid lines against the median of similar purchases; {f} lines are far above the usual range', { n: HERO.lineItems, f: PRICE_FAR.n })}
                 onMouseMove={(e) => {
                   const box = e.currentTarget.getBoundingClientRect();
@@ -927,8 +926,8 @@ function PriceBenchmark() {
                       {tr('Line {n}', { n: l.n })} · {l.qty}
                     </span>
                   </td>
-                  <td className="r num">{fmtInt(l.unit!)}</td>
-                  <td className="r num">{fmtInt(l.median!)}</td>
+                  <td className="r num">{unitM(l.unit!)}</td>
+                  <td className="r num">{unitM(l.median!)}</td>
                   <td className="r num bad">
                     <bdi>{signed(l.ratio - 1)}</bdi>
                   </td>
@@ -1326,7 +1325,7 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
                         <TipRow label={tr('Bid price')} value={<bdi className="num">{bid.price.toFixed(1)}</bdi>} />
                         <TipRow label={tr('Registered')} value={bid.registered} />
                         <TipRow label={tr('Result')} value={bid.result} />
-                        <div className="tip-act">{tr('Open in the supplier network')}</div>
+                        <div className="tip-act">{tr('Open in the supplier graph')}</div>
                       </>
                     ),
                     `${letter(k)} ${SHORT[k]} · ${bid.name}`,
@@ -1373,6 +1372,10 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
           <p className="mg-note">
             <Rich text={tr('The winner **A** and the second bidder **B** share a director and an address. **B** and **C** list the same phone number. All three belong to a group of four firms with five awards since March 2025; this recommendation would be the sixth.')} />
           </p>
+          <p className="mg-note mg-fine">
+            <Info size={12} />
+            {tr('Shown for review. A link on its own is not a finding.')}
+          </p>
         </div>
         <div className="tf-links">
           <div className="tf-ringfacts">
@@ -1407,7 +1410,7 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
             ))}
           </ul>
           <button className="btn" onClick={onOpenNetwork}>
-            {tr('Open the network')} <ArrowUpRight size={14} className="flip" />
+            {tr('Open in the supplier graph')} <ArrowUpRight size={14} className="flip" />
           </button>
         </div>
       </div>
@@ -1417,17 +1420,15 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
 
 /* ───────────────────────── summary for the other sample files ───────────────────────── */
 
-function SummaryFile({
-  t, rec, onOpenHero, onOpenCase, onOpenContract, onOpenMethod,
-}: { t: Tender; rec: TenderRecord; onOpenHero: () => void; onOpenCase: (caseId?: string | null) => void; onOpenContract: (contractId: string) => void; onOpenMethod: () => void }) {
-  const { requested, request } = useSession();
+function SummaryFile({ t, rec, onOpenHero, onOpenData, onOpenNetwork }: { t: Tender; rec: TenderRecord; onOpenHero: () => void; onOpenData: () => void; onOpenNetwork: () => void }) {
+  const { go } = useNav();
   const g = STAGE_SPLIT.find((s) => s.id === stageGroup(t))!;
-  const c = caseByTender(t.id);
-  const k = CONTRACTS.find((x) => x.tenderId === t.id);
-  const asked = requested.includes(t.id); // a case was requested from this record
+  const project = projectOfTender(t.id);
   const max = Math.max(...rec.drivers.map((d) => d.pts));
   const tip = useChartTip();
   const added = rec.drivers.reduce((a, d) => a + d.pts, 0);
+  // a tender whose bidders sit in a connected group opens the supplier graph from its next steps
+  const inGroup = t.flags.includes('rotation');
   const facts = [
     { label: tr('Procurement method'), v: rec.method },
     ...(rec.estimate != null ? [{ label: tr('Ministry estimate'), v: iqd(rec.estimate) }] : []),
@@ -1478,8 +1479,8 @@ function SummaryFile({
           <footer className="as-total">
             <span>
               {tr('Baseline {a} for the ministry and value band, plus {b} from indicators', { a: rec.base, b: added })}
-              <button className="as-how" onClick={onOpenMethod}>
-                {tr('How a score is made')}
+              <button className="as-how" onClick={onOpenData}>
+                {tr('Data behind the score')}
               </button>
             </span>
             <Score value={rec.base + added} size={24} />
@@ -1508,9 +1509,9 @@ function SummaryFile({
 
         <div className="panel as-card as-do">
           <header>
-            <h2>{tr('Recommended actions')}</h2>
+            <h2>{tr('Next steps')}</h2>
             <span className="sp" />
-            <AiTag kind="agent" label={tr('Prepared')} />
+            <AiTag kind="sql" label={tr('Timeline')} />
           </header>
           <div className="as-window">
             <Hourglass size={15} />
@@ -1520,7 +1521,7 @@ function SummaryFile({
             </span>
           </div>
           <ul className="tf-next">
-            {rec.actions.map((a) => (
+            {rec.next.map((a) => (
               <li key={a.title} className="pending">
                 <CircleDashed size={14} />
                 <div>
@@ -1530,30 +1531,23 @@ function SummaryFile({
               </li>
             ))}
           </ul>
-          <p className="as-fine">
-            {c ? tr('Case {id} is open and sits with {who}.', { id: c.id, who: c.owner.replace(/\.$/, '') }) : asked ? tr('A case is requested for this tender and waits in triage.') : tr('No case has been opened for this tender yet.')}
-            {k && <> {tr('The contract is in delivery: {a} of its value is paid and {b} is certified as complete.', { a: fmtPct(k.paid / k.current), b: fmtPct(k.certified) })}</>}
-          </p>
           <div className="as-btns">
-            {c ? (
-              <button className="btn" onClick={() => onOpenCase(c.id)}>
-                {tr('Open the case')} <ArrowRight size={14} className="flip" />
+            {project ? (
+              <button className="btn primary" onClick={() => go('projects', project.id)}>
+                <HardHat size={14} />
+                {tr('Project in delivery')}
               </button>
-            ) : asked ? (
-              <span className="as-asked">
-                <Check size={13} strokeWidth={2.4} />
-                {tr('Case requested')}
-              </span>
             ) : (
-              <button className="btn primary" onClick={() => request(t.id)}>
-                {tr('Open a case')}
-              </button>
+              inGroup && (
+                <button className="btn primary" onClick={onOpenNetwork}>
+                  {tr('Open in the supplier graph')}
+                </button>
+              )
             )}
-            {k && (
-              <button className="btn" onClick={() => onOpenContract(k.id)}>
-                {tr('Contract payments')} <ArrowRight size={14} className="flip" />
-              </button>
-            )}
+            <button className="btn" onClick={() => go('ask')}>
+              <MessagesSquare size={14} />
+              {tr('Ask about this tender')}
+            </button>
           </div>
         </div>
       </section>
@@ -1563,8 +1557,8 @@ function SummaryFile({
       <div className="panel sum-note">
         <Info size={15} />
         <div>
-          <b>{tr('Bid analysis, document analysis and bidder relationships')}</b>
-          <span>{tr('These three evidence sections are built out for one file in this demonstration.')}</span>
+          <b>{tr('Line-by-line price benchmark, document analysis and bidder relationships')}</b>
+          <span>{tr('These evidence sections are built out for one file in this demonstration.')}</span>
         </div>
         <button className="btn" onClick={onOpenHero}>
           {tr('Open that file')} <ArrowRight size={14} className="flip" />

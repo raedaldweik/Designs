@@ -119,7 +119,7 @@ const stalled: Answer = {
       kind: 'bars',
       a: L('Stalled projects', 'المشاريع المتلكئة'),
       fmt: n,
-      b: { label: L('Paid on them, 2026', 'المصروف عليها، 2026'), fmt: (v) => (AR ? `${v.toFixed(1)}` : v.toFixed(1)) },
+      b: { label: L('Paid on them, 2026', 'المصروف عليها، 2026'), fmt: (v) => v.toFixed(1) },
       hint: L('Select to open these projects', 'اختر لفتح هذه المشاريع'),
       rows: STALLED.map((s) => ({
         key: s.id,
@@ -191,7 +191,7 @@ const yearend: Answer = {
     rows: [
       ...MONTHS.slice(0, 11).map((m, i) => [m, pct0(MONTHLY.plan[i]), pct0(MONTHLY.paid[i]), L(`${Math.round((MONTHLY.plan[i] - MONTHLY.paid[i]) * 100)} points`, `${Math.round((MONTHLY.plan[i] - MONTHLY.paid[i]) * 100)} نقطة`)]),
       [L('9 Dec, today', '9 ك1، اليوم'), '—', pct1(MONTHLY.paid[11]), '—'],
-      [L('31 Dec, forecast', '31 ك1، متوقع'), pct0(MONTHLY.plan[11]), L(`${pct0(SPEND.yearEnd[1])} (${pct0(SPEND.yearEnd[0])}–${pct0(SPEND.yearEnd[2])})`, `${pct0(SPEND.yearEnd[1])} (${pct0(SPEND.yearEnd[0])}–${pct0(SPEND.yearEnd[2])})`), L(`${Math.round((1 - SPEND.yearEnd[1]) * 100)} points`, `${Math.round((1 - SPEND.yearEnd[1]) * 100)} نقطة`)],
+      [L('31 Dec, forecast', '31 ك1، متوقع'), pct0(MONTHLY.plan[11]), `${pct0(SPEND.yearEnd[1])} (${pct0(SPEND.yearEnd[0])}–${pct0(SPEND.yearEnd[2])})`, L(`${Math.round((1 - SPEND.yearEnd[1]) * 100)} points`, `${Math.round((1 - SPEND.yearEnd[1]) * 100)} نقطة`)],
     ],
   },
   sources: ['budget', 'payments', 'plan'],
@@ -327,7 +327,6 @@ const health: Answer = {
       [L('9 Dec, today', '9 ك1، اليوم'), '—', pct1(mohMonthly[11]), pct1(MONTHLY.paid[11])],
       [L('31 Dec, forecast', '31 ك1، متوقع'), pct0(1), `${pct0(moh.yearEnd[1])} (${pct0(moh.yearEnd[0])}–${pct0(moh.yearEnd[2])})`, `${pct0(SPEND.yearEnd[1])}`],
     ],
-    foot: [L('Allocated · committed · paid', 'المخصص · الملتزم به · المصروف'), iqd(moh.allocated), iqd(moh.committed), iqd(moh.paid)],
   },
   sources: ['budget', 'payments', 'plan'],
   steps: [
@@ -348,8 +347,7 @@ const health: Answer = {
 const moed = budgetOf('moed');
 /**
  * Derived: the Ministry of Education's 178 delayed and 71 stalled projects spread across the 15 governorates it
- * builds schools in, roughly by population and by where the 2014–2017 reconstruction backlog is largest.
- * The columns add up to the figures in spend.ts.
+ * builds schools in, roughly by population. The columns add up to the figures in spend.ts.
  */
 const SCHOOL_ROWS: [string, number, number][] = [
   ['IQ.BG', 31, 10], ['IQ.NI', 24, 12], ['IQ.BA', 22, 11], ['IQ.DQ', 15, 7], ['IQ.AN', 13, 6], ['IQ.SD', 10, 5], ['IQ.DI', 9, 4], ['IQ.BB', 10, 3],
@@ -523,17 +521,27 @@ export const SUPPLIER_GROUPS: MiniGroup[] = GRAPH_RINGS.map((r) => {
 });
 const groupFirms = GRAPH_RINGS.reduce((a, r) => a + r.firms, 0);
 const groupTenders = GRAPH_RINGS.reduce((a, r) => a + r.tenders, 0);
-const SHARED_LABEL: Record<string, [string, string]> = {
-  director: ['director', 'مدير مفوّض'],
-  owner: ['owner', 'مالك'],
-  address: ['address', 'عنوان'],
-  phone: ['phone', 'هاتف'],
-  account: ['account', 'حساب'],
+const SHARED_LABEL: Record<string, [string, string, string]> = {
+  // in a sentence (English), in a list, in Arabic
+  director: ['a director', 'director', 'مدير مفوّض'],
+  owner: ['an owner', 'owner', 'مالك'],
+  address: ['an address', 'address', 'عنوان'],
+  phone: ['a phone number', 'phone', 'رقم هاتف'],
+  account: ['a payee account', 'account', 'حساب مستفيد'],
 };
-/** "director, owner, address": what a group's firms share, by kind */
-export function sharedKinds(g: MiniGroup): string {
-  const kinds = SHARED.filter((k) => g.links.some((l) => l.kind === k));
-  return kinds.map((k) => (AR ? SHARED_LABEL[k][1] : SHARED_LABEL[k][0])).join(AR ? '، ' : ', ');
+const kindsOf = (g: MiniGroup) => SHARED.filter((k) => g.links.some((l) => l.kind === k));
+/** "a director, an owner and an address" · «مدير مفوّض ومالك وعنوان»: what a group's firms share */
+export function sharedSentence(g: MiniGroup): string {
+  const k = kindsOf(g);
+  if (AR) return k.map((x) => SHARED_LABEL[x][2]).join(' و');
+  const w = k.map((x) => SHARED_LABEL[x][0]);
+  return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : (w[0] ?? '');
+}
+/** "director, owner, address" · «مدير مفوّض، مالك، عنوان», for a table cell */
+export function sharedList(g: MiniGroup): string {
+  return kindsOf(g)
+    .map((x) => (AR ? SHARED_LABEL[x][2] : SHARED_LABEL[x][1]))
+    .join(AR ? '، ' : ', ');
 }
 
 const suppliers: Answer = {
@@ -543,8 +551,8 @@ const suppliers: Answer = {
   intent: L('companies bidding on the same tenders that share a director, an owner or an address', 'الشركات المتقدّمة للمناقصات نفسها التي تشترك في مدير مفوّض أو مالك أو عنوان'),
   keys: [['director', 4], ['address', 4], ['owner', 2], ['bidders', 2], ['connected', 3], ['linked', 3], ['related', 2], ['network', 2], ['share', 1], ['مدراء', 4], ['مدير', 4], ['عنوان', 4], ['عناوين', 4], ['مالك', 2], ['مرتبط', 3], ['صلات', 3], ['شبكه', 2], ['تشترك', 2], ['المتنافسه', 2]],
   text: L(
-    `The company graph shows **${GRAPH_RINGS.length} groups** where firms that bid against each other share a director, an owner or an address: **${groupFirms} companies on ${groupTenders} tenders**. The largest is the ${GRAPH_RINGS[0].name.toLowerCase()} group, ${GRAPH_RINGS[0].firms} firms that share a ${sharedKinds(SUPPLIER_GROUPS[0])}. These links are shown for review; **a link on its own is not a finding**.`,
-    `تُظهر شبكة الشركات **${GRAPH_RINGS.length} مجموعات** تتنافس شركاتها في المناقصات نفسها وتشترك في مدير مفوّض أو مالك أو عنوان: **${groupFirms} شركة في ${groupTenders} مناقصة**. أكبرها مجموعة ${GRAPH_RINGS[0].name}، ${GRAPH_RINGS[0].firms} شركات تشترك في ${sharedKinds(SUPPLIER_GROUPS[0])}. تُعرض هذه الصلات للمراجعة، **والصلة وحدها ليست مخالفة**.`,
+    `The company graph shows **${GRAPH_RINGS.length} groups** where firms that bid against each other share a director, an owner or an address: **${groupFirms} companies on ${groupTenders} tenders**. The largest is the ${GRAPH_RINGS[0].name.toLowerCase()} group, ${GRAPH_RINGS[0].firms} firms that share ${sharedSentence(SUPPLIER_GROUPS[0])}. These links are shown for review; **a link on its own is not a finding**.`,
+    `تُظهر شبكة الشركات **${GRAPH_RINGS.length} مجموعات** تتنافس شركاتها في المناقصات نفسها وتشترك في مدير مفوّض أو مالك أو عنوان: **${groupFirms} شركة في ${groupTenders} مناقصة**. أكبرها مجموعة ${GRAPH_RINGS[0].name}، ${GRAPH_RINGS[0].firms} شركات تشترك في ${sharedSentence(SUPPLIER_GROUPS[0])}. تُعرض هذه الصلات للمراجعة، **والصلة وحدها ليست مخالفة**.`,
   ),
   chart: {
     title: L('Bidders and what they share, by group', 'مقدّمو العطاءات وما يشتركون فيه، حسب المجموعة'),
@@ -557,7 +565,7 @@ const suppliers: Answer = {
   },
   table: {
     head: [L('Group', 'المجموعة'), L('Where', 'المكان'), L('Companies', 'الشركات'), L('What they share', 'ما يشتركون فيه'), L('Tenders', 'المناقصات'), L('Awarded or recommended', 'المُحال أو الموصى بإحالته')],
-    rows: GRAPH_RINGS.map((r, i) => [r.name, r.where, n(r.firms), sharedKinds(SUPPLIER_GROUPS[i]), n(r.tenders), iqd(r.awarded)]),
+    rows: GRAPH_RINGS.map((r, i) => [r.name, r.where, n(r.firms), sharedList(SUPPLIER_GROUPS[i]), n(r.tenders), iqd(r.awarded)]),
     foot: [L(`${GRAPH_RINGS.length} groups`, `${GRAPH_RINGS.length} مجموعات`), '', n(groupFirms), '', n(groupTenders), iqd(GRAPH_RINGS.reduce((a, r) => a + r.awarded, 0))],
   },
   sources: ['registry', 'tenders', 'bank'],

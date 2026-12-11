@@ -1,13 +1,14 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
-import { ArrowUpRight, Building2, FileText, Info, Landmark, ListChecks, MapPin, MousePointerClick, Phone, User, Waypoints, X } from 'lucide-react';
+import { ArrowUpRight, Building2, FileText, HardHat, Info, Landmark, ListChecks, MapPin, MessagesSquare, MousePointerClick, Phone, User, Waypoints, X } from 'lucide-react';
 import { AiTag, Metric, Money, PageHead, Photo, Score, useSize } from '../components/ui';
-import { caseByTender } from '../data/cases';
 import { EVIDENCE, GROUPS_UNDER_REVIEW, LINK_LABEL, LINKS, NODES, RINGS, ROTATION, VARIANTS, ringTally, ringValues, type GLink, type GNode, type LinkKind, type NodeKind } from '../data/network';
 import { recordFor, type SourceRecord } from '../data/records';
+import { PROJECTS } from '../data/spend';
 import { tenderById } from '../data/tenders';
 import { fmtInt, fmtPct, iqdBare, sevOf } from '../lib/format';
 import { AR, tr } from '../lib/i18n';
+import { useNav } from '../lib/route';
 import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { SupplierRegister } from './SupplierRegister';
 import { photoForRing, SECTION_PHOTO } from '../data/photos';
@@ -246,19 +247,17 @@ function layout(w: number, h: number, ringId: string, foot: number): { nodes: Pl
 }
 
 export function Networks({
-  view, onView, onOpenFile, onOpenCase, supplier, onSupplier, onOpenContract, onOpenRequest,
+  view, onView, onOpenFile, supplier, onSupplier,
 }: {
   view: SupplierView;
   onView: (v: SupplierView) => void;
-  /** opens a tender file; with no reference, the file of the tender under review */
+  /** opens a tender file; with no reference, the file of the tender built out in full */
   onOpenFile: (tid?: string) => void;
-  onOpenCase: (caseId?: string) => void;
   /** the supplier open in the register's preview, from the address (#networks/register?s=<id>) */
   supplier?: string | null;
   onSupplier?: (id: string | null) => void;
-  onOpenContract?: (contractId: string) => void;
-  onOpenRequest?: (requestId: string) => void;
 }) {
+  const { go } = useNav();
   const [ringId, setRingId] = useState('south');
   const [hover, setHover] = useState<string | null>(null);
   const [pin, setPin] = useState<string | null>(null); // a node whose links stay lit
@@ -293,9 +292,13 @@ export function Networks({
 
   const picked = pick === null ? null : (g?.links.find((l) => l.i === pick) ?? null);
   const record = picked ? recordOf(LINKS[picked.i]) : null;
-  // the tender of this group that has a file in the sample, and the case opened on it
+  // the tender of this group that has a file in the sample
   const lead = NODES.find((n) => n.ring === ringId && n.kind === 'tender' && n.tid);
-  const leadCase = lead?.tid ? caseByTender(lead.tid) : undefined;
+  // members of the group that are building a project the sample follows from above
+  const building = NODES.filter((n) => n.ring === ringId && n.kind === 'company').flatMap((n) => {
+    const p = PROJECTS.find((x) => x.contractor === n.label);
+    return p ? [{ firm: n, p }] : [];
+  });
   const kinds = new Set(g?.links.map((l) => l.kind));
   /** A tender that has a file opens it; any other mark keeps its links lit. */
   const act = (n: GNode) => {
@@ -427,27 +430,27 @@ export function Networks({
       <PageHead
         photo={SECTION_PHOTO.networks}
         icon={Waypoints}
-        crumb={[tr('Suppliers'), view === 'register' ? tr('Risk register') : tr('Networks')]}
-        title={view === 'register' ? tr('Supplier risk register') : tr('Supplier networks')}
+        crumb={[tr('Suppliers'), view === 'register' ? tr('Register') : tr('Connections')]}
+        title={tr('Suppliers')}
         lede={
           view === 'register'
             ? tr('Each supplier with its score, bids, awards, connected group and screening result.')
-            : tr('Ownership, address, phone and bank account links between suppliers, resolved across all data sources.')
+            : tr('Companies, owners, directors, addresses and bank accounts form one graph, matched across all data sources. Shared people or accounts are shown for review.')
         }
       >
-        <Metric label={tr('Suppliers resolved')} value={fmtInt(63000)} />
+        <Metric label={tr('Companies matched')} value={fmtInt(63000)} />
         <Metric label={tr('Relationships')} value={tr('1.9 million')} />
-        <Metric label={tr('Groups under review')} value={GROUPS_UNDER_REVIEW} />
+        <Metric label={tr('Groups for review')} value={GROUPS_UNDER_REVIEW} />
       </PageHead>
 
       <nav className="an-tabs" aria-label={tr('Supplier views')}>
         <button aria-current={view === 'graph' ? 'page' : undefined} onClick={() => onView('graph')}>
           <Waypoints size={15} strokeWidth={1.9} />
-          {tr('Networks')}
+          {tr('Connections')}
         </button>
         <button aria-current={view === 'register' ? 'page' : undefined} onClick={() => onView('register')}>
           <ListChecks size={15} strokeWidth={1.9} />
-          {tr('Risk register')}
+          {tr('Register')}
         </button>
       </nav>
 
@@ -455,10 +458,7 @@ export function Networks({
         <SupplierRegister
           supplier={supplier}
           onSupplier={onSupplier}
-          onOpenContract={onOpenContract}
-          onOpenRequest={onOpenRequest}
           onOpenFile={onOpenFile}
-          onOpenCase={onOpenCase}
           onOpenGroup={(id, supplierId) => {
             openRing(id);
             // arriving from a supplier, that supplier's links are the ones lit
@@ -469,7 +469,7 @@ export function Networks({
       )}
 
       <div className="nw-body" hidden={view === 'register'}>
-        <div className="nw-canvas" ref={ref}>
+        <div className="nw-canvas" ref={ref} data-tour="supplier-graph">
           {g && (
             <svg
               width={w}
@@ -699,6 +699,10 @@ export function Networks({
           <p className="nw-tally">
             <b>{ringTally(ring)}</b>: {ringValues(ring)}
           </p>
+          <p className="nw-caveat">
+            <Info size={12} />
+            {tr('Shown for review. A link on its own is not a finding.')}
+          </p>
 
           {ringId === 'south' ? (
             <div className="nw-d-scroll scroll-cue" tabIndex={0} role="region" aria-label={ring.name}>
@@ -860,6 +864,25 @@ export function Networks({
             </div>
           ) : (
             <div className="nw-d-scroll scroll-cue" tabIndex={0} role="region" aria-label={ring.name}>
+              {building.length > 0 && (
+                <section>
+                  <h3>{tr('Projects in delivery')}</h3>
+                  <ul className="nw-tenders">
+                    {building.map(({ firm, p }) => (
+                      <li key={p.id}>
+                        <span>
+                          <b>{p.title}</b>
+                          <span>{firm.short ?? firm.label}</span>
+                        </span>
+                        <span className="nw-state won">{tr('In delivery')}</span>
+                        <button className="nw-file" onClick={() => go('projects', p.id)} aria-label={`${tr('Open the project')}: ${p.title}`} title={tr('Open the project')}>
+                          <HardHat size={14} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               <section>
                 <h3>{tr('Tenders in this group')}</h3>
                 <ul className="nw-tenders">
@@ -890,7 +913,7 @@ export function Networks({
               <p className="nw-sample">
                 <Info size={14} />
                 <span>
-                  {tr('A short sample ring. The full view, with the rotation table, link evidence and name matching, is built out for the Southern substations ring.')}{' '}
+                  {tr('A short sample group. The full view, with the rotation table, link evidence and name matching, is built out for the Southern substations group.')}{' '}
                   <button className="nw-more" onClick={() => openRing('south')}>
                     {tr('Show Southern substations')}
                   </button>
@@ -905,11 +928,10 @@ export function Networks({
                 {tr('Open tender file {t}', { t: lead.label })} <ArrowUpRight size={14} className="flip" />
               </button>
             )}
-            {leadCase && (
-              <button className="btn" onClick={() => onOpenCase(leadCase.id)}>
-                {tr('Open the case')}
-              </button>
-            )}
+            <button className="btn" onClick={() => go('ask')}>
+              <MessagesSquare size={14} />
+              {tr('Ask about this group')}
+            </button>
           </div>
         </aside>
       </div>

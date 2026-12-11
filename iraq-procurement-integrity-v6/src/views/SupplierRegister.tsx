@@ -1,18 +1,17 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { markProps, TipRow, useChartTip } from '../components/charts/tip';
-import { ArrowUpRight, Building2, ChevronDown, ChevronUp, CircleCheck, Clock3, Flag, Info, Search, TriangleAlert, Waypoints } from 'lucide-react';
+import { ArrowUpRight, Building2, ChevronDown, ChevronUp, CircleCheck, Clock3, Flag, HardHat, Info, MessagesSquare, Search, TriangleAlert, Waypoints } from 'lucide-react';
 import { ScoreRing } from '../components/charts/Charts';
 import { Drawer } from '../components/Drawer';
 import { AiTag, Empty, Money, Panel, Score, Seg, useTip } from '../components/ui';
-import { caseByTender } from '../data/cases';
-import { contractById, PAY_ROWS, PAY_STATE } from '../data/contracts';
 import { indicatorById, METHOD_LABEL } from '../data/indicators';
 import { LINK_LABEL, LINKS, NODES, RINGS, ringTally } from '../data/network';
 import { recordFor } from '../data/records';
+import { PROJECTS } from '../data/spend';
 import { decidedBids, matches, openBids, SCREEN_EVIDENCE, SCREENING_LABEL, SUPPLIERS, tendersOf, type Screening, type SupplierRow, type TenderOutcome } from '../data/suppliers';
 import { fmtPct, iqd, iqdBare, SEV_LABEL, sevOf } from '../lib/format';
-import { tr } from '../lib/i18n';
-import { useSession } from '../lib/session';
+import { AR, tr } from '../lib/i18n';
+import { useNav } from '../lib/route';
 
 type Filter = 'all' | 'group' | 'screening';
 const SCREEN_ICON: Record<Screening, typeof CircleCheck> = { clear: CircleCheck, debar: TriangleAlert, review: Clock3 };
@@ -66,14 +65,15 @@ function winTip(s: SupplierRow) {
 type Routes = {
   onOpenGroup: (ringId: string, supplierId?: string) => void;
   onOpenFile: (tid?: string) => void;
-  onOpenCase: (caseId?: string) => void;
-  onOpenContract?: (contractId: string) => void;
-  onOpenRequest?: (requestId: string) => void;
 };
+/** In Arabic a percentage keeps its sign before the digits only inside a left-to-right isolate. */
+const pct = (v: number) => (AR ? `\u2066${fmtPct(v)}\u2069` : fmtPct(v));
+/** the project in delivery a supplier is building, where the sample follows one from above */
+const projectOf = (s: SupplierRow) => PROJECTS.find((p) => p.contractor === s.name);
 
-/** Every supplier with a score, so an officer can start from the firm as well as from the tender. */
+/** Every supplier with a score, so a review can start from the firm as well as from the tender. */
 export function SupplierRegister({
-  onOpenGroup, onOpenFile, onOpenCase, onOpenContract, onOpenRequest, supplier, onSupplier,
+  onOpenGroup, onOpenFile, supplier, onSupplier,
 }: Routes & {
   /** the supplier open in the preview drawer, as the address gives it (#networks/register?s=<id>) */
   supplier?: string | null;
@@ -215,8 +215,8 @@ export function SupplierRegister({
                 <td className="sr-go">
                   {ring && (
                     <button
-                      aria-label={`${tr('Open in the network')}: ${s.name}`}
-                      title={tr('Open in the network')}
+                      aria-label={`${tr('Open in the supplier graph')}: ${s.name}`}
+                      title={tr('Open in the supplier graph')}
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpenGroup(ring.id, s.id);
@@ -258,9 +258,6 @@ export function SupplierRegister({
           onClose={() => setPeek(null)}
           onOpenGroup={onOpenGroup}
           onOpenFile={onOpenFile}
-          onOpenCase={onOpenCase}
-          onOpenContract={onOpenContract}
-          onOpenRequest={onOpenRequest}
         />
       )}
     </Panel>
@@ -268,10 +265,8 @@ export function SupplierRegister({
 }
 
 /** One supplier, read beside the register: its figures, its tenders, what its screening rests on, its group and its links. */
-function SupplierPreview({
-  s, rows, onStep, onClose, onOpenGroup, onOpenFile, onOpenCase, onOpenContract, onOpenRequest,
-}: { s: SupplierRow; rows: SupplierRow[]; onStep: (id: string) => void; onClose: () => void } & Routes) {
-  const { requested, request } = useSession();
+function SupplierPreview({ s, rows, onStep, onClose, onOpenGroup, onOpenFile }: { s: SupplierRow; rows: SupplierRow[]; onStep: (id: string) => void; onClose: () => void } & Routes) {
+  const { go } = useNav();
   const at = rows.findIndex((r) => r.id === s.id);
   const ring = RINGS.find((r) => r.id === s.ring);
   const I = SCREEN_ICON[s.screening];
@@ -279,18 +274,12 @@ function SupplierPreview({
   const beyond = s.bids - tenders.length; // bids on record that the sample does not hold
   const open = openBids(s); // bids on tenders with no signed award yet, left out of the win rate
   const screen = SCREEN_EVIDENCE[s.id];
-  const screenCase = screen ? caseByTender(screen.tender) : undefined;
-  const asked = screen ? requested.includes(screen.tender) : false;
+  const project = projectOf(s);
   // the file to open from the foot where the supplier is in no group
   const own = tenders.find((t) => t.tid);
   // ownership and shared details on record for this supplier, where it appears in the graph
   const tip = useTip();
   const ties = NODES.some((n) => n.id === s.id) ? LINKS.filter((l) => (l.s === s.id || l.t === s.id) && l.kind !== 'won' && l.kind !== 'rec' && l.kind !== 'bid') : [];
-  // what the sample holds on the supplier's contracts, its payment requests, and the cases opened on its tenders
-  const pays = PAY_ROWS.filter((p) => s.pay?.includes(p.id));
-  const cases = [...new Set([...tenders.map((t) => t.tid), screen?.tender].filter((t): t is string => !!t))]
-    .map((t) => caseByTender(t))
-    .filter((c): c is NonNullable<typeof c> => !!c);
   return (
     <Drawer
       label={tr('Supplier preview')}
@@ -316,28 +305,22 @@ function SupplierPreview({
       }
       foot={
         <>
-          {/* the action a screening result calls for comes first; then the way on to the group or the tender */}
-          {screen &&
-            (screenCase ? (
-              <button className="btn primary" onClick={() => onOpenCase(screenCase.id)}>
-                {tr('Open case {id}', { id: screenCase.id })} <ArrowUpRight size={14} className="flip" />
-              </button>
-            ) : (
-              <button className="btn primary" disabled={asked} onClick={() => request(screen.tender)}>
-                {asked ? tr('Case requested') : tr('Open a case')}
-              </button>
-            ))}
+          {/* the way on: the supplier's group in the graph, or the tender it is bidding for */}
           {ring ? (
-            <button className={`btn ${screen ? '' : 'primary'}`} onClick={() => onOpenGroup(ring.id, s.id)}>
-              {tr('Open in the network')} <ArrowUpRight size={14} className="flip" />
+            <button className="btn primary" onClick={() => onOpenGroup(ring.id, s.id)}>
+              {tr('Open in the supplier graph')} <ArrowUpRight size={14} className="flip" />
             </button>
           ) : own ? (
-            <button className={`btn ${screen ? '' : 'primary'}`} onClick={() => onOpenFile(own.tid)}>
+            <button className="btn primary" onClick={() => onOpenFile(own.tid)}>
               {tr('Open tender file {t}', { t: own.ref })} <ArrowUpRight size={14} className="flip" />
             </button>
           ) : (
             <span className="pv-nofoot">{tr('No connected group found for this supplier.')}</span>
           )}
+          <button className="btn" onClick={() => go('ask')}>
+            <MessagesSquare size={14} />
+            {tr('Ask about this supplier')}
+          </button>
         </>
       }
     >
@@ -466,12 +449,23 @@ function SupplierPreview({
                 </dd>
               </div>
             </dl>
-            {asked && !screenCase && (
-              <p className="pv-screen-done" role="status">
-                <CircleCheck size={13} /> {tr('A case was requested on {t}. It joins the duty officer\'s queue.', { t: screen.tender })}
-              </p>
-            )}
             <p className="pv-screen-note">{tr('For review only. A match is a lead to verify with the companies registrar. It is not a finding against the supplier.')}</p>
+          </section>
+        )}
+
+        {project && (
+          <section className="pv-sec">
+            <h4>{tr('Project in delivery')}</h4>
+            <button className="pv-link pv-project" onClick={() => go('projects', project.id)}>
+              <HardHat size={13} />
+              <span>
+                <b>{project.title}</b>
+                <span>
+                  <bdi className="mono">{project.id}</bdi> · {tr('{a} paid · {b} seen from above', { a: pct(project.paid), b: pct(project.built) })}
+                </span>
+              </span>
+              <ArrowUpRight size={12} className="flip" />
+            </button>
           </section>
         )}
 
@@ -499,71 +493,6 @@ function SupplierPreview({
             ))}
           </ul>
         </section>
-
-        {pays.length > 0 && (
-          <section className="pv-sec">
-            <h4>{tr('Contracts and payment requests')}</h4>
-            <ul className="pv-tenders">
-              {pays.map((p) => {
-                const c = contractById(p.contractId);
-                return (
-                  <Fragment key={p.id}>
-                    <li>
-                      <span>
-                        <b className="mono">{p.contractId}</b>
-                        <span>{p.title}</span>
-                      </span>
-                      <span className="nw-state">{c ? tr('Contract') : tr('No monitor in the sample')}</span>
-                      {c && onOpenContract ? (
-                        <button className="nw-file" onClick={() => onOpenContract(c.id)} aria-label={`${tr('Open contract')} ${c.id}`} title={tr('Open contract')}>
-                          <ArrowUpRight size={14} className="flip" />
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-                    </li>
-                    <li>
-                      <span>
-                        <b className="mono">{p.id}</b>
-                        <span>
-                          {tr('Request {n}', { n: p.n })} · {iqd(p.amount)} · {indicatorById(p.check).name}
-                        </span>
-                      </span>
-                      <span className={`nw-state ${p.state === 'await' ? 'rec' : 'eval'}`}>{PAY_STATE[p.state]}</span>
-                      {onOpenRequest ? (
-                        <button className="nw-file" onClick={() => onOpenRequest(p.id)} aria-label={`${tr('Open the payment request')} ${p.id}`} title={tr('Open the payment request')}>
-                          <ArrowUpRight size={14} className="flip" />
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-                    </li>
-                  </Fragment>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-
-        {cases.length > 0 && (
-          <section className="pv-sec">
-            <h4>{tr('Cases')}</h4>
-            <ul className="pv-tenders">
-              {cases.map((c) => (
-                <li key={c.id}>
-                  <span>
-                    <b className="mono">{c.id}</b>
-                    <span>{c.title}</span>
-                  </span>
-                  <span className="nw-state">{c.stage}</span>
-                  <button className="nw-file" onClick={() => onOpenCase(c.id)} aria-label={`${tr('Open case {id}', { id: c.id })}`} title={tr('Open case {id}', { id: c.id })}>
-                    <ArrowUpRight size={14} className="flip" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
 
         {ring && (
           <section className="pv-sec">

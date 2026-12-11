@@ -137,7 +137,7 @@ export function PriceStrip({ t, tip, wide = false }: { t: Tender; tip: ChartTip;
   const label = `${tr('Price against similar purchases')}: ${signedIdx(t.price)}, ${PRICE_BAND_LABEL[band]}`;
   return (
     <span className={`tn-price ${band} ${wide ? 'wide' : ''}`} {...markProps<HTMLSpanElement>(tip, () => priceTip(t), { role: 'img', label })}>
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" dir="ltr">
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
         <line x1={5} x2={w - 5} y1={h / 2} y2={h / 2} className="tp-track" />
         <rect x={x(PRICE_RANGE.lo)} y={h / 2 - (wide ? 7 : 4)} width={x(PRICE_RANGE.hi) - x(PRICE_RANGE.lo)} height={wide ? 14 : 8} rx={wide ? 4 : 3} className="tp-band" />
         <line x1={x(100)} x2={x(100)} y1={h / 2 - (wide ? 9 : 5)} y2={h / 2 + (wide ? 9 : 5)} className="tp-mid" />

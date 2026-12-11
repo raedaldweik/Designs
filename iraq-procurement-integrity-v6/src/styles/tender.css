@@ -273,23 +273,6 @@
   font-weight: 500;
 }
 /* the officer's decision taken today: solid gold, labelled on the segment that leads to it */
-.life li.decided .life-dot {
-  background: var(--gold-hi);
-  box-shadow: 0 0 0 4px rgb(var(--gold-hi-c) / 0.22);
-}
-.life li.decided b {
-  color: var(--gold-hi);
-}
-.life-by {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--fs-12);
-  color: var(--text-2);
-}
-.life-by svg {
-  color: var(--gold-hi);
-}
 
 .norms {
   display: grid;
@@ -848,12 +831,6 @@
 }
 .tf-next .chip {
   align-self: start;
-}
-.tf-next li.approved svg {
-  color: var(--sev-low);
-}
-.tf-next li.returned svg {
-  color: var(--text-3);
 }
 
 /* summary records */
@@ -1642,7 +1619,7 @@ tr[data-ev] {
     overflow-x: auto;
   }
 }
-/* two ways on from a short record: its case and, once in delivery, its payments */
+/* two ways on from a file's next steps */
 .as-btns {
   display: flex;
   gap: 8px;
@@ -1657,7 +1634,7 @@ tr[data-ev] {
   margin-top: -6px;
 }
 
-/* ── round six: who the tender is with, and the way to the decision ── */
+/* ── who the tender is with ── */
 .tf-party {
   display: flex;
   align-items: baseline;
@@ -1671,7 +1648,7 @@ tr[data-ev] {
 .tf-party b {
   font-weight: 600;
 }
-/* the evidence tabs carry the way back to the decision */
+/* the evidence tabs carry a way to ask about the tender */
 .tf-act {
   flex: none;
   align-self: center;
@@ -1690,18 +1667,6 @@ tr[data-ev] {
 }
 .as-how:hover {
   text-decoration-color: var(--gold-hi);
-}
-.as-asked {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 38px;
-  padding: 0 14px;
-  border-radius: var(--r-sm);
-  font-size: var(--fs-13);
-  font-weight: 550;
-  color: var(--low-hi);
-  background: rgb(var(--low-c) / 0.12);
 }
 .mg-co text.mg-name {
   fill: var(--text-2);
@@ -1732,4 +1697,241 @@ tr[data-ev] {
 .sup-link:hover,
 .sup-link:focus-visible {
   text-decoration-color: var(--gold-hi);
+}
+
+/* ── bids and prices: the line-by-line benchmark beside the whole contract, then the bids ── */
+.tf-bids-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(330px, 0.4fr);
+  gap: var(--gap);
+  align-items: stretch;
+}
+.tf-prices {
+  padding-bottom: 16px;
+}
+.tf-prices > .ph {
+  padding-bottom: 4px;
+}
+.tf-prices-lede {
+  margin-top: -2px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.tf-pfigs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, auto));
+  justify-content: start;
+  gap: 4px 34px;
+  margin-top: 12px;
+}
+.tf-pfigs > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+.tf-pfigs dt {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.tf-pfigs dd {
+  font-size: var(--fs-21);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--text);
+}
+.tf-pfigs dd small {
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-2);
+}
+.tf-pfigs dd small:first-child {
+  margin-inline-end: 4px;
+}
+.tf-pfigs dd small.unit {
+  margin-inline-start: 3px;
+}
+.tf-pfigs .bad dd {
+  color: var(--sev-critical);
+}
+.tf-pbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 10px;
+}
+.tf-pchart {
+  margin: 0;
+  min-width: 0;
+}
+.tf-pchart .chart {
+  position: relative;
+}
+.tf-pchart svg {
+  display: block;
+  outline: 0;
+  border-radius: var(--r-sm);
+}
+.tf-pchart svg:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.pb-band {
+  fill: rgb(var(--tint) / 0.06);
+  stroke: var(--line);
+}
+.pb-far {
+  fill: var(--sev-critical);
+  fill-opacity: 0.06;
+}
+.pb-far-label {
+  fill: var(--crit-hi);
+}
+.pb-mid {
+  stroke: var(--text-3);
+  stroke-dasharray: 2 3;
+}
+.pb-dot {
+  fill: var(--n-1);
+  fill-opacity: 0.7;
+  stroke: rgb(var(--pane));
+  stroke-width: 0.8;
+  transition: fill-opacity 0.15s;
+}
+.pb-dot.far {
+  fill: var(--sev-critical);
+  fill-opacity: 0.9;
+}
+.pb-dot.hot {
+  fill-opacity: 1;
+}
+.pb-ring {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.pb-legend {
+  margin-top: 6px;
+  color: var(--text-3);
+}
+.pb-k {
+  border-radius: 50% !important;
+  background: var(--n-1);
+}
+.pb-k.far {
+  background: var(--sev-critical);
+}
+.tf-plist {
+  min-width: 0;
+}
+.tf-plist h3 {
+  margin-bottom: 6px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+}
+.pb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-13);
+}
+.pb-table th {
+  padding: 0 6px 6px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  text-align: start;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--line);
+}
+.pb-table td {
+  padding: 6px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+.pb-table .r {
+  text-align: end;
+  white-space: nowrap;
+}
+.pb-table td b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pb-table td span {
+  display: block;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.pb-table .bad {
+  font-weight: 600;
+  color: var(--crit-hi);
+}
+.pb-table tbody tr {
+  outline: 0;
+  cursor: default;
+}
+.pb-table tbody tr:hover td,
+.pb-table tbody tr.hot td {
+  background: rgb(var(--tint) / 0.05);
+}
+.pb-table tbody tr:focus-visible td {
+  box-shadow: inset 0 0 0 1px var(--gold-hi);
+}
+.pb-more {
+  margin-top: 8px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.pb-note {
+  margin-top: 10px;
+}
+.tf-similar figure {
+  margin: 0;
+}
+.tf-similar figcaption span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.tf-similar .fig-note {
+  margin-top: 4px;
+}
+.tf-pattern dl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.tf-pattern dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.tf-pattern dt {
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.tf-pattern dd {
+  font-size: var(--fs-18);
+  font-weight: 600;
+  color: var(--text);
+}
+.tf-pattern .fig-note {
+  margin-top: 12px;
+}
+.mg-fine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--text-3);
+}
+@media (max-width: 1240px) {
+  .tf-bids-top,
+  .tf-pbody {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
