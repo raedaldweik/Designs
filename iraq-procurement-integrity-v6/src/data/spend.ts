@@ -169,7 +169,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'PRJ-BA-2207', title: L('School, 24 classrooms, Zubair', 'مدرسة 24 صفاً، الزبير'), ministry: 'moed', gov: 'IQ.BA', place: L('Zubair', 'الزبير'), lon: 47.7, lat: 30.39,
-    kind: 'school', contractor: L('Dar Al-Kufa General Construction', 'دار الكوفة للمقاولات العامة'),
+    kind: 'school', contractor: L('Dar Al-Faw General Contracting', 'دار الفاو للمقاولات العامة'),
     value: 3.8, elapsed: 0.71, paid: 0.45, certified: 0.4, built: 0.12, status: 'stalled',
     seen: L('Foundations and ground-floor columns only; no change on site since 18 August', 'أسس وأعمدة الطابق الأرضي فقط، ولا تغيّر في الموقع منذ 18 آب'),
     measure: { unit: L('floors framed', 'طابق مُنشأ'), seen: 0, of: 2 },

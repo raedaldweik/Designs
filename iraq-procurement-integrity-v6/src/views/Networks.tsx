@@ -4,7 +4,7 @@ import { ArrowUpRight, Building2, FileText, HardHat, Info, Landmark, ListChecks,
 import { AiTag, Metric, Money, PageHead, Photo, Score, useSize } from '../components/ui';
 import { EVIDENCE, GROUPS_UNDER_REVIEW, LINK_LABEL, LINKS, NODES, RINGS, ROTATION, VARIANTS, ringTally, ringValues, type GLink, type GNode, type LinkKind, type NodeKind } from '../data/network';
 import { recordFor, type SourceRecord } from '../data/records';
-import { PROJECTS } from '../data/spend';
+import { PROJECTS, STATUS_LABEL } from '../data/spend';
 import { tenderById } from '../data/tenders';
 import { fmtInt, fmtPct, iqdBare, sevOf } from '../lib/format';
 import { AR, tr } from '../lib/i18n';
@@ -125,10 +125,19 @@ function labelBox(n: Placed, side: Side, wide: number, two: boolean): Box {
  * so that no link runs through a name. The marks with most links are labelled first.
  */
 function placeLabels(nodes: Placed[], links: { a: Placed; b: Placed; kind: LinkKind }[], w: number, h: number, foot: number): Map<string, Label> {
+  // a name that could only go over another name is placed first on a second pass; the pass that costs less is kept
+  const one = placeOnce(nodes, links, w, h, foot, new Set());
+  if (!one.crowded.size) return one.out;
+  const two = placeOnce(nodes, links, w, h, foot, one.crowded);
+  return two.total < one.total ? two.out : one.out;
+}
+function placeOnce(nodes: Placed[], links: { a: Placed; b: Placed; kind: LinkKind }[], w: number, h: number, foot: number, first: Set<string>) {
   const out = new Map<string, Label>();
+  const crowded = new Set<string>();
+  let total = 0;
   const marks = nodes.map((n) => ({ id: n.id, box: markBox(n) }));
   const degree = (n: Placed) => links.filter((l) => l.a.id === n.id || l.b.id === n.id).length;
-  const order = [...nodes].sort((a, b) => Number(!!b.ring) - Number(!!a.ring) || degree(b) - degree(a));
+  const order = [...nodes].sort((a, b) => Number(first.has(b.id)) - Number(first.has(a.id)) || Number(!!b.ring) - Number(!!a.ring) || degree(b) - degree(a));
   const placed: Box[] = [];
   const PREFER: Record<Side, number> = { below: 0, above: 0.4, right: 0.6, left: 0.6, se: 0.9, sw: 0.9, ne: 0.9, nw: 0.9 };
   order.forEach((n) => {
@@ -155,9 +164,11 @@ function placeLabels(nodes: Placed[], links: { a: Placed; b: Placed; kind: LinkK
       if (!best || cost < best.cost) best = { side, box, cost };
     }
     placed.push(best!.box);
+    total += best!.cost;
+    if (best!.cost >= 20) crowded.add(n.id);
     out.set(n.id, { side: best!.side, align: ALIGN[best!.side], box: best!.box, name, sub, rtl: AR_TEXT.test(name) });
   });
-  return out;
+  return { out, crowded, total };
 }
 
 /**
@@ -874,7 +885,7 @@ export function Networks({
                           <b>{p.title}</b>
                           <span>{firm.short ?? firm.label}</span>
                         </span>
-                        <span className="nw-state won">{tr('In delivery')}</span>
+                        <span className="nw-state won">{STATUS_LABEL[p.status]}</span>
                         <button className="nw-file" onClick={() => go('projects', p.id)} aria-label={`${tr('Open the project')}: ${p.title}`} title={tr('Open the project')}>
                           <HardHat size={14} />
                         </button>

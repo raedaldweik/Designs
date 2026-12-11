@@ -181,7 +181,7 @@ export function Imagery({ p, t, month, onMonth }: { p: Project; t: Track; month:
         <div className="pj-plate pj-caption">
           <b>{tr('Illustrative imagery')}</b>
           <span>
-            {tr('10 m resolution')} · {date.long}
+            {p.kind === 'pivots' || p.kind === 'road' ? tr('10 m resolution') : tr('50 cm resolution')} · {date.long}
           </span>
         </div>
 

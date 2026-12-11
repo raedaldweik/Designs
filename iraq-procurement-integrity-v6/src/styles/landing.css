@@ -466,6 +466,9 @@
   .l-plane {
     --map-scale: 0.76;
   }
+}
+/* the seven cards stay on one row while the page is laid out for one screen */
+@media (max-width: 1180px) {
   .l-index ol {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -620,7 +623,7 @@
     padding-top: 4px;
   }
 }
-@media (max-height: 820px) {
+@media (max-height: 940px) {
   .l-hero {
     padding-bottom: 14px;
   }
@@ -654,7 +657,7 @@
     height: 40px;
   }
 }
-@media (max-height: 700px) {
+@media (max-height: 740px) {
   .lf-what,
   .l-alt {
     display: none;

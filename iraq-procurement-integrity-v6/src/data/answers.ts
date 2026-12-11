@@ -242,7 +242,7 @@ const paidahead: Answer = {
       { label: L('Paid', 'المصروف'), color: 'var(--gold)', dot: true },
       { label: L('Seen built in imagery', 'الإنجاز الظاهر في الصور'), color: 'var(--text)', dot: true },
     ],
-    note: L(`${PROJECT_TOTALS.paidAhead} projects are marked paid ahead of works; these are the featured projects with imagery to compare. Stalled projects are counted with the stalled.`, `${PROJECT_TOTALS.paidAhead} مشروعاً مصنّفة صرفاً يسبق الإنجاز، وهذه المشاريع المختارة التي تتوفر لها صور للمقارنة. والمشاريع المتلكئة تُعدّ مع المتلكئة.`),
+    note: L(`The chart shows the 10 featured projects, which have imagery for every month. A stalled project is counted as stalled even where payments run ahead of the works, so it is not among the ${PROJECT_TOTALS.paidAhead}.`, `يعرض الرسم المشاريع العشرة المختارة التي تتوفر لها صور كل شهر. ويُعدّ المشروع المتلكئ متلكئاً حتى إن سبق الصرفُ الإنجاز، فلا يدخل ضمن الـ${PROJECT_TOTALS.paidAhead}.`),
   },
   table: {
     head: [L('Project', 'المشروع'), L('Ministry', 'الوزارة'), L('Paid', 'المصروف'), L('Certified', 'المصادَق عليه'), L('Seen built', 'الإنجاز الظاهر'), L('Gap', 'الفجوة'), L('Status', 'الحالة')],

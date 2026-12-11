@@ -64,6 +64,7 @@ export const DICT_PROJECTS: Record<string, string> = {
   'Certified, not seen': 'مؤيَّد ولا يظهر',
   'Illustrative imagery': 'صورة توضيحية',
   '10 m resolution': 'دقة 10 م',
+  '50 cm resolution': 'دقة 50 سم',
   'Comparison divider': 'فاصل المقارنة',
   '{a} on the left, {b} on the right': '{a} على اليسار، و{b} على اليمين',
   Pause: 'إيقاف مؤقت',

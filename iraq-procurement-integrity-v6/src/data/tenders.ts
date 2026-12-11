@@ -131,7 +131,6 @@ export const HERO = {
   method: L('Open tender', 'مناقصة عامة'),
   estimate: 148.0, // ministry cost estimate, IQD bn
   benchmark: 142.3, // model benchmark for comparable scope, IQD bn
-  caseId: 'IQ-2026-0417',
   signature: L('14 Dec', '14 كانون الأول'),
   /** the objection period closes with office hours on Sunday 13 December (Friday and Saturday are the weekend); the demonstration's clock starts on the Wednesday before */
   deadline: baghdad(12, 13, 15, 0),

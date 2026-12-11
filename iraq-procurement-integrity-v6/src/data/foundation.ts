@@ -136,14 +136,14 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     count: L('88,400 registrations', '88,400 تسجيل'),
     loaded: '06:12',
     quality: 0.989,
-    dupes: 517,
+    dupes: 531,
     fields: [L('Registration number', 'رقم التسجيل'), L('Name in Arabic', 'الاسم بالعربية'), L('Name in English', 'الاسم بالإنجليزية'), L('Directors', 'المدراء المفوّضون'), L('Owners', 'المالكون'), L('Address', 'العنوان')],
     keys: ['company'],
     sample: [
       [L('Registration', 'التسجيل'), '4417 / 2009'],
-      [L('Name', 'الاسم'), 'دار الكوفة للمقاولات العامة'],
+      [L('Name', 'الاسم'), 'دار الفاو للمقاولات العامة'],
       [L('Authorised director', 'المدير المفوّض'), L('H. A. K.', 'ح. ع. ك.')],
-      [L('Address', 'العنوان'), L('Al-Sahla, Kufa, Najaf', 'حي السهلة، الكوفة، النجف')],
+      [L('Address', 'العنوان'), L('Al-Zubair, Basra', 'قضاء الزبير، البصرة')],
     ],
     more: 'matching',
   },
@@ -172,7 +172,7 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     keys: ['company', 'contract'],
     sample: [
       [L('Account', 'الحساب'), '•••• 4471'],
-      [L('Holder', 'صاحب الحساب'), 'DAR AL-KUFA CONSTRUCTION'],
+      [L('Holder', 'صاحب الحساب'), 'DAR AL-FAW CONTRACTING'],
       [L('Opened', 'تاريخ الفتح'), L('Mar 2011', 'آذار 2011')],
       [L('Used on', 'استُخدم في'), L('2 contracts', 'عقدين')],
     ],
@@ -281,7 +281,7 @@ export type EvidenceId = 'reg' | 'dir' | 'addr' | 'acct';
 export const EVIDENCE: { id: EvidenceId; label: string; value: string; score: number }[] = [
   { id: 'reg', label: L('Same registration number', 'رقم التسجيل نفسه'), value: '4417 / 2009', score: 1 },
   { id: 'dir', label: L('Same authorised director', 'المدير المفوّض نفسه'), value: L('H. A. K.', 'ح. ع. ك.'), score: 0.97 },
-  { id: 'addr', label: L('Same address', 'العنوان نفسه'), value: L('Al-Sahla, Kufa, Najaf', 'حي السهلة، الكوفة، النجف'), score: 0.91 },
+  { id: 'addr', label: L('Same address', 'العنوان نفسه'), value: L('Al-Zubair, Basra', 'قضاء الزبير، البصرة'), score: 0.91 },
   { id: 'acct', label: L('Same bank account', 'الحساب المصرفي نفسه'), value: '•••• 4471', score: 1 },
 ];
 
@@ -302,18 +302,18 @@ export const SOURCE_SHORT: Record<string, string> = {
 /** the same company as seven records spell it; `source` is an id in SOURCES */
 export type MatchRecord = { id: string; name: string; script: 'ar' | 'en'; source: string; where?: string; ref: string; name_score: number; has: EvidenceId[]; note?: string };
 export const MATCH_RECORDS: MatchRecord[] = [
-  { id: 'r1', name: 'دار الكوفة للمقاولات العامة', script: 'ar', source: 'registry', ref: '4417 / 2009', name_score: 1, has: ['reg', 'dir', 'addr'] },
-  { id: 'r2', name: 'شركة دار الكوفه للمقاولات', script: 'ar', source: 'tenders', where: L('Education', 'التربية'), ref: 'MOED-2025-T-0882', name_score: 0.9, has: ['reg', 'dir', 'addr'] },
-  { id: 'r3', name: 'دار الكوفة للمقاولاة العامة', script: 'ar', source: 'docs', where: L('read from a scan', 'مقروءة من نسخة ممسوحة'), ref: 'MOED-2025-C-2207', name_score: 0.95, has: ['reg', 'dir'], note: L('Typing error in the source', 'خطأ طباعي في المصدر') },
-  { id: 'r4', name: 'Dar Al-Kufa General Construction', script: 'en', source: 'tenders', where: L('award notice', 'إعلان الإحالة'), ref: 'MOED-2025-C-2207', name_score: 0.93, has: ['reg', 'dir', 'acct'] },
-  { id: 'r5', name: 'Dar Alkufa Gen. Contracting Co.', script: 'en', source: 'payments', ref: 'PR-2207-03', name_score: 0.81, has: ['dir', 'acct'] },
-  { id: 'r6', name: 'DAR AL-KUFA CONSTRUCTION', script: 'en', source: 'bank', ref: '•••• 4471', name_score: 0.84, has: ['acct', 'addr'] },
-  { id: 'r7', name: 'Dar Al Kufa for General Contracting', script: 'en', source: 'prices', where: L('Construction and Housing', 'الإعمار والإسكان'), ref: 'MOCH-2024-C-1180', name_score: 0.88, has: ['reg', 'addr'] },
+  { id: 'r1', name: 'دار الفاو للمقاولات العامة', script: 'ar', source: 'registry', ref: '4417 / 2009', name_score: 1, has: ['reg', 'dir', 'addr'] },
+  { id: 'r2', name: 'شركه دار الفاو للمقاولات', script: 'ar', source: 'tenders', where: L('Education', 'التربية'), ref: 'MOED-2025-T-0882', name_score: 0.9, has: ['reg', 'dir', 'addr'] },
+  { id: 'r3', name: 'دار الفاو للمقاولاة العامة', script: 'ar', source: 'docs', where: L('read from a scan', 'مقروءة من نسخة ممسوحة'), ref: 'MOED-2025-C-2207', name_score: 0.95, has: ['reg', 'dir'], note: L('Typing error in the source', 'خطأ طباعي في المصدر') },
+  { id: 'r4', name: 'Dar Al-Faw General Contracting', script: 'en', source: 'tenders', where: L('award notice', 'إعلان الإحالة'), ref: 'MOED-2025-C-2207', name_score: 0.93, has: ['reg', 'dir', 'acct'] },
+  { id: 'r5', name: 'Dar Alfaw Gen. Contracting Co.', script: 'en', source: 'payments', ref: 'PR-2207-03', name_score: 0.81, has: ['dir', 'acct'] },
+  { id: 'r6', name: 'DAR AL-FAW CONTRACTING', script: 'en', source: 'bank', ref: '•••• 4471', name_score: 0.84, has: ['acct', 'addr'] },
+  { id: 'r7', name: 'Dar Al Faw for General Contracting', script: 'en', source: 'prices', where: L('Construction and Housing', 'الإعمار والإسكان'), ref: 'MOCH-2024-C-1180', name_score: 0.88, has: ['reg', 'addr'] },
 ];
 
 export const PROFILE = {
-  ar: 'دار الكوفة للمقاولات العامة',
-  en: 'Dar Al-Kufa General Construction',
+  ar: 'دار الفاو للمقاولات العامة',
+  en: 'Dar Al-Faw General Contracting',
   score: 0.98,
   project: 'PRJ-BA-2207',
 };
