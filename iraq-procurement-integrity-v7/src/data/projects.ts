@@ -1,6 +1,6 @@
 import { L } from '../lib/i18n';
 import type { Severity } from '../lib/format';
-import { GOV_PROJECTS, PROJECTS, type Project, type ProjectStatus } from './spend';
+import { GOV_PROJECTS, PROJECTS, type Project, type ProjectKind, type ProjectStatus } from './spend';
 import { tenderById } from './tenders';
 
 /**
@@ -37,8 +37,55 @@ export const sceneAt = (month: number, day: number) => {
   }
   return at < t(SCENE_DATES[0].month, SCENE_DATES[0].day) ? 0 : SCENE_DATES.length - 1;
 };
-/** Wasit's certificate 6, dated 1 Dec 2026: between the scenes of 10 Nov and 7 Dec */
-export const CERT6_AT = sceneAt(12, 1);
+/** Wasit's certificate 6 on the scene timeline: dated 1 Dec 2026, between the scenes of 10 Nov and 7 Dec */
+export const CERT6 = { at: sceneAt(12, 1), short: L('1 Dec', '1 ك1') };
+
+/**
+ * What imagery of each kind of works cannot show, said under the scene. Wasit has its own words in story.ts.
+ * A gap between payments and what is seen is a question for a site visit, never a finding.
+ */
+export const CAVEAT: Record<ProjectKind, string> = {
+  pivots: L(
+    'A pivot that is installed but not running shows no irrigated circle, and buried pipework cannot be seen from above. Verify on site.',
+    'المنظومة المحورية المنصوبة غير العاملة لا تُظهر دائرة ري، والأنابيب المدفونة لا تُرى من الجو. ويُتحقق من ذلك في الموقع.',
+  ),
+  water: L(
+    'Pipework between the units is buried, and the pumps and filters inside them cannot be seen from above. Verify on site.',
+    'الأنابيب الواصلة بين الوحدات مدفونة، والمضخات والمرشحات داخلها لا تُرى من الجو. ويُتحقق من ذلك في الموقع.',
+  ),
+  pumping: L(
+    'Pumps, valves and pipework inside the pump house cannot be seen from above; only the structure can. Verify on site.',
+    'المضخات والصمامات والأنابيب داخل مبنى المضخات لا تُرى من الجو، وإنما يُرى المبنى وحده. ويُتحقق من ذلك في الموقع.',
+  ),
+  substation: L(
+    'Buried cables and the equipment inside the control rooms cannot be seen from above. Verify on site.',
+    'الكابلات المدفونة والمعدات داخل غرف السيطرة لا تُرى من الجو. ويُتحقق من ذلك في الموقع.',
+  ),
+  silo: L(
+    'Conveyors, machinery and repairs inside the bins cannot be seen from above; only the roofs can. Verify on site.',
+    'النواقل والمكائن والإصلاحات داخل الخلايا لا تُرى من الجو، وإنما تُرى السقوف وحدها. ويُتحقق من ذلك في الموقع.',
+  ),
+  school: L(
+    'Works inside the building, such as services and finishes, cannot be seen from above. Verify on site.',
+    'الأعمال داخل المبنى، كالخدمات والإنهاءات، لا تُرى من الجو. ويُتحقق من ذلك في الموقع.',
+  ),
+  hospital: L(
+    'Works inside the buildings, such as services, medical gases and finishes, cannot be seen from above. Verify on site.',
+    'الأعمال داخل المباني، كالخدمات والغازات الطبية والإنهاءات، لا تُرى من الجو. ويُتحقق من ذلك في الموقع.',
+  ),
+  housing: L(
+    'Works inside the blocks, such as services and finishes, cannot be seen from above. Verify on site.',
+    'الأعمال داخل العمارات، كالخدمات والإنهاءات، لا تُرى من الجو. ويُتحقق من ذلك في الموقع.',
+  ),
+  road: L(
+    'Drainage and the layers under the surface cannot be seen from above once they are covered. Verify on site.',
+    'أعمال التصريف وطبقات الطريق تحت السطح لا تُرى من الجو بعد تغطيتها. ويُتحقق من ذلك في الموقع.',
+  ),
+  bridge: L(
+    'Piles and foundations under the water cannot be seen from above. Verify on site.',
+    'الركائز والأسس تحت الماء لا تُرى من الجو. ويُتحقق من ذلك في الموقع.',
+  ),
+};
 
 /** status shown with the severity colours: stalled is the most serious, on track the least */
 export const STATUS_SEV: Record<ProjectStatus, Severity> = { stalled: 'critical', paidAhead: 'high', delayed: 'medium', onTrack: 'low' };

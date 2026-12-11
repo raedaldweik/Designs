@@ -2,7 +2,7 @@ import { fmtInt, iqd, iqdParts } from '../../lib/format';
 import { AR, L, tr } from '../../lib/i18n';
 
 /** a signed figure keeps its sign on its left in Arabic too: it is isolated as a left-to-right run */
-const iso = (s: string) => (AR ? `\u2066${s}\u2069` : s);
+export const iso = (s: string) => (AR ? `\u2066${s}\u2069` : s);
 const sign = (r: number) => (r > 0 ? '+' : r < 0 ? '−' : '');
 
 /** points, signed, as a change: +2.1 pts */

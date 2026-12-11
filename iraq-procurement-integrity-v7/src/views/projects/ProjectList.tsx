@@ -53,11 +53,11 @@ export function projectTip(p: Project, act?: string) {
     <>
       <b>{p.title}</b>
       <TipRow label={tr('Status')} value={STATUS_LABEL[p.status]} />
-      <TipRow color="var(--gold)" label={tr('Paid')} value={fmtPct(p.paid)} />
-      <TipRow color="var(--n-3)" label={tr('Certified')} value={fmtPct(p.certified)} />
-      <TipRow color="var(--text)" label={tr('Seen built in imagery')} value={fmtPct(p.built)} />
+      <TipRow color="var(--gold)" label={tr('Paid, by value')} value={fmtPct(p.paid)} />
+      <TipRow color="var(--n-3)" label={tr('Certified, by value')} value={fmtPct(p.certified)} />
+      <TipRow color="var(--text)" label={tr('Seen built, by value')} value={fmtPct(p.built)} />
       <TipRow color="var(--n-2)" dashed label={tr('Contract time elapsed')} value={fmtPct(t.elapsed[t.elapsed.length - 1])} />
-      {beyond > 0.05 && <TipRow label={tr('Paid ahead of what is built')} value={iqd(beyond)} />}
+      {beyond > 0.05 && <TipRow label={tr('Payment–progress gap to verify')} value={iqd(beyond)} />}
       {act && <span className="tip-act">{act}</span>}
     </>
   );
@@ -141,7 +141,7 @@ export function ProjectList({ q }: { q: Query }) {
               <SevChip sev={STATUS_SEV[s]} label={STATUS_LABEL[s]} />
             </span>
             <b className="num">{fmtInt(STATUS_TOTAL[s])}</b>
-            <small>{s === 'stalled' ? tr('No change on site for 90 days') : tr('{v} paid beyond what is built', { v: iqd(PROJECT_TOTALS.paidAheadValue) })}</small>
+            <small>{s === 'stalled' ? tr('No change on site for 90 days') : tr('{v} gap to verify', { v: iqd(PROJECT_TOTALS.paidAheadValue) })}</small>
           </button>
         ))}
       </PageHead>
@@ -246,7 +246,7 @@ export function ProjectList({ q }: { q: Query }) {
             <span />
             <span>{tr('Project and status')}</span>
             <span className="pj-meas">{tr('Counted in the latest scene')}</span>
-            <span>{tr('Paid and seen built')}</span>
+            <span>{tr('Paid and seen built, by value')}</span>
             <span className="r">{tr('Value')}</span>
             <span />
           </div>
@@ -315,7 +315,7 @@ export function ProjectList({ q }: { q: Query }) {
             </span>
             <span className="pj-key-bar">
               <i className="a" />
-              {tr('Paid beyond what is built')}
+              {tr('Payment–progress gap to verify')}
             </span>
             <span className="pj-key-bar">
               <i className="p" />

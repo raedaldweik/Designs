@@ -640,16 +640,6 @@ export function DataTable({ table, label }: { table: Answer['table']; label: str
   );
 }
 
-/** The least height a chart needs to show every row, so a card grows with its chart and never clips it. */
-export function chartMin(a: Answer): number {
-  const s = a.chart.spec;
-  if (s.kind === 'bars') return 22 + s.rows.length * (s.rows.length <= 4 ? 40 : 17) + (s.ref ? 26 : 0) + (s.status?.length ?? 0) * 26;
-  if (s.kind === 'gap') return 22 + s.rows.length * 17;
-  if (s.kind === 'map') return 200;
-  if (s.kind === 'graph') return 210;
-  return 160;
-}
-
 /** The chart that suits the answer. */
 export function AnswerChart({ a }: { a: Answer }): ReactNode {
   const s = a.chart.spec;
@@ -658,5 +648,7 @@ export function AnswerChart({ a }: { a: Answer }): ReactNode {
   if (s.kind === 'cash') return <Cash spec={s} label={a.chart.title} />;
   if (s.kind === 'gap') return <Gap spec={s} />;
   if (s.kind === 'map') return <SchoolMap spec={s} />;
+  // paid and seen built for the ranked projects are drawn in the rows of the Exposure workspace's table
+  if (s.kind === 'dumbbell') return null;
   return <Graphs spec={s} />;
 }

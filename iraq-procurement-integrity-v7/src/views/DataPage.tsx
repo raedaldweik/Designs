@@ -9,7 +9,7 @@ import { Matching } from './data/Matching';
 import { Uses } from './data/Uses';
 
 const VIEWS: { v: DataView; label: string; icon: typeof Database }[] = [
-  { v: 'sources', label: tr('Sources'), icon: Workflow },
+  { v: 'sources', label: tr('Data flow'), icon: Workflow },
   { v: 'reading', label: tr('Reading documents'), icon: ScanText },
   { v: 'matching', label: tr('Matching records'), icon: Combine },
   { v: 'uses', label: tr('Other uses'), icon: Blocks },
@@ -18,7 +18,7 @@ const VIEWS: { v: DataView; label: string; icon: typeof Database }[] = [
 const HEAD: Record<DataView, { title: string; lede: string }> = {
   sources: {
     title: tr('Data foundation'),
-    lede: tr('10 government systems joined into one governed record, checked and refreshed every morning at 06:00.'),
+    lede: tr('10 government systems, checked, read and matched each morning into one record that every page uses.'),
   },
   reading: {
     title: tr('Reading documents'),

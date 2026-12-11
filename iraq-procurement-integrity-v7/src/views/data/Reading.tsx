@@ -3,7 +3,7 @@ import { ArrowRight, Check, Search, ScanText, Undo2, UserCheck } from 'lucide-re
 import { markProps, TipRow, useChartTip } from '../../components/charts/tip';
 import { useSize } from '../../components/ui';
 import { AUTO_SHARE, CERT_BEFORE, CERT_DUE, CERT_LINES, CERT_TOTAL, DOC_FIELDS, DOC_TYPES, PAGES_2026, PAGES_BY_MONTH, type BoxId, type DocField } from '../../data/foundation';
-import { projectById } from '../../data/spend';
+import { WASIT } from '../../data/story';
 import { baghdadTime, fmtInt, fmtPct } from '../../lib/format';
 import { tr } from '../../lib/i18n';
 import { demoNow } from '../../lib/now';
@@ -343,7 +343,7 @@ function Fields({ hot, onHot, review, onReview }: { hot: BoxId | null; onHot: (b
         {f.hand && done ? (
           <span className="dt-conf done">
             <UserCheck size={12} strokeWidth={2.2} aria-hidden="true" />
-            {tr('Person')}
+            {tr('Checked by a person')}
           </span>
         ) : (
           <Conf v={f.conf} />
@@ -416,7 +416,10 @@ function Figures() {
         </h2>
       </header>
       <div className="dt-figs-body fit-scroll" tabIndex={0} aria-label={tr('Pages read in 2026')}>
-        <h3 className="dt-h3-first">{tr('Fields read from those pages')}</h3>
+        <h3 className="dt-h3-first">
+          {tr('Fields read from those pages')}
+          <span className="df-illus">{tr('Illustrative')}</span>
+        </h3>
         <div className="dt-split" role="group" aria-label={tr('Fields read automatically and sent to a person')}>
           {split.map((p) => (
             <span
@@ -511,13 +514,12 @@ function Figures() {
 function ToProject() {
   const { go } = useNav();
   const tip = useChartTip();
-  const p = projectById('PRJ-WA-0418')!;
-  const seen = p.measure.seen;
-  const certified = CERT_LINES[0].qty;
-  const of = p.measure.of;
+  const seen = WASIT.unitsSeen;
+  const certified = WASIT.unitsCertified;
+  const of = WASIT.unitsInContract;
   const groups = [
-    { id: 'seen', label: tr('Seen in imagery, 10 Nov'), n: seen },
-    { id: 'cert', label: tr('Certified, not seen'), n: certified - seen },
+    { id: 'seen', label: tr('Seen running, 7 Dec'), n: seen },
+    { id: 'cert', label: tr('Certified, not seen running'), n: certified - seen },
     { id: 'rest', label: tr('Not yet certified'), n: of - certified },
   ];
   return (
@@ -526,7 +528,7 @@ function ToProject() {
         <h2 id="dt-toproj-h">{tr('From this paper to the project')}</h2>
       </header>
       <div className="dt-toproj-body">
-        <p>{tr('The certificate puts {c} pivot units as installed. The Projects page compares that with the {s} seen in imagery.', { c: certified, s: seen })}</p>
+        <p>{tr('The certificate lists {c} pivot units as installed. Imagery of {d} shows {s} running, and the Projects page sets the two side by side.', { c: certified, s: seen, d: WASIT.sceneLatest })}</p>
         <div className="dt-pivots" role="group" aria-label={tr('Pivot units in the contract')}>
           {groups.map((g) => (
             <span
@@ -557,7 +559,7 @@ function ToProject() {
             </span>
           ))}
         </div>
-        <a className="btn sm gold dt-toproj-go" href={toHash('projects', 'PRJ-WA-0418')} onClick={(e) => follow(e, () => go('projects', 'PRJ-WA-0418'))}>
+        <a className="btn sm gold dt-toproj-go" href={toHash('projects', WASIT.project)} onClick={(e) => follow(e, () => go('projects', WASIT.project))}>
           {tr('Open the Wasit project')}
           <ArrowRight size={12} className="flip" aria-hidden="true" />
         </a>
@@ -579,6 +581,8 @@ export function Reading() {
             {tr('Completion certificate 6, contract MOA-2026-C-0418')}
             <span className="sub">{review.state === 'waiting' ? tr('{n} fields read · 1 sent to a person', { n: fieldsN }) : tr('{n} fields read · all confirmed', { n: fieldsN })}</span>
           </h2>
+          <span className="sp" />
+          <span className="df-illus">{tr('Confidence scores are illustrative')}</span>
         </header>
         <div className="dt-read-body">
           <Scan hot={hot} onHot={setHot} review={review} />

@@ -349,12 +349,14 @@ export function Matching() {
   const { go } = useNav();
   return (
     <div className="dt-body fit-grow">
-      <section className="panel dt-main dt-match" data-tour="data-matching" aria-labelledby="dt-match-h">
+      <section className="panel dt-main dt-match" aria-labelledby="dt-match-h">
         <header className="ph">
           <h2 id="dt-match-h">
             {tr('{a} records, one company', { a: MATCH_RECORDS.length })}
             <span className="sub">{tr('Point at a record or a piece of evidence to see what links them')}</span>
           </h2>
+          <span className="sp" />
+          <span className="df-illus">{tr('Scores are illustrative')}</span>
         </header>
         <Example />
         <footer className="dt-graphline">

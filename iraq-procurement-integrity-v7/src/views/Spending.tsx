@@ -1,18 +1,19 @@
-import { useState, type ReactNode } from 'react';
-import { Building2, ChevronDown, Gauge, SlidersHorizontal, TrendingUp, Wallet, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Wallet, X } from 'lucide-react';
+import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { MinistryLogo } from '../components/ministry';
-import { Money, PageHead, SimTag } from '../components/ui';
+import { AiTag, Money, PageHead, SimTag } from '../components/ui';
 import { ministryById } from '../data/ministries';
 import { SECTION_PHOTO } from '../data/photos';
-import { BUDGET, SPEND } from '../data/spend';
-import { BASE, BASE_OUT, BASE_RESULT, isMinistry, scopeOf, simulate, sumOf, type Scenario } from '../data/spending';
-import { fmtInt, fmtPct, iqd, usd } from '../lib/format';
-import { AR, tr } from '../lib/i18n';
+import { SPEND } from '../data/spend';
+import { BASE, DRIVERS, isMinistry, project, sameScenario, scopeOf, TRACK, type Scenario } from '../data/spending';
+import { fmtPct, iqd, usd } from '../lib/format';
+import { tr } from '../lib/i18n';
 import { useNav, type Query, type SpendingView } from '../lib/route';
-import { BudgetView } from './spending/Budget';
-import { ForecastView } from './spending/Forecast';
-import { WhatIfView } from './spending/WhatIf';
-import { pts, signed, signedIqd } from './spending/fmt';
+import { ptsBare } from './spending/fmt';
+import { Levers } from './spending/Levers';
+import { Ministries } from './spending/Ministries';
+import { Projection, ProjectionKey } from './spending/Projection';
 
 /** A figure beside the page title: label, numeral and a quieter note. */
 function Fig({ label, value, note, keyed }: { label: ReactNode; value: ReactNode; note?: ReactNode; keyed?: boolean }) {
@@ -25,29 +26,27 @@ function Fig({ label, value, note, keyed }: { label: ReactNode; value: ReactNode
   );
 }
 
-/** combinations a presenter can show in one click */
-const PRESETS: { id: string; label: string; s: Scenario }[] = [
-  { id: 'owed', label: tr('Pay what is owed'), s: { certs: 100, hold: false, stalled: 0, move: 10 } },
-  { id: 'verify', label: tr('Verify before paying'), s: { certs: 0, hold: true, stalled: 400, move: 0 } },
-  { id: 'all', label: tr('All four'), s: { certs: 100, hold: true, stalled: 400, move: 20 } },
-];
-const same = (a: Scenario, b: Scenario) => a.certs === b.certs && a.hold === b.hold && a.stalled === b.stalled && a.move === b.move;
-
-const VIEWS: { v: SpendingView; label: string; icon: typeof Gauge }[] = [
-  { v: 'budget', label: tr('Budget execution'), icon: Gauge },
-  { v: 'forecast', label: tr('Forecast'), icon: TrendingUp },
-  { v: 'whatif', label: tr('What-if'), icon: SlidersHorizontal },
-];
-
-/** Budget execution, the year-end forecast and what-if simulation, for every ministry or one. */
+/**
+ * The 2026 investment budget on one page: what has been paid against the plan, the forecast to 31 December as a
+ * fan, the levers that bend it, and the 12 ministries, any one of which scopes the projection. The old addresses
+ * #spending/forecast and #spending/whatif open the same page; whatif puts the keyboard on the first lever.
+ */
 export function Spending({ view, q }: { view: SpendingView; q: Query }) {
-  const { go, stay } = useNav();
+  const { stay, tourOn } = useNav();
   const m = isMinistry(q.m) ? q.m : null;
   const s = scopeOf(m);
-  const name = m ? ministryById(m).short : null;
-  // the scenario is kept while the other views are open, so a setting is not lost on the way back
+  const name = m ? ministryById(m).short : tr('All ministries');
   const [scn, setScn] = useState<Scenario>(BASE);
-  const out = simulate(scn);
+  const base = useMemo(() => project(s, BASE), [s]);
+  const out = useMemo(() => project(s, scn), [s, scn]);
+  // moving allocation works across ministries, so it has no effect on one ministry's projection
+  const changed = !sameScenario(m ? { ...scn, move: 0 } : scn, BASE);
+  const tip = useChartTip();
+
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (view === 'whatif' && !tourOn) first.current?.focus({ preventScroll: true });
+  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setMinistry = (id: string | null) => {
     const next = { ...q };
@@ -55,126 +54,84 @@ export function Spending({ view, q }: { view: SpendingView; q: Query }) {
     else delete next.m;
     stay('spending', view === 'budget' ? null : view, null, next);
   };
-  const open = (v: SpendingView) => go('spending', v === 'budget' ? null : v, null, q);
 
-  const cashLikely = sumOf(s.cash.likely);
-  const figs: ReactNode =
-    view === 'budget' ? (
-      <>
-        <Fig label={m ? tr('2026 investment allocation') : tr('2026 investment budget')} value={<Money bn={s.allocated} />} note={usd(s.allocated)} />
-        <Fig label={tr('Committed')} value={fmtPct(s.committedShare, 1)} note={tr('{v} under contract', { v: iqd(s.committed) })} />
-        <Fig keyed label={tr('Paid')} value={fmtPct(s.paidShare, 1)} note={tr('{v} to 9 Dec', { v: iqd(s.paid) })} />
-        <Fig label={tr('Days left in 2026')} value={SPEND.daysLeft} note={tr('to 31 December')} />
-      </>
-    ) : view === 'forecast' ? (
-      <>
-        <Fig label={tr('Paid to date')} value={fmtPct(s.paidShare, 1)} note={iqd(s.paid)} />
-        <Fig keyed label={tr('Forecast at 31 December')} value={fmtPct(s.yearEnd[1])} note={tr('range {a}–{b}', { a: fmtPct(s.yearEnd[0]), b: fmtPct(s.yearEnd[2]) })} />
-        <Fig label={tr('Unspent at year end')} value={<Money bn={(1 - s.yearEnd[1]) * s.allocated} />} note={tr('likely, of {v}', { v: iqd(s.allocated) })} />
-        <Fig label={tr('Cash needed Jan–Jun 2027')} value={<Money bn={cashLikely} />} note={tr('{v} scheduled', { v: iqd(sumOf(s.cash.scheduled)) })} />
-      </>
-    ) : (
-      <>
-        <Fig keyed label={tr('Year-end execution')} value={fmtPct(out.exec, 1)} note={<Delta base={fmtPct(BASE_RESULT.exec, 1)} d={out.exec - BASE_RESULT.exec} up text={pts(out.exec - BASE_RESULT.exec)} />} />
-        <Fig
-          label={tr('Cash needed Jan–Jun 2027')}
-          value={<Money bn={sumOf(out.cash)} />}
-          note={<Delta base={iqd(sumOf(BASE_OUT.cash))} d={sumOf(out.cash) - sumOf(BASE_OUT.cash)} text={signedIqd(sumOf(out.cash) - sumOf(BASE_OUT.cash))} />}
-        />
-        <Fig label={tr('Due in 2027, finished on time')} value={fmtInt(out.onTime)} note={<Delta base={fmtInt(BASE_OUT.onTime)} d={out.onTime - BASE_OUT.onTime} up text={signed(out.onTime - BASE_OUT.onTime)} />} />
-        <Fig label={tr('Money protected')} value={<Money bn={out.protect} />} note={<Delta base={iqd(0)} d={out.protect} up text={signedIqd(out.protect)} />} />
-      </>
-    );
-
-  const head = {
-    budget: {
-      crumb: tr('Budget execution'),
-      title: tr('2026 investment budget'),
-      lede: m
-        ? tr('Allocated, committed and paid for the {m}, from the budget, contract and payment systems at 06:00 today.', { m: ministryById(m).brief })
-        : tr('Allocated, committed and paid for 12 ministries, from the budget, contract and payment systems at 06:00 today.'),
-    },
-    forecast: { crumb: tr('Forecast'), title: tr('Year-end forecast'), lede: tr('Where spending will land by 31 December, and the cash signed contracts will need from January to June 2027.') },
-    whatif: { crumb: tr('What-if'), title: tr('What-if simulation'), lede: tr('Policy choices tried against the forecast before they are made, with the arithmetic shown.') },
-  }[view];
+  const track = m ? TRACK.byMinistry[m] : (TRACK.outcome - TRACK.forecast) * 100;
+  const drivers = () => (
+    <>
+      <b>{tr('What the forecast uses')}</b>
+      {DRIVERS.map((d) => (
+        <TipRow key={d.id} label={d.label} value={fmtPct(d.weight)} />
+      ))}
+      <div className="tip-note">{tr('Illustrative weights, shown for the demo')}</div>
+    </>
+  );
 
   return (
-    <div className={`view spending sp-${view}`}>
-      <PageHead photo={SECTION_PHOTO.spending} icon={Wallet} crumb={[tr('Spending'), head.crumb]} title={head.title} quiet={view !== 'whatif' && name ? `· ${name}` : undefined} lede={head.lede}>
-        <div className="sp-figs">{figs}</div>
+    <div className="view spending">
+      <PageHead
+        photo={SECTION_PHOTO.spending}
+        icon={Wallet}
+        crumb={[tr('Spending'), tr('Budget and forecast')]}
+        title={tr('2026 investment budget')}
+        quiet={m ? `· ${name}` : undefined}
+        lede={tr('Paid to date against the plan agreed with the Ministry of Finance, and where spending is likely to land by 31 December. Move a lever to test a decision against the forecast.')}
+      >
+        <div className="sp-figs">
+          <Fig label={m ? tr('Allocation') : tr('Budget')} value={<Money bn={s.allocated} />} note={usd(s.allocated)} />
+          <Fig keyed label={tr('Paid to 9 Dec')} value={fmtPct(s.paidShare, 1)} note={iqd(s.paid)} />
+          <Fig label={tr('Behind plan today')} value={ptsBare(s.gapPts)} note={iqd(Math.round(s.gapIqd))} />
+          <Fig label={tr('Days left in 2026')} value={SPEND.daysLeft} note={tr('to 31 December')} />
+        </div>
       </PageHead>
 
-      <div className="sp-bar">
-        <nav className="sp-tabs" aria-label={tr('Spending views')}>
-          {VIEWS.map(({ v, label, icon: I }) => (
-            <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => open(v)}>
-              <I size={15} strokeWidth={1.9} />
-              {label}
-            </button>
-          ))}
-        </nav>
-        <span className="sp-bar-sp" />
-        {view !== 'whatif' ? (
-          <div className="sp-filter">
-            {m && <MinistryLogo id={m} size={22} />}
-            <label className="sp-pick">
-              {!m && <Building2 size={14} aria-hidden="true" />}
-              <select aria-label={tr('Ministry')} value={m ?? ''} onChange={(e) => setMinistry(e.target.value || null)}>
-                <option value="">{tr('All 12 ministries')}</option>
-                {[...BUDGET]
-                  .map((b) => ({ id: b.id, label: ministryById(b.id).short }))
-                  .sort((a, b) => a.label.localeCompare(b.label, AR ? 'ar' : 'en'))
-                  .map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-              </select>
-              <ChevronDown size={14} className="sp-pick-chev" aria-hidden="true" />
-            </label>
-            {m && (
-              <button className="sp-clear" onClick={() => setMinistry(null)} aria-label={tr('Show all ministries')} title={tr('Show all ministries')}>
-                <X size={14} strokeWidth={2.2} />
-              </button>
-            )}
-          </div>
-        ) : (
-          <span className="sp-bar-note">
-            <span className="sp-presets" role="group" aria-label={tr('Try a combination')}>
-              <span>{tr('Try')}</span>
-              {PRESETS.map((p) => (
-                <button key={p.id} aria-pressed={same(p.s, scn)} onClick={() => setScn(p.s)}>
-                  {p.label}
+      <section className="sp-body fit-grow">
+        <section className="panel sp-panel sp-proj" data-tour="spending-projection" aria-labelledby="sp-proj-h">
+          <header className="ph sp-proj-head">
+            <h2 id="sp-proj-h">{tr('Share of the budget paid, 2026')}</h2>
+            {m ? (
+              <span className="sp-scope">
+                <MinistryLogo id={m} size={18} />
+                <span>{name}</span>
+                <button onClick={() => setMinistry(null)} aria-label={tr('Show all ministries')} title={tr('Show all ministries')}>
+                  <X size={13} strokeWidth={2.2} />
                 </button>
-              ))}
-            </span>
-            <SimTag label={tr('Simulation on synthetic data')} />
-            <span>{tr('All 12 ministries')}</span>
-          </span>
-        )}
-      </div>
+              </span>
+            ) : (
+              <span className="sp-scope is-all">{tr('All 12 ministries')}</span>
+            )}
+            <span className="sp" />
+            <ProjectionKey changed={changed} />
+          </header>
+          <div className="sp-proj-body">
+            <div className="sp-proj-main">
+              <Projection s={s} base={base} out={out} changed={changed} name={name} />
+              <footer className="sp-proj-foot">
+                <p>
+                  <AiTag kind="ml" label={tr('Forecast model')} />
+                  <span>
+                    {tr('A model estimate with its range: likely {v}, between {a} and {b}.', {
+                      v: fmtPct(s.yearEnd[1]),
+                      a: fmtPct(s.yearEnd[0]),
+                      b: fmtPct(s.yearEnd[2]),
+                    })}
+                  </span>
+                  <button className="sp-uses" {...markProps<HTMLButtonElement>(tip, drivers, { place: 'over' })}>
+                    {tr('What it uses')}
+                  </button>
+                </p>
+                <p>
+                  <SimTag label={tr('Illustrative')} />
+                  <span>{tr("Model accuracy shown for the demo: last year's estimate was {n} points off.", { n: track.toFixed(1) })}</span>
+                </p>
+              </footer>
+            </div>
+            <Levers ref={first} s={s} scn={scn} setScn={setScn} base={base} out={out} changed={changed} />
+          </div>
+          {tip.el}
+        </section>
 
-      {view === 'budget' && <BudgetView s={s} onMinistry={setMinistry} />}
-      {view === 'forecast' && <ForecastView s={s} onMinistry={setMinistry} />}
-      {view === 'whatif' && <WhatIfView scn={scn} setScn={setScn} out={out} />}
+        <Ministries m={m} onMinistry={setMinistry} />
+      </section>
     </div>
-  );
-}
-
-/** the base, and the change against it; a change for the better reads as such, one for the worse likewise */
-function Delta({ base, d, text, up }: { base: string; d: number; text: string; up?: boolean }) {
-  const zero = Math.abs(d) < 1e-6;
-  // less cash needed in 2027 is neither better nor worse on its own: it is shown without a tone
-  const tone = zero || up === undefined ? '' : d > 0 ? 'good' : 'bad';
-  return (
-    <>
-      {tr('Base {v}', { v: base })}
-      {!zero && (
-        <>
-          {' · '}
-          <span className={`sp-delta ${tone}`}>{text}</span>
-        </>
-      )}
-    </>
   );
 }
