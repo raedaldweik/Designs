@@ -1,0 +1,379 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, Bell, CircleCheck, Database, FileSearch, MessagesSquare, Play, Radar, Satellite, Wallet, Waypoints } from 'lucide-react';
+import { Landing } from './views/Landing';
+import { Overview } from './views/Overview';
+import { Spending } from './views/Spending';
+import { Projects } from './views/Projects';
+import { Tenders } from './views/Tenders';
+import { TenderFile } from './views/TenderFile';
+import { Networks } from './views/Networks';
+import { Ask } from './views/Ask';
+import { DataPage } from './views/DataPage';
+import { Tour } from './components/Tour';
+import { Emblem } from './components/ministry';
+import { Clock, LangButton } from './components/ui';
+import { HERO_ID, tenderById } from './data/tenders';
+import { projectById } from './data/spend';
+import { INBOX } from './data/tour';
+import { arCount, baghdadTime } from './lib/format';
+import { AR, tr } from './lib/i18n';
+import { useDesk } from './lib/desk';
+import { DATA_VIEWS, FILE_TABS, follow, NavContext, SPENDING_VIEWS, toHash, useNav, type DataView, type Nav as NavState, type Query, type Route, type Section, type SpendingView, type Tab } from './lib/route';
+import { OFFICER, SessionContext, type Session } from './lib/session';
+
+export type { Query, Route, Section, Tab };
+
+export const SECTIONS: { id: Section; label: string; title: string; icon: typeof Radar }[] = [
+  { id: 'overview', label: tr('Overview'), title: tr('National overview'), icon: Radar },
+  { id: 'spending', label: tr('Spending'), title: tr('Budget and spending'), icon: Wallet },
+  { id: 'projects', label: tr('Projects'), title: tr('Public projects'), icon: Satellite },
+  { id: 'tender', label: tr('Tenders'), title: tr('Tenders'), icon: FileSearch },
+  { id: 'networks', label: tr('Suppliers'), title: tr('Suppliers'), icon: Waypoints },
+  { id: 'ask', label: tr('Ask'), title: tr('Ask the data'), icon: MessagesSquare },
+  { id: 'data', label: tr('Data'), title: tr('Data foundation'), icon: Database },
+];
+
+function readHash(): Route {
+  const [path, query = ''] = window.location.hash.replace(/^#\/?/, '').split('?');
+  const [t, a, b] = path.split('/');
+  const q: Query = Object.fromEntries(new URLSearchParams(query));
+  const tab: Tab = SECTIONS.find((x) => x.id === t)?.id ?? 'home';
+  const one = (id: string | null, sub: string | null = null): Route => ({ tab, id, sub, q });
+  if (tab === 'spending') return one(SPENDING_VIEWS.includes(a as SpendingView) && a !== SPENDING_VIEWS[0] ? a : null);
+  if (tab === 'data') return one(DATA_VIEWS.includes(a as DataView) && a !== DATA_VIEWS[0] ? a : null);
+  if (tab === 'projects') return one(a && projectById(a) ? a : null);
+  if (tab === 'networks') return one(a === 'register' ? a : null);
+  if (tab === 'tender') return one(a && tenderById(a) ? a : null, a === HERO_ID && FILE_TABS.includes(b) ? b : null);
+  return one(null);
+}
+
+/** What the agents have prepared since the morning, and what has been done with it today. */
+function Inbox() {
+  const { briefApprovedAt } = useDesk();
+  const { go } = useNav();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const items = INBOX.filter((i) => !(i.id === 'brief' && briefApprovedAt));
+  const n = items.length;
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  const label = n === 0 ? tr('Nothing new for you') : AR ? arCount(n, 'بند جديد', 'بندان جديدان', 'بنود جديدة', 'بنداً جديداً') : `${n} new ${n === 1 ? 'item' : 'items'}`;
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <div className="inbox" ref={box}>
+      <button className="bar-btn icon" aria-haspopup="true" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((o) => !o)}>
+        <Bell size={17} />
+        {n > 0 && <span className="dot num">{n}</span>}
+      </button>
+      {open && (
+        <div className="inbox-menu panel" role="group" aria-label={tr('Prepared for you')}>
+          <header>
+            <b>{tr('Prepared for you')}</b>
+            <span>{label}</span>
+          </header>
+          <section>
+            <h3>{tr('Since 06:00 today')}</h3>
+            {items.length ? (
+              <ul>
+                {items.map((i) => (
+                  <li key={i.id}>
+                    <button onClick={pick(() => go(i.to.tab, i.to.id ?? null, i.to.sub ?? null, i.to.q))}>
+                      <span>
+                        <b>{i.title}</b>
+                        <small>{i.note}</small>
+                      </span>
+                      <ArrowRight size={13} className="flip" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="inbox-none">{tr('Everything prepared today has been seen.')}</p>
+            )}
+          </section>
+          {briefApprovedAt && (
+            <section className="inbox-done">
+              <h3>
+                {tr('Done today')}
+                <span className="num">1</span>
+              </h3>
+              <ul>
+                <li>
+                  <button onClick={pick(() => go('overview'))}>
+                    <CircleCheck size={14} />
+                    <span>
+                      <b>{tr('Morning briefing approved and sent')}</b>
+                      <small>
+                        {tr('12 ministries')} · <span className="num">{baghdadTime(new Date(briefApprovedAt)).time}</span>
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The sections. A gold outline slides to the current one. */
+function Nav({ tab, go }: { tab: Tab; go: (t: Tab) => void }) {
+  const ref = useRef<HTMLElement>(null);
+  const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const nav = ref.current;
+    if (!nav) return;
+    const measure = () => {
+      const el = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (el) setThumb({ left: el.offsetLeft, width: el.offsetWidth });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [tab]);
+  return (
+    <nav className="nav" ref={ref} aria-label={tr('Sections')}>
+      {thumb && <span className="nav-thumb" style={thumb} />}
+      {SECTIONS.map((s) => (
+        <a key={s.id} href={toHash(s.id)} aria-current={tab === s.id ? 'page' : undefined} onClick={(e) => follow(e, () => go(s.id))} title={s.title}>
+          <s.icon size={16} strokeWidth={1.9} />
+          <span>{s.label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** Who is signed in and what the role may do. */
+function Account({ onData }: { onData: () => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('pointerdown', away);
+      window.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <div className="acct" ref={box}>
+      <button className="avatar" aria-haspopup="true" aria-expanded={open} aria-label={`${OFFICER.initials}: ${OFFICER.name}, ${OFFICER.role}`} title={`${OFFICER.name} · ${OFFICER.role}`} onClick={() => setOpen((o) => !o)}>
+        {OFFICER.initials}
+      </button>
+      {open && (
+        <div className="acct-menu panel" role="group" aria-label={tr('Signed in')}>
+          <div className="acct-who">
+            <span className="avatar">{OFFICER.initials}</span>
+            <span>
+              <b>{OFFICER.name}</b>
+              <span>{OFFICER.role}</span>
+            </span>
+          </div>
+          <dl>
+            <div>
+              <dt>{tr('Sees')}</dt>
+              <dd>{tr('All ministries and governorates')}</dd>
+            </div>
+            <div>
+              <dt>{tr('May approve')}</dt>
+              <dd>{tr('The morning briefing and site-visit requests')}</dd>
+            </div>
+            <div>
+              <dt>{tr('May not')}</dt>
+              <dd>{tr('Change source data or model settings')}</dd>
+            </div>
+          </dl>
+          <button
+            className="btn sm"
+            onClick={() => {
+              setOpen(false);
+              onData();
+            }}
+          >
+            {tr('Data and access')} <ArrowRight size={12} className="flip" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* pages carried over from the integrity demo still read an officer's session; in this version it stays empty */
+const idle = () => {};
+const EMPTY_SESSION: Session = { rulings: {}, log: [], holds: {}, payLog: [], requested: [], rule: idle, unrule: idle, hold: idle, release: idle, request: idle };
+
+export default function App() {
+  const [route, setRoute] = useState(readHash);
+  const { tab, id, sub, q } = route;
+  const [scrolled, setScrolled] = useState(false);
+  /** the step of the guided tour on screen, or null */
+  const [tour, setTour] = useState<number | null>(null);
+
+  // the bar is clear at the top of a page and takes the page colour once something scrolls under it
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+
+  useEffect(() => {
+    const on = () => setRoute(readHash());
+    window.addEventListener('hashchange', on);
+    window.addEventListener('popstate', on);
+    return () => {
+      window.removeEventListener('hashchange', on);
+      window.removeEventListener('popstate', on);
+    };
+  }, []);
+
+  // a soft light follows the pointer across whichever card it is over
+  useEffect(() => {
+    const on = (e: PointerEvent) => {
+      const card = (e.target as Element | null)?.closest?.<HTMLElement>('.panel, .l-card');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    window.addEventListener('pointermove', on, { passive: true });
+    return () => window.removeEventListener('pointermove', on);
+  }, []);
+
+  const go = useCallback((t: Tab, tid?: string | null, view?: string | null, query?: Query) => {
+    const next = toHash(t, tid, view, query);
+    if (window.location.hash !== next) window.history.pushState(null, '', next);
+    setRoute({ tab: t, id: tid ?? null, sub: (tid && view) || null, q: query ?? {} });
+    window.scrollTo({ top: 0 });
+  }, []);
+  const stay = useCallback((t: Tab, tid?: string | null, view?: string | null, query?: Query) => {
+    window.history.replaceState(null, '', toHash(t, tid, view, query));
+    setRoute({ tab: t, id: tid ?? null, sub: (tid && view) || null, q: query ?? {} });
+  }, []);
+  const startTour = useCallback((step = 0) => setTour(step), []);
+
+  // ⌘K or Ctrl+K opens Ask from anywhere
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        go('ask');
+      }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [go]);
+
+  const nav = useMemo<NavState>(() => ({ route, go, stay, tourOn: tour !== null, startTour }), [route, go, stay, tour, startTour]);
+  const section = SECTIONS.find((s) => s.id === tab);
+  /* the working pages fit the window, with lists scrolling inside their panels; a tender file scrolls as a document */
+  const fit = !(tab === 'tender' && id);
+
+  // each section names the browser tab
+  useEffect(() => {
+    const record = tab === 'tender' && id ? `${id} · ${tr('Tender file')}` : tab === 'projects' && id ? (projectById(id)?.title ?? id) : null;
+    const app = tr('Public spending');
+    document.title = record ? `${record} · ${app}` : section ? `${section.title} · ${app}` : tr('Public spending platform');
+  }, [section, tab, id]);
+
+  const tourLayer = tour !== null && <Tour step={tour} onStep={setTour} onEnd={() => setTour(null)} />;
+
+  if (tab === 'home' || !section) {
+    return (
+      <NavContext.Provider value={nav}>
+        <SessionContext.Provider value={EMPTY_SESSION}>
+          <div className="backdrop" />
+          <Landing />
+          {tourLayer}
+        </SessionContext.Provider>
+      </NavContext.Provider>
+    );
+  }
+
+  return (
+    <NavContext.Provider value={nav}>
+      <SessionContext.Provider value={EMPTY_SESSION}>
+        <div className="backdrop" />
+        <div className={`app ${fit ? 'is-fit' : ''} ${tour !== null ? 'is-touring' : ''}`}>
+          <button className="skip" onClick={() => document.getElementById('main')?.focus()}>
+            {tr('Skip to content')}
+          </button>
+          <header className={`bar ${scrolled ? 'is-scrolled' : ''}`}>
+            <div className="bar-in">
+              <div className="bar-start">
+                <button className="brand" onClick={() => go('home')} title={tr('Back to the entrance')}>
+                  <Emblem size={38} />
+                  <span className="brand-name">
+                    <b>{tr('Republic of Iraq')}</b>
+                    <small>{tr('Public spending platform')}</small>
+                  </span>
+                </button>
+                <span className="sim-flag" title={tr('Every project, tender, supplier, figure and agent action in this environment is synthetic.')}>
+                  {tr('Demo data')}
+                </span>
+                <Clock />
+              </div>
+
+              <Nav tab={tab} go={go} />
+
+              <div className="bar-end">
+                <button className="bar-btn ask tour-btn" onClick={() => setTour(tour ?? 0)} title={tr('Guided tour')} aria-pressed={tour !== null}>
+                  <Play size={14} />
+                  <span className="ask-long">{tr('Guided tour')}</span>
+                  <span className="ask-short">{tr('Tour')}</span>
+                </button>
+                <i className="bar-sep" />
+                <LangButton />
+                <Inbox />
+                <Account onData={() => go('data')} />
+              </div>
+            </div>
+          </header>
+
+          <div className="stage">
+            <main className="main" id="main" tabIndex={-1}>
+              {tab === 'overview' && <Overview q={q} />}
+              {tab === 'spending' && <Spending view={(id as SpendingView) ?? SPENDING_VIEWS[0]} q={q} />}
+              {tab === 'projects' && <Projects id={id} q={q} />}
+              {tab === 'tender' && !id && <Tenders scope={q} onScope={(s) => stay('tender', null, null, s)} onOpen={(tid) => go('tender', tid)} />}
+              {tab === 'tender' && id && (
+                <TenderFile id={id} tab={sub} onTab={(v) => stay('tender', id, v)} onSelect={(tid) => go('tender', tid)} onBack={() => go('tender')} onOpenNetwork={() => go('networks')} onOpenData={() => go('data')} />
+              )}
+              {tab === 'networks' && (
+                <Networks
+                  view={id === 'register' ? 'register' : 'graph'}
+                  onView={(v) => go('networks', v === 'register' ? v : null)}
+                  onOpenFile={(tid) => go('tender', tid ?? HERO_ID)}
+                  supplier={id === 'register' ? (q.s ?? null) : null}
+                  onSupplier={(sid) => stay('networks', 'register', null, sid ? { s: sid } : {})}
+                />
+              )}
+              {tab === 'ask' && <Ask q={q} />}
+              {tab === 'data' && <DataPage view={(id as DataView) ?? DATA_VIEWS[0]} q={q} />}
+            </main>
+          </div>
+        </div>
+        {tourLayer}
+      </SessionContext.Provider>
+    </NavContext.Provider>
+  );
+}

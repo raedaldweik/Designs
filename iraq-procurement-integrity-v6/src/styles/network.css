@@ -1,0 +1,1182 @@
+/* Supplier Networks: the graph is the page. One ring is lit at a time; the rest recede. */
+.networks {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+/* the graph has the height, so the title block gives up its lower margin */
+.networks .pagehead {
+  padding-block: 0 12px;
+}
+.nw-facts dt {
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+/* the graph and its panel end above the fold, so the legend and the panel's action are in view without scrolling */
+.nw-body {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  grid-template-rows: clamp(420px, calc(100vh - 290px), 640px);
+  gap: var(--gap);
+  min-height: 0;
+}
+
+/* ── canvas ── */
+.nw-canvas {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(60% 60% at 44% 50%, rgb(var(--glow) / 0.1), transparent 70%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28'><circle cx='1' cy='1' r='1' fill='rgb(255,250,244)' fill-opacity='.1'/></svg>"),
+    rgb(var(--deep) / 0.45);
+  overflow: hidden;
+}
+.nw-canvas > svg {
+  display: block;
+  direction: ltr;
+}
+.nw-links .ln {
+  stroke: rgb(var(--tint) / 0.5);
+  stroke-width: 1.2;
+  opacity: 0.14;
+  transition:
+    opacity 0.3s,
+    stroke-width 0.2s;
+  pointer-events: none;
+}
+.nw-links .on .ln {
+  opacity: 0.95;
+}
+.nw-links .own .ln {
+  stroke: var(--gold-hi);
+  stroke-width: 2.4;
+}
+.nw-links .shared .ln {
+  stroke: var(--sev-low);
+  stroke-width: 2;
+}
+.nw-links .won .ln {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.nw-links .bid .ln {
+  stroke: rgb(var(--tint) / 0.62);
+  stroke-dasharray: 4 5;
+}
+/* recommended for award and not signed: the line of an award, broken */
+.nw-links .rec .ln {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-dasharray: 11 6;
+}
+.nw-links .on.bid .ln {
+  opacity: 0.45;
+}
+.nw-links .committee .ln {
+  stroke: var(--sev-critical);
+  stroke-width: 2.4;
+}
+/* a wide, invisible line takes the pointer, so a thin link is easy to select */
+.nw-links .hit {
+  stroke: transparent;
+  stroke-width: 16;
+  stroke-linecap: round;
+  cursor: pointer;
+}
+.nw-links g:hover .ln {
+  opacity: 1;
+  stroke-width: 3.4;
+}
+.nw-links .open .ln {
+  opacity: 1;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 6px rgb(var(--gold-c) / 0.8));
+}
+.nw-lead line {
+  stroke: var(--gold-hi);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 4;
+  pointer-events: none;
+}
+.nw-anchor {
+  fill: var(--gold-hi);
+  stroke: rgb(var(--deep));
+  stroke-width: 2;
+  pointer-events: none;
+}
+.nw-node {
+  cursor: pointer;
+  opacity: 0.28;
+  transition: opacity 0.3s;
+}
+.nw-node.loose.on {
+  opacity: 0.8;
+}
+.nw-node.pinned > :is(circle, rect) {
+  filter: drop-shadow(0 0 9px rgb(var(--gold-c) / 0.85));
+}
+.nw-node.on {
+  opacity: 1;
+}
+.nw-node circle,
+.nw-node > rect {
+  stroke-width: 1.8;
+}
+.nw-node.company circle {
+  fill: var(--node);
+  stroke: #d9d3c5;
+}
+.nw-node.company.key circle {
+  fill: var(--node-hi);
+  stroke: var(--gold-hi);
+  stroke-width: 2;
+}
+.nw-node.company.loose circle {
+  fill: var(--node-lo);
+  stroke: var(--text-3);
+}
+.nw-node.tender > rect {
+  fill: var(--node-lo);
+  stroke: #c9c5bb;
+}
+/* a tender with a file in the sample carries the severity of its score */
+.nw-node.tender.file > rect {
+  stroke-width: 2;
+}
+.nw-node.tender.file.critical > rect {
+  stroke: var(--sev-critical);
+  filter: drop-shadow(0 0 8px rgb(var(--crit-c) / 0.6));
+}
+.nw-node.tender.file.high > rect {
+  stroke: var(--sev-high);
+  filter: drop-shadow(0 0 8px rgb(var(--high-c) / 0.5));
+}
+.nw-node:focus {
+  outline: 0;
+}
+.nw-node:focus-visible > :is(circle, rect) {
+  stroke: var(--gold-hi);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 9px rgb(var(--gold-c) / 0.85));
+}
+.nw-node:focus-visible {
+  opacity: 1;
+}
+.nw-node.person > rect {
+  fill: var(--ink);
+  stroke: var(--s2);
+}
+.nw-node.address circle,
+.nw-node.phone circle,
+.nw-node.account circle {
+  fill: color-mix(in srgb, var(--sev-low) 10%, var(--node-lo));
+  stroke: var(--sev-low);
+}
+.nw-ico {
+  pointer-events: none;
+  color: var(--text);
+  opacity: 0.86;
+}
+.nw-node.person .nw-ico {
+  color: #ffd9a8;
+}
+.nw-node.address .nw-ico,
+.nw-node.phone .nw-ico,
+.nw-node.account .nw-ico {
+  color: var(--low-hi);
+}
+.nw-label,
+.nw-sub {
+  paint-order: stroke;
+  stroke: rgb(var(--deep) / 0.92);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.nw-label {
+  fill: var(--text);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.nw-sub {
+  fill: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: 450;
+}
+.nw-node.tender .nw-label {
+  font-family: var(--mono);
+  font-size: var(--fs-13);
+  font-weight: 550;
+}
+.nw-node.person .nw-label {
+  fill: #ffd9a8;
+}
+.nw-node:is(.address, .phone, .account) .nw-label {
+  font-size: var(--fs-12);
+  font-weight: 500;
+  fill: var(--low-hi);
+}
+.nw-node.loose .nw-label {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  fill: var(--text-2);
+}
+.nw-node.loose .nw-sub {
+  fill: var(--text-3);
+}
+/* a name sits on a plate, so a link that has to pass behind it stops at its edge */
+.nw-plate {
+  fill: rgb(var(--deep) / 0.74);
+  stroke: none;
+  pointer-events: none;
+}
+/* an Arabic name runs right to left and is never letter-spaced */
+.nw-name.is-ar .nw-label {
+  letter-spacing: 0;
+}
+/* a link takes the keyboard as well as the pointer */
+.nw-links > g {
+  cursor: pointer;
+}
+.nw-links > g:focus {
+  outline: 0;
+}
+.nw-links > g:focus-visible .ln {
+  opacity: 1;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 6px rgb(var(--gold-c) / 0.8));
+}
+/* the tooltip of a mark or a link opens inside the canvas, beside what it describes */
+.nw-canvas .tip.nw-tip {
+  position: absolute;
+  z-index: 6;
+  transform: none;
+  width: 240px;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* the group tabs, with the caption that says what can be selected under them */
+.nw-top {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 14px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: calc(100% - 28px);
+}
+.nw-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.nw-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  white-space: nowrap;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  color: var(--text-2);
+  background: rgb(var(--float) / 0.8);
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition:
+  color 0.2s,
+  border-color 0.2s;
+}
+.nw-chips button:hover {
+  color: var(--text);
+}
+.nw-chips button[aria-pressed='true'] {
+  color: var(--ink);
+  border-color: transparent;
+  background: var(--chosen);
+}
+.nw-chips button[aria-pressed='true'] .score {
+  color: var(--ink);
+}
+.nw-tags {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 14px;
+  display: flex;
+  gap: 6px;
+}
+.nw-legend {
+  position: absolute;
+  inset-inline-start: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  max-width: calc(100% - 28px);
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  background: rgb(var(--float) / 0.8);
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+.nw-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.nw-legend b {
+  width: 1px;
+  height: 14px;
+  background: var(--line-2);
+}
+.nw-legend .k {
+  width: 10px;
+  height: 10px;
+  border: 1.6px solid;
+  border-radius: 50%;
+}
+.nw-legend .k.company {
+  border-color: #d9d3c5;
+  width: 12px;
+  height: 12px;
+}
+.nw-legend .k.tender {
+  border-color: #c9c5bb;
+  border-radius: 2px;
+  width: 12px;
+  height: 9px;
+}
+.nw-legend .k.person {
+  border-color: var(--s2);
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.85);
+}
+.nw-legend .k.attr {
+  border-color: var(--sev-low);
+  width: 8px;
+  height: 8px;
+}
+.l {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid;
+  flex: none;
+}
+.l.own {
+  border-color: var(--gold-hi);
+}
+.l.shared {
+  border-color: var(--sev-low);
+}
+.l.won {
+  border-color: var(--text);
+}
+.l.bid {
+  border-top: 1.5px dashed rgb(var(--tint) / 0.7);
+}
+.l.rec {
+  width: 22px;
+  border-top: 2px dashed var(--text);
+}
+.l.committee {
+  border-color: var(--sev-critical);
+}
+
+/* ── detail ── */
+.nw-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  animation: viewin 0.2s ease-out both;
+}
+.nw-d-head {
+  padding: 20px 22px 0;
+}
+.nw-d-head h2 {
+  margin: 12px 0 3px;
+  font-size: var(--fs-24);
+  font-weight: 580;
+}
+.nw-facts {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 16px 22px 0;
+}
+/* what the tenders are, counted as what they are, and the money behind each kind */
+.nw-tally {
+  margin: 10px 22px 0;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.nw-tally b {
+  font-weight: 600;
+  color: var(--text);
+}
+/* on a short screen the panel's head gives its room to the evidence under it */
+@media (max-height: 840px) {
+  .nw-d-head {
+    padding-top: 14px;
+  }
+  .nw-d-head h2 {
+    margin: 8px 0 2px;
+    font-size: var(--fs-24);
+  }
+  .nw-facts {
+    margin-top: 12px;
+  }
+  .nw-facts > div {
+    padding: 7px 11px;
+  }
+  .nw-facts dd {
+    font-size: var(--fs-18);
+  }
+  .nw-tally {
+    margin-top: 8px;
+  }
+  .nw-d-scroll section {
+    padding-top: 10px;
+  }
+  .nw-d-foot {
+    padding: 10px 22px 14px;
+  }
+}
+.nw-facts > div {
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgb(var(--tint) / 0.045);
+}
+.nw-facts dd {
+  margin: 3px 0 0;
+  font-size: var(--fs-21);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.nw-facts dd small {
+  font-size: max(12px, 0.55em);
+  font-weight: 500;
+  color: var(--text-2);
+  margin-inline: 0 4px;
+}
+.nw-facts dd small.unit {
+  margin-inline: 4px 0;
+}
+.nw-d-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: 12px;
+  padding: 0 22px 4px;
+  border-top: 1px solid var(--line-soft);
+}
+.nw-d-scroll section {
+  padding: 14px 0 12px;
+}
+.nw-d-scroll section + section {
+  border-top: 1px solid var(--line);
+}
+.nw-d-scroll :is(h3, h4) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.rot {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-12);
+}
+.rot th {
+  padding: 0 0 7px;
+  text-align: start;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.rot .c {
+  text-align: center;
+  width: 56px;
+}
+.rot th.c {
+  font-size: var(--fs-12);
+}
+.rot .r {
+  text-align: end;
+  padding-inline-start: 10px;
+}
+.rot td {
+  padding: 5px 0;
+  border-top: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+.rot td:first-child b {
+  display: block;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text);
+}
+.rot td:first-child span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.rot td i {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 22px;
+  border-radius: var(--pill);
+  font-style: normal;
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+.rot td i.w {
+  color: var(--ink);
+  background: var(--gold-hi);
+}
+.rot td i.l {
+  color: var(--text-2);
+  border: 1px dashed rgb(var(--tint) / 0.35);
+}
+.rot td i.n {
+  font-weight: 450;
+  color: var(--text-3);
+}
+.rot td i.r {
+  width: auto;
+  min-width: 46px;
+  padding: 0 9px;
+  color: var(--gold-hi);
+  border: 1.5px solid var(--gold-hi);
+}
+.rot td.r {
+  color: var(--high-hi);
+  font-weight: 600;
+}
+/* the tender that is not awarded yet is set apart from the five that are */
+.rot .rot-div td {
+  padding: 9px 0 3px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-12);
+  font-weight: 550;
+  color: var(--gold-hi);
+  white-space: normal;
+}
+.rot .is-open td {
+  border-top: 0;
+}
+/* a row reads out its tender and lights it in the graph; the one with a file in the sample opens it */
+.rot tbody tr[data-act] {
+  outline: 0;
+}
+.rot tbody tr[data-act]:hover td,
+.rot tbody tr[data-act]:focus-visible td,
+.rot tbody tr.lit td {
+  background: rgb(var(--tint) / 0.05);
+}
+.rot tbody tr[data-act]:focus-visible td {
+  box-shadow:
+    inset 0 1.5px 0 var(--gold-hi),
+    inset 0 -1.5px 0 var(--gold-hi);
+}
+.rot td:first-child b.rot-file {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-hi);
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--gold-c) / 0.45);
+  text-underline-offset: 3px;
+}
+.rot tbody tr:hover b.rot-file {
+  text-decoration-color: currentColor;
+}
+.tip .nw-tip-sub {
+  margin-bottom: 4px;
+  color: var(--text-2);
+}
+.nw-cap {
+  margin-top: 10px;
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.ev li + li {
+  border-top: 1px solid var(--line-soft);
+}
+.ev li button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  width: calc(100% + 16px);
+  margin-inline: -8px;
+  padding: 8px;
+  border-radius: var(--r-sm);
+  text-align: start;
+  transition: background 0.2s;
+}
+.ev li button:hover {
+  background: rgb(var(--tint) / 0.05);
+}
+.ev li button[aria-pressed='true'] {
+  background: rgb(var(--gold-c) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.3);
+}
+.ev li button > i {
+  margin-top: 8px;
+}
+.ev b {
+  display: block;
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.ev span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ev em,
+.variants em {
+  font-style: normal;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.variants li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 34px;
+  gap: 12px;
+  align-items: baseline;
+  padding: 5px 0;
+}
+.variants li + li {
+  border-top: 1px solid var(--line-soft);
+}
+.variants b {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.variants b.is-ar {
+  font-family: var(--font-ar);
+}
+.variants span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.variants em {
+  text-align: end;
+}
+.nw-sample {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: var(--fs-13);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.nw-sample svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--gold);
+}
+.nw-sample .nw-more,
+.nw-more {
+  color: var(--gold-hi);
+  font-weight: 550;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--gold-c) / 0.45);
+  text-underline-offset: 3px;
+}
+.nw-more:hover {
+  text-decoration-color: currentColor;
+}
+/* a tender list: the reference and what it is, where it stands, and the way into its file where the sample has one */
+.nw-tenders,
+.pv-tenders {
+  border-top: 1px solid var(--line-soft);
+}
+.pv-tenders {
+  margin-top: 8px;
+}
+.nw-tenders li,
+.pv-tenders li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 28px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.nw-tenders li > span:first-child,
+.pv-tenders li > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.nw-tenders b,
+.pv-tenders b {
+  align-self: flex-start;
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--text);
+}
+.nw-tenders li > span:first-child > span,
+.pv-tenders li > span:first-child > span {
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.nw-state {
+  font-size: var(--fs-12);
+  font-weight: 550;
+  color: var(--text-2);
+  text-align: end;
+  white-space: nowrap;
+}
+.nw-state.won {
+  color: var(--text);
+}
+.nw-state:is(.rec, .recommended, .eval, .evaluation) {
+  color: var(--gold-hi);
+}
+.nw-state:is(.lost, .notrec) {
+  color: var(--text-3);
+}
+.nw-file {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  color: var(--gold-hi);
+  border: 1px solid rgb(var(--gold-c) / 0.35);
+  transition: background 0.2s;
+}
+.nw-file:hover {
+  background: rgb(var(--gold-c) / 0.14);
+}
+.nw-d-foot {
+  display: flex;
+  gap: 8px;
+  padding: 12px 22px 18px;
+}
+.nw-d-foot .btn {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+.nw-d-foot .btn.primary {
+  flex: 1.6 1 0;
+}
+
+@media (max-width: 1560px) {
+  .nw-tags .chip.impl,
+  .nw-tags .aitag {
+    display: none;
+  }
+}
+@media (max-width: 1400px) {
+  .networks .pagehead p {
+    display: none;
+  }
+  .nw-body {
+    grid-template-columns: minmax(0, 1fr) 430px;
+  }
+}
+
+/* a tablet has no room for the graph and its panel side by side: the graph takes the width and the panel follows it */
+@media (max-width: 1180px) {
+  .nw-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(440px, calc(100vh - 250px), 640px) auto;
+  }
+  .nw-d-scroll {
+    overflow: visible;
+  }
+}
+
+/* ── the two views of the page: the graph and the register ── */
+.networks .an-tabs {
+  margin-bottom: var(--gap);
+}
+.networks.is-register {
+  height: auto;
+  min-height: 0;
+}
+.nw-body[hidden] {
+  display: none;
+}
+.sr-panel {
+  padding-bottom: 4px;
+}
+/* a narrow window scrolls the table sideways inside its panel, not the page */
+.sr-scroll {
+  overflow-x: auto;
+}
+.sr-table {
+  width: calc(100% - 36px);
+  margin-inline: 18px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-13);
+}
+.sr-table th {
+  padding: 7px 12px 8px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  text-align: start;
+  color: var(--text-3);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+/* a triage list: two short lines a row, so eight or more rows show on a 1366x768 laptop */
+.sr-table td {
+  padding: 5px 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sr-table td .chip {
+  height: 22px;
+}
+/* on a laptop the ten columns keep the open-in-network action in view, in Arabic too */
+@media (max-width: 1500px) {
+  .sr-table th,
+  .sr-table td {
+    padding-inline: 7px;
+  }
+}
+/* the win-rate header says what every rate is taken over */
+.sr-th-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-xs);
+  cursor: help;
+}
+.sr-th-tip svg {
+  color: var(--text-3);
+}
+.sr-th-tip:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.tip .sr-tip-note {
+  margin-top: 3px;
+  color: var(--text-2);
+}
+.pv-base {
+  margin-top: 8px;
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.sr-table .r {
+  text-align: end;
+}
+.sr-table tbody tr.link {
+  cursor: pointer;
+}
+.sr-table tbody tr.link:hover td,
+.sr-table tbody tr.link:focus-visible td {
+  background: rgb(var(--tint) / 0.04);
+}
+.sr-table tbody tr:focus-visible {
+  outline: 0;
+}
+.sr-name b {
+  display: block;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.sr-name span {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.sr-table td small {
+  margin-inline-start: 4px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.sr-table td small.sr-pend {
+  display: block;
+  margin: 1px 0 0;
+  color: var(--gold-hi);
+}
+/* ── supplier preview: what is not an award yet, and what a screening result rests on ── */
+.pv-pending {
+  display: flex;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+  border: 1px solid rgb(var(--gold-c) / 0.3);
+  background: rgb(var(--gold-c) / 0.07);
+}
+.pv-pending svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--gold-hi);
+}
+.pv-h-note {
+  font-weight: 450;
+  color: var(--text-3);
+}
+.pv-screen {
+  margin-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.pv-screen > div {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+}
+.pv-screen dt {
+  color: var(--text-3);
+}
+.pv-screen dd {
+  margin: 0;
+  color: var(--text);
+}
+.pv-screen dd b {
+  display: block;
+  font-weight: 600;
+}
+.pv-screen dd > span {
+  display: block;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.pv-screen dd li {
+  position: relative;
+  padding-inline-start: 12px;
+}
+.pv-screen dd li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.62em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.pv-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--gold-hi);
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--gold-c) / 0.45);
+  text-underline-offset: 3px;
+}
+.pv-file:hover {
+  text-decoration-color: currentColor;
+}
+.pv-sec > p.pv-screen-done {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: var(--fs-13);
+  color: var(--low-hi);
+}
+.pv-sec > p.pv-screen-note {
+  margin-top: 10px;
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.sr-flags {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.sr-more {
+  color: var(--text-2);
+}
+.sr-go {
+  width: 40px;
+}
+
+/* ── V3: the record behind a link ── */
+.nw-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding-inline: 2px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  text-shadow: 0 1px 6px rgb(var(--deep) / 0.9);
+}
+.nw-hint svg {
+  color: var(--gold-hi);
+}
+.panel.nw-record {
+  scroll-margin: calc(var(--bar) + 24px) 0 18px;
+  position: absolute;
+  z-index: 5;
+  width: 324px;
+  padding: 14px 16px 13px;
+  animation: viewin 0.18s ease-out both;
+  background:
+    linear-gradient(180deg, rgb(var(--tint) / 0.075), rgb(var(--tint) / 0.035)),
+    rgb(var(--page));
+}
+.nw-record header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nw-record header button {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--text-2);
+}
+.nw-record header button:hover {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.08);
+}
+.nw-record h2 {
+  margin-top: 9px;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.rec-src {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.nw-record dl {
+  margin-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.nw-record dl > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--fs-13);
+  line-height: 1.4;
+}
+.nw-record dt {
+  color: var(--text-3);
+}
+.nw-record dd {
+  margin: 0;
+  font-weight: 550;
+  color: var(--text);
+}
+.nw-record footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.nw-record footer .mono {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.nw-record footer b {
+  color: var(--gold-hi);
+  font-weight: 650;
+}
+
+/* ── One screen: the graph and its panel take the height under the tabs; the register's rows scroll in their panel ── */
+@media (min-width: 1181px) and (min-height: 600px) {
+  .app.is-fit .networks {
+    flex: 1 1 0;
+  }
+  .app.is-fit .networks .pagehead {
+    padding-bottom: 0;
+  }
+  .app.is-fit .networks .an-tabs {
+    margin-bottom: 0;
+  }
+  .app.is-fit .nw-body {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .app.is-fit .sr-panel {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app.is-fit .sr-panel > :not(.sr-scroll) {
+    flex: none;
+  }
+  .app.is-fit .sr-scroll {
+    flex: 1 1 0;
+  }
+  .app.is-fit .sr-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: rgb(var(--pane));
+  }
+}
+.pv-ring {
+  display: inline-flex;
+  border-radius: 50%;
+}
+.pv-ring:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 3px;
+}

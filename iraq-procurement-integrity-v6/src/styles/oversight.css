@@ -1,0 +1,1642 @@
+/* National Oversight: the map of Iraq is the page; panes of glass float in front of it.
+   On a laptop or larger the whole page is one screen: figures, then queue | map | brief, then one row of
+   four panels (waiting, this week, alerts, breakdowns) whose lists scroll inside themselves.
+   The lower row lines up with the columns above it. */
+.oversight {
+  --ov-l: minmax(310px, 362px);
+  --ov-r: minmax(320px, 384px);
+  /* the map's second tone, for contract value: a cool grey beside the gold of the share flagged */
+  --map-grey-c: 196 200 208;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  flex: none;
+}
+.ov-stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--gap);
+  flex: none;
+  /* the tops of the tiles below stay in sight, so the page reads as continuing */
+  height: calc(100vh - var(--bar) - 10px - 58px);
+  min-height: 620px;
+}
+/* the map runs to the edges of the page, up under the bar, and dissolves into the page below the stage */
+.ov-bg {
+  position: absolute;
+  z-index: 0;
+  inset: calc(-1 * (var(--bar) + 10px)) calc(-1 * var(--pad)) -130px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 210px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 210px), transparent);
+}
+.ov-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(var(--deep) / 0.9), rgb(var(--deep) / 0) 150px);
+}
+.ov-kpis,
+.ov-mid,
+.ov-low {
+  position: relative;
+  z-index: 1;
+}
+/* the middle row lets the pointer through to the map wherever there is no pane */
+.ov-mid,
+.ov-map {
+  pointer-events: none;
+}
+.ov-mid > .panel,
+.map-legend {
+  pointer-events: auto;
+}
+/* panes that stand over the map carry more body than the page default, and a wider blur, so the
+   city lights come through as a glow and never as detail behind the text */
+.oversight .panel {
+  background: linear-gradient(180deg, rgb(var(--pane-hi) / 0.6), rgb(var(--pane) / 0.7));
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
+  backdrop-filter: blur(28px) saturate(1.25);
+}
+.oversight .panel.raised {
+  background:
+    linear-gradient(180deg, rgb(var(--gold-c) / 0.09), rgb(var(--tint) / 0.02) 46%),
+    linear-gradient(180deg, rgb(var(--pane-hi) / 0.6), rgb(var(--pane) / 0.7));
+}
+
+/* ── headline figures ── */
+.ov-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gap);
+}
+/* a figure is a way in: the tile opens the list it counts */
+.kpi {
+  display: block;
+  min-width: 0;
+  padding: 11px 18px 10px;
+  transition: border-color 0.2s;
+}
+.ov-kpis .stat-label {
+  min-width: 0;
+}
+.ov-kpis .stat-label svg {
+  flex: none;
+  color: var(--text-3);
+}
+.ov-kpis .stat-label > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ov-kpis .stat-row {
+  margin-top: 5px;
+}
+.ov-kpis .stat-val {
+  font-size: var(--fs-30);
+}
+.ov-kpis .stat-note {
+  margin-top: 3px;
+}
+.kpi:hover {
+  border-color: var(--line-2);
+}
+.oversight .kpi.is-key:hover {
+  border-color: rgb(var(--gold-c) / 0.6);
+}
+.kpi.is-due .stat-label {
+  color: var(--text);
+}
+.kpi.is-due .stat-label svg {
+  color: var(--crit-hi);
+}
+.delta.ok {
+  color: var(--low-hi);
+  background: rgb(var(--low-c) / 0.14);
+}
+.oversight .kpi.is-key {
+  border-color: rgb(var(--gold-c) / 0.34);
+  background: linear-gradient(180deg, rgb(var(--key-a) / 0.9), rgb(var(--key-b) / 0.92));
+  box-shadow:
+    inset 0 1px 0 rgb(var(--gold-hi-c) / 0.35),
+    0 24px 60px -36px rgb(var(--gold-c) / 0.5);
+}
+.kpi.is-key .stat-label,
+.kpi.is-key .stat-label svg {
+  color: var(--gold-hi);
+}
+.delta.gold {
+  color: var(--gold-hi);
+  font-weight: 500;
+  background: rgb(var(--gold-c) / 0.16);
+}
+
+/* ── a governorate scope ──
+   Each pane carries a tag on its upper edge: the governorate's name in gold where its figures follow the scope, "All of
+   Iraq" in grey where the sample data holds only national figures. A national pane steps back while the scope is on;
+   in a list, the rows that belong to the governorate keep their full strength. */
+.oversight .scope-tag {
+  position: absolute;
+  z-index: 2;
+  top: -9px;
+  inset-inline-end: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 8px;
+  border-radius: var(--pill);
+  font-size: var(--fs-12);
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-2);
+  background: rgb(var(--pane-hi));
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  pointer-events: none;
+  animation: viewin 0.2s ease-out both;
+}
+.oversight .scope-tag.own {
+  color: var(--gold-hi);
+  background: rgb(var(--pane-hi));
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.5);
+}
+.ov-kpis .kpi > .stat,
+.low-cell :is(li, .brk-body) {
+  transition: opacity 0.2s;
+}
+.oversight .kpi.is-national > .stat {
+  opacity: 0.48;
+}
+.oversight .kpi.is-national:is(:hover, :focus-visible) > .stat {
+  opacity: 0.9;
+}
+/* the key tile keeps its gold for the figure it leads with; while it is national, it gives the gold up */
+.oversight .kpi.is-key.is-national {
+  border-color: var(--line);
+  background: linear-gradient(180deg, rgb(var(--pane-hi) / 0.6), rgb(var(--pane) / 0.7));
+  box-shadow: none;
+}
+.oversight .kpi.is-key.is-national :is(.stat-label, .stat-label svg) {
+  color: var(--text-2);
+}
+.low-cell.is-national li:not(.ours, .lw-head),
+.low-cell.is-national .brk-body {
+  opacity: 0.45;
+}
+.low-cell.is-national li:not(.ours):is(:hover, :focus-within),
+.low-cell.is-national .brk-body:is(:hover, :focus-within) {
+  opacity: 0.9;
+}
+.low-cell.is-national .lw-head {
+  opacity: 0.6;
+}
+
+.ov-mid {
+  display: grid;
+  grid-template-columns: var(--ov-l) minmax(0, 1fr) var(--ov-r);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+}
+
+/* ── queue ── */
+.ov-queue {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.ov-queue .ph {
+  min-height: 46px;
+  padding-block: 12px 8px;
+}
+.ov-filter {
+  padding: 0 14px 10px;
+}
+.ov-filter .seg {
+  display: flex;
+  width: 100%;
+}
+.ov-filter .seg button {
+  flex: 1 1 auto;
+  padding: 0 8px;
+}
+/* the governorate the queue is narrowed to */
+.q-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--pill);
+  font-size: var(--fs-12);
+  font-weight: 550;
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.28);
+  white-space: nowrap;
+}
+.q-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 10px;
+}
+.q-list li + li {
+  margin-top: 2px;
+}
+.q-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 30px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.q-row:hover {
+  background: rgb(var(--tint) / 0.05);
+}
+.q-row.on {
+  background: rgb(var(--gold-c) / 0.13);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.34);
+}
+/* a severity pointed at in the map legend: its rows stay lit, the others step back */
+.q-row {
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    opacity 0.2s;
+}
+.q-list.is-hi .q-row:not(.hi) {
+  opacity: 0.32;
+}
+.q-n {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.q-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.q-title {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.q-sub {
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.q-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 1px;
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.q-meta > span:not(.chip) {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.q-meta em {
+  flex: none;
+}
+.q-meta .chip {
+  height: 18px;
+  padding: 0 7px;
+  font-size: var(--fs-12);
+  flex: none;
+}
+.q-meta em {
+  font-style: normal;
+  color: var(--text-2);
+}
+.q-meta i {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.q-score {
+  display: flex;
+  align-items: center;
+}
+/* ── map ── */
+.ov-map {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.map-top {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+/* the picker sits in one top corner and the layer switch in the other, both over ground the country leaves empty */
+.map-top > .seg {
+  margin-inline-start: auto;
+}
+.map-top .seg button {
+  height: 28px;
+  padding: 0 11px;
+  font-size: var(--fs-12);
+}
+.map-top > * {
+  pointer-events: auto;
+}
+/* the governorate the map is zoomed to; also the way to zoom without a pointer */
+.gov-pick,
+.map-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  font-size: var(--fs-13);
+  color: var(--text);
+}
+.gov-pick svg {
+  color: var(--gold-hi);
+  flex: none;
+}
+.gov-pick select {
+  appearance: none;
+  -webkit-appearance: none;
+  max-width: 170px;
+  height: 34px;
+  padding-inline-end: 18px;
+  font: inherit;
+  font-weight: 550;
+  color: inherit;
+  color-scheme: dark;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a9a9a9' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    no-repeat right 2px center;
+  border: 0;
+  cursor: pointer;
+}
+[dir='rtl'] .gov-pick select {
+  background-position: left 2px center;
+}
+.gov-pick select option {
+  color: var(--text);
+  background: rgb(var(--pane));
+}
+.gov-pick:focus-within {
+  border-color: rgb(var(--gold-c) / 0.6);
+}
+.gov-pick select:focus-visible {
+  outline: none;
+}
+.map-reset {
+  color: var(--gold-hi);
+  border-color: rgb(var(--gold-c) / 0.34);
+  cursor: pointer;
+  animation: viewin 0.2s ease-out both;
+}
+.map-reset:hover {
+  border-color: rgb(var(--gold-c) / 0.6);
+}
+.map-top .seg,
+.gov-pick,
+.map-reset,
+.map-legend {
+  background: rgb(var(--pane) / 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+/* the legend and the layer switch sit together in the south-west corner, over the desert, in both languages:
+   the map itself is never mirrored */
+.map-legend {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.map-legend > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ml-k {
+  color: var(--text-3);
+}
+.ml-pins {
+  gap: 11px !important;
+}
+/* each severity reads out its tenders and lights their pins and rows while it is pointed at or has the focus */
+.ml-pins .ml-sev {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px -5px;
+  padding: 2px 5px;
+  border-radius: var(--r-sm);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.ml-pins .ml-sev:is(:hover, .on) {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.08);
+}
+.ml-pins .ml-sev:focus-visible {
+  outline: 1.5px solid var(--text);
+  outline-offset: 1px;
+}
+/* the four fill strengths the map draws, screened over the same night colour; each step names its governorates.
+   Gold for the share flagged, grey for contract value, as on the map */
+.map-legend {
+  --ramp-c: var(--map-gold-c);
+}
+.map-legend.tone-grey {
+  --ramp-c: var(--map-grey-c);
+}
+.ml-steps {
+  display: flex;
+  gap: 2px;
+  direction: ltr;
+}
+[dir='rtl'] .ml-ramp {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+/* the scale runs low to high from the left in both languages; its name stays at the start of the line */
+[dir='rtl'] .ml-ramp .ml-k {
+  order: 1;
+}
+.ml-steps i {
+  width: 30px;
+  height: 10px;
+  border-radius: 2px;
+  background:
+    linear-gradient(rgb(var(--ramp-c) / var(--o)), rgb(var(--ramp-c) / var(--o))),
+    linear-gradient(rgb(var(--tint) / 0.1), rgb(var(--tint) / 0.1)),
+    rgb(var(--deep));
+  background-blend-mode: screen, normal, normal;
+  box-shadow: 0 0 0 1px rgb(var(--tint) / 0.2);
+  transition: box-shadow 0.15s;
+}
+.ml-steps i:hover,
+.ml-steps i:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+.ml-sev i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ml-sev.critical i {
+  background: var(--sev-critical);
+}
+.ml-sev.high i {
+  background: var(--sev-high);
+}
+.ml-sev.medium i {
+  background: var(--sev-medium);
+}
+.ml-sev.low i {
+  background: var(--n-3);
+}
+.ml-sev b {
+  color: var(--text);
+  font-weight: 600;
+}
+.ml-line {
+  color: var(--text-3);
+}
+.ml-line i {
+  width: 18px;
+  height: 0;
+  border-top: 1.5px dashed var(--gold);
+}
+
+/* ── risk brief ── */
+.ov-brief {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 20px 16px;
+  overflow: hidden;
+  animation: viewin 0.2s ease-out both;
+}
+.br-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-inline-end: -10px;
+  padding-inline-end: 10px;
+}
+.br-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.ov-brief h2 {
+  margin-top: 12px;
+  font-size: var(--fs-24);
+  font-weight: 580;
+  line-height: 1.16;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  flex: none;
+}
+[dir='rtl'] .ov-brief h2 {
+  font-size: var(--fs-21);
+  line-height: 1.45;
+}
+.br-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.br-who b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.br-who .mono {
+  font-size: var(--fs-12);
+}
+.br-n {
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.14);
+}
+.br-score {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: rgb(var(--tint) / 0.045);
+}
+.br-figs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 6px;
+  min-width: 0;
+}
+.br-value {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-inline-end: 4px;
+}
+.br-figs > .chip {
+  flex: none;
+  max-width: 100%;
+}
+.br-value > * {
+  white-space: nowrap;
+}
+.br-value .stat-val {
+  font-size: var(--fs-24);
+}
+.br-value {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.br-score > .br-clock {
+  grid-column: 1 / -1;
+}
+.br-clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: var(--fs-12);
+  color: var(--gold-hi);
+}
+.br-clock b {
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.br-clock.quiet {
+  color: var(--text-3);
+}
+.br-why {
+  margin-top: 12px;
+}
+.br-why-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.br-why p {
+  margin-top: 8px;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.br-flags {
+  margin-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.br-flags li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: start;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.br-flags li > svg {
+  margin-top: 3px;
+  color: var(--sev-high);
+}
+.br-flags b {
+  display: block;
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+.br-flags span {
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.br-flags li.more {
+  display: block;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.br-actions {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+}
+.br-actions .btn.primary {
+  flex: 1;
+}
+.ov-brief .lead-note {
+  flex: none;
+  margin-top: 10px;
+}
+.br-head,
+.br-back {
+  flex: none;
+}
+
+/* ── lower band: four panels in line with the columns above ── */
+.ov-low {
+  display: grid;
+  grid-template-columns: var(--ov-l) minmax(0, 1fr) minmax(0, 1fr) var(--ov-r);
+  gap: var(--gap);
+}
+.low-cell {
+  min-width: 0;
+  padding: 10px 16px 10px;
+  display: flex;
+  flex-direction: column;
+}
+/* one pattern in the top corner of every panel: a caption, then an optional link */
+.low-cell header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  row-gap: 0;
+  min-height: 28px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+}
+.low-cell header > :first-child {
+  margin-inline-end: auto;
+}
+.low-cell header > .muted {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 18px;
+}
+.low-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 6px;
+  margin-inline-end: -6px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  font-weight: 550;
+  color: var(--gold-hi);
+}
+.low-link:hover {
+  background: rgb(var(--gold-c) / 0.12);
+}
+.low-cell > :is(ul, .brk-body) {
+  overscroll-behavior: contain;
+}
+.low-cell :is(h2, h4) {
+  font-size: var(--fs-16);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* the breakdowns share one panel; the tabs are its heading */
+.brk-tabs {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  margin-inline-start: -8px;
+}
+.brk-tabs button {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--text-3);
+  white-space: nowrap;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.brk-tabs button:hover {
+  color: var(--text);
+}
+.brk-tabs button[aria-selected='true'] {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.08);
+}
+/* flagged value by stage: one bar, three parts, the part that can still be held in gold; each part is a way in */
+.low-stage {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  align-items: center;
+  direction: ltr;
+}
+.low-stage button {
+  flex-basis: 0;
+  min-width: 6px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+.low-stage button::before {
+  content: '';
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+  transition: opacity 0.2s;
+}
+.low-stage:hover button:not(:hover)::before,
+.low-stage:focus-within button:not(:focus-visible)::before {
+  opacity: 0.45;
+}
+.low-stage .open,
+.low-stages .open {
+  --c: var(--n-2);
+  background: var(--c);
+}
+.low-stage .award,
+.low-stages .award {
+  --c: var(--gold-hi);
+  background: var(--c);
+}
+.low-stage .signed,
+.low-stages .signed {
+  --c: var(--n-1);
+  background: var(--c);
+}
+.low-stage button {
+  background: none !important;
+}
+.low-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+}
+.low-stages {
+  margin-inline: -8px;
+}
+.low-stages button {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: baseline;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+}
+.low-stages button > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.low-stages button > span {
+  overflow: hidden;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.low-stages b {
+  font-weight: 550;
+}
+.low-stages span > span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.low-stages b.num {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ov-low .barlist {
+  row-gap: 7px;
+}
+.low-signals {
+  margin-inline: -8px;
+}
+.low-signals button {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  line-height: 1.4;
+}
+/* an alert always reads in full; a reference inside it never breaks */
+.low-signals bdi {
+  white-space: nowrap;
+}
+.low-signals button {
+  padding-block: 3px;
+  line-height: 1.36;
+}
+.low-signals i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+}
+.low-signals .critical i {
+  background: var(--sev-critical);
+}
+.low-signals .high i {
+  background: var(--sev-high);
+}
+.low-signals .medium i {
+  background: var(--sev-medium);
+}
+.low-signals .low i {
+  background: var(--n-3);
+}
+.low-signals time {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+/* every row in the lower band is a way in */
+:is(.low-rows, .low-week, .low-signals, .low-bars, .low-stages) button {
+  transition: background 0.15s;
+}
+:is(.low-rows, .low-week, .low-signals, .low-bars, .low-stages) button:hover {
+  background: var(--wash);
+}
+
+/* ── waiting for a decision ── */
+.low-rows,
+.low-week,
+.low-bars {
+  margin-inline: -8px;
+}
+/* title and due date share the first line; the place and reference get the full second line */
+.low-rows button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-areas: 'ic t w' 'ic s s';
+  column-gap: 10px;
+  align-items: center;
+  line-height: 1.3;
+  width: 100%;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+}
+.lr-ic {
+  grid-area: ic;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.14);
+}
+/* a group's line: how many are waiting, on which case, and by when */
+.lr-group {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 1px 8px 2px;
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.lr-group + li {
+  margin-top: 1px;
+}
+li + .lr-group {
+  margin-top: 4px;
+}
+.lr-gt {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lr-gt b {
+  font-weight: 600;
+  color: var(--text-2);
+}
+/* the case reference stays whole: in a narrow Arabic panel the words before it give way to a dot */
+.low-wait {
+  container: low-wait / inline-size;
+}
+.lr-dot {
+  display: none;
+}
+@container low-wait (max-width: 300px) {
+  [dir='rtl'] .lr-on {
+    display: none;
+  }
+  [dir='rtl'] .lr-dot {
+    display: inline;
+  }
+}
+.lr-group .lr-when {
+  flex: none;
+}
+.lr-taken {
+  padding-top: 5px;
+  border-top: 1px solid var(--line-soft);
+}
+/* a decision on one line: the case it belongs to is named once, above */
+.low-rows .lr-one {
+  grid-template-areas: 'ic t w';
+  column-gap: 8px;
+  padding-block: 2px;
+}
+.lr-one .lr-ic {
+  width: 22px;
+  height: 22px;
+}
+.lr-t {
+  grid-area: t;
+  min-width: 0;
+  font-size: var(--fs-13);
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* taken today: approved with a tick, sent back with the return arrow; both muted, neither counted */
+.lr-one.taken .lr-t {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.lr-one.done .lr-ic {
+  color: var(--low-hi);
+  background: rgb(var(--low-c) / 0.12);
+}
+.lr-one.back .lr-ic {
+  color: var(--text-3);
+  background: rgb(var(--tint) / 0.06);
+}
+.lr-one.back :is(.lr-t, .lr-when) {
+  color: var(--text-3);
+}
+.lr-main {
+  display: contents;
+}
+.lr-main b {
+  grid-area: t;
+  min-width: 0;
+  font-size: var(--fs-13);
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lr-main > span {
+  grid-area: s;
+  min-width: 0;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the reference stays whole; the words before it give way */
+.lr-main > .lr-sub {
+  display: flex;
+  gap: 4px;
+}
+.lr-sub > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lr-sub > bdi {
+  flex: none;
+}
+.lr-when {
+  grid-area: w;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.lr-when.bad {
+  color: var(--crit-hi);
+}
+
+/* ── this week against last ── */
+.low-week li > button,
+.low-week .lw-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(52px, auto) minmax(52px, auto);
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 3px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+}
+.low-week .lw-head {
+  white-space: nowrap;
+  padding-block: 0 2px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.low-week :is(button, .lw-head) > :nth-child(n + 2) {
+  text-align: end;
+}
+.low-week button > span:first-child {
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.low-week b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.low-week button > span:last-child {
+  color: var(--text-3);
+}
+
+/* ── ranked bars: one colour for every ranked bar; the row is the way in ── */
+.low-bars button {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) 46px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+}
+.low-bars button > span:first-child {
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lb-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--tint) / 0.06);
+}
+.lb-track i {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 3px;
+  background: var(--n-2);
+  transition: background 0.15s;
+}
+.low-bars button:is(:hover, :focus-visible) .lb-track i {
+  background: var(--text-2);
+}
+.low-bars b {
+  font-weight: 600;
+  text-align: end;
+}
+
+@media (max-width: 1720px) {
+  .ml-line {
+    display: none !important;
+  }
+}
+@media (max-width: 1380px) {
+  .oversight {
+    --ov-l: 300px;
+    --ov-r: 332px;
+  }
+  .kpi {
+    padding-inline: 14px;
+  }
+  .ov-kpis .stat-label {
+    gap: 5px;
+    font-size: var(--fs-12);
+  }
+  /* figures keep their context on a laptop: the note wraps instead of being cut */
+  .ov-kpis .stat-note {
+    white-space: normal;
+  }
+}
+
+/* ── governorate zoom ── */
+.q-none,
+.gq-none {
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.q-none {
+  padding: 4px 18px 10px;
+}
+.tip-hint,
+.tip-note {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-12);
+  color: var(--gold-hi);
+}
+/* a remark that leads nowhere stays grey */
+.tip-note {
+  color: var(--text-3);
+}
+.br-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin: -4px 0 10px -6px;
+  padding: 0 9px 0 7px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--gold-hi);
+}
+[dir='rtl'] .br-back {
+  margin: -4px -6px 10px 0;
+  padding: 0 7px 0 9px;
+}
+.br-back:hover {
+  background: rgb(var(--gold-c) / 0.12);
+}
+.gov-ico {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.14);
+  border: 1px solid rgb(var(--gold-c) / 0.28);
+}
+.ov-gov h2 {
+  font-size: var(--fs-30);
+}
+.gov-alt {
+  margin-inline-start: 6px;
+  font-size: var(--fs-16);
+  font-weight: 450;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.gov-share {
+  margin-top: 12px;
+  padding: 13px 14px 12px;
+  border-radius: var(--r-md);
+  background: rgb(var(--tint) / 0.045);
+}
+.gs-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gs-top b {
+  font-size: var(--fs-30);
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--gold-hi);
+}
+.gs-bar {
+  position: relative;
+  height: 8px;
+  margin-top: 12px;
+  border-radius: 4px;
+  background: rgb(var(--tint) / 0.1);
+}
+/* the bar is pointed at for its figures, not clicked */
+.gs-bar:focus-visible {
+  outline-offset: 5px;
+}
+.gs-bar i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 4px;
+  background: var(--gold);
+}
+.gs-bar em,
+.gs-note em {
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--text);
+}
+.gs-bar em {
+  position: absolute;
+  top: -4px;
+  box-shadow: 0 0 0 2px rgb(var(--pane));
+}
+.gs-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.gs-note em {
+  height: 11px;
+}
+/* three figures side by side: each label on one line, each sum over its unit, so nothing runs into its neighbour */
+.gov-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.gov-figs > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: var(--r-md);
+  background: rgb(var(--tint) / 0.045);
+}
+.gov-figs dt {
+  font-size: var(--fs-12);
+  line-height: 1.3;
+  color: var(--text-3);
+}
+.gov-figs dd {
+  display: flex;
+  flex-direction: column;
+  margin-top: 3px;
+  min-width: 0;
+}
+.gov-figs dd b {
+  font-size: var(--fs-18);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.gov-figs dd small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gov-q {
+  margin-top: 14px;
+}
+.gov-q ul {
+  margin-top: 6px;
+}
+.gov-q li + li {
+  border-top: 1px solid var(--line-soft);
+}
+.gov-q li button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 6px;
+  border-radius: var(--r-sm);
+  text-align: start;
+}
+.gov-q li button:hover {
+  background: rgb(var(--tint) / 0.05);
+}
+.gq-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.gq-t b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.gq-t span {
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.gq-none {
+  margin-top: 6px;
+}
+
+/* a tablet on its side: the five figures go to two rows, and nothing in them is cut */
+@media (max-width: 1180px) {
+  .ov-kpis {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .ov-kpis > * {
+    grid-column: span 2;
+  }
+  .ov-kpis > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .ov-kpis .stat-row {
+    flex-wrap: wrap;
+  }
+  .oversight {
+    --ov-l: 290px;
+    --ov-r: 300px;
+  }
+  .ov-low {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── one screen ──
+   From a laptop up the page is the window: the stage takes what the figures and the lower row leave, and every list
+   scrolls inside its own panel, with the shared fade at its lower edge while there is more below. */
+@media (min-width: 1181px) and (min-height: 600px) {
+  .app.is-fit .oversight {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .app.is-fit .ov-stage {
+    height: auto;
+    min-height: 0;
+  }
+  .app.is-fit .ov-low {
+    flex: none;
+    height: clamp(150px, 21vh, 204px);
+  }
+  /* the pane clips its lists, but not the scope tag on its upper edge */
+  .app.is-fit .low-cell {
+    min-height: 0;
+    overflow: clip;
+    overflow-clip-margin: 10px;
+  }
+  .app.is-fit .low-cell > :is(ul, .brk-body) {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    margin-inline: -8px;
+    padding-inline: 0;
+  }
+  .app.is-fit .low-cell > .brk-body > ul {
+    margin-inline: 0;
+  }
+  .app.is-fit .low-cell > .brk-body > .low-stage {
+    margin-inline: 8px;
+  }
+  .app.is-fit .low-cell > .brk-body > .low-stages {
+    margin-inline: 0;
+  }
+  /* the summary of the selected tender always shows at least three lines */
+  .app.is-fit .ov-brief .br-scroll {
+    min-height: 92px;
+  }
+}
+/* a short window: the brief and the figures give up their least needed lines first */
+@media (min-width: 1181px) and (min-height: 600px) and (max-height: 860px) {
+  .app.is-fit .ov-brief {
+    padding: 12px 18px 10px;
+  }
+  .app.is-fit .ov-brief h2 {
+    margin-top: 8px;
+  }
+  /* the severity keeps its chip beside the ring, so it is never carried by colour alone; the dollar figure gives way
+     so that the value and the severity share a line */
+  .app.is-fit .br-figs > .chip {
+    height: 22px;
+  }
+  .app.is-fit .br-value .muted {
+    display: none;
+  }
+  .app.is-fit .ov-brief .btn {
+    height: 34px;
+  }
+  .app.is-fit .ov-brief .lead-note {
+    line-height: 1.4;
+  }
+  .app.is-fit .ov-brief:not(.ov-gov) h2 {
+    font-size: var(--fs-21);
+  }
+  [dir='rtl'] .app.is-fit .ov-brief:not(.ov-gov) h2 {
+    font-size: var(--fs-18);
+  }
+  .app.is-fit .ov-gov h2 {
+    font-size: var(--fs-24);
+  }
+  /* zoomed to a governorate on a laptop, its value and flagged figures are in the tiles above, which follow the scope:
+     the pane gives its own copies up so that the most frequent indicator and the queue come into view */
+  .app.is-fit .ov-gov .gov-figs {
+    display: none;
+  }
+  .app.is-fit .gov-share {
+    margin-top: 10px;
+    padding: 10px 12px;
+  }
+  .app.is-fit .gs-top b {
+    font-size: var(--fs-24);
+  }
+  .app.is-fit .gs-bar {
+    margin-top: 10px;
+  }
+  .app.is-fit .gs-note {
+    margin-top: 8px;
+  }
+  .app.is-fit .br-score {
+    gap: 6px 12px;
+    margin-top: 8px;
+    padding: 8px 12px;
+  }
+  .app.is-fit .br-figs {
+    gap: 5px 6px;
+  }
+  .app.is-fit .br-value .stat-val {
+    font-size: var(--fs-21);
+  }
+  .app.is-fit .br-why {
+    margin-top: 10px;
+  }
+  .app.is-fit .ov-brief .lead-note {
+    margin-top: 6px;
+  }
+  .app.is-fit .br-actions {
+    padding-top: 8px;
+  }
+}
+@media (min-width: 1181px) and (min-height: 600px) and (max-height: 800px) {
+  /* the lower row keeps room for three decisions, three weekly figures and two whole alerts; the map row gives it up */
+  .app.is-fit .ov-low {
+    height: 180px;
+  }
+  .app.is-fit .ov-brief:not(.ov-gov) h2,
+  [dir='rtl'] .app.is-fit .ov-brief:not(.ov-gov) h2 {
+    font-size: var(--fs-18);
+  }
+  .app.is-fit .br-why {
+    margin-top: 8px;
+  }
+  .app.is-fit .br-why p {
+    margin-top: 5px;
+    font-size: var(--fs-13);
+  }
+  [dir='rtl'] .app.is-fit .ov-brief:not(.ov-gov) h2 {
+    font-size: var(--fs-16);
+  }
+  .app.is-fit .br-score {
+    padding-block: 6px;
+  }
+  /* the ministry and the reference share one line */
+  .app.is-fit .ov-brief:not(.ov-gov) .br-who {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .app.is-fit .ov-brief:not(.ov-gov) .br-who b {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .app.is-fit .ov-brief:not(.ov-gov) .br-who > span {
+    flex: none;
+  }
+  .app.is-fit .ov-brief .br-place {
+    display: none;
+  }
+  .app.is-fit .ov-brief .br-n {
+    width: 24px;
+    height: 24px;
+  }
+  .app.is-fit .ov-brief h2 {
+    margin-top: 6px;
+  }
+  .app.is-fit .br-score {
+    margin-top: 6px;
+  }
+  .app.is-fit .br-actions {
+    padding-top: 6px;
+  }
+  .app.is-fit .ov-brief .lead-note {
+    margin-top: 4px;
+  }
+  .app.is-fit .kpi {
+    padding-block: 9px 8px;
+  }
+}
+@media (min-width: 1181px) and (min-height: 600px) and (max-height: 720px) {
+  .app.is-fit .ov-low {
+    height: 166px;
+  }
+  .app.is-fit .ov-kpis .stat-note {
+    display: none;
+  }
+  /* the value and the ring are in the queue row and on the map label; the severity and the stage stay, on one line,
+     and the summary keeps its three lines */
+  .app.is-fit .ov-brief .br-score {
+    display: block;
+    margin-top: 6px;
+    padding: 0;
+    background: none;
+  }
+  .app.is-fit .ov-brief .br-score > :not(.br-figs),
+  .app.is-fit .ov-brief .br-value {
+    display: none;
+  }
+}

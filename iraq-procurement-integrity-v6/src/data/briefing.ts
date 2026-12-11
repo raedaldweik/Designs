@@ -1,0 +1,75 @@
+import { L } from '../lib/i18n';
+import type { Place } from './tour';
+import { HERO_ID } from './tenders';
+
+/**
+ * The morning briefing. Four agents check what came in overnight and draft one line each worth reading,
+ * each with its sources and a way in. A person reads it, takes out what should not go, and approves it;
+ * nothing is sent before that. Synthetic.
+ */
+export type AgentId = 'spending' | 'imagery' | 'tenders' | 'registry';
+
+export const AGENTS: { id: AgentId; name: string; did: string; ran: string }[] = [
+  { id: 'spending', name: L('Spending agent', 'وكيل الإنفاق'), did: L('Checked 96,400 budget lines and 1,840 new payments', 'فحص 96,400 سطر موازنة و1,840 دفعة جديدة'), ran: '05:10–05:42' },
+  { id: 'imagery', name: L('Imagery agent', 'وكيل الصور'), did: L('Read 412 new scenes over 388 project sites', 'قرأ 412 صورة جديدة لـ 388 موقع مشروع'), ran: '05:00–06:21' },
+  { id: 'tenders', name: L('Tender agent', 'وكيل المناقصات'), did: L('Checked 37 new awards against 2.1 million price lines', 'فحص 37 إحالة جديدة مقابل 2.1 مليون فقرة سعرية'), ran: '05:15–06:02' },
+  { id: 'registry', name: L('Registry agent', 'وكيل السجلات'), did: L('Matched 1,120 new company registrations', 'طابق 1,120 تسجيلاً جديداً للشركات'), ran: '05:05–06:30' },
+];
+
+export type BriefItem = { id: string; agent: AgentId; text: string; sources: string[]; to: Place; open: string };
+
+/** the source names are SOURCES ids in spend.ts */
+export const BRIEF_ITEMS: BriefItem[] = [
+  {
+    id: 'forecast',
+    agent: 'spending',
+    text: L(
+      'Year-end forecast revised to 68% of the budget, from 70% last week. Education and Construction and Housing slowed in November.',
+      'تعديل تقدير نهاية السنة إلى 68% من الموازنة بعد 70% الأسبوع الماضي، إذ تباطأ الصرف في وزارتي التربية والإعمار والإسكان خلال تشرين الثاني.',
+    ),
+    sources: ['budget', 'payments'],
+    to: { tab: 'spending', id: 'forecast' },
+    open: L('Forecast', 'التقدير'),
+  },
+  {
+    id: 'stalled',
+    agent: 'imagery',
+    text: L(
+      '3 projects stopped this week. The Al-Gharraf pumping station in Dhi Qar has shown no change on site since 3 September.',
+      'توقفت 3 مشاريع هذا الأسبوع، منها محطة ضخ الغرّاف في ذي قار التي لم يظهر في موقعها أي تغيّر منذ 3 أيلول.',
+    ),
+    sources: ['imagery', 'plan'],
+    to: { tab: 'projects', id: 'PRJ-DQ-0217' },
+    open: L('Project', 'المشروع'),
+  },
+  {
+    id: 'wasit',
+    agent: 'imagery',
+    text: L(
+      'Sprinkler irrigation in Wasit is 70% paid, and 31% of the works can be seen in imagery. A site visit is suggested before the next payment.',
+      'صُرف 70% من مشروع الري بالرش في واسط، ويظهر في الصور 31% من الأعمال. يُقترح إجراء زيارة ميدانية قبل الدفعة التالية.',
+    ),
+    sources: ['imagery', 'payments', 'docs'],
+    to: { tab: 'projects', id: 'PRJ-WA-0418' },
+    open: L('Imagery', 'الصور'),
+  },
+  {
+    id: 'prices',
+    agent: 'tenders',
+    text: L(
+      'Basra North substations: the recommended price is 31% above 12 comparable substations. For review before signature on 14 Dec.',
+      'محطات شمال البصرة الثانوية: السعر الموصى به أعلى بنسبة 31% من 12 محطة مماثلة، للمراجعة قبل التوقيع في 14 كانون الأول.',
+    ),
+    sources: ['tenders', 'prices'],
+    to: { tab: 'tender', id: HERO_ID, sub: 'bids' },
+    open: L('Prices', 'الأسعار'),
+  },
+  {
+    id: 'matching',
+    agent: 'registry',
+    text: L('1,120 new company registrations matched to existing companies. 14 need a person to confirm.', 'طوبق 1,120 تسجيلاً جديداً مع شركات قائمة، و14 منها بحاجة إلى تأكيد موظف.'),
+    sources: ['registry'],
+    to: { tab: 'data', id: 'matching' },
+    open: L('Matches', 'المطابقات'),
+  },
+];
