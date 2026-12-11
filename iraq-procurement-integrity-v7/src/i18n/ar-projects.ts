@@ -25,7 +25,6 @@ export const DICT_PROJECTS: Record<string, string> = {
 
   // one project
   'Seen built in imagery': 'المنجز الظاهر في الصور',
-  'Seen built': 'المنجز الظاهر',
   'Contract time elapsed': 'المدة المنقضية من العقد',
   'Time elapsed': 'المدة المنقضية',
   'Other projects': 'مشاريع أخرى',

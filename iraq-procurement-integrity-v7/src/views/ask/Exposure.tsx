@@ -249,8 +249,8 @@ function RankTable({ hot, onHot, point, filter, onReview }: { hot: string | null
               <th scope="col" className="ask-rank-tk">
                 <span className="vh">{tr('Paid and seen built')}</span>
                 <span className="ask-scale" aria-hidden="true">
-                  {[0, lo, hi, 1].map((t) => (
-                    <i key={t} className={t === lo ? 'g lo' : t === hi ? 'g hi' : ''} style={{ insetInlineStart: `${t * 100}%` }}>
+                  {[lo, hi].map((t) => (
+                    <i key={t} className={t === lo ? 'g lo' : 'g hi'} style={{ insetInlineStart: `${t * 100}%` }}>
                       {pct(t)}
                     </i>
                   ))}
@@ -328,12 +328,9 @@ function RankTable({ hot, onHot, point, filter, onReview }: { hot: string | null
                       />
                       <i className="dot built" style={{ insetInlineStart: `${r.built * 100}%` }} />
                       <i className="dot paid" style={{ insetInlineStart: `${r.paid * 100}%` }} />
-                      <b className="lb built num" style={{ insetInlineEnd: `${(1 - r.built) * 100}%` }}>
-                        {pct(r.built)}
-                      </b>
-                      <b className="lb paid num" style={{ insetInlineStart: `${r.paid * 100}%` }}>
-                        {pct(r.paid)}
-                      </b>
+                      {/* the shares are in the mark's name; the labels only show them, drawn from data-v */}
+                      <b className="lb built num" data-v={pct(r.built)} style={{ insetInlineEnd: `${(1 - r.built) * 100}%` }} />
+                      <b className="lb paid num" data-v={pct(r.paid)} style={{ insetInlineStart: `${r.paid * 100}%` }} />
                     </span>
                   </td>
                   <td className="ask-n num ask-pts">{r.pts}</td>

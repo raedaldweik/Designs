@@ -171,8 +171,8 @@
   flex: 1;
 }
 .ask-q2 .chip.sim {
-  flex: 0 1 auto;
-  min-width: 0;
+  /* the disclosure keeps its full width; "Read as" is the part that gives way, with an ellipsis */
+  flex: none;
   white-space: nowrap;
 }
 .ask-status {
@@ -332,6 +332,13 @@
     'strip strip act'
     'main table side';
 }
+/* a table too wide to sit beside the chart shares the chart's panel */
+.ask-ws.is-std.is-solo {
+  grid-template-columns: minmax(0, 2.72fr) minmax(0, 0.78fr);
+  grid-template-areas:
+    'strip act'
+    'main side';
+}
 /*
  * The map and the ranked table, as one pair, beside the next step, the gap by ministry and the sources; the table is
  * the panel the answer is about. The column beside the pair is at least as wide as the tour's card, so the tour can
@@ -348,7 +355,7 @@
 .ask-pair {
   grid-area: pair;
   display: grid;
-  grid-template-columns: minmax(0, 0.76fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 2fr);
   grid-template-rows: minmax(0, 1fr);
   gap: inherit;
   min-height: 0;
@@ -609,6 +616,7 @@
 }
 
 /* the figures behind the chart */
+.ask-main .ak-table,
 .ask-tbl .ak-table {
   flex: 1 1 0;
   margin: 0 6px 8px;
@@ -760,18 +768,18 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 10px;
-  padding: 6px 4px 0;
+  gap: 4px 9px;
+  padding: 6px 0 0;
   font-size: var(--fs-12);
   color: var(--text-3);
 }
 .ask-map-k {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 .ask-map-k i {
-  width: 12px;
+  width: 10px;
   height: 10px;
   border-radius: 2px;
   background: var(--map-gold);
@@ -832,7 +840,7 @@
   vertical-align: bottom;
 }
 .ask-rank .ask-rk {
-  width: 30px;
+  width: 28px;
   padding-inline: 8px 0;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
@@ -842,18 +850,18 @@
 }
 .ask-rank col,
 .ask-rank th:nth-child(2) {
-  width: 38%;
+  width: 37%;
 }
 .ask-rank .ask-rank-tk {
-  width: 28%;
+  width: 25%;
 }
 .ask-rank .ask-n {
-  width: 58px;
+  width: 60px;
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
 .ask-rank thead th:last-child {
-  width: 15%;
+  width: 18%;
 }
 .ask-rank tbody tr {
   height: 40px;
@@ -924,6 +932,9 @@ button.ask-proj-t:hover {
 .ask-rank tbody tr.is-lead :is(th, td) {
   border-bottom: 0;
 }
+.ask-rank tbody tr.ask-rank-next {
+  height: auto;
+}
 .ask-rank-next td {
   padding-top: 0;
   background: linear-gradient(90deg, rgb(var(--gold-c) / 0.1), rgb(var(--gold-c) / 0.03));
@@ -942,8 +953,8 @@ button.ask-proj-t:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  padding-bottom: 4px;
+  gap: 4px 14px;
+  padding-bottom: 2px;
 }
 .ask-wait {
   display: inline-flex;
@@ -965,7 +976,7 @@ button.ask-proj-t:hover {
   color: var(--text);
 }
 .ask-next-in .btn {
-  height: 28px;
+  height: 26px;
   padding: 0 11px;
   font-size: var(--fs-12);
 }
@@ -1084,6 +1095,9 @@ button.ask-proj-t:hover {
   font-size: var(--fs-12);
   font-weight: 550;
   line-height: 1;
+}
+.ask-track .lb::after {
+  content: attr(data-v);
 }
 .ask-track .lb.built {
   margin-inline-end: 9px;
@@ -1261,6 +1275,7 @@ tr.on .ask-track .dot,
 }
 /* a sketch of what an answer assembles into */
 .ask-sketch {
+  container-type: size;
   flex: 1 1 0;
   min-height: 0;
   max-height: 150px;
@@ -1270,6 +1285,12 @@ tr.on .ask-track .dot,
   gap: 5px;
   margin-top: 6px;
   opacity: 0.7;
+}
+/* too little height to read as a workspace: the sketch keeps its place and draws nothing */
+@container (max-height: 64px) {
+  .ask-sketch i {
+    display: none;
+  }
 }
 .ask-sketch i {
   border-radius: 3px;
@@ -1641,7 +1662,7 @@ tr.on .ask-track .dot,
 .ak-gap-k,
 .ak-gap li {
   display: grid;
-  grid-template-columns: minmax(100px, 1fr) minmax(110px, 1.3fr) 30px 122px;
+  grid-template-columns: minmax(100px, 1fr) minmax(110px, 1.3fr) 30px minmax(122px, 0.42fr);
   align-items: center;
   column-gap: 12px;
 }
@@ -2054,6 +2075,9 @@ tr.on .ask-track .dot,
   }
   .ask-rank tbody tr {
     height: 37px;
+  }
+  .ask-hint {
+    display: none;
   }
 }
 @media (min-width: 1181px) and (max-height: 740px) {

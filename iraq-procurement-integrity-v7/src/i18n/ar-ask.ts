@@ -24,6 +24,8 @@ export const DICT_ASK: Record<string, string> = {
   'Copied to the platform': 'النسخ إلى المنصة',
   'Select to open the data sources': 'اختر لفتح مصادر البيانات',
   'How this was answered': 'كيف أُعدّت الإجابة',
+  'Show the figures as': 'عرض الأرقام بصيغة',
+  Chart: 'رسم بياني',
   'Table': 'جدول',
   'Open in the platform': 'فتح في المنصة',
   'Ask next': 'أسئلة تالية',
@@ -49,7 +51,7 @@ export const DICT_ASK: Record<string, string> = {
 
   // the workspace
   'Each answer assembles a workspace from the same governed data as every page: its figures, a chart or map, a table and the sources used.':
-    'تُبنى كل إجابة في مساحة عمل من البيانات نفسها الخاضعة للحوكمة التي تعتمدها صفحات المنصة كلها: أرقامها، ورسم بياني أو خريطة، وجدول، والمصادر المستخدمة.',
+    'تُبنى كل إجابة في مساحة عمل من البيانات المعتمدة في المنصة كلها: أرقامها، ورسم بياني أو خريطة، وجدول، والمصادر المستخدمة.',
   'Each answer assembles a workspace: the headline figures, a chart or map, a table and the sources it used. It keeps to what your role may see.':
     'تُبنى كل إجابة في مساحة عمل: الأرقام الرئيسية، ورسم بياني أو خريطة، وجدول، والمصادر المستخدمة، وتلتزم بما تسمح به صلاحيتك.',
   'Type in Arabic or English, or start with one of these questions.': 'اكتب بالعربية أو بالإنجليزية، أو ابدأ بأحد هذه الأسئلة.',

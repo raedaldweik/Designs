@@ -101,13 +101,15 @@ export function SourceList({ a }: { a: Answer }) {
                     <span className="tip-act">{tr('Select to open the data sources')}</span>
                   </>
                 ),
-                { label: `${used ?? s.name}, ${recordsOf(s)}. ${tr('Select to open the data sources')}`, onSelect: () => go('data'), place: 'beside' },
+                // named by what it shows, so the name holds the visible text
+                { onSelect: () => go('data'), place: 'beside' },
               )}
             >
-              <I size={14} />
+              <I size={14} aria-hidden="true" />
               <span>
-                <b>{used ?? s.name}</b>
+                <b>{used ?? s.name}</b>{' '}
                 <small className="num">{used ? s.name : recordsOf(s)}</small>
+                <span className="vh">. {tr('Select to open the data sources')}</span>
               </span>
             </button>
           </li>

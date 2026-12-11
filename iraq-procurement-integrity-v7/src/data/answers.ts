@@ -84,7 +84,8 @@ export type Answer = {
   /** the headline figures, in the strip at the top of the answer */
   figures: Figure[];
   chart: { title: string; spec: ChartSpec; legend?: { label: string; color: string; dashed?: boolean; box?: boolean; dot?: boolean }[]; note?: string };
-  table: { head: string[]; rows: string[][]; foot?: string[] };
+  /** `wide`: too many columns to sit beside the chart, so the chart panel switches between the chart and the table */
+  table: { head: string[]; rows: string[][]; foot?: string[]; wide?: boolean };
   /** ids from SOURCES in spend.ts */
   sources: string[];
   /** what an answer used of a source, where it is narrower than the whole source */
@@ -279,6 +280,7 @@ const paidahead: Answer = {
     note: L(`The chart shows the 10 featured projects, which have imagery for every month. A stalled project is counted as stalled even where payments run ahead of the works, so it is not among the ${PROJECT_TOTALS.paidAhead}.`, `يعرض الرسم المشاريع العشرة المختارة التي تتوفر لها صور كل شهر. ويُعدّ المشروع المتلكئ متلكئاً حتى إن سبق الصرفُ الإنجاز، فلا يدخل ضمن الـ${PROJECT_TOTALS.paidAhead}.`),
   },
   table: {
+    wide: true,
     head: [L('Project', 'المشروع'), L('Ministry', 'الوزارة'), L('Paid', 'المصروف'), L('Certified', 'المصادَق عليه'), L('Seen built', 'الإنجاز الظاهر'), L('Gap', 'الفجوة'), L('Status', 'الحالة')],
     rows: byGap.map((p) => [p.title, short(p.ministry), pct0(p.paid), pct0(p.certified), pct0(p.built), L(`${Math.round((p.paid - p.built) * 100)} points`, `${Math.round((p.paid - p.built) * 100)} نقطة`), STATUS_LABEL[p.status]]),
   },
@@ -493,6 +495,7 @@ const cash2027: Answer = {
     ],
   },
   table: {
+    wide: true,
     head: [L('Month', 'الشهر'), L('Scheduled', 'المجدول'), L('Likely', 'المرجّح'), L('Low', 'الأدنى'), L('High', 'الأعلى')],
     rows: H1_AXIS.map((m, i) => [`${m} 2027`, iqd(F.scheduled[i]), iqd(F.likely[i]), iqd(F.low[i]), iqd(F.high[i])]),
     foot: [L('January to June', 'كانون الثاني إلى حزيران'), iqd(cash.scheduled), iqd(cash.likely), iqd(cash.low), iqd(cash.high)],
@@ -807,6 +810,7 @@ const suppliers: Answer = {
     note: L('Shown for review. A link on its own is not a finding. People are shown by their initials.', 'تُعرض للمراجعة، والصلة وحدها ليست مخالفة. ويُشار إلى الأشخاص بالأحرف الأولى من أسمائهم.'),
   },
   table: {
+    wide: true,
     head: [L('Group', 'المجموعة'), L('Where', 'المكان'), L('Companies', 'الشركات'), L('What they share', 'ما يشتركون فيه'), L('Tenders', 'المناقصات'), L('Awarded or recommended', 'المُحال أو الموصى بإحالته')],
     rows: GRAPH_RINGS.map((r, i) => [r.name, r.where, n(r.firms), sharedList(SUPPLIER_GROUPS[i]), n(r.tenders), iqd(r.awarded)]),
     foot: [L(`${GRAPH_RINGS.length} groups`, `${GRAPH_RINGS.length} مجموعات`), '', n(groupFirms), '', n(groupTenders), iqd(GRAPH_RINGS.reduce((a, r) => a + r.awarded, 0))],

@@ -77,8 +77,8 @@ export const TOUR: TourStep[] = [
     cap: L('Questions in plain language', 'أسئلة باللغة اليومية'),
     title: L('One question, a full workspace', 'سؤال واحد ومساحة عمل كاملة'),
     body: L(
-      'Asked in Arabic: which projects are more than 60% paid but less than 40% seen built? The answer arrives as a map, a ranked table and its sources: 41 projects in 11 governorates, with Wasit irrigation first.',
-      'سؤال بالعربية: ما المشاريع التي صُرف منها أكثر من 60% ويظهر من إنجازها أقل من 40%؟ تأتي الإجابة خريطةً وجدولاً مرتباً مع مصادرها: 41 مشروعاً في 11 محافظة، يتصدّرها مشروع الري في واسط.',
+      'Asked in Arabic: which projects are more than 60% paid but less than 40% seen built? The answer arrives as a map and a ranked table, with its figures and sources beside them: 41 projects in 11 governorates, with Wasit irrigation first.',
+      'سؤال بالعربية: ما المشاريع التي صُرف منها أكثر من 60% ويظهر من إنجازها أقل من 40%؟ تأتي الإجابة خريطةً وجدولاً مرتباً، وإلى جانبهما أرقامها ومصادرها: 41 مشروعاً في 11 محافظة، يتصدّرها مشروع الري في واسط.',
     ),
   },
   {
