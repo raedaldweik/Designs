@@ -85,7 +85,7 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     fields: [L('Tender number', 'رقم المناقصة'), L('Method', 'أسلوب التعاقد'), L('Bid opening', 'فتح العطاءات'), L('Bidders', 'مقدّمو العطاءات'), L('Award', 'الإحالة'), L('Budget line', 'باب الصرف')],
     keys: ['tender', 'budget', 'company'],
     sample: [
-      [L('Tender number', 'رقم المناقصة'), 'MOA-2026-C-0418'],
+      [L('Tender number', 'رقم المناقصة'), 'MOA-2026-T-0418'],
       [L('Method', 'أسلوب التعاقد'), L('Open tender, 5 bids', 'مناقصة عامة، 5 عطاءات')],
       [L('Bids opened', 'فتح العطاءات'), L('14 Jan 2026', '14 كانون الثاني 2026')],
       [L('Awarded to', 'أُحيلت إلى'), L('Wadi Al-Saqi Irrigation', 'وادي الساقي للري')],
@@ -136,7 +136,7 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     count: L('88,400 registrations', '88,400 تسجيل'),
     loaded: '06:12',
     quality: 0.989,
-    dupes: 531,
+    dupes: 53,
     fields: [L('Registration number', 'رقم التسجيل'), L('Name in Arabic', 'الاسم بالعربية'), L('Name in English', 'الاسم بالإنجليزية'), L('Directors', 'المدراء المفوّضون'), L('Owners', 'المالكون'), L('Address', 'العنوان')],
     keys: ['company'],
     sample: [
@@ -152,7 +152,7 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     count: L('2,940 entries', '2,940 قيداً'),
     loaded: '06:02',
     quality: 1,
-    dupes: 12,
+    dupes: 1,
     fields: [L('Registration number', 'رقم التسجيل'), L('Listed by', 'جهة الإدراج'), L('Listed on', 'تاريخ الإدراج'), L('Period', 'المدة'), L('Scope', 'النطاق')],
     keys: ['company'],
     sample: [
@@ -187,9 +187,9 @@ export const SOURCE_META: Record<string, SourceMeta> = {
     keys: ['contract'],
     sample: [
       [L('Site', 'الموقع'), L('PRJ-WA-0418, Kut', 'PRJ-WA-0418، الكوت')],
-      [L('Scene', 'الصورة'), L('10 Nov 2026', '10 تشرين الثاني 2026')],
+      [L('Scene', 'الصورة'), L('7 Dec 2026', '7 كانون الأول 2026')],
       [L('Cloud cover', 'الغطاء الغيمي'), '0%'],
-      [L('Pivot units counted', 'المنظومات المحوريّة المحصاة'), '13'],
+      [L('Pivot units seen running', 'المنظومات المحورية الظاهرة عاملة'), '13'],
     ],
   },
   prices: {
