@@ -15,10 +15,22 @@ const TABS: { id: AnalyticsView; label: string; icon: typeof ChartColumn; lede: 
   { id: 'simulation', label: tr('Scenario simulation'), icon: SlidersHorizontal, lede: tr('Projected effect of the case threshold, review capacity and hold policy on workload, review outcomes and value protected.') },
 ];
 
+export type AnalyticsLinks = {
+  onOpenFile: (tid: string) => void;
+  onOpenNetwork: () => void;
+  /** the worklist, optionally narrowed: { min }, { gov }, { stage } or { q } */
+  onOpenTenders: (scope?: Record<string, string>) => void;
+  onOpenBrief: () => void;
+  onOpenCase: (caseId?: string | null, view?: string | null) => void;
+  /** Method > Data sources */
+  onOpenData: () => void;
+  onOpenMethod: () => void;
+};
+
 /** Three analytical views that share one page: how ministries compare, why a figure moved, and what a policy change would do. */
 export function Analytics({
-  view, onView, onOpenFile, onOpenNetwork, onOpenTenders, onOpenBrief,
-}: { view: AnalyticsView; onView: (v: AnalyticsView) => void; onOpenFile: (tid: string) => void; onOpenNetwork: () => void; onOpenTenders: () => void; onOpenBrief: () => void }) {
+  view, onView, onOpenFile, onOpenNetwork, onOpenTenders, onOpenBrief, onOpenCase, onOpenData, onOpenMethod,
+}: { view: AnalyticsView; onView: (v: AnalyticsView) => void } & AnalyticsLinks) {
   const tab = TABS.find((t) => t.id === view) ?? TABS[0];
   return (
     <div className="view analytics">
@@ -31,9 +43,9 @@ export function Analytics({
           </button>
         ))}
       </nav>
-      {tab.id === 'benchmarking' && <Ministries onOpenFile={onOpenFile} onOpenBrief={onOpenBrief} />}
+      {tab.id === 'benchmarking' && <Ministries onOpenFile={onOpenFile} onOpenBrief={onOpenBrief} onOpenCase={onOpenCase} onOpenData={onOpenData} onOpenTenders={onOpenTenders} />}
       {tab.id === 'rootcause' && <RootCause onOpenFile={onOpenFile} onOpenNetwork={onOpenNetwork} onOpenTenders={onOpenTenders} />}
-      {tab.id === 'simulation' && <Simulation />}
+      {tab.id === 'simulation' && <Simulation onOpenMethod={onOpenMethod} />}
     </div>
   );
 }

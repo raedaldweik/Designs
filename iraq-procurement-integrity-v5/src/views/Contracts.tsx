@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Activity, ArrowUpRight, ChevronDown, ChevronUp, CircleCheck, CircleX, Copy, FilePlus2, Flag, Gauge, Hand, Info, Landmark, ReceiptText, Satellite, Search } from 'lucide-react';
-import { Legend, LineChart } from '../components/charts/LineChart';
+import { demoNow } from '../lib/now';
+import { Activity, ArrowDown, ArrowLeft, ArrowUpRight, Check as Tick, ChevronDown, ChevronUp, CircleCheck, CircleX, Copy, FilePlus2, Flag, Gauge, Hand, Info, Landmark, ReceiptText, Satellite, Search, X } from 'lucide-react';
+import type { Query } from '../App';
+import { Legend, LineChart, type Line } from '../components/charts/LineChart';
 import { Drawer } from '../components/Drawer';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, Empty, Metric, Money, PageHead, Panel, Score, Seg } from '../components/ui';
-import { CHECK_SPLIT, CONTRACTS, contractById, FEATURED_PAY, MATCH, PAY, PAY_ROWS, PAY_STATE, type Check, type Contract, type PayRow, type PayState } from '../data/contracts';
+import { CHECK_SPLIT, CONTRACTS, contractById, DUE_IN, FEATURED_PAY, HOLD_REASONS, MATCH, PAY, PAY_FACTS, PAY_ROWS, PAY_STATE, type Check, type Contract, type PayRow, type PayState } from '../data/contracts';
 import { indicatorById, METHOD_LABEL } from '../data/indicators';
 import { ministryById } from '../data/ministries';
 import { SECTION_PHOTO } from '../data/photos';
-import { fmtInt, fmtPct, iqd, iqdBare } from '../lib/format';
+import { fmtPct, iqd, iqdBare, stamp, iqdParts } from '../lib/format';
 import { L, tr } from '../lib/i18n';
+import { OFFICER, useSession, type Hold } from '../lib/session';
 
 export type ContractsView = 'queue' | 'monitor';
 export const CONTRACTS_VIEWS: ContractsView[] = ['queue', 'monitor'];
@@ -22,67 +25,117 @@ const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(
 /**
  * Contracts in delivery. Two views share the page: the payment requests that carry an indicator and
  * have not been released yet, and each contract's payments set against what has been delivered.
+ * The open request and the open contract are part of the address.
  */
 export function Contracts({
-  view, focusId, onView, onOpenFile, onOpenCases,
-}: { view: ContractsView; /** the contract the monitor opens on */ focusId?: string | null; onView: (v: ContractsView) => void; onOpenFile: (tid: string) => void; onOpenCases: () => void }) {
-  const [focus, setFocus] = useState(focusId ?? CONTRACTS[0].id); // the contract open in the monitor
-  const [held, setHeld] = useState<string[]>([]); // payment requests the officer has held in this session
+  view, contractId, requestId, onView, onStay, onOpenFile, onOpenCase,
+}: {
+  view: ContractsView;
+  /** the contract the monitor shows, and the request open beside the queue */
+  contractId: string | null;
+  requestId: string | null;
+  /** go to a view (a step in the history), or change what this view shows (no step) */
+  onView: (v: ContractsView, q?: Query) => void;
+  onStay: (v: ContractsView, q?: Query) => void;
+  onOpenFile: (tid: string) => void;
+  onOpenCase: (caseId?: string | null) => void;
+}) {
+  const { holds } = useSession();
+  const held = Object.keys(holds).length;
+  const [check, setCheck] = useState<Check | 'all'>('all');
+  const maxValue = Math.max(...CHECK_SPLIT.map((c) => c.value));
   const tabs: { id: ContractsView; label: string; icon: typeof Gauge; lede: string }[] = [
     {
       id: 'queue',
       label: tr('Payment queue'),
       icon: ReceiptText,
-      lede: tr('{n} payment requests carry an indicator and have not been released, worth {v}. A request can be held until it is released.', { n: PAY.flagged, v: iqd(PAY.flaggedValue) }),
+      lede: tr('{n} payment requests carry an indicator and have not been released, worth {v}. {m} of them, worth {w}, are due for release within 7 days.', { n: PAY.flagged, v: iqd(PAY.flaggedValue), m: PAY.dueWeek.n, w: iqd(PAY.dueWeek.value) }),
     },
     { id: 'monitor', label: tr('Contract monitor'), icon: Activity, lede: tr('Payments, certified progress and variation orders for contracts in delivery, set against what imagery shows on site.') },
   ];
   const tab = tabs.find((t) => t.id === view) ?? tabs[0];
   return (
     <div className="view contracts">
-      <PageHead photo={SECTION_PHOTO.contracts} icon={ReceiptText} crumb={[tr('Contracts'), tab.label]} title={tr('Contract payments')} lede={tab.lede}>
-        <Metric label={tr('Requests screened in 2026')} value={fmtInt(PAY.screened)} />
-        <Metric label={tr('Not released, with an indicator')} value={PAY.flagged} />
-        <Metric label={tr('Withheld or recovered in 2026')} value={<Money bn={PAY.recovered} />} />
+      <PageHead photo={SECTION_PHOTO.contracts} icon={ReceiptText} crumb={[tr('Contracts'), tab.label]} title={tr('Contracts')} lede={tab.lede}>
+        {/* which check raised it: on the queue each tile filters the list */}
+        {tab.id === 'queue' ? (
+            <div className="ct-checks" role="group" aria-label={tr('Filter by indicator')}>
+              {CHECK_SPLIT.map((c, i) => {
+                const ind = indicatorById(c.id);
+                const I = CHECK_ICON[c.id];
+                const on = check === c.id;
+                return (
+                  <button key={c.id} className={`panel tn-stage ct-check ${i === 0 ? 'is-key' : ''} ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setCheck(on ? 'all' : c.id)}>
+                    <span className="tn-stage-top">
+                      <span className="tn-stage-label">{ind.name}</span>
+                      <span className="ct-check-ic">
+                        <I size={15} strokeWidth={1.9} />
+                      </span>
+                      <span className="tn-stage-on">
+                        <Tick size={12} strokeWidth={2.6} />
+                        {tr('Filtering the list')}
+                      </span>
+                    </span>
+                    <span className="tn-stage-figs">
+                      <b className="num">{c.n}</b>
+                      <span>
+                        {tr('requests')} · {iqd(c.value)}
+                      </span>
+                    </span>
+                    <span className="tn-stage-bar">
+                      <i style={{ width: `${(c.value / maxValue) * 100}%` }} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+        ) : (
+          <>
+            <Metric label={tr('Not released, with an indicator')} value={PAY.flagged} />
+            <Metric label={tr('Due within 7 days')} value={PAY.dueWeek.n} />
+            <Metric label={held ? tr('Held in this session') : tr('Withheld or recovered in 2026')} value={held ? held : <Money bn={PAY.recovered} />} />
+          </>
+        )}
       </PageHead>
       <nav className="an-tabs" aria-label={tr('Contract views')}>
         {tabs.map((t) => (
-          <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => onView(t.id)}>
+          <button key={t.id} aria-current={t.id === tab.id ? 'page' : undefined} onClick={() => onView(t.id, t.id === 'monitor' && contractId ? { c: contractId } : undefined)}>
             <t.icon size={15} strokeWidth={1.9} />
             {t.label}
           </button>
         ))}
       </nav>
-      {tab.id === 'queue' && (
-        <PaymentQueue
-          held={held}
-          onHold={(id) => setHeld((h) => (h.includes(id) ? h : [...h, id]))}
-          onMonitor={(id) => {
-            setFocus(id);
-            onView('monitor');
-          }}
-        />
+      {tab.id === 'queue' && <PaymentQueue check={check} setCheck={setCheck} peek={requestId} onPeek={(id) => onStay('queue', id ? { req: id } : undefined)} onMonitor={(id) => onView('monitor', { c: id })} />}
+      {tab.id === 'monitor' && (
+        <ContractMonitor sel={contractId ?? CONTRACTS[0].id} onSel={(id) => onStay('monitor', { c: id })} onOpenFile={onOpenFile} onOpenCase={onOpenCase} onQueue={() => onView('queue')} onRequest={(id) => onView('queue', { req: id })} />
       )}
-      {tab.id === 'monitor' && <ContractMonitor sel={focus} onSel={setFocus} held={held} onOpenFile={onOpenFile} onOpenCases={onOpenCases} onQueue={() => onView('queue')} />}
     </div>
   );
 }
 
 /* ───────────────────────── Payment queue ───────────────────────── */
 
-function PaymentQueue({ held, onHold, onMonitor }: { held: string[]; onHold: (id: string) => void; onMonitor: (contractId: string) => void }) {
-  const [check, setCheck] = useState<Check | 'all'>('all');
-  const [state, setState] = useState<PayState | 'all'>('all');
+type Status = PayState | 'held' | 'all';
+/** soonest release first; requests already with an officer follow */
+const byRelease = (a: PayRow, b: PayRow) => (DUE_IN[a.id] ?? 99) - (DUE_IN[b.id] ?? 99);
+
+function PaymentQueue({ check, setCheck, peek, onPeek, onMonitor }: { check: Check | 'all'; setCheck: (c: Check | 'all') => void; peek: string | null; onPeek: (id: string | null) => void; onMonitor: (contractId: string) => void }) {
+  const { holds } = useSession();
+  const [state, setState] = useState<Status>('all');
+  const [sort, setSort] = useState<'release' | 'amount'>('release');
   const [q, setQ] = useState('');
-  const [peek, setPeek] = useState<string | null>(null);
+  const setPeek = onPeek;
+  const statusOf = (r: PayRow): Status => (holds[r.id] ? 'held' : r.state);
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return PAY_ROWS.filter((r) => check === 'all' || r.check === check)
-      .filter((r) => state === 'all' || r.state === state)
-      .filter((r) => !needle || `${r.title} ${r.id} ${r.contractId} ${r.supplier} ${r.place} ${ministryById(r.ministry).name}`.toLowerCase().includes(needle));
-  }, [check, state, q]);
-  const maxValue = Math.max(...CHECK_SPLIT.map((c) => c.value));
+      .filter((r) => state === 'all' || statusOf(r) === state)
+      .filter((r) => !needle || `${r.title} ${r.id} ${r.contractId} ${r.supplier} ${r.place} ${ministryById(r.ministry).name}`.toLowerCase().includes(needle))
+      .sort(sort === 'release' ? byRelease : (a, b) => b.amount - a.amount);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [check, state, q, sort, holds]);
+  const nHeld = PAY_ROWS.filter((r) => holds[r.id]).length;
   const filtered = check !== 'all' || state !== 'all' || q.trim() !== '';
   const clear = () => {
     setCheck('all');
@@ -92,34 +145,6 @@ function PaymentQueue({ held, onHold, onMonitor }: { held: string[]; onHold: (id
 
   return (
     <>
-      {/* ── which check raised it: each tile filters the list ── */}
-      <div className="ct-checks" role="group" aria-label={tr('Filter by indicator')}>
-        {CHECK_SPLIT.map((c, i) => {
-          const ind = indicatorById(c.id);
-          const I = CHECK_ICON[c.id];
-          const on = check === c.id;
-          return (
-            <button key={c.id} className={`panel tn-stage ct-check ${i === 0 ? 'is-key' : ''} ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setCheck(on ? 'all' : c.id)}>
-              <span className="tn-stage-top">
-                <span className="tn-stage-label">{ind.name}</span>
-                <span className="ct-check-ic">
-                  <I size={15} strokeWidth={1.9} />
-                </span>
-              </span>
-              <span className="tn-stage-figs">
-                <b className="num">{c.n}</b>
-                <span>
-                  {tr('requests')} · {iqd(c.value)}
-                </span>
-              </span>
-              <span className="tn-stage-bar">
-                <i style={{ width: `${(c.value / maxValue) * 100}%` }} />
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
       <section className="panel tn-list">
         <header className="tn-tools">
           <h2>
@@ -143,9 +168,24 @@ function PaymentQueue({ held, onHold, onMonitor }: { held: string[]; onHold: (id
                 { v: 'all', label: tr('All') },
                 { v: 'await', label: PAY_STATE.await },
                 { v: 'review', label: PAY_STATE.review },
+                {
+                  v: 'held',
+                  label: (
+                    <>
+                      {tr('Held')} <b className="seg-n num">{nHeld}</b>
+                    </>
+                  ),
+                },
               ]}
             />
           </div>
+          {check !== 'all' && (
+            <button className="tn-applied" onClick={() => setCheck('all')} title={tr('Remove this filter')}>
+              <span>{tr('Indicator')}</span>
+              {indicatorById(check).name}
+              <X size={13} strokeWidth={2.4} />
+            </button>
+          )}
           <span className="sp" />
           <AiTag kind="sql" label={tr('Screened before release')} />
         </div>
@@ -157,9 +197,19 @@ function PaymentQueue({ held, onHold, onMonitor }: { held: string[]; onHold: (id
                 <th>{tr('Request')}</th>
                 <th>{tr('Contract')}</th>
                 <th>{tr('Contractor')}</th>
-                <th className="r">{tr('Amount')}</th>
+                <th className="r" aria-sort={sort === 'amount' ? 'descending' : 'none'}>
+                  <button className="th-sort" onClick={() => setSort('amount')} title={tr('Sort by amount')}>
+                    {tr('Amount')}
+                    <ArrowDown size={11} strokeWidth={2.6} />
+                  </button>
+                </th>
                 <th>{tr('Indicator')}</th>
-                <th>{tr('Release')}</th>
+                <th aria-sort={sort === 'release' ? 'ascending' : 'none'}>
+                  <button className="th-sort" onClick={() => setSort('release')} title={tr('Sort by release date')}>
+                    {tr('Release')}
+                    <ArrowDown size={11} strokeWidth={2.6} className="up" />
+                  </button>
+                </th>
                 <th>
                   <span className="vh">{tr('Open')}</span>
                 </th>
@@ -167,7 +217,8 @@ function PaymentQueue({ held, onHold, onMonitor }: { held: string[]; onHold: (id
             </thead>
             <tbody>
               {rows.map((r) => {
-                const isHeld = held.includes(r.id);
+                const h = holds[r.id];
+                const isHeld = !!h;
                 return (
                   <tr key={r.id} className={peek === r.id ? 'on' : ''} onClick={() => setPeek(r.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setPeek(r.id)}>
                     <td className="ct-req">
@@ -196,23 +247,20 @@ function PaymentQueue({ held, onHold, onMonitor }: { held: string[]; onHold: (id
                     </td>
                     <td className="wrap tn-why">
                       <span className="tn-flags">
-                        <span className="chip sev high">{indicatorById(r.check).name}</span>
+                        <span className="chip ind">{indicatorById(r.check).name}</span>
                       </span>
                       <span>{r.why}</span>
                     </td>
                     <td className="wrap tn-do">
                       {isHeld ? (
-                        <b className="award">
+                        <b className="held">
                           <Hand size={12} strokeWidth={2.2} />
-                          {tr('Held by the officer')}
+                          {tr('Held')}
                         </b>
                       ) : (
-                        <b className={r.state === 'await' ? 'award' : 'signed'}>
-                          <Hand size={12} strokeWidth={2.2} />
-                          {r.state === 'await' ? tr('Hold possible') : PAY_STATE.review}
-                        </b>
+                        <b className={r.state === 'await' ? 'award' : 'signed'}>{PAY_STATE[r.state]}</b>
                       )}
-                      <span>{isHeld ? tr('Recorded in the audit trail') : r.due}</span>
+                      <span>{h ? tr('{name} · {t}', { name: OFFICER.name, t: stamp(h.at) }) : r.due}</span>
                     </td>
                     <td className="tn-go">
                       <button
@@ -234,22 +282,27 @@ function PaymentQueue({ held, onHold, onMonitor }: { held: string[]; onHold: (id
           {rows.length === 0 && <Empty icon={Search} title={tr('No payment request matches')} text={tr('Nothing in the sample fits these filters.')} action={tr('Clear filters')} onAction={clear} />}
         </div>
         <footer className="tn-foot">
-          <span>{filtered ? tr('{a} of {b} sample requests shown.', { a: rows.length, b: PAY_ROWS.length }) : tr('Select a row to preview it. The quantity check is built out for the first request; the others open a short summary.')}</span>
+          <span>{filtered ? tr('{a} of {b} sample requests shown.', { a: rows.length, b: PAY_ROWS.length }) : tr('Soonest release first. Select a row to read the request and hold it. The quantity check is built out for the first request.')}</span>
         </footer>
       </section>
 
-      {peek && <PaymentPreview r={PAY_ROWS.find((r) => r.id === peek)!} rows={rows} held={held.includes(peek)} onHold={() => onHold(peek)} onStep={setPeek} onClose={() => setPeek(null)} onMonitor={onMonitor} />}
+      {peek && PAY_ROWS.some((r) => r.id === peek) && <PaymentPreview r={PAY_ROWS.find((r) => r.id === peek)!} rows={rows} onStep={setPeek} onClose={() => setPeek(null)} onMonitor={onMonitor} />}
     </>
   );
 }
 
 /** One payment request, read beside the list: what was claimed, what the checks found, and whether to hold it. */
-function PaymentPreview({
-  r, rows, held, onHold, onStep, onClose, onMonitor,
-}: { r: PayRow; rows: PayRow[]; held: boolean; onHold: () => void; onStep: (id: string) => void; onClose: () => void; onMonitor: (contractId: string) => void }) {
+function PaymentPreview({ r, rows, onStep, onClose, onMonitor }: { r: PayRow; rows: PayRow[]; onStep: (id: string) => void; onClose: () => void; onMonitor: (contractId: string) => void }) {
+  const { holds, hold, release } = useSession();
+  const h: Hold | undefined = holds[r.id];
+  const held = !!h;
+  const [asking, setAsking] = useState(false); // the hold is being confirmed
+  const [note, setNote] = useState('');
   const at = rows.findIndex((x) => x.id === r.id);
   const ind = indicatorById(r.check);
   const c = r.monitor ? contractById(r.monitor) : undefined;
+  const facts = PAY_FACTS[r.id];
+  const reason = HOLD_REASONS[r.check];
   return (
     <Drawer
       label={tr('Payment request')}
@@ -274,17 +327,63 @@ function PaymentPreview({
         )
       }
       foot={
-        <>
-          <button className="btn primary" onClick={onHold} disabled={held || r.state === 'review'}>
-            <Hand size={14} />
-            {held ? tr('Held by the officer') : r.state === 'review' ? PAY_STATE.review : tr('Hold this payment')}
-          </button>
-          {c && (
-            <button className="btn" onClick={() => onMonitor(c.id)}>
-              {tr('Open contract')}
+        asking && !held ? (
+          <div className="pv-hold">
+            <div className="pv-hold-h">
+              <button className="btn ghost sm" onClick={() => setAsking(false)}>
+                <ArrowLeft size={13} className="flip" /> {tr('Back')}
+              </button>
+              <b>{tr('Confirm the hold')}</b>
+            </div>
+            <dl>
+              <div>
+                <dt>{tr('Reason')}</dt>
+                <dd>{reason}</dd>
+              </div>
+              <div>
+                <dt>{tr('Takes effect')}</dt>
+                <dd>{tr('The paying unit is notified. The request is not released until the hold is lifted.')}</dd>
+              </div>
+              <div>
+                <dt>{tr('Hold placed by')}</dt>
+                <dd>
+                  {OFFICER.name}, {OFFICER.role.toLowerCase()}
+                </dd>
+              </div>
+            </dl>
+            <label className="dec-note">
+              <span>{tr('Note for the paying unit')}</span>
+              <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('Optional')} />
+            </label>
+            <button
+              className="btn primary"
+              onClick={() => {
+                hold(r.id, { reason, note: note.trim(), at: demoNow() });
+                setAsking(false);
+              }}
+            >
+              <Hand size={14} /> {tr('Confirm the hold')}
             </button>
-          )}
-        </>
+          </div>
+        ) : (
+          <>
+            {held ? (
+              <button className="btn" onClick={() => release(r.id)} title={tr('Lift the hold. The release is recorded.')}>
+                {tr('Release the hold')}
+              </button>
+            ) : (
+              <button className="btn primary" onClick={() => setAsking(true)} disabled={r.state === 'review'}>
+                <Hand size={14} />
+                {r.state === 'review' ? PAY_STATE.review : tr('Hold this payment')}
+              </button>
+            )}
+            {c && (
+              <button className="btn" onClick={() => onMonitor(c.id)}>
+                {tr('Open contract')}
+              </button>
+            )}
+          </>
+        )
       }
     >
       <div className="pv" key={r.id}>
@@ -316,13 +415,33 @@ function PaymentPreview({
           </div>
         </dl>
 
-        <div className={`pv-can ${held || r.state === 'await' ? 'award' : ''}`}>
+        <div className={`pv-can ${held ? 'held' : r.state === 'await' ? 'award' : ''}`}>
           <Hand size={15} strokeWidth={2.1} />
           <span>
-            <b>{held ? tr('Held by the officer') : r.state === 'await' ? tr('Hold possible') : PAY_STATE.review}</b>
-            <span>{held ? tr('Recorded in the audit trail. The paying unit is notified and the request stays open.') : r.due}</span>
+            <b>{held ? tr('Held') : r.state === 'await' ? tr('Awaiting release · can be held') : PAY_STATE.review}</b>
+            <span>{held ? tr('The paying unit is notified. The request stays open and is not released.') : r.due}</span>
           </span>
         </div>
+        {h && (
+          <dl className="pv-record" aria-label={tr('Hold record')}>
+            <div>
+              <dt>{tr('Hold placed by')}</dt>
+              <dd>
+                {OFFICER.name}, {OFFICER.role.toLowerCase()} · <span className="num">{stamp(h.at)}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>{tr('Reason')}</dt>
+              <dd>{h.reason}</dd>
+            </div>
+            {h.note && (
+              <div>
+                <dt>{tr('Note')}</dt>
+                <dd>{h.note}</dd>
+              </div>
+            )}
+          </dl>
+        )}
 
         <section className="pv-sec">
           <h4>{tr('Indicator raised')}</h4>
@@ -337,6 +456,16 @@ function PaymentPreview({
               <AiTag kind={METHOD_KIND[ind.method]} label={METHOD_LABEL[ind.method]} />
             </li>
           </ul>
+          {facts && (
+            <dl className="pv-record">
+              {facts.map((f) => (
+                <div key={f.k}>
+                  <dt>{f.k}</dt>
+                  <dd>{f.v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </section>
 
         {r.id === FEATURED_PAY && (
@@ -417,6 +546,7 @@ function PaymentPreview({
                 <dd>{c.observed === null ? <span className="na">{tr('Not visible')}</span> : pct(c.observed)}</dd>
               </div>
             </dl>
+            <p className="pv-after">{tr('Paid {a} before this request and {b} with it.', { a: pct(c.paid / c.current), b: pct((c.paid + r.amount) / c.current) })}</p>
           </section>
         )}
 
@@ -433,11 +563,12 @@ function PaymentPreview({
 
 /* ───────────────────────── Contract monitor ───────────────────────── */
 
-const C = { paid: 'var(--s1)', certified: 'var(--s2)', observed: 'var(--s3)', value: 'var(--gold-hi)' };
+/* money in gold, progress in neutral: the gap between the gold line and the grey ones is the finding */
+const C = { paid: 'var(--gold-hi)', certified: 'var(--text-2)', observed: 'var(--n-1)', value: 'var(--gold-hi)' };
 
 function ContractMonitor({
-  sel, onSel, held, onOpenFile, onOpenCases, onQueue,
-}: { sel: string; onSel: (id: string) => void; held: string[]; onOpenFile: (tid: string) => void; onOpenCases: () => void; onQueue: () => void }) {
+  sel, onSel, onOpenFile, onOpenCase, onQueue, onRequest,
+}: { sel: string; onSel: (id: string) => void; onOpenFile: (tid: string) => void; onOpenCase: (caseId?: string | null) => void; onQueue: () => void; onRequest: (id: string) => void }) {
   const c = contractById(sel) ?? CONTRACTS[0];
   return (
     <div className="cd-body ct-body">
@@ -472,21 +603,24 @@ function ContractMonitor({
       </aside>
 
       <div className="cd-file" key={c.id}>
-        <ContractFile c={c} held={held} onOpenFile={onOpenFile} onOpenCases={onOpenCases} onQueue={onQueue} />
+        <ContractFile c={c} onOpenFile={onOpenFile} onOpenCase={onOpenCase} onQueue={onQueue} onRequest={onRequest} />
       </div>
     </div>
   );
 }
 
-function ContractFile({ c, held, onOpenFile, onOpenCases, onQueue }: { c: Contract; held: string[]; onOpenFile: (tid: string) => void; onOpenCases: () => void; onQueue: () => void }) {
+function ContractFile({
+  c, onOpenFile, onOpenCase, onQueue, onRequest,
+}: { c: Contract; onOpenFile: (tid: string) => void; onOpenCase: (caseId?: string | null) => void; onQueue: () => void; onRequest: (id: string) => void }) {
+  const { holds } = useSession();
   const xs = c.points.map((_, i) => i);
   const last = xs.length - 1;
   const ticks = xs.length > 4 ? [0, Math.round(last / 2), last] : xs;
   const growth = c.current / c.original - 1;
-  const lines = [
+  const lines: Line[] = [
     { key: 'paid', label: tr('Paid'), color: C.paid, values: c.paidSeries },
     { key: 'certified', label: tr('Certified'), color: C.certified, values: c.certifiedSeries },
-    ...(c.observedSeries ? [{ key: 'observed', label: tr('In imagery'), color: C.observed, values: c.observedSeries }] : []),
+    ...(c.observedSeries ? [{ key: 'observed', label: tr('In imagery'), color: C.observed, values: c.observedSeries, dashed: true }] : []),
   ];
   // each variation order is named where the value steps up
   let running = c.original;
@@ -494,7 +628,7 @@ function ContractFile({ c, held, onOpenFile, onOpenCases, onQueue }: { c: Contra
     running += v.amount;
     return { ...v, total: running, x: c.points.indexOf(v.at) };
   });
-  const payState = (s: 'paid' | 'await' | 'review') => (s === 'paid' ? tr('Paid') : s === 'await' ? tr('Hold possible') : tr('Under review'));
+  const payState = (s: 'paid' | 'await' | 'review') => (s === 'paid' ? tr('Paid') : PAY_STATE[s]);
 
   return (
     <>
@@ -517,7 +651,7 @@ function ContractFile({ c, held, onOpenFile, onOpenCases, onQueue }: { c: Contra
           <p className="ct-finding">{c.finding}</p>
           <div className="ct-flags">
             {c.flags.map((f) => (
-              <span key={f} className="chip sev high">
+              <span key={f} className="chip ind">
                 {indicatorById(f).name}
               </span>
             ))}
@@ -534,8 +668,8 @@ function ContractFile({ c, held, onOpenFile, onOpenCases, onQueue }: { c: Contra
             </button>
           )}
           {c.caseId && (
-            <button className="btn ghost" onClick={onOpenCases}>
-              {tr('Case')} <span className="mono">{c.caseId}</span>
+            <button className="btn ghost" onClick={() => onOpenCase(c.caseId)}>
+              {tr('Case')} <span className="mono">{c.caseId}</span> <ArrowUpRight size={13} className="flip" />
             </button>
           )}
         </div>
@@ -576,7 +710,7 @@ function ContractFile({ c, held, onOpenFile, onOpenCases, onQueue }: { c: Contra
       <div className="ct-charts">
         <Panel title={tr('Paid against delivered')} sub={tr('cumulative share of the current contract value')}>
           <div className="ct-chart">
-            <Legend items={lines.map((l) => ({ label: l.label, color: l.color }))} />
+            <Legend items={lines.map((l) => ({ label: l.label, color: l.color, dashed: l.dashed }))} />
             <LineChart
               xs={xs}
               lines={lines}
@@ -637,9 +771,13 @@ function ContractFile({ c, held, onOpenFile, onOpenCases, onQueue }: { c: Contra
                       {v.note && <span className="ct-vo-note">{v.note}</span>}
                     </td>
                     <td className="r num">
-                      <b>+{iqdBare(v.amount)}</b>
+                      <b>
+                        <span className="en">+{iqdParts(v.amount).v}</span> {iqdParts(v.amount).unit}
+                      </b>
                     </td>
-                    <td className="r num">{signedPct(v.total / c.original - 1)}</td>
+                    <td className="r num">
+                      <span className="en">{signedPct(v.total / c.original - 1)}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -647,6 +785,7 @@ function ContractFile({ c, held, onOpenFile, onOpenCases, onQueue }: { c: Contra
           ) : (
             <Empty icon={FilePlus2} title={tr('No variation order')} text={tr('The contract value is unchanged since signature.')} />
           )}
+          {c.vos.length > 0 && <p className="ct-vo-rule">{tr('The indicator is raised when variation orders add {p} or more to the value at signature. This contract stands at {q}.', { p: '20%', q: '\u2066' + signedPct(growth) + '\u2069' })}</p>}
         </Panel>
 
         <Panel
@@ -661,15 +800,28 @@ function ContractFile({ c, held, onOpenFile, onOpenCases, onQueue }: { c: Contra
           <ul className="ct-certs">
             {c.certs.map((p) => {
               const id = `PR-${c.id.slice(-4)}-${String(p.n).padStart(2, '0')}`;
-              const isHeld = held.includes(id);
-              return (
-                <li key={p.n}>
+              const isHeld = !!holds[id];
+              const inQueue = PAY_ROWS.some((r) => r.id === id);
+              const row = (
+                <>
                   <span className="mono">{id}</span>
                   <span>{p.at}</span>
                   <b className="num">
                     <Money bn={p.amount} prefix={false} />
                   </b>
-                  <span className={`chip ${p.state === 'paid' ? '' : 'warn'}`}>{isHeld ? tr('Held by the officer') : payState(p.state)}</span>
+                  <span className={`chip ${isHeld ? 'held' : p.state === 'paid' ? '' : 'warn'}`}>{isHeld ? tr('Held') : payState(p.state)}</span>
+                </>
+              );
+              return (
+                <li key={p.n}>
+                  {inQueue ? (
+                    <button onClick={() => onRequest(id)} title={tr('Open the payment request')}>
+                      {row}
+                      <ArrowUpRight size={13} className="flip" />
+                    </button>
+                  ) : (
+                    <div>{row}</div>
+                  )}
                 </li>
               );
             })}

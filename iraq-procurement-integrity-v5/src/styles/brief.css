@@ -26,13 +26,13 @@
 }
 .brief-rail h1 {
   margin-top: 4px;
-  font-size: 34px;
+  font-size: var(--fs-34);
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.1;
 }
 .brief-week {
-  font-size: 15px;
+  font-size: var(--fs-14);
   color: var(--text-2);
 }
 .brief-rail dl {
@@ -47,7 +47,7 @@
   gap: 14px;
   padding: 11px 0;
   border-bottom: 1px solid rgb(var(--tint) / 0.1);
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }
 .brief-rail dt {
   color: var(--text-3);
@@ -70,7 +70,7 @@
 }
 .brief-fine {
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   line-height: 1.5;
   color: var(--text-3);
 }
@@ -154,10 +154,24 @@
   font-weight: 650;
   color: var(--ink);
 }
-.sh-demo {
+/* who may read it and when it was drawn, on the line under the letterhead */
+.sh-class {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1px 14px;
   margin-top: 5px;
   padding-top: 5px;
   border-top: 1px solid var(--ink);
+  font-size: 7.8pt;
+  color: var(--ink-2);
+}
+.sh-class b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.sh-demo {
+  margin-top: 3px;
   font-size: 7.8pt;
   color: var(--gold-ink);
 }
@@ -172,8 +186,8 @@
 }
 
 .sh-title {
-  margin: 16px 0 12px;
-  font-size: 17pt;
+  margin: 13px 0 10px;
+  font-size: 15pt;
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -189,7 +203,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 9px 11px 10px;
+  padding: 7px 11px 8px;
 }
 .sh-figs > div + div {
   border-inline-start: 1px solid var(--rule);
@@ -212,7 +226,7 @@
 }
 
 .sheet section {
-  margin-top: 15px;
+  margin-top: 11px;
 }
 .sheet h3 {
   display: flex;
@@ -257,7 +271,7 @@
   white-space: nowrap;
 }
 .sh-table td {
-  padding: 5px 6px;
+  padding: 4px 6px;
   border-bottom: 1px solid var(--rule-2);
   vertical-align: top;
 }
@@ -288,8 +302,77 @@
   font-size: 7.8pt;
   color: var(--ink-3);
 }
+/* decisions: the decision and its basis, then what is asked, what is recommended and who holds the case */
+.sh-dec td:nth-child(2) {
+  width: 41.5%;
+}
+.sh-sub {
+  display: block;
+  font-size: 7.8pt;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+.sh-dec dl {
+  display: grid;
+  gap: 1px;
+}
+.sh-dec dl > div {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 5px;
+}
+[dir='rtl'] .sh-dec dl > div {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+.sh-dec dt {
+  font-size: 7.8pt;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+.sh-dec .c-due {
+  width: 1%;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.sh-dec .c-due small {
+  display: block;
+  font-size: 7.8pt;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+/* a tender takes two lines, its title and its reference; the other cells may use both */
+.sh-open td:first-child {
+  width: 42%;
+}
+.sh-open td:first-child b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+}
+[dir='rtl'] .sh-open td:first-child b {
+  max-width: 352px;
+}
+.sh-open td:nth-child(n + 5) {
+  white-space: nowrap;
+}
 .sh-score {
   font-weight: 700;
+}
+/* an index that rests on partial data keeps its figure and loses its colour */
+.sh-score.part {
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.sh-cov sup {
+  margin-inline-start: 1px;
+  font-size: 7pt;
+  line-height: 0;
+}
+.sh-table tr.is-part .sh-cov {
+  font-weight: 600;
+  color: var(--ink);
 }
 .sh-score.critical {
   color: var(--crit-ink);
@@ -315,7 +398,19 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px 9px;
+  padding: 7px 10px 7px;
+}
+.sh-moves b em {
+  margin-inline-start: 6px;
+  font-size: 8.6pt;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.sh-moves small {
+  margin-top: auto;
+  font-size: 7.8pt;
+  color: var(--ink-3);
 }
 .sh-moves > div + div {
   border-inline-start: 1px solid var(--rule);
@@ -335,16 +430,23 @@
   padding-block: 4.2px;
   vertical-align: middle;
 }
+.sh-min th,
+.sh-min td {
+  padding-inline: 4px;
+}
+.sh-min td:nth-child(2) {
+  white-space: nowrap;
+}
 .sh-bar {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-width: 132px;
+  min-width: 96px;
 }
 .sh-bar i {
   flex: none;
   height: 7px;
-  max-width: 84px;
+  max-width: 54px;
   min-width: 2px;
   border-radius: 1px;
   background: var(--ink-2);
@@ -356,6 +458,10 @@
   margin-top: 6px;
   font-size: 7.8pt;
   color: var(--ink-3);
+  text-wrap: pretty;
+}
+.sh-note b {
+  color: var(--ink);
 }
 
 .sh-list {

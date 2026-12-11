@@ -6,9 +6,10 @@ import port from '../assets/photos/port.webp';
 import substation from '../assets/photos/substation.webp';
 
 /**
- * The pictures behind page heads and records. Every one is an illustration made for this demo:
- * none is a photograph of a real site. Where a picture is shown plainly beside a record it carries
- * an "Illustrative image" caption, and the entrance says the same for all of them.
+ * The pictures behind page heads and records. Five are illustrations made for this demo and show no
+ * real site. `orbit` is rendered from real data: the NASA night-lights image under the real boundary
+ * (tools/render-orbit.cjs). Where a picture is shown plainly beside a record it carries an
+ * "Illustrative image" caption, and the entrance says the same for all of them.
  */
 export type PhotoId = 'campus' | 'civic' | 'highway' | 'orbit' | 'port' | 'substation';
 
@@ -17,7 +18,7 @@ export const PHOTO: Record<PhotoId, { src: string; at: number; /** a map is neve
   campus: { src: campus, at: 76 },
   civic: { src: civic, at: 62 },
   highway: { src: highway, at: 30 },
-  orbit: { src: orbit, at: 42, fixed: true },
+  orbit: { src: orbit, at: 50, fixed: true },
   port: { src: port, at: 45 },
   substation: { src: substation, at: 60 },
 };

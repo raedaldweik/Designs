@@ -13,8 +13,8 @@
   gap: var(--gap);
   flex: none;
   /* the tops of the tiles below stay in sight, so the page reads as continuing */
-  height: calc(100vh - var(--bar) - 10px - 66px);
-  min-height: 660px;
+  height: calc(100vh - var(--bar) - 10px - 58px);
+  min-height: 620px;
 }
 /* the map runs to the edges of the page, up under the bar, and dissolves into the page below the stage */
 .ov-bg {
@@ -63,12 +63,42 @@
 /* ── headline figures ── */
 .ov-kpis {
   display: grid;
-  grid-template-columns: 1.15fr 1.1fr 1.3fr 0.8fr 1fr;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--gap);
 }
+/* a figure is a way in: the tile opens the list it counts */
 .kpi {
+  display: block;
   min-width: 0;
   padding: 16px 20px 15px;
+  transition: border-color 0.2s;
+}
+.kpi:hover {
+  border-color: var(--line-2);
+}
+.oversight .kpi.is-key:hover {
+  border-color: rgb(var(--gold-c) / 0.6);
+}
+.kpi.is-due .stat-label {
+  color: var(--text);
+}
+.delta.ok {
+  color: var(--low-hi);
+  background: rgb(var(--low-c) / 0.14);
+}
+/* with a governorate in focus the tiles still count the country, and say so */
+.kpi-scope {
+  position: absolute;
+  inset-block-end: -9px;
+  inset-inline-start: 16px;
+  height: 18px;
+  padding: 0 8px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-12);
+  line-height: 18px;
+  color: var(--text-2);
+  background: rgb(var(--float));
+  box-shadow: inset 0 0 0 1px var(--line-2);
 }
 .oversight .kpi.is-key {
   border-color: rgb(var(--gold-c) / 0.34);
@@ -107,7 +137,10 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 8px 8px;
+  padding: 0 8px 26px;
+  /* the list runs on below the pane: it fades out instead of cutting a row through its text */
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 44px), transparent);
 }
 .q-list li + li {
   margin-top: 2px;
@@ -133,7 +166,7 @@
   box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.34);
 }
 .q-n {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 .q-main {
@@ -143,7 +176,7 @@
   min-width: 0;
 }
 .q-title {
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   line-height: 1.35;
   display: -webkit-box;
@@ -152,7 +185,7 @@
   overflow: hidden;
 }
 .q-sub {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
   white-space: nowrap;
   overflow: hidden;
@@ -163,7 +196,7 @@
   align-items: baseline;
   gap: 7px;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.4;
   color: var(--text-3);
 }
@@ -176,7 +209,7 @@
 .q-meta .chip {
   height: 18px;
   padding: 0 7px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   flex: none;
 }
 .q-meta em {
@@ -222,7 +255,7 @@
   padding: 0 12px;
   border-radius: var(--r-sm);
   border: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text);
 }
 .gov-pick svg {
@@ -286,7 +319,7 @@
   padding: 0 16px;
   border-radius: var(--r-md);
   border: 1px solid var(--line);
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
   white-space: nowrap;
 }
@@ -294,6 +327,21 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
+}
+.map-legend > span + span {
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid var(--line);
+}
+.ml-k {
+  color: var(--text-3);
+}
+.ml-pins {
+  gap: 12px !important;
+}
+.ml-pins .ml-sev {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 [dir='rtl'] .ml-ramp i {
   transform: scaleX(-1);
@@ -325,7 +373,7 @@
   background: var(--sev-medium);
 }
 .ml-sev.low i {
-  background: var(--sev-low);
+  background: var(--n-3);
 }
 .ml-sev b {
   color: var(--text);
@@ -362,13 +410,13 @@
 }
 .ov-brief h2 {
   margin-top: 14px;
-  font-size: 23px;
+  font-size: var(--fs-24);
   font-weight: 580;
   line-height: 1.16;
   text-wrap: balance;
 }
 [dir='rtl'] .ov-brief h2 {
-  font-size: 21px;
+  font-size: var(--fs-21);
   line-height: 1.45;
 }
 .br-who {
@@ -376,11 +424,11 @@
   flex-direction: column;
   min-width: 0;
   line-height: 1.3;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 .br-who b {
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
@@ -388,7 +436,7 @@
   text-overflow: ellipsis;
 }
 .br-who .mono {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .br-n {
   margin-inline-start: auto;
@@ -397,7 +445,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   color: var(--gold-hi);
   background: rgb(var(--gold-c) / 0.14);
@@ -439,7 +487,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 6px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--gold-hi);
 }
 .br-clock b {
@@ -460,7 +508,7 @@
 }
 .br-why p {
   margin-top: 8px;
-  font-size: 14.5px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   color: var(--text);
   text-wrap: pretty;
@@ -483,16 +531,16 @@
 }
 .br-flags b {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
 }
 .br-flags span {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
 }
 .br-flags li.more {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
   border-bottom: 0;
   padding-bottom: 0;
@@ -512,7 +560,7 @@
 /* ── lower band ── */
 .ov-low {
   display: grid;
-  grid-template-columns: 1fr 1.1fr 0.9fr 1.25fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--gap);
 }
 .low-cell {
@@ -531,7 +579,7 @@
   white-space: nowrap;
 }
 .low-cell :is(h2, h4) {
-  font-size: 13.5px;
+  font-size: var(--fs-16);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -565,22 +613,28 @@
 .low-stages {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-top: 9px;
+  gap: 1px;
+  margin-top: 7px;
 }
-.low-stages li {
+.low-stages {
+  margin-inline: -8px;
+}
+.low-stages button {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto;
   gap: 9px;
   align-items: baseline;
-  font-size: 12px;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
 }
-.low-stages li > i {
+.low-stages button > i {
   width: 8px;
   height: 8px;
   border-radius: 2px;
 }
-.low-stages li > span {
+.low-stages button > span {
   overflow: hidden;
   display: flex;
   align-items: baseline;
@@ -592,7 +646,7 @@
   font-weight: 550;
 }
 .low-stages span > span {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -604,15 +658,18 @@
 .ov-low .barlist {
   row-gap: 7px;
 }
-.low-signals li {
+.low-signals {
+  margin-inline: -8px;
+}
+.low-signals button {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: baseline;
-  font-size: 12px;
-}
-.low-signals li + li {
-  margin-top: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
 }
 .low-signals li span {
   white-space: nowrap;
@@ -635,15 +692,154 @@
   background: var(--sev-medium);
 }
 .low-signals .low i {
-  background: var(--sev-low);
+  background: var(--n-3);
 }
 .low-signals time {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
   white-space: nowrap;
 }
+/* every row in the lower band is a way in */
+:is(.low-rows, .low-week, .low-signals, .low-bars, .low-stages) button {
+  transition: background 0.15s;
+}
+:is(.low-rows, .low-week, .low-signals, .low-bars, .low-stages) button:hover {
+  background: var(--wash);
+}
 
-@media (max-width: 1540px) {
+/* ── waiting for a decision ── */
+.low-rows,
+.low-week,
+.low-bars {
+  margin-inline: -8px;
+}
+.low-rows button {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+}
+.lr-ic {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.14);
+}
+.low-rows .done .lr-ic {
+  color: var(--low-hi);
+  background: rgb(var(--low-c) / 0.14);
+}
+.lr-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+.lr-main b {
+  font-size: var(--fs-13);
+  font-weight: 550;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lr-main > span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.low-rows .done .lr-main b {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.lr-when {
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.lr-when.bad {
+  color: var(--crit-hi);
+}
+
+/* ── this week against last ── */
+.low-week li > button,
+.low-week .lw-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 74px 74px;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+}
+.low-week .lw-head {
+  padding-block: 0 4px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.low-week :is(button, .lw-head) > :nth-child(n + 2) {
+  text-align: end;
+}
+.low-week button > span:first-child {
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.low-week b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.low-week button > span:last-child {
+  color: var(--text-3);
+}
+
+/* ── ranked bars: counts in neutral, money in gold ── */
+.low-bars button {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr) 46px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+}
+.low-bars button > span:first-child {
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lb-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(var(--tint) / 0.06);
+}
+.lb-track i {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 3px;
+  background: var(--n-2);
+}
+.low-bars.gold .lb-track i {
+  background: var(--o3);
+}
+.low-bars b {
+  font-weight: 600;
+  text-align: end;
+}
+
+@media (max-width: 1720px) {
   .ml-line {
     display: none !important;
   }
@@ -652,21 +848,9 @@
   .ov-mid {
     grid-template-columns: 310px minmax(0, 1fr) 320px;
   }
-  .ov-low {
-    grid-template-columns: 1fr 1fr 1fr;
-  }
-  .ov-low .low-cell:last-child {
-    display: none;
-  }
-  .ov-kpis {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
   /* figures keep their context on a laptop: the note wraps instead of being cut */
   .ov-kpis .stat-note {
     white-space: normal;
-  }
-  .ov-stage {
-    min-height: 760px;
   }
 }
 
@@ -678,7 +862,7 @@
   margin: 0 14px 10px;
   padding: 7px 8px 7px 12px;
   border-radius: var(--r-md);
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 550;
   color: var(--gold-hi);
   background: rgb(var(--gold-c) / 0.12);
@@ -698,7 +882,7 @@
   height: 24px;
   padding: 0 8px;
   border-radius: 5px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
 }
 .q-scope button:hover {
@@ -707,7 +891,7 @@
 }
 .q-none,
 .gq-none {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   line-height: 1.5;
   color: var(--text-2);
 }
@@ -718,7 +902,7 @@
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px solid var(--line-soft);
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--gold-hi);
 }
 .br-back {
@@ -730,7 +914,7 @@
   margin: -4px 0 10px -6px;
   padding: 0 9px 0 7px;
   border-radius: var(--r-sm);
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 550;
   color: var(--gold-hi);
 }
@@ -765,11 +949,11 @@
   background: rgb(var(--tint) / 0.08);
 }
 .ov-gov h2 {
-  font-size: 30px;
+  font-size: var(--fs-30);
 }
 .gov-alt {
   margin-inline-start: 6px;
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 450;
   letter-spacing: 0;
   color: var(--text-3);
@@ -787,7 +971,7 @@
   gap: 10px;
 }
 .gs-top b {
-  font-size: 30px;
+  font-size: var(--fs-30);
   font-weight: 560;
   letter-spacing: -0.035em;
   line-height: 1;
@@ -824,7 +1008,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
 }
 .gs-note em {
@@ -842,13 +1026,13 @@
   background: rgb(var(--tint) / 0.045);
 }
 .gov-figs dt {
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.3;
   color: var(--text-3);
 }
 .gov-figs dd {
   margin-top: 4px;
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 600;
   letter-spacing: -0.015em;
   white-space: nowrap;
@@ -882,12 +1066,12 @@
   min-width: 0;
 }
 .gq-t b {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   line-height: 1.35;
 }
 .gq-t span {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
 }
 .gq-none {

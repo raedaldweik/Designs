@@ -2,7 +2,12 @@
  * Two languages, chosen once per page load. Switching reloads the page, so every module,
  * including the sample data, can read the language at import time.
  */
-import { DICT } from '../i18n/ar';
+import { DICT as SHELL } from '../i18n/ar';
+import { DICT_ANALYTICS } from '../i18n/ar-analytics';
+import { DICT_METHOD } from '../i18n/ar-method';
+
+/** one dictionary, kept in a file per area of the product */
+const DICT: Record<string, string> = { ...SHELL, ...DICT_METHOD, ...DICT_ANALYTICS };
 
 export type Lang = 'en' | 'ar';
 

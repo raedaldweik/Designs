@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, type SimulationLinkDatum, type SimulationNodeDatum } from 'd3-force';
 import { ArrowUpRight, Building2, FileText, Info, Landmark, ListChecks, MapPin, MousePointerClick, Phone, User, Waypoints, X } from 'lucide-react';
-import { AiTag, ImplTag, Metric, Money, PageHead, Photo, Score, SimTag, useSize, useTip } from '../components/ui';
-import { EVIDENCE, LINK_LABEL, LINKS, NODES, RINGS, ROTATION, VARIANTS, type GNode, type LinkKind, type NodeKind } from '../data/network';
-import { recordFor } from '../data/records';
-import { fmtCompact, fmtPct, iqdBare } from '../lib/format';
+import { AiTag, Metric, Money, PageHead, Photo, Score, SimTag, useSize, useTip } from '../components/ui';
+import { caseByTender } from '../data/cases';
+import { EVIDENCE, LINK_LABEL, LINKS, NODES, RINGS, ROTATION, VARIANTS, ringTally, ringValues, type GLink, type GNode, type LinkKind, type NodeKind } from '../data/network';
+import { recordFor, type SourceRecord } from '../data/records';
+import { tenderById } from '../data/tenders';
+import { fmtCompact, fmtPct, iqdBare, sevOf } from '../lib/format';
 import { tr } from '../lib/i18n';
 import { SupplierRegister } from './SupplierRegister';
 import { photoForRing, SECTION_PHOTO } from '../data/photos';
@@ -24,13 +26,40 @@ const nameOf = (n: GNode) => (n.kind === 'company' ? (n.short ?? n.label) : n.la
 const subOf = (n: GNode) => (n.kind === 'company' || n.kind === 'person' ? (n.sub ?? '') : n.kind === 'tender' ? (n.sub ?? '').split(' · ')[0] : '');
 const KIND_ICON: Record<NodeKind, typeof User> = { company: Building2, person: User, address: MapPin, phone: Phone, account: Landmark, tender: FileText };
 const KIND_LABEL: Record<NodeKind, string> = { company: tr('Supplier'), person: tr('Person'), address: tr('Address'), phone: tr('Phone'), account: tr('Bank account'), tender: tr('Tender') };
+/** Where a tender stands: a recommendation or an evaluation is named as that, never as an award. */
+const stateOf = (n: GNode) => (n.state === 'recommended' ? tr('Recommended, not signed') : n.state === 'evaluation' ? tr('In evaluation') : tr('Awarded, contract signed'));
+/** The groups, highest score first. */
+const BY_SCORE = [...RINGS].sort((a, b) => b.score - a.score);
+/** One cell of the rotation table: what the supplier did on that tender. */
+const CELL: Record<string, { cls: string; text: string; title: string }> = {
+  W: { cls: 'w', text: tr('Won'), title: tr('Won') },
+  L: { cls: 'l', text: tr('Lost'), title: tr('Bid and lost') },
+  R: { cls: 'r', text: tr('Lowest'), title: tr('Lowest bid, recommended for award; contract not signed') },
+  B: { cls: 'l', text: LINK_LABEL.bid, title: tr('Bid; not recommended') },
+  '—': { cls: 'n', text: '', title: tr('Did not bid') },
+};
+
+/**
+ * The record behind a link. The shared record builder knows two outcomes, won and lost; a recommendation, and a bid
+ * on a tender that is not awarded yet, are neither, so their records are worded here as what they are.
+ */
+function recordOf(l: GLink): SourceRecord {
+  const rec = recordFor(l);
+  const t = NODES.find((n) => n.id === l.t);
+  if (!t || t.kind !== 'tender' || !t.state || (l.kind !== 'rec' && l.kind !== 'bid')) return rec;
+  const outcome = l.kind === 'rec' ? tr('Recommended for award; contract not signed') : t.state === 'recommended' ? tr('Bid; not recommended') : tr('Bid; evaluation under way');
+  // on a tender record the outcome is the third row, and a margin over the lowest bid, where there is one, is the last
+  const rows = rec.rows.map((r, i): [string, string] => (i === 2 ? [r[0], outcome] : i > 2 && r[1].startsWith('+') ? [tr('Above the recommended bid'), r[1]] : r));
+  if (l.kind !== 'rec') return { ...rec, rows };
+  return { ...rec, rows, title: tr('Award recommendation'), source: tr('Evaluation committee report'), ref: rec.ref.replace(/^BO/, 'ER') };
+}
 
 /**
  * One connected group at a time, drawn large enough to read: its suppliers, people, shared details and tenders,
  * with the unconnected bidders on those tenders at the edge for contrast. The force layout is settled, then fitted to the canvas.
  */
-function layout(w: number, h: number, ringId: string): { nodes: Placed[]; links: { a: Placed; b: Placed; kind: LinkKind; i: number }[] } {
-  const u = Math.max(0.84, Math.min(1.16, Math.min(w, h) / 600));
+function layout(w: number, h: number, ringId: string, foot: number): { nodes: Placed[]; links: { a: Placed; b: Placed; kind: LinkKind; i: number }[] } {
+  const u = Math.max(0.78, Math.min(1.16, Math.min(w, h) / 600));
   const members = NODES.filter((n) => n.ring === ringId);
   const has = new Set(members.map((n) => n.id));
   const outside = NODES.filter((n) => !n.ring && LINKS.some((l) => (l.s === n.id && has.has(l.t)) || (l.t === n.id && has.has(l.s))));
@@ -76,8 +105,9 @@ function layout(w: number, h: number, ringId: string): { nodes: Placed[]; links:
       n.y = ty + Math.sin(turn) * 120 * u;
     });
 
-  // fit the settled layout to the room between the controls, without stretching a small group across the whole canvas
-  const box = { l: 76, r: w - 76, t: 96, b: h - 136 };
+  // fit the settled layout to the room between the group tabs and the legend (`foot` is the legend's height),
+  // without stretching a small group across the whole canvas
+  const box = { l: 76, r: w - 76, t: 92, b: h - foot - 96 };
   const xs = nodes.map((n) => n.x ?? 0);
   const ys = nodes.map((n) => n.y ?? 0);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -104,7 +134,7 @@ function layout(w: number, h: number, ringId: string): { nodes: Placed[]; links:
   const placed = new Map<string, Placed>();
   nodes.forEach((n) => {
     const { vx: _vx, vy: _vy, index: _i, hx: _hx, hy: _hy, fx: _fx, fy: _fy, ...rest } = n;
-    placed.set(n.id, { ...(rest as GNode & { r: number }), x: Math.min(box.r + 20, Math.max(box.l - 20, n.x ?? 0)), y: Math.min(h - 98 - n.r, Math.max(58 + n.r, n.y ?? 0)) });
+    placed.set(n.id, { ...(rest as GNode & { r: number }), x: Math.min(box.r + 20, Math.max(box.l - 20, n.x ?? 0)), y: Math.min(h - foot - 60 - n.r, Math.max(58 + n.r, n.y ?? 0)) });
   });
   return {
     nodes: [...placed.values()],
@@ -112,14 +142,24 @@ function layout(w: number, h: number, ringId: string): { nodes: Placed[]; links:
   };
 }
 
-export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onView: (v: SupplierView) => void; onOpenFile: () => void }) {
+export function Networks({
+  view, onView, onOpenFile, onOpenCase,
+}: {
+  view: SupplierView;
+  onView: (v: SupplierView) => void;
+  /** opens a tender file; with no reference, the file of the tender under review */
+  onOpenFile: (tid?: string) => void;
+  onOpenCase: (caseId?: string) => void;
+}) {
   const [ringId, setRingId] = useState('south');
   const [hover, setHover] = useState<string | null>(null);
   const [pin, setPin] = useState<string | null>(null); // a node whose links stay lit
   const [pick, setPick] = useState<number | null>(null); // the link whose source record is open (index into LINKS)
   const [ref, { w, h }] = useSize<HTMLDivElement>();
+  const [legendRef, legend] = useSize<HTMLDivElement>(); // the legend wraps on a narrow canvas, and the graph gives it room
   const tip = useTip();
-  const g = useMemo(() => (w > 200 && h > 200 ? layout(w, h, ringId) : null), [w, h, ringId]);
+  const foot = Math.max(36, Math.round(legend.h) + 18); // its content box, plus padding and border
+  const g = useMemo(() => (w > 200 && h > 200 ? layout(w, h, ringId, foot) : null), [w, h, ringId, foot]);
   const ring = RINGS.find((r) => r.id === ringId)!;
   const openRing = (id: string) => {
     setRingId(id);
@@ -140,13 +180,24 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
   const lit = (n: GNode) => (near ? near.has(n.id) : true);
 
   const picked = pick === null ? null : (g?.links.find((l) => l.i === pick) ?? null);
-  const record = picked ? recordFor(LINKS[picked.i]) : null;
+  const record = picked ? recordOf(LINKS[picked.i]) : null;
+  // the tender of this group that has a file in the sample, and the case opened on it
+  const lead = NODES.find((n) => n.ring === ringId && n.kind === 'tender' && n.tid);
+  const leadCase = lead?.tid ? caseByTender(lead.tid) : undefined;
+  const kinds = new Set(g?.links.map((l) => l.kind));
+  /** A tender that has a file opens it; any other mark keeps its links lit. */
+  const act = (n: GNode) => {
+    if (n.kind === 'tender' && n.tid) {
+      tip.hide();
+      onOpenFile(n.tid);
+    } else setPin(pin === n.id ? null : n.id);
+  };
   // The record opens where it hides least: beside its link if there is room, otherwise in a free corner, joined to the link by a leader.
   const card = (() => {
     if (!picked || !g) return null;
     const mx = (picked.a.x + picked.b.x) / 2;
     const my = (picked.a.y + picked.b.y) / 2;
-    const [cw, ch] = [324, 140 + 37 * recordFor(LINKS[picked.i]).rows.length];
+    const [cw, ch] = [324, 140 + 37 * recordOf(LINKS[picked.i]).rows.length];
     const fit = (x: number, y: number) => ({ left: Math.min(Math.max(12, x), w - cw - 12), top: Math.min(Math.max(62, y), Math.max(62, h - ch - 14)) });
     const spots = [
       ...[mx + 26, mx - 26 - cw].flatMap((x) => [my - ch / 2, my - ch - 16, my + 16].map((y) => fit(x, y))),
@@ -190,8 +241,12 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
         photo={SECTION_PHOTO.networks}
         icon={Waypoints}
         crumb={[tr('Suppliers'), view === 'register' ? tr('Risk register') : tr('Networks')]}
-        title={tr('Supplier networks')}
-        lede={tr('Ownership, address, phone and bank account links between suppliers, resolved across all data sources.')}
+        title={view === 'register' ? tr('Supplier risk register') : tr('Supplier networks')}
+        lede={
+          view === 'register'
+            ? tr('Each supplier with its score, bids, awards, connected group and screening result.')
+            : tr('Ownership, address, phone and bank account links between suppliers, resolved across all data sources.')
+        }
       >
         <Metric label={tr('Suppliers resolved')} value={fmtCompact(63000)} />
         <Metric label={tr('Relationships')} value={fmtCompact(1900000)} />
@@ -211,6 +266,8 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
 
       {view === 'register' && (
         <SupplierRegister
+          onOpenFile={onOpenFile}
+          onOpenCase={onOpenCase}
           onOpenGroup={(id, supplierId) => {
             openRing(id);
             // arriving from a supplier, that supplier's links are the ones lit
@@ -226,7 +283,7 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
             <svg
               width={w}
               height={h}
-              role="img"
+              role="group"
               aria-label={tr('Graph of suppliers, people, shared attributes and tenders')}
               onClick={(e) => {
                 if (e.target !== e.currentTarget) return;
@@ -279,11 +336,18 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
                   const I = KIND_ICON[n.kind];
                   const below = n.kind === 'tender' ? n.r * 0.72 : n.kind === 'person' ? n.r * 1.05 : n.r;
                   const ico = n.r * (n.kind === 'company' ? 0.92 : 0.86);
+                  const file = n.kind === 'tender' ? n.tid : undefined;
+                  const sev = file ? sevOf(tenderById(file)?.score ?? 0) : '';
+                  const hint = file ? tr('Select to open the tender file') : n.kind === 'tender' ? tr('No file for this tender in the sample') : tr('Select to keep its links lit');
                   return (
                     <g
                       key={n.id}
                       transform={`translate(${n.x} ${n.y})`}
-                      className={`nw-node ${n.kind} ${on ? 'on' : ''} ${n.key ? 'key' : ''} ${n.ring ? '' : 'loose'} ${pin === n.id ? 'pinned' : ''}`}
+                      className={`nw-node ${n.kind} ${on ? 'on' : ''} ${n.key ? 'key' : ''} ${n.ring ? '' : 'loose'} ${pin === n.id ? 'pinned' : ''} ${file ? `file ${sev}` : ''} ${n.state ?? ''}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${KIND_LABEL[n.kind]}: ${n.label}${n.sub ? `, ${n.sub}` : ''}${n.kind === 'tender' ? `, ${stateOf(n)}` : ''}. ${hint}`}
+                      aria-pressed={n.kind === 'tender' && n.tid ? undefined : pin === n.id}
                       onMouseEnter={(e) => {
                         setHover(n.id);
                         tip.show(e, (
@@ -291,6 +355,8 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
                             <b>{n.label}</b>
                             {n.sub && <div style={{ color: 'var(--text-2)' }}>{n.sub}</div>}
                             <div className="tip-row"><span>{tr('Type')}</span><span>{KIND_LABEL[n.kind]}</span></div>
+                            {n.kind === 'tender' && <div className="tip-row"><span>{tr('Stage')}</span><span>{stateOf(n)}</span></div>}
+                            <div className="tip-hint">{hint}</div>
                           </>
                         ));
                       }}
@@ -298,7 +364,14 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
                         setHover(null);
                         tip.hide();
                       }}
-                      onClick={() => setPin(pin === n.id ? null : n.id)}
+                      onFocus={() => setHover(n.id)}
+                      onBlur={() => setHover(null)}
+                      onClick={() => act(n)}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Enter' && e.key !== ' ') return;
+                        e.preventDefault();
+                        act(n);
+                      }}
                     >
                       {n.kind === 'company' && <circle r={n.r} />}
                       {n.kind === 'tender' && <rect x={-n.r} y={-n.r * 0.72} width={n.r * 2} height={n.r * 1.44} rx={6} />}
@@ -307,6 +380,7 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
                       <I x={-ico / 2} y={-ico / 2} size={ico} strokeWidth={1.8} className="nw-ico" />
                       <text y={below + 17} className="nw-label">
                         {nameOf(n)}
+                        {file ? ' ↗' : ''}
                       </text>
                       {subOf(n) && (
                         <text y={below + 32} className="nw-sub">
@@ -356,14 +430,14 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
           )}
 
           <div className="nw-chips" role="group" aria-label={tr('Connected groups')}>
-            {RINGS.map((r) => (
+            {BY_SCORE.map((r) => (
               <button key={r.id} aria-pressed={r.id === ringId} onClick={() => openRing(r.id)}>
                 {r.name}
                 <Score value={r.score} size={12} />
               </button>
             ))}
           </div>
-          <div className="nw-legend">
+          <div className="nw-legend" ref={legendRef}>
             <span><i className="k company" />{tr('Supplier')}</span>
             <span><i className="k tender" />{tr('Tender')}</span>
             <span><i className="k person" />{tr('Person')}</span>
@@ -371,15 +445,16 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
             <b />
             <span><i className="l own" />{tr('Owns or directs')}</span>
             <span><i className="l shared" />{tr('Shares')}</span>
-            <span><i className="l won" />{tr('Won')}</span>
-            <span><i className="l bid" />{tr('Bid and lost')}</span>
+            {kinds.has('won') && <span><i className="l won" />{tr('Won')}</span>}
+            {kinds.has('rec') && <span><i className="l rec" />{tr('Recommended')}</span>}
+            <span><i className="l bid" />{LINK_LABEL.bid}</span>
+            {kinds.has('committee') && <span><i className="l committee" />{LINK_LABEL.committee}</span>}
           </div>
           <div className="nw-tags">
             <span className="nw-hint">
-              <MousePointerClick size={13} /> {tr('Select a link to open its source record')}
+              <MousePointerClick size={13} /> {tr('Select a link for its source record, or a tender marked ↗ for its file')}
             </span>
             <AiTag kind="graph" />
-            <ImplTag label={tr('Live layout')} />
           </div>
           {tip.el}
         </div>
@@ -397,14 +472,12 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
               <dd className="num">{ring.firms}</dd>
             </div>
             <div>
-              <dt>{tr('Awards')}</dt>
+              <dt>{tr('Tenders')}</dt>
               <dd className="num">{ring.tenders}</dd>
             </div>
             <div>
-              <dt>{tr('Awarded')}</dt>
-              <dd className="num">
-                <Money bn={ring.awarded} />
-              </dd>
+              <dt>{ring.pending?.kind === 'recommended' ? tr('Awarded or recommended') : tr('Awarded value')}</dt>
+              <dd className="num">{ring.awarded ? <Money bn={ring.awarded} /> : tr('None yet')}</dd>
             </div>
             <div>
               <dt>{tr('Score')}</dt>
@@ -413,6 +486,9 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
               </dd>
             </div>
           </dl>
+          <p className="nw-tally">
+            <b>{ringTally(ring)}</b>: {ringValues(ring)}
+          </p>
 
           {ringId === 'south' ? (
             <div className="nw-d-scroll" tabIndex={0} role="region" aria-label={ring.name}>
@@ -433,27 +509,44 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
                     </tr>
                   </thead>
                   <tbody>
-                    {ROTATION.rows.map((r) => (
-                      <tr key={r.id}>
-                        <td>
-                          <b className="mono">{r.id}</b>
-                          <span>
-                            {r.when} · {iqdBare(r.value)}
-                          </span>
-                        </td>
-                        {r.cells.map((c, i) => (
-                          <td key={i} className="c">
-                            <i className={c === 'W' ? 'w' : c === 'L' ? 'l' : c === '—' ? 'n' : 'x'} title={c === 'W' ? tr('Won') : c === 'L' ? tr('Bid and lost') : c === '—' ? tr('Did not bid') : tr('Not yet registered')}>
-                              {c === 'W' ? tr('Won') : c === 'L' ? tr('Lost') : ''}
-                            </i>
-                          </td>
-                        ))}
-                        <td className="r num"><span className="en">+{r.margin.toFixed(1)}%</span></td>
-                      </tr>
-                    ))}
+                    {ROTATION.rows.map((r) => {
+                      const file = NODES.find((n) => n.ring === 'south' && n.label === r.id)?.tid;
+                      const open = r.cells.includes('R'); // recommended, not yet an award
+                      return (
+                        <Fragment key={r.id}>
+                          {open && (
+                            <tr className="rot-div">
+                              <td colSpan={ROTATION.firms.length + 2}>{tr('Recommended for award, contract not signed')}</td>
+                            </tr>
+                          )}
+                          <tr className={open ? 'is-open' : ''}>
+                            <td>
+                              {file ? (
+                                <button className="rot-file mono" onClick={() => onOpenFile(file)} title={tr('Open tender file')}>
+                                  {r.id} <ArrowUpRight size={11} className="flip" />
+                                </button>
+                              ) : (
+                                <b className="mono">{r.id}</b>
+                              )}
+                              <span>
+                                {r.when} · {iqdBare(r.value)}
+                              </span>
+                            </td>
+                            {r.cells.map((c, i) => (
+                              <td key={i} className="c">
+                                <i className={CELL[c]?.cls ?? 'x'} title={CELL[c]?.title ?? tr('Not yet registered')}>
+                                  {CELL[c]?.text ?? ''}
+                                </i>
+                              </td>
+                            ))}
+                            <td className="r num"><span className="en">+{r.margin.toFixed(1)}%</span></td>
+                          </tr>
+                        </Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
-                <p className="nw-cap">{tr('Losing bids land 4.6% to 5.3% above the winner every time. Zaqurah was registered in June 2026 and won the largest award five months later.')}</p>
+                <p className="nw-cap">{tr('The other bids land 4.6% to 5.3% above the lowest every time. Zaqurah was registered in June 2026 and is recommended for the largest tender five months later.')}</p>
               </section>
 
               <section>
@@ -500,23 +593,54 @@ export function Networks({ view, onView, onOpenFile }: { view: SupplierView; onV
             </div>
           ) : (
             <div className="nw-d-scroll" tabIndex={0} role="region" aria-label={ring.name}>
+              <section>
+                <h3>{tr('Tenders in this group')}</h3>
+                <ul className="nw-tenders">
+                  {NODES.filter((n) => n.ring === ringId && n.kind === 'tender').map((t) => {
+                    const to = LINKS.find((l) => l.t === t.id && (l.kind === 'won' || l.kind === 'rec'));
+                    const who = to ? NODES.find((n) => n.id === to.s) : undefined;
+                    return (
+                      <li key={t.id}>
+                        <span>
+                          <b className="mono">{t.label}</b>
+                          <span>{t.sub}</span>
+                        </span>
+                        <span className={`nw-state ${t.state ?? 'won'}`}>
+                          {who ? (t.state ? tr('Recommended: {s}', { s: who.short ?? who.label }) : tr('Won: {s}', { s: who.short ?? who.label })) : stateOf(t)}
+                        </span>
+                        {t.tid ? (
+                          <button className="nw-file" onClick={() => onOpenFile(t.tid)} aria-label={`${tr('Open tender file')} ${t.label}`} title={tr('Open tender file')}>
+                            <ArrowUpRight size={14} className="flip" />
+                          </button>
+                        ) : (
+                          <span />
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
               <p className="nw-sample">
                 <Info size={14} />
                 <span>
-                  {tr('A short sample ring. The full view, with the rotation table, link evidence and name matching, is built out for the Southern substations ring.')}
+                  {tr('A short sample ring. The full view, with the rotation table, link evidence and name matching, is built out for the Southern substations ring.')}{' '}
+                  <button className="nw-more" onClick={() => openRing('south')}>
+                    {tr('Show Southern substations')}
+                  </button>
                 </span>
               </p>
             </div>
           )}
 
           <div className="nw-d-foot">
-            {ringId === 'south' ? (
-              <button className="btn primary" onClick={onOpenFile}>
-                {tr('Open tender file T-0417')} <ArrowUpRight size={14} className="flip" />
+            {lead && (
+              <button className="btn primary" onClick={() => onOpenFile(lead.tid)}>
+                {tr('Open tender file {t}', { t: lead.label })} <ArrowUpRight size={14} className="flip" />
               </button>
-            ) : (
-              <button className="btn gold" onClick={() => openRing('south')}>
-                {tr('Show Southern substations')}
+            )}
+            {leadCase && (
+              <button className="btn" onClick={() => onOpenCase(leadCase.id)}>
+                {tr('Open the case')}
               </button>
             )}
           </div>

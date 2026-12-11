@@ -1,13 +1,16 @@
-import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, Gavel, Info, ListChecks, PenLine, Radar, Scale, ScanText, ShieldCheck, Undo2, UserCheck, Waypoints, Workflow, Wrench } from 'lucide-react';
-import type { Decisions } from '../App';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUpRight, CalendarClock, Check, ChevronDown, Download, Flag, Gavel, Info, ListChecks, PenLine, Radar, Scale, ScanText, ShieldCheck, Undo2, UserCheck, Waypoints, Workflow, Wrench } from 'lucide-react';
 import { MinistryLogo } from '../components/ministry';
-import { AiTag, Metric, Money, PageHead, Panel, Photo, Score, SevChip, SimTag, useNow, type AiKind } from '../components/ui';
-import { ACTIVE_STAGE, AGENTS, APPROVALS, MEDIAN_DAYS_TO_RESOLVE, OPEN_CASES, PIPELINE_DAYS, REGISTER, RESOLVED_YTD, STAGE_COUNTS, STAGES, STEPS, type Approval } from '../data/cases';
-import { ministryById, TOTALS } from '../data/ministries';
-import { HERO, tenderById } from '../data/tenders';
-import { arCount, baghdadTime, countdown, daysLong, daysShort, iqd, SEV_LABEL, sevOf } from '../lib/format';
+import { AiTag, PageHead, Panel, Photo, Score, SevChip, SimTag, tabKeys, useNow, type AiKind } from '../components/ui';
+import { ACTIVE_STAGE, AGENTS, APPROVALS, CASE_STAGE, MEDIAN_DAYS_TO_RESOLVE, OPEN_CASES, outcomeOf, PIPELINE_DAYS, REGISTER, RESOLVED_YTD, RUN_LEAD_MIN, STAGE_COUNTS, STAGES, stepMinute, STEPS, type Approval } from '../data/cases';
+import { indicatorById } from '../data/indicators';
+import { ministryById } from '../data/ministries';
+import { HERO, nextStep, tenderById } from '../data/tenders';
+import { saveCsv } from '../lib/export';
+import { arCount, baghdadTime, countdown, dayMonth, daysLong, daysShort, iqd, SEV_LABEL, sevOf, stamp } from '../lib/format';
 import { AR, tr } from '../lib/i18n';
+import { DEMO_START } from '../lib/now';
+import { OFFICER, useSession, type Ruling, type Verdict } from '../lib/session';
 import { AgentRun } from './AgentRun';
 import { photoForMinistry, SECTION_PHOTO } from '../data/photos';
 
@@ -16,7 +19,7 @@ const STEP_ICON: Record<string, typeof Workflow> = Object.fromEntries(AGENTS.map
 type Case = (typeof REGISTER)[number];
 
 const pendingLine = (n: number, d: string) =>
-  AR ? `${arCount(n, 'قرار واحد', 'قراران', 'قرارات', 'قراراً')} بانتظار البتّ. أقرب موعد خلال ${d}.` : `${n} ${n === 1 ? 'decision' : 'decisions'} pending. Nearest deadline in ${d}.`;
+  AR ? `${arCount(n, 'قرار واحد', 'قراران', 'قرارات', 'قراراً')} بانتظار الموافقة. أقرب موعد خلال ${d}.` : `${n} ${n === 1 ? 'decision' : 'decisions'} pending. Nearest deadline in ${d}.`;
 const waiting = (n: number) =>
   n === 0 ? tr('All decisions taken') : AR ? `بانتظار ${arCount(n, 'قرار واحد', 'قرارين', 'قرارات', 'قراراً')}` : `Waiting on ${n} ${n === 1 ? 'decision' : 'decisions'}`;
 
@@ -25,13 +28,22 @@ const waiting = (n: number) =>
  * where does every case stand, and what was found on the one I have open.
  */
 export function CaseDesk({
-  decisions, setDecisions, onOpenFile, onOpenNetwork,
-}: { decisions: Decisions; setDecisions: (f: (d: Decisions) => Decisions) => void; onOpenFile: (tenderId: string) => void; onOpenNetwork: () => void }) {
+  caseId, view, onCase, onOpenFile, onOpenNetwork,
+}: {
+  /** the case that is open, and which of its views; both come from the address */
+  caseId: string | null;
+  view: string | null;
+  onCase: (id: string, view?: string | null) => void;
+  onOpenFile: (tenderId: string, tab?: string) => void;
+  onOpenNetwork: () => void;
+}) {
   const now = useNow();
+  const { rulings } = useSession();
   const left = countdown((HERO.deadline - now) / 1000);
-  const pending = APPROVALS.filter((a) => !decisions[a.id]);
-  const [sel, setSel] = useState(REGISTER[0].id);
-  const c = REGISTER.find((x) => x.id === sel)!;
+  const pending = APPROVALS.filter((a) => !rulings[a.id]);
+  const c = REGISTER.find((x) => x.id === caseId) ?? REGISTER[0];
+  const referred = rulings.refer?.verdict === 'approved';
+  const stageOf = (r: Case) => (r.id === HERO.caseId && referred ? CASE_STAGE.referred : r.stage);
   const pipe = [...STAGE_COUNTS.map((s, i) => ({ label: s.stage, n: s.n, note: tr('median {d} in stage', { d: daysShort(PIPELINE_DAYS[i]) }), done: false })), { label: tr('Resolved in 2026'), n: RESOLVED_YTD, note: tr('median {d} from detection', { d: daysShort(MEDIAN_DAYS_TO_RESOLVE) }), done: true }];
   const maxN = Math.max(...pipe.map((s) => s.n));
 
@@ -40,31 +52,24 @@ export function CaseDesk({
       <PageHead
         photo={SECTION_PHOTO.cases}
         icon={Gavel}
-        crumb={[tr('Cases'), tr('Duty officer')]}
+        crumb={[tr('Cases'), <span className="mono">{c.id}</span>]}
         title={tr('Case management')}
         lede={pending.length ? pendingLine(pending.length, daysLong(left.d)) : tr('No decisions pending.')}
       >
-        <Metric label={tr('Open cases')} value={OPEN_CASES} />
-        <Metric label={tr('Median days to resolve')} value={MEDIAN_DAYS_TO_RESOLVE} />
-        <Metric label={tr('Value protected in 2026')} value={<Money bn={TOTALS.protectedValue} />} />
+        {/* ── where every case stands ── */}
+        <ol className="cd-pipe" aria-label={tr('Cases by stage')}>
+          {pipe.map((s) => (
+            <li key={s.label} className={`panel ${s.done ? 'done' : ''}`}>
+              <span className="cd-pipe-top">{s.label}</span>
+              <b className="num">{s.n}</b>
+              <span className="cd-pipe-note">{s.note}</span>
+              <span className="cd-pipe-bar">
+                <i style={{ width: `${(s.n / maxN) * 100}%` }} />
+              </span>
+            </li>
+          ))}
+        </ol>
       </PageHead>
-
-      {/* ── where every case stands ── */}
-      <ol className="cd-pipe">
-        {pipe.map((s, i) => (
-          <li key={s.label} className={`panel ${s.done ? 'done' : ''}`}>
-            <span className="cd-pipe-top">
-              <span>{s.label}</span>
-              {i < pipe.length - 1 && <ArrowRight size={14} className="flip" />}
-            </span>
-            <b className="num">{s.n}</b>
-            <span className="cd-pipe-note">{s.note}</span>
-            <span className="cd-pipe-bar">
-              <i style={{ width: `${(s.n / maxN) * 100}%` }} />
-            </span>
-          </li>
-        ))}
-      </ol>
 
       <div className="cd-body">
         {/* ── the queue ── */}
@@ -78,7 +83,7 @@ export function CaseDesk({
           <ul>
             {REGISTER.map((r) => (
               <li key={r.id}>
-                <button className={r.id === sel ? 'on' : ''} onClick={() => setSel(r.id)}>
+                <button className={r.id === c.id ? 'on' : ''} aria-pressed={r.id === c.id} onClick={() => onCase(r.id)}>
                   <MinistryLogo id={r.ministry} size={30} />
                   <span className="cq-main">
                     <b>{r.title}</b>
@@ -86,7 +91,7 @@ export function CaseDesk({
                       <span className="mono">{r.id}</span> · {r.owner}
                     </span>
                     <span className="cq-tags">
-                      <span className={`chip ${r.referred ? 'blue' : ''}`}>{r.stage}</span>
+                      <span className={`chip ${r.referred || (r.id === HERO.caseId && referred) ? 'blue' : ''}`}>{stageOf(r)}</span>
                       {r.id === HERO.caseId && pending.length > 0 && <span className="chip warn">{tr('{n} to decide', { n: pending.length })}</span>}
                     </span>
                   </span>
@@ -103,9 +108,9 @@ export function CaseDesk({
         {/* ── the open case ── */}
         <div className="cd-file" key={c.id}>
           {c.id === HERO.caseId ? (
-            <HeroCase c={c} now={now} decisions={decisions} setDecisions={setDecisions} onOpenFile={onOpenFile} onOpenNetwork={onOpenNetwork} />
+            <HeroCase c={c} now={now} view={view} onView={(v) => onCase(c.id, v)} onOpenFile={onOpenFile} onOpenNetwork={onOpenNetwork} />
           ) : (
-            <SampleCase c={c} onOpenFile={onOpenFile} onOpenHero={() => setSel(REGISTER[0].id)} />
+            <SampleCase c={c} onOpenFile={onOpenFile} onOpenHero={() => onCase(REGISTER[0].id)} />
           )}
         </div>
       </div>
@@ -113,7 +118,7 @@ export function CaseDesk({
   );
 }
 
-function CaseHead({ c, children }: { c: Case; children?: React.ReactNode }) {
+function CaseHead({ c, stage, children }: { c: Case; stage?: string; children?: React.ReactNode }) {
   return (
     <section className="panel raised cd-casehead">
       <Photo id={photoForMinistry(c.ministry)} className="card-photo" />
@@ -121,7 +126,7 @@ function CaseHead({ c, children }: { c: Case; children?: React.ReactNode }) {
         <div className="cd-id">
           <span className="mono">{c.id}</span>
           <i />
-          <span>{c.stage}</span>
+          <span>{stage ?? c.stage}</span>
           <i />
           <span>{tr('Officer {name}', { name: c.owner })}</span>
         </div>
@@ -139,17 +144,28 @@ function CaseHead({ c, children }: { c: Case; children?: React.ReactNode }) {
   );
 }
 
-/** When each decision was taken, kept for the session so the audit trail shows a fixed time. */
-const STAMPS = new Map<string, string>();
 type CaseView = 'run' | 'decide' | 'audit';
+const VIEW_OF: Record<string, CaseView> = { decisions: 'decide', audit: 'audit' };
+const ADDRESS_OF: Record<CaseView, string | null> = { run: null, decide: 'decisions', audit: 'audit' };
+/** When a step of the agent run happened, on the demonstration's clock. */
+const stepAt = (t: string) => DEMO_START + (stepMinute(t) - RUN_LEAD_MIN) * 60000;
 
 function HeroCase({
-  c, now, decisions, setDecisions, onOpenFile, onOpenNetwork,
-}: { c: Case; now: number; decisions: Decisions; setDecisions: (f: (d: Decisions) => Decisions) => void; onOpenFile: (tenderId: string) => void; onOpenNetwork: () => void }) {
+  c, now, view: address, onView, onOpenFile, onOpenNetwork,
+}: { c: Case; now: number; view: string | null; onView: (v: string | null) => void; onOpenFile: (tenderId: string, tab?: string) => void; onOpenNetwork: () => void }) {
+  const { rulings, rule, unrule } = useSession();
   const left = countdown((HERO.deadline - now) / 1000);
-  const pending = APPROVALS.filter((a) => !decisions[a.id]);
-  const [view, setView] = useState<CaseView>('run');
-  const [open, setOpen] = useState<string>(APPROVALS[0].id);
+  const pending = APPROVALS.filter((a) => !rulings[a.id]);
+  const view: CaseView = (address && VIEW_OF[address]) || 'run';
+  const setView = (v: CaseView) => onView(ADDRESS_OF[v]);
+  // arriving to decide: the decisions come into view under the bar, past the page head
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (view === 'decide') tabs.current?.scrollIntoView({ block: 'start' });
+    // only on arrival: changing tabs afterwards leaves the page where it is
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [open, setOpen] = useState<string>((APPROVALS.find((a) => !rulings[a.id]) ?? APPROVALS[0]).id);
   const [tech, setTech] = useState(false);
   const views: { id: CaseView; label: string; icon: typeof Workflow }[] = [
     { id: 'run', label: tr('Agent run'), icon: Workflow },
@@ -158,15 +174,36 @@ function HeroCase({
   ];
   /* what the specialists reported, each with the place to check it */
   const found = [
-    { step: STEPS[2], to: tr('See the document'), go: () => onOpenFile(c.tender) },
-    { step: STEPS[3], to: tr('See the prices'), go: () => onOpenFile(c.tender) },
+    { step: STEPS[2], to: tr('See the document'), go: () => onOpenFile(c.tender, 'doc') },
+    { step: STEPS[3], to: tr('See the prices'), go: () => onOpenFile(c.tender, 'bids') },
     { step: STEPS[4], to: tr('Open the network'), go: onOpenNetwork },
   ];
-  const decided = APPROVALS.filter((a) => decisions[a.id]);
+  const decided = APPROVALS.filter((a) => rulings[a.id]).sort((x, y) => rulings[x.id]!.at - rulings[y.id]!.at);
+  const referred = rulings.refer?.verdict === 'approved';
+  const stage = referred ? ACTIVE_STAGE + 1 : ACTIVE_STAGE;
+  /* the dates that now matter, from the decisions approved so far */
+  const follow = decided.filter((a) => rulings[a.id]!.verdict === 'approved').flatMap((a) => outcomeOf(a, rulings[a.id]!.option).next);
+
+  /* the record as rows, for the screen and for the file an auditor takes away */
+  const record = [
+    ...STEPS.map((x) => ({ at: stepAt(x.t), who: x.agent, role: tr('Agent'), what: x.title, detail: x.body, note: '' })),
+    ...decided.map((a) => {
+      const r = rulings[a.id]!;
+      const out = outcomeOf(a, r.option);
+      return {
+        at: r.at,
+        who: OFFICER.name,
+        role: OFFICER.role,
+        what: `${r.verdict === 'approved' ? tr('Approved') : tr('Sent back')}: ${a.title}${out.name ? ` · ${out.name}` : ''}`,
+        detail: r.verdict === 'approved' ? out.done : tr('Returned to {name} for revision. Nothing was issued.', { name: a.by }),
+        note: r.note,
+      };
+    }),
+  ];
 
   return (
     <>
-      <CaseHead c={c}>
+      <CaseHead c={c} stage={referred ? CASE_STAGE.referred : undefined}>
         <div className="cd-clock">
           <span className="label">{tr('Objection period closes in')}</span>
           <b className="num">
@@ -186,8 +223,8 @@ function HeroCase({
         <div className="cd-stage">
           <ol>
             {STAGES.map((s, i) => (
-              <li key={s} className={i < ACTIVE_STAGE ? 'done' : i === ACTIVE_STAGE ? 'now' : ''}>
-                <i>{i < ACTIVE_STAGE && <Check size={11} strokeWidth={3} />}</i>
+              <li key={s} className={i < stage ? 'done' : i === stage ? 'now' : ''}>
+                <i>{i < stage && <Check size={11} strokeWidth={3} />}</i>
                 {s}
               </li>
             ))}
@@ -196,12 +233,26 @@ function HeroCase({
             {tr('Open tender file')} <ArrowUpRight size={14} className="flip" />
           </button>
         </div>
+        {follow.length > 0 && (
+          <ul className="cd-follow" aria-label={tr('What happens next')}>
+            <li className="cd-follow-h">
+              <CalendarClock size={14} />
+              {tr('What happens next')}
+            </li>
+            {follow.map((f) => (
+              <li key={f.label}>
+                <span>{f.label}</span>
+                <b>{f.when}</b>
+              </li>
+            ))}
+          </ul>
+        )}
       </CaseHead>
 
       {/* three views of one case: how the review ran, what the officer decides, and the record of both */}
-      <div className="tabs" role="tablist" aria-label={tr('Case views')}>
+      <div className="tabs cd-tabs" role="tablist" aria-label={tr('Case views')} ref={tabs} onKeyDown={tabKeys}>
         {views.map((v) => (
-          <button key={v.id} role="tab" id={`cd-tab-${v.id}`} aria-selected={view === v.id} aria-controls="cd-view" onClick={() => setView(v.id)}>
+          <button key={v.id} role="tab" id={`cd-tab-${v.id}`} aria-selected={view === v.id} tabIndex={view === v.id ? 0 : -1} aria-controls="cd-view" onClick={() => setView(v.id)}>
             <v.icon size={15} strokeWidth={1.9} />
             {v.label}
             {v.id === 'decide' && pending.length > 0 && <span className="count num">{pending.length}</span>}
@@ -217,7 +268,7 @@ function HeroCase({
             {/* ── decisions ── */}
             <section className="panel raised cd-dec">
               <header className="ph">
-                <h3 className="serif">{tr('Pending decisions')}</h3>
+                <h3 className="serif">{pending.length ? tr('Pending decisions') : tr('Decisions')}</h3>
                 <span className="sp" />
                 <span className={`chip ${pending.length ? 'warn' : 'ok'}`}>{pending.length ? tr('{n} pending', { n: pending.length }) : tr('All decided')}</span>
               </header>
@@ -226,26 +277,31 @@ function HeroCase({
                   <DecisionCard
                     key={a.id}
                     a={a}
+                    now={now}
                     open={open === a.id}
                     onToggle={() => setOpen(open === a.id ? '' : a.id)}
-                    state={decisions[a.id]}
-                    onDecide={(s) => {
-                      STAMPS.set(a.id, baghdadTime(new Date(now)).time);
-                      setDecisions((d) => ({ ...d, [a.id]: s }));
-                      const next = APPROVALS.find((x) => x.id !== a.id && !decisions[x.id]);
+                    ruling={rulings[a.id]}
+                    onRule={(r) => {
+                      rule(a.id, r);
+                      const next = APPROVALS.find((x) => x.id !== a.id && !rulings[x.id]);
                       if (next) setOpen(next.id);
                     }}
                     onUndo={() => {
-                      STAMPS.delete(a.id);
-                      setDecisions((d) => {
-                        const n = { ...d };
-                        delete n[a.id];
-                        return n;
-                      });
+                      unrule(a.id);
+                      setOpen(a.id);
                     }}
                   />
                 ))}
               </div>
+              {pending.length === 0 && (
+                <p className="dec-closed">
+                  <Check size={14} strokeWidth={2.4} />
+                  <span>{tr('Every decision on this case is taken. Each is in the audit trail with its note and time.')}</span>
+                  <button className="btn ghost sm" onClick={() => setView('audit')}>
+                    {tr('Audit trail')} <ArrowUpRight size={12} className="flip" />
+                  </button>
+                </p>
+              )}
             </section>
 
             {/* ── findings ── */}
@@ -297,37 +353,50 @@ function HeroCase({
             className="cd-run"
             serif
             title={tr('Audit trail')}
-            sub={tr('{a} agent steps · {b} of {c} decisions taken', { a: STEPS.length, b: decided.length, c: APPROVALS.length })}
+            sub={tr('{d} · {a} agent steps · {b} of {c} decisions taken', { d: stamp(DEMO_START).split(/[,،]/)[0], a: STEPS.length, b: decided.length, c: APPROVALS.length })}
             right={
               <>
                 <SimTag label={tr('Scripted run')} />
                 <button className="btn sm" aria-pressed={tech} onClick={() => setTech((t) => !t)}>
                   <Wrench size={12} /> {tech ? tr('Hide tools') : tr('Show tools')}
                 </button>
+                <button
+                  className="btn sm"
+                  onClick={() =>
+                    saveCsv(`${c.id}-audit-trail.csv`, [
+                      [tr('Time (Baghdad)'), tr('By'), tr('Role'), tr('Action'), tr('Detail'), tr('Note')],
+                      ...record.map((r) => [stamp(r.at), r.who, r.role, r.what, r.detail, r.note]),
+                    ])
+                  }
+                >
+                  <Download size={12} /> {tr('Export record')}
+                </button>
               </>
             }
           >
-            <ol className="run-list">
-              {STEPS.map((s) => {
-                const I = STEP_ICON[s.agent] ?? Workflow;
+            <ol className="run-list dated">
+              {STEPS.map((x) => {
+                const I = STEP_ICON[x.agent] ?? Workflow;
                 return (
-                  <li key={s.t}>
-                    <time className="mono">{s.t}</time>
-                    <span className={`run-ico ${s.kind}`}>
+                  <li key={x.t}>
+                    <time className="mono" title={stamp(stepAt(x.t))}>
+                      {baghdadTime(new Date(stepAt(x.t))).time}
+                    </time>
+                    <span className={`run-ico ${x.kind}`}>
                       <I size={14} strokeWidth={1.8} />
                     </span>
                     <div className="run-body">
                       <div className="run-who">
-                        <span className="label">{s.agent}</span>
-                        <AiTag kind={s.kind as AiKind} />
-                        {s.needs && <span className="chip warn">{tr('Needs approval')}</span>}
+                        <span className="label">{x.agent}</span>
+                        <AiTag kind={x.kind as AiKind} />
+                        {x.needs && <span className="chip warn">{tr('Needs approval')}</span>}
                       </div>
-                      <b>{s.title}</b>
-                      <p>{s.body}</p>
-                      {(tech || s.facts) && (
+                      <b>{x.title}</b>
+                      <p>{x.body}</p>
+                      {(tech || x.facts) && (
                         <div className="tools">
-                          {tech && s.tools.map((x) => <code key={x}>{x}</code>)}
-                          {s.facts?.map((f) => (
+                          {tech && x.tools.map((k) => <code key={k}>{k}</code>)}
+                          {x.facts?.map((f) => (
                             <span key={f.k} className="fact">
                               {f.k} <b className="num">{f.v}</b>
                             </span>
@@ -338,23 +407,37 @@ function HeroCase({
                   </li>
                 );
               })}
-              {decided.map((a) => (
-                <li key={a.id}>
-                  <time className="mono">{STAMPS.get(a.id) ?? baghdadTime(new Date(now)).time}</time>
-                  <span className="run-ico agent">
-                    <UserCheck size={14} strokeWidth={1.8} />
-                  </span>
-                  <div className="run-body">
-                    <div className="run-who">
-                      <span className="label">{tr('Duty officer')}</span>
-                      <AiTag kind="human" />
-                      <span className={`chip ${decisions[a.id] === 'approved' ? 'ok' : ''}`}>{decisions[a.id] === 'approved' ? tr('Approved') : tr('Sent back')}</span>
+              {decided.map((a) => {
+                const r = rulings[a.id]!;
+                const out = outcomeOf(a, r.option);
+                return (
+                  <li key={a.id}>
+                    <time className="mono" title={stamp(r.at)}>
+                      {baghdadTime(new Date(r.at)).time}
+                    </time>
+                    <span className="run-ico agent">
+                      <UserCheck size={14} strokeWidth={1.8} />
+                    </span>
+                    <div className="run-body">
+                      <div className="run-who">
+                        <span className="label">
+                          {OFFICER.name} · {OFFICER.role}
+                        </span>
+                        <AiTag kind="human" />
+                        <span className={`chip ${r.verdict === 'approved' ? 'ok' : ''}`}>{r.verdict === 'approved' ? tr('Approved') : tr('Sent back')}</span>
+                      </div>
+                      <b>
+                        {a.title}
+                        {out.name && r.verdict === 'approved' ? ` · ${out.name}` : ''}
+                      </b>
+                      <p>{r.verdict === 'approved' ? out.done : tr('Returned to {name} for revision. Nothing was issued.', { name: a.by })}</p>
+                      <p className="run-note">
+                        <span>{tr('Note')}</span> {r.note}
+                      </p>
                     </div>
-                    <b>{a.title}</b>
-                    <p>{decisions[a.id] === 'approved' ? a.effect : tr('Returned to {name} for revision. Nothing was issued.', { name: a.by })}</p>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
               <li className="wait">
                 <time className="mono">{tr('now')}</time>
                 <span className="run-ico agent">
@@ -362,7 +445,7 @@ function HeroCase({
                 </span>
                 <div className="run-body run-wait">
                   <b>{waiting(pending.length)}</b>
-                  <p>{pending.length ? tr('No letter, hold or referral will be issued until an officer approves it.') : tr('The hold, the letter and the referral are recorded in the tender file.')}</p>
+                  <p>{pending.length ? tr('No letter, hold or referral will be issued until an officer approves it.') : tr('The record is complete to this point. The next entries are the replies and dates listed under What happens next.')}</p>
                 </div>
               </li>
             </ol>
@@ -373,9 +456,10 @@ function HeroCase({
   );
 }
 
-/** The other sample cases: enough to show where each one stands. */
+/** The other sample cases: where each one stands, what raised it and what comes next. */
 function SampleCase({ c, onOpenFile, onOpenHero }: { c: Case; onOpenFile: (tenderId: string) => void; onOpenHero: () => void }) {
   const t = tenderById(c.tender);
+  const opened = DEMO_START - c.age * 86400000;
   return (
     <>
       <CaseHead c={c}>
@@ -395,54 +479,186 @@ function SampleCase({ c, onOpenFile, onOpenHero }: { c: Case; onOpenFile: (tende
           <b>{c.owner}</b>
         </div>
         <div>
-          <span>{tr('Open for')}</span>
-          <b className="num">{daysLong(c.age)}</b>
+          <span>{tr('Opened')}</span>
+          <b>
+            {dayMonth(opened)} · {daysLong(c.age)}
+          </b>
         </div>
         <div>
           <span>{tr('Deadline')}</span>
           <b className={c.urgent ? 'bad' : ''}>{c.due}</b>
         </div>
-        {t && (
-          <div className="wide">
-            <span>{tr('Primary indicator')}</span>
-            <b>{t.lead}</b>
-          </div>
-        )}
       </section>
+      {t && (
+        <section className="panel cd-why">
+          <header className="ph">
+            <h3 className="serif">{tr('Indicators on this case')}</h3>
+            <span className="sp" />
+            <span className="muted small">{nextStep(t)}</span>
+          </header>
+          <p>{t.lead}.</p>
+          <ul className="pv-flags">
+            {t.flags.map((f) => {
+              const ind = indicatorById(f);
+              return (
+                <li key={f}>
+                  <Flag size={12} strokeWidth={2.2} />
+                  <span>
+                    <b>{ind.name}</b>
+                    <span>{ind.what}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <div className="panel sum-note">
         <Info size={15} />
         <div>
-          <b>{tr('This is a short sample case.')}</b>
-          <span>{tr('Decisions, observations and the record of each step are built out for one case in this demonstration.')}</span>
+          <b>{tr('Agent run, decisions and audit trail')}</b>
+          <span>{tr('These three views are built out for one case in this demonstration.')}</span>
         </div>
         <button className="btn gold" onClick={onOpenHero}>
-          {tr('Open the full case')} <ArrowRight size={14} className="flip" />
+          {tr('Open that case')} <ArrowUpRight size={14} className="flip" />
         </button>
       </div>
     </>
   );
 }
 
+const RETURN_REASONS = () => [tr('Evidence is incomplete'), tr('Wording needs revision'), tr('A different option is preferred')];
+
+/**
+ * One proposed action. The officer reads it, chooses, and then confirms on a second step that states
+ * what will happen, on whose authority and with what note. Nothing is recorded before that step.
+ */
 function DecisionCard({
-  a, open, onToggle, state, onDecide, onUndo,
-}: { a: Approval; open: boolean; onToggle: () => void; state?: 'approved' | 'returned'; onDecide: (s: 'approved' | 'returned') => void; onUndo: () => void }) {
+  a, now, open, onToggle, ruling, onRule, onUndo,
+}: { a: Approval; now: number; open: boolean; onToggle: () => void; ruling?: Ruling; onRule: (r: Ruling) => void; onUndo: () => void }) {
   // nothing is chosen for the officer: the recommendation is shown, the choice is theirs
   const [pick, setPick] = useState('');
+  const [step, setStep] = useState<Verdict | null>(null); // the confirmation being shown
+  const [note, setNote] = useState('');
+  const [letter, setLetter] = useState(a.ar ?? '');
   const unchosen = !!a.options && !pick;
-  if (state) {
+  const chosen = a.options?.find((o) => o.id === pick);
+  const out = outcomeOf(a, pick);
+
+  if (ruling) {
+    const done = outcomeOf(a, ruling.option);
+    const ok = ruling.verdict === 'approved';
     return (
-      <div className={`dec done ${state}`}>
-        <span className="dec-stamp">{state === 'approved' ? <Check size={14} strokeWidth={2.6} /> : <Undo2 size={14} />}</span>
+      <div className={`dec done ${ruling.verdict}`}>
+        <span className="dec-stamp">{ok ? <Check size={14} strokeWidth={2.6} /> : <Undo2 size={14} />}</span>
         <div>
-          <b>{a.title}</b>
-          <span>{tr(state === 'approved' ? 'Approved by the duty officer · {t}' : 'Sent back by the duty officer · {t}', { t: STAMPS.get(a.id) ?? '' })}</span>
+          <b>
+            {a.title}
+            {ok && done.name ? ` · ${done.name}` : ''}
+          </b>
+          <span>
+            {tr(ok ? 'Approved by {name}, {role} · {t}' : 'Sent back by {name}, {role} · {t}', { name: OFFICER.name, role: OFFICER.role.toLowerCase(), t: stamp(ruling.at) })}
+          </span>
+          <span className="dec-done-what">{ok ? done.done : tr('Returned to {name} for revision. Nothing was issued.', { name: a.by })}</span>
+          {ok && done.next.length > 0 && (
+            <span className="dec-next">
+              <CalendarClock size={12} />
+              {done.next.map((f) => `${f.label}: ${f.when}`).join(' · ')}
+            </span>
+          )}
         </div>
-        <button className="btn ghost sm" onClick={onUndo}>
+        <button className="btn ghost sm" onClick={onUndo} title={tr('Withdraw this decision. The withdrawal is recorded.')}>
           {tr('Undo')}
         </button>
       </div>
     );
   }
+
+  if (open && step) {
+    const ok = step === 'approved';
+    return (
+      <div className="dec open confirming">
+        <div className="dec-confirm" role="group" aria-label={ok ? tr('Confirm approval') : tr('Confirm sending back')}>
+          <div className="dec-confirm-h">
+            <button className="btn ghost sm" onClick={() => setStep(null)}>
+              <ArrowLeft size={13} className="flip" /> {tr('Back')}
+            </button>
+            <b>{ok ? tr('Confirm approval') : tr('Confirm sending back')}</b>
+          </div>
+          <dl>
+            <div>
+              <dt>{tr('Decision')}</dt>
+              <dd>
+                <b>{a.title}</b>
+                {ok && chosen && (
+                  <span>
+                    {tr('Option {k}', { k: chosen.k })} · {chosen.name}
+                  </span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{tr('Takes effect')}</dt>
+              <dd>
+                {ok ? (
+                  <>
+                    {a.effect}.
+                    {out.next.map((f) => (
+                      <span key={f.label}>
+                        {f.label}: <b>{f.when}</b>
+                      </span>
+                    ))}
+                  </>
+                ) : (
+                  tr('Returned to {name} for revision. Nothing was issued.', { name: a.by })
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>{ok ? tr('Approved by') : tr('Sent back by')}</dt>
+              <dd>
+                <b>
+                  {OFFICER.name}, {OFFICER.role.toLowerCase()}
+                </b>
+                <span className="num">{stamp(now)}</span>
+              </dd>
+            </div>
+            {ok && (
+              <div>
+                <dt>{tr('Legal basis')}</dt>
+                <dd>
+                  {tr('Instructions for the Implementation of Public Contracts No. 1 of 2025.')}
+                  <span>{tr('The article for each kind of action is set with the legal department at deployment.')}</span>
+                </dd>
+              </div>
+            )}
+          </dl>
+          <label className="dec-note">
+            <span>
+              {ok ? tr('Note for the record') : tr('Reason for sending back')} <em>{tr('required')}</em>
+            </span>
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder={ok ? undefined : tr('What should be revised before this comes back')} />
+          </label>
+          {!ok && (
+            <div className="dec-reasons" role="group" aria-label={tr('Common reasons')}>
+              {RETURN_REASONS().map((r) => (
+                <button key={r} className="chip" onClick={() => setNote(r)}>
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="dec-actions">
+            <button className="btn primary" disabled={!note.trim()} onClick={() => onRule({ verdict: step, option: ok ? pick || undefined : undefined, optionName: ok ? chosen?.name : undefined, note: note.trim(), at: now })}>
+              <Check size={14} /> {ok ? tr('Confirm approval') : tr('Confirm sending back')}
+            </button>
+            <span className="dec-fine">{tr('Recorded in the audit trail under your name. It can be withdrawn, and the withdrawal is recorded too.')}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`dec ${open ? 'open' : ''}`}>
       <button className="dec-head" onClick={onToggle} aria-expanded={open}>
@@ -458,7 +674,7 @@ function DecisionCard({
           {a.options && (
             <div className="opts" role="radiogroup" aria-label={tr('Options')}>
               {a.options.map((o) => (
-                <button key={o.k} role="radio" aria-checked={pick === o.k} className={pick === o.k ? 'on' : ''} onClick={() => setPick(o.k)}>
+                <button key={o.id} role="radio" aria-checked={pick === o.id} className={pick === o.id ? 'on' : ''} onClick={() => setPick(o.id)}>
                   <i>{o.k}</i>
                   <span>
                     <b>
@@ -467,9 +683,13 @@ function DecisionCard({
                     </b>
                     <span>{o.detail}</span>
                   </span>
-                  <span className="fit">
-                    <b className="num">{o.fit}</b>
-                    {tr('fit')}
+                  <span className={`fit ${o.rec ? 'rec' : ''}`}>
+                    <span>
+                      {tr('Fit')} <b className="num">{o.fit}</b> / 100
+                    </span>
+                    <span className="fit-bar">
+                      <i style={{ width: `${o.fit}%` }} />
+                    </span>
                   </span>
                 </button>
               ))}
@@ -477,9 +697,17 @@ function DecisionCard({
             </div>
           )}
           {a.ar && (
-            <div className="dec-letter" lang="ar" dir="rtl">
-              <span className="label">{tr('Draft letter, as it would be sent')}</span>
-              {a.ar}
+            <div className="dec-letter">
+              <label>
+                <span className="label">{tr('Draft letter, as it would be sent')}</span>
+                <textarea lang="ar" dir="rtl" rows={2} value={letter} onChange={(e) => setLetter(e.target.value)} aria-label={tr('Draft letter, as it would be sent')} />
+              </label>
+              {!AR && a.en && (
+                <p className="dec-letter-en">
+                  <span className="label">{tr('In English')}</span>
+                  {letter === a.ar ? a.en : tr('The English rendering is refreshed when the edited letter is saved.')}
+                </p>
+              )}
             </div>
           )}
           <div className="dec-effect">
@@ -487,17 +715,30 @@ function DecisionCard({
             {a.effect}
           </div>
           <div className="dec-actions">
-            <button className="btn primary" disabled={unchosen} onClick={() => onDecide('approved')}>
+            <button
+              className="btn primary"
+              disabled={unchosen}
+              onClick={() => {
+                setNote(a.note);
+                setStep('approved');
+              }}
+            >
               {unchosen ? (
                 tr('Select an option to approve')
               ) : (
                 <>
                   <Check size={14} /> {a.cta}
-                  {a.options ? ` ${pick}` : ''}
+                  {chosen ? ` ${chosen.k}` : ''}
                 </>
               )}
             </button>
-            <button className="btn" onClick={() => onDecide('returned')}>
+            <button
+              className="btn"
+              onClick={() => {
+                setNote('');
+                setStep('returned');
+              }}
+            >
               {tr('Send back')}
             </button>
           </div>

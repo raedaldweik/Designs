@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Legend, LineChart } from '../components/charts/LineChart';
-import { ArrowDown, ArrowUp, Info, Minus, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, Info, Minus, RotateCcw } from 'lucide-react';
 import { Money, Panel, SimTag } from '../components/ui';
 import { ASSUMPTIONS, BASELINE, capacityOf, captureAt, casesAt, CURRENT, precisionAt, PRESETS, SIM, simulate, THRESHOLDS, type Outcome, type Scenario } from '../data/analytics';
 import { OPEN_CASES, MEDIAN_DAYS_TO_RESOLVE } from '../data/cases';
@@ -10,8 +10,8 @@ import { tr } from '../lib/i18n';
 const same = (a: Scenario, b: Scenario) => a.threshold === b.threshold && a.reviewers === b.reviewers && a.autoHold === b.autoHold;
 const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
 
-/** Two colours for two measures, in the fixed series order; the scenario itself is always gold and the current policy grey. */
-const C = { a: 'var(--s1)', b: 'var(--s2)', scenario: 'var(--gold-hi)', current: 'var(--n-2)' };
+/** Two measures in ivory and grey, so neither borrows a severity colour; the scenario itself is always gold and the current policy grey. */
+const C = { a: 'var(--text)', b: 'var(--n-1)', scenario: 'var(--gold-hi)', current: 'var(--n-2)' };
 
 /** A slider with its value, range ends and the current-policy position. */
 function Range({ label, value, min, max, onChange, current, unit }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; current: number; unit?: string }) {
@@ -36,8 +36,14 @@ function Range({ label, value, min, max, onChange, current, unit }: { label: str
 
 type Kpi = { key: string; label: string; value: ReactNode; note: string; diff: number; unit: string; better: 'up' | 'down' | 'none'; digits?: number };
 
-export function Simulation() {
-  const [s, setS] = useState<Scenario>(PRESETS[1].s);
+export function Simulation({ onOpenMethod }: { onOpenMethod: () => void }) {
+  // the page opens on the policy in force; a setting of the officer's own is kept as a row of the comparison
+  const [s, setS] = useState<Scenario>(CURRENT);
+  const [own, setOwn] = useState<Scenario | null>(null);
+  const change = (next: Scenario) => {
+    setS(next);
+    if (!PRESETS.some((p) => same(p.s, next))) setOwn(next);
+  };
   const o = useMemo(() => simulate(s), [s]);
   const isCurrent = same(s, CURRENT);
   const preset = PRESETS.find((p) => same(p.s, s));
@@ -56,9 +62,12 @@ export function Simulation() {
   const backlogMax = Math.ceil(Math.max(...o.backlog, ...BASELINE.backlog, OPEN_CASES) / 50) * 50;
   const rows: { id: string; label: string; s: Scenario; o: Outcome }[] = [
     ...PRESETS.map((p) => ({ id: p.id, label: p.label, s: p.s, o: simulate(p.s) })),
-    ...(preset ? [] : [{ id: 'custom', label: tr('Custom scenario'), s, o }]),
+    ...(own ? [{ id: 'custom', label: tr('Custom scenario'), s: own, o: simulate(own) }] : []),
   ];
 
+  // where the two curves run close at the chosen threshold, the lower figure is written under its point, not over the other
+  const [pAt, cAt] = [precisionAt(s.threshold), captureAt(s.threshold)];
+  const dodge = Math.abs(pAt - cAt) < 0.09 ? (pAt >= cAt ? 'sm-dodge-2' : 'sm-dodge-1') : '';
   return (
     <>
       <div className="sm-grid">
@@ -71,10 +80,10 @@ export function Simulation() {
               </button>
             ))}
           </div>
-          <Range label={tr('Case threshold (risk score)')} value={s.threshold} min={SIM.minT} max={SIM.maxT} current={CURRENT.threshold} onChange={(v) => setS({ ...s, threshold: v })} />
-          <Range label={tr('Reviewers')} value={s.reviewers} min={SIM.minR} max={SIM.maxR} current={CURRENT.reviewers} onChange={(v) => setS({ ...s, reviewers: v })} />
+          <Range label={tr('Case threshold (risk score)')} value={s.threshold} min={SIM.minT} max={SIM.maxT} current={CURRENT.threshold} onChange={(v) => change({ ...s, threshold: v })} />
+          <Range label={tr('Reviewers')} value={s.reviewers} min={SIM.minR} max={SIM.maxR} current={CURRENT.reviewers} onChange={(v) => change({ ...s, reviewers: v })} />
           <label className="sm-toggle">
-            <input type="checkbox" checked={s.autoHold} onChange={(e) => setS({ ...s, autoHold: e.target.checked })} />
+            <input type="checkbox" checked={s.autoHold} onChange={(e) => change({ ...s, autoHold: e.target.checked })} />
             <span className="sm-switch" aria-hidden />
             <span>
               <b>{tr('Automatic hold at score {n} or above', { n: SIM.holdAt })}</b>
@@ -84,6 +93,12 @@ export function Simulation() {
           <button className="btn sm ghost sm-reset" onClick={() => setS(CURRENT)} disabled={isCurrent}>
             <RotateCcw size={13} /> {tr('Reset to current policy')}
           </button>
+          <p className="sm-method">
+            {tr('The model changes nothing. The case threshold of {a} and the hold score of {b} in force are set in Method, where a change is proposed and approved.', { a: CURRENT.threshold, b: SIM.holdAt })}{' '}
+            <button className="sm-link" onClick={onOpenMethod}>
+              {tr('Open Method')} <ArrowUpRight size={12} className="flip" />
+            </button>
+          </p>
           <div className="sm-assume">
             <span className="label">{tr('Model assumptions')}</span>
             <ul>
@@ -121,7 +136,7 @@ export function Simulation() {
               sub={tr('by case threshold')}
               right={<Legend items={[{ label: tr('Upheld rate'), color: C.a }, { label: tr('Upheld cases captured'), color: C.b }]} />}
             >
-              <div className="pb">
+              <div className={`pb ${dodge}`}>
                 <LineChart
                   label={tr('Upheld rate and capture by case threshold')}
                   xs={THRESHOLDS}
@@ -185,7 +200,7 @@ export function Simulation() {
       </div>
 
       {/* ── side by side ── */}
-      <Panel className="sm-compare" title={tr('Scenario comparison')} sub={tr('Projected over 12 weeks')}>
+      <Panel className="sm-compare" title={tr('Scenario comparison')} sub={own ? tr('Projected over 12 weeks') : `${tr('Projected over 12 weeks')} · ${tr('a setting of your own is added as a row')}`}>
         <table className="sm-table">
           <thead>
             <tr>
@@ -209,6 +224,8 @@ export function Simulation() {
                 <tr key={r.id} className={on ? 'on' : ''} onClick={() => setS(r.s)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setS(r.s)} aria-selected={on}>
                   <td>
                     <b>{r.label}</b>
+                    {r.id === 'current' && <span className="sm-row-tag">{tr('In force')}</span>}
+                    {r.id === 'custom' && <span className="sm-row-tag own">{tr('Your setting')}</span>}
                   </td>
                   <td className="r num">{r.s.threshold}</td>
                   <td className="r num">{r.s.reviewers}</td>

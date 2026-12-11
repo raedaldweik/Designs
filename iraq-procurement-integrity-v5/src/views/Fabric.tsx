@@ -7,56 +7,101 @@ import {
   Clock3,
   Contrast,
   Database,
+  FileSearch,
   Info,
   Layers,
   ListChecks,
+  ListFilter,
+  Minus,
+  ScrollText,
+  SearchCheck,
   SlidersHorizontal,
+  UserCheck,
   Workflow,
+  X,
 } from "lucide-react";
 import { MinistryLogo } from "../components/ministry";
 import {
   AiTag,
+  Empty,
   ImplTag,
   Metric,
   PageHead,
   Panel,
+  Rich,
   Seg,
   SimTag,
   useTip,
   type AiKind,
 } from "../components/ui";
 import {
+  COMMITTEE,
   COVERAGE,
+  COVERAGE_FLOOR,
   COVERAGE_OVERALL,
   coverageOf,
   FEED_NOTE,
   FEED_STATE,
   FEEDS,
+  gapsOf,
   GUARDRAILS,
   LEDGER,
+  LEGAL,
   MODELS,
+  PAY_FEED,
+  PERMISSIONS,
   PIPELINE,
+  recordLabel,
+  ROLE_RULES,
+  ROLES,
   SOURCES,
   type FeedState,
+  type RuleLink,
   HOSTING,
   AVAIL,
 } from "../data/fabric";
 import {
+  BANDS,
+  FAMILY_LABEL,
+  FAMILY_ORDER,
+  familyOf,
+  indicatorById,
   INDICATORS,
   METHOD_LABEL,
   PHASE_LABEL,
   PHASES,
+  reviewedOf,
+  SCORING,
+  settingOf,
   TOTAL_FLAGS,
+  TOTAL_REVIEWED,
   UPHELD_OVERALL,
   upheldOf,
   type Method,
   type Phase,
 } from "../data/indicators";
 import { ministryById } from "../data/ministries";
-import { ago, fmtInt, fmtPct } from "../lib/format";
-import { tr } from "../lib/i18n";
+import { HERO, HERO_ID, TENDERS, tenderById } from "../data/tenders";
+import {
+  ago,
+  arCount,
+  fmtInt,
+  fmtPct,
+  SEV_LABEL,
+  sevOf,
+  stamp,
+} from "../lib/format";
+import { AR, L, tr } from "../lib/i18n";
+import { OFFICER } from "../lib/session";
 import { SECTION_PHOTO } from "../data/photos";
-import { IndicatorSettings } from "./IndicatorSettings";
+import {
+  IndicatorSettings,
+  NEXT_SITTING,
+  OPEN_PROPOSALS,
+  showSetting,
+  signed,
+  type Proposal,
+} from "./IndicatorSettings";
 
 export type FabricView = "indicators" | "data" | "architecture";
 export const FABRIC_VIEWS: FabricView[] = [
@@ -64,6 +109,9 @@ export const FABRIC_VIEWS: FabricView[] = [
   "data",
   "architecture",
 ];
+
+/** the section carries one name in the navigation, the breadcrumb and the page title */
+const SECTION = L("Method", "المنهجية");
 
 const TABS: {
   id: FabricView;
@@ -85,7 +133,7 @@ const TABS: {
     label: tr("Data coverage"),
     icon: Database,
     lede: tr(
-      "The record types each ministry supplies, how current they are, and the feeds they arrive on.",
+      "The record types each ministry supplies, how current they are, and which indicators the gaps leave out.",
     ),
   },
   {
@@ -93,7 +141,7 @@ const TABS: {
     label: tr("Architecture"),
     icon: Workflow,
     lede: tr(
-      "Six processing stages from ingestion to case preparation, the models behind them and what runs in this build.",
+      "Processing stages, hosting and data residency, roles and permissions, the legal basis, the models and what runs in this build.",
     ),
   },
 ];
@@ -107,11 +155,9 @@ const KIND: Record<Method, AiKind> = {
 };
 const METHOD_ORDER: Method[] = ["rule", "stat", "ml", "graph", "genai"];
 const KINDS = [...new Set(SOURCES.map((s) => s.kind))];
-const MAX_PHASE = Math.max(
-  ...PHASES.map((p) =>
-    INDICATORS.filter((i) => i.phase === p).reduce((a, i) => a + i.count, 0),
-  ),
-);
+const raisedIn = (p: Phase) =>
+  INDICATORS.filter((i) => i.phase === p).reduce((a, i) => a + i.count, 0);
+const MAX_PHASE = Math.max(...PHASES.map(raisedIn));
 const STATE_ORDER: FeedState[] = ["ok", "late", "part", "none"];
 const STATE_ICON = {
   ok: CircleCheck,
@@ -119,6 +165,30 @@ const STATE_ICON = {
   part: Contrast,
   none: CircleDashed,
 } as const;
+const RULE_ICON: Record<RuleLink, typeof Layers> = {
+  worklist: SearchCheck,
+  decisions: UserCheck,
+  file: FileSearch,
+  audit: ScrollText,
+};
+/** how many tenders in the sample worklist carry each indicator */
+const IN_SAMPLE: Record<string, number> = Object.fromEntries(
+  INDICATORS.map((i) => [
+    i.id,
+    TENDERS.filter((t) => t.flags.includes(i.id)).length,
+  ]),
+);
+const LOW = COVERAGE.filter((c) => coverageOf(c.feeds) < COVERAGE_FLOOR);
+/** "3 indicators" · "3 مؤشرات" */
+const indicators = (n: number) =>
+  AR
+    ? arCount(n, "مؤشر واحد", "مؤشران", "مؤشرات", "مؤشراً")
+    : `${n} ${n === 1 ? "indicator" : "indicators"}`;
+
+/** Threshold changes waiting for the committee. Kept for the sitting, so they are still there after leaving the page. */
+let PROPOSALS: Record<string, Proposal> = Object.fromEntries(
+  OPEN_PROPOSALS.map((p) => [p.id, p]),
+);
 
 /**
  * Method and data. Three questions, in the order a reader asks them:
@@ -127,27 +197,66 @@ const STATE_ICON = {
 export function Fabric({
   view,
   onView,
+  onOpenFile,
+  onOpenTenders,
+  onOpenCase,
 }: {
   view: FabricView;
   onView: (v: FabricView) => void;
+  onOpenFile: (tid: string) => void;
+  onOpenTenders: (scope: Record<string, string>) => void;
+  onOpenCase?: (caseId?: string | null, view?: string | null) => void;
 }) {
   const tab = TABS.find((t) => t.id === view) ?? TABS[0];
   const [mode, setMode] = useState<"what" | "gcp">("what");
   const [open, setOpen] = useState<string | null>(null);
-  // thresholds sent for approval in this session, by indicator
-  const [sent, setSent] = useState<Record<string, number>>({});
+  const [sent, setSent] = useState(PROPOSALS);
   const [method, setMethod] = useState<Method | "all">("all");
   const [phase, setPhase] = useState<Phase | "all">("all");
   const live = LEDGER.filter((l) => l.live).length;
   const tip = useTip();
+
+  const keep = (next: Record<string, Proposal>) => {
+    PROPOSALS = next;
+    setSent(next);
+  };
+  const withdraw = (id: string) =>
+    keep(Object.fromEntries(Object.entries(sent).filter(([k]) => k !== id)));
+  const queue = Object.values(sent).sort((a, b) => b.at - a.at);
+
+  const shown = INDICATORS.filter(
+    (i) =>
+      (method === "all" || i.method === method) &&
+      (phase === "all" || i.phase === phase),
+  );
+  const filtered = method !== "all" || phase !== "all";
+  const clear = () => {
+    setMethod("all");
+    setPhase("all");
+  };
+  const follow = (to: RuleLink) => {
+    if (to === "worklist") onOpenTenders({});
+    else if (to === "file") onOpenFile(HERO_ID);
+    else onOpenCase?.(HERO.caseId, to);
+  };
+  const hero = tenderById(HERO_ID)!;
+  const committee = ROLES.find((r) => r.id === "committee")!;
+  const sum = [
+    { id: "base", pts: HERO.base, name: tr("Baseline") },
+    ...HERO.drivers.map((d) => ({
+      id: d.id,
+      pts: d.pts,
+      name: indicatorById(d.id).name,
+    })),
+  ];
 
   return (
     <div className="view fabric">
       <PageHead
         photo={SECTION_PHOTO.fabric}
         icon={Layers}
-        crumb={[tr("Methodology"), tab.label]}
-        title={tr("Methodology and data")}
+        crumb={[SECTION, tab.label]}
+        title={tr("Method and data sources")}
         lede={tab.lede}
       >
         <Metric label={tr("Indicators")} value={INDICATORS.length} />
@@ -172,16 +281,161 @@ export function Fabric({
 
       {tab.id === "indicators" && (
         <>
-          {/* ── the four rules of use ── */}
-          <ol className="fb-rules">
-            {GUARDRAILS.map((g, i) => (
-              <li key={g.title} className="panel">
-                <span className="fb-n num">{i + 1}</span>
-                <b>{g.title}</b>
-                <p>{g.text}</p>
-              </li>
-            ))}
-          </ol>
+          {/* ── how a score is made: the rule, then one tender worked through ── */}
+          <Panel
+            className="fb-card fb-score"
+            serif
+            title={tr("How a score is made")}
+            sub={tr("The same arithmetic on every tender, from 0 to {n}", {
+              n: SCORING.cap,
+            })}
+          >
+            <div className="fb-score-in">
+              <ol className="fb-steps">
+                <li>
+                  <span className="fb-n num">1</span>
+                  <div>
+                    <b>{tr("Baseline")}</b>
+                    <p>
+                      {tr(
+                        "Every tender starts at {a} to {b} points, set by its ministry and value band.",
+                        { a: SCORING.baseMin, b: SCORING.baseMax },
+                      )}
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span className="fb-n num">2</span>
+                  <div>
+                    <b>{tr("Indicator points")}</b>
+                    <p>
+                      {tr(
+                        "Each indicator that fires adds points. The further the tender is past the indicator's threshold, the more it adds, up to {n} for one indicator.",
+                        { n: SCORING.perIndicator },
+                      )}
+                    </p>
+                  </div>
+                </li>
+                <li>
+                  <span className="fb-n num">3</span>
+                  <div>
+                    <b>{tr("Ceiling and band")}</b>
+                    <p>
+                      {tr(
+                        "The total stops at {n}. Its band sets the order of review. A band is not a finding.",
+                        { n: SCORING.cap },
+                      )}
+                    </p>
+                    <ul className="fb-bands">
+                      {BANDS.map((b) => (
+                        <li key={b.sev}>
+                          <span className={`chip sev ${b.sev}`}>
+                            {SEV_LABEL[b.sev]}
+                          </span>
+                          <span className="num en">
+                            {b.from}–{b.to}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </li>
+              </ol>
+
+              <div className="fb-ex">
+                <div className="fb-ex-h">
+                  <span className="fb-ex-k">{tr("Worked example")}</span>
+                  <b>{hero.title}</b>
+                  <span className="mono">{HERO_ID}</span>
+                </div>
+                <div
+                  className="fb-sumbar"
+                  role="img"
+                  aria-label={tr(
+                    "Baseline {a} plus {b} from six indicators gives {c} of {d}",
+                    {
+                      a: HERO.base,
+                      b: hero.score - HERO.base,
+                      c: hero.score,
+                      d: SCORING.cap,
+                    },
+                  )}
+                >
+                  {sum.map((t) => (
+                    <i
+                      key={t.id}
+                      className={t.id === "base" ? "base" : ""}
+                      style={{ flexGrow: t.pts }}
+                    />
+                  ))}
+                  <i
+                    className="rest"
+                    style={{ flexGrow: SCORING.cap - hero.score }}
+                  />
+                  {BANDS.slice(0, 3).map((b) => (
+                    <span
+                      key={b.sev}
+                      className="fb-tick"
+                      style={{ insetInlineStart: `${b.from}%` }}
+                    >
+                      <span className="num">{b.from}</span> {SEV_LABEL[b.sev]}
+                    </span>
+                  ))}
+                </div>
+                <ol className="fb-terms">
+                  {sum.map((t) => (
+                    <li key={t.id}>
+                      <b className="num">{t.pts}</b>
+                      <span>{t.name}</span>
+                    </li>
+                  ))}
+                  <li className="tot">
+                    <b className={`num score ${sevOf(hero.score)}`}>
+                      {hero.score}
+                    </b>
+                    <span>{SEV_LABEL[sevOf(hero.score)]}</span>
+                  </li>
+                </ol>
+                <div className="fb-ex-f">
+                  <span>
+                    {tr(
+                      "Each term is listed with its evidence on the tender file.",
+                    )}
+                  </span>
+                  <button
+                    className="btn sm"
+                    onClick={() => onOpenFile(HERO_ID)}
+                  >
+                    {tr("Open this tender file")}
+                    <ArrowRight size={13} className="flip" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </Panel>
+
+          {/* ── the four rules of use, each with the screen where it can be seen at work ── */}
+          <ul className="fb-rules" aria-label={tr("Rules of use")}>
+            {GUARDRAILS.map((g) => {
+              const I = RULE_ICON[g.go];
+              const can = g.go === "worklist" || g.go === "file" || !!onOpenCase;
+              return (
+                <li key={g.title} className="panel">
+                  <span className="fb-ri">
+                    <I size={15} strokeWidth={1.9} />
+                  </span>
+                  <b>{g.title}</b>
+                  <p>{g.text}</p>
+                  {can && (
+                    <button className="fb-go" onClick={() => follow(g.go)}>
+                      {g.action}
+                      <ArrowRight size={13} className="flip" />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
 
           {/* ── what it checks ── */}
           <Panel
@@ -189,10 +443,11 @@ export function Fabric({
             serif
             title={tr("Indicator library")}
             sub={tr(
-              "{a} indicators · {b} raised in 2026 · {c} upheld on review",
+              "{a} indicators · {b} raised in 2026 · {r} reviewed · {c} of those upheld",
               {
                 a: INDICATORS.length,
                 b: fmtInt(TOTAL_FLAGS),
+                r: fmtInt(TOTAL_REVIEWED),
                 c: fmtPct(UPHELD_OVERALL),
               },
             )}
@@ -211,13 +466,10 @@ export function Fabric({
               />
             }
           >
-            {/* the six stages a tender passes through; click one to isolate its indicators */}
-            <ol className="fb-phases">
+            {/* the six stages a tender passes through; choosing one leaves only its indicators */}
+            <ol className="fb-phases" aria-label={tr("Filter by stage")}>
               {PHASES.map((p, pi) => {
-                const n = INDICATORS.filter((i) => i.phase === p).reduce(
-                  (a, i) => a + i.count,
-                  0,
-                );
+                const n = raisedIn(p);
                 return (
                   <li key={p}>
                     <button
@@ -226,7 +478,9 @@ export function Fabric({
                     >
                       <span className="fb-pn num">{pi + 1}</span>
                       <span className="fb-pt">{PHASE_LABEL[p]}</span>
-                      <b className="num">{fmtInt(n)}</b>
+                      <span className="fb-pc">
+                        <b className="num">{fmtInt(n)}</b> {tr("raised")}
+                      </span>
                       <span className="ind-bar" aria-hidden>
                         <i style={{ width: `${(n / MAX_PHASE) * 100}%` }} />
                       </span>
@@ -235,68 +489,178 @@ export function Fabric({
                 );
               })}
             </ol>
-            <ul className="fb-ind">
-              {INDICATORS.map((i) => (
-                <li
-                  key={i.id}
-                  className={
-                    (method !== "all" && method !== i.method) ||
-                    (phase !== "all" && phase !== i.phase)
-                      ? "dim"
-                      : ""
-                  }
-                >
-                  <button
-                    className={`ind-card ${open === i.id ? "on" : ""}`}
-                    onClick={() => setOpen(i.id)}
-                    aria-haspopup="dialog"
-                  >
-                    <span className="ind-phase">
-                      <span>
-                        <span className="fb-pn num">
-                          {PHASES.indexOf(i.phase) + 1}
-                        </span>
-                        {PHASE_LABEL[i.phase]}
-                      </span>
-                      <AiTag
-                        kind={KIND[i.method]}
-                        label={METHOD_LABEL[i.method]}
-                      />
-                    </span>
-                    <b>{i.name}</b>
-                    <span className="ind-what">{i.what}</span>
-                    {sent[i.id] !== undefined && (
-                      <span className="ind-sent">
-                        <SlidersHorizontal size={11} />{" "}
-                        {tr("Change awaiting approval")}
-                      </span>
-                    )}
-                    <span className="ind-foot">
-                      <span className="ind-stat">
-                        <b className="num">{i.count}</b> {tr("raised")}
-                      </span>
-                      <span className="ind-bar" aria-hidden>
-                        <i style={{ width: `${upheldOf(i.id) * 100}%` }} />
-                      </span>
-                      <span className="ind-stat">
-                        <b className="num">{fmtPct(upheldOf(i.id))}</b>{" "}
-                        {tr("upheld")}
-                      </span>
-                    </span>
+
+            <div className="fb-count" role="status">
+              <ListFilter size={14} />
+              {filtered ? (
+                <>
+                  <b>
+                    {tr("{a} of {b} indicators", {
+                      a: shown.length,
+                      b: INDICATORS.length,
+                    })}
+                  </b>
+                  <span>
+                    {[
+                      method !== "all" && METHOD_LABEL[method],
+                      phase !== "all" && PHASE_LABEL[phase],
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <button className="btn ghost sm" onClick={clear}>
+                    <X size={13} /> {tr("Clear filters")}
                   </button>
-                </li>
-              ))}
-            </ul>
+                </>
+              ) : (
+                <b>
+                  {tr("All {n} indicators, by stage", {
+                    n: INDICATORS.length,
+                  })}
+                </b>
+              )}
+            </div>
+
+            {/* what is before the committee: one proposal per indicator, from a named officer, with its reason */}
+            {queue.length > 0 && (
+              <section className="fb-queue">
+                <h3>
+                  {tr("Threshold changes awaiting approval")}
+                  <span className="num">{queue.length}</span>
+                  <small>
+                    {tr("Methodology committee · next sitting {date}", {
+                      date: NEXT_SITTING,
+                    })}
+                  </small>
+                </h3>
+                <ul>
+                  {queue.map((q) => {
+                    const s = settingOf(q.id);
+                    return (
+                      <li key={q.id}>
+                        <button onClick={() => setOpen(q.id)} aria-haspopup="dialog">
+                          <b>{indicatorById(q.id).name}</b>
+                          <span className="fb-q-ch">
+                            {tr("From {a} to {b}", {
+                              a: showSetting(s, q.from),
+                              b: showSetting(s, q.value),
+                            })}
+                          </span>
+                          <span className="fb-q-why">{q.reason}</span>
+                          <span className="fb-q-by">
+                            {signed({ name: q.by, role: q.role })}
+                            <small className="num">{stamp(q.at)}</small>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
+
+            {PHASES.map((p, pi) => {
+              const all = INDICATORS.filter((i) => i.phase === p);
+              const rows = shown.filter((i) => i.phase === p);
+              if (!rows.length) return null;
+              return (
+                <section key={p} className="fb-stage">
+                  <h3>
+                    <span className="fb-pn num">{pi + 1}</span>
+                    {PHASE_LABEL[p]}
+                    <small>
+                      {rows.length === all.length
+                        ? indicators(all.length)
+                        : tr("{a} of {b}", { a: rows.length, b: all.length })}
+                    </small>
+                  </h3>
+                  <ul className="fb-ind">
+                    {rows.map((i) => (
+                      <li
+                        key={i.id}
+                        className={`ind-card ${open === i.id ? "on" : ""}`}
+                      >
+                        <button
+                          className="ind-main"
+                          onClick={() => setOpen(i.id)}
+                          aria-haspopup="dialog"
+                        >
+                          <span className="ind-phase">
+                            <AiTag
+                              kind={KIND[i.method]}
+                              label={METHOD_LABEL[i.method]}
+                            />
+                            {sent[i.id] && (
+                              <span className="ind-sent">
+                                <SlidersHorizontal size={11} />
+                                {tr("Change awaiting approval")}
+                              </span>
+                            )}
+                          </span>
+                          <b>{i.name}</b>
+                          <span className="ind-what">{i.what}</span>
+                          <span className="ind-foot">
+                            <span className="ind-bar" aria-hidden>
+                              <i
+                                style={{ width: `${upheldOf(i.id) * 100}%` }}
+                              />
+                            </span>
+                            <span className="ind-stat">
+                              <b className="num">{fmtInt(i.count)}</b>{" "}
+                              {tr("raised")}
+                            </span>
+                            <span className="ind-stat">
+                              <Rich
+                                text={tr(
+                                  "**{p}** upheld of {n} reviewed",
+                                  {
+                                    p: fmtPct(upheldOf(i.id)),
+                                    n: fmtInt(reviewedOf(i.id)),
+                                  },
+                                )}
+                              />
+                            </span>
+                          </span>
+                        </button>
+                        {IN_SAMPLE[i.id] > 0 ? (
+                          <button
+                            className="ind-link"
+                            onClick={() => onOpenTenders({ q: i.name })}
+                          >
+                            {tr("Tenders with this indicator")}
+                            <span className="num">{IN_SAMPLE[i.id]}</span>
+                            <ArrowRight size={13} className="flip" />
+                          </button>
+                        ) : (
+                          <span className="ind-link none">
+                            {tr("No tender in the sample worklist carries it")}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+            {shown.length === 0 && (
+              <Empty
+                icon={ListFilter}
+                title={tr("No indicator matches both filters")}
+                text={tr(
+                  "No {a} indicator is used at the {b} stage.",
+                  {
+                    a: method !== "all" ? METHOD_LABEL[method] : "",
+                    b: phase !== "all" ? PHASE_LABEL[phase] : "",
+                  },
+                )}
+                action={tr("Clear filters")}
+                onAction={clear}
+              />
+            )}
             <p className="fb-fine">
               <Info size={13} />
               {tr(
                 "Upheld: the reviewing officer confirmed the indicator as valid grounds for review. It does not mean wrongdoing was established.",
-              )}
-            </p>
-            <p className="fb-fine bands">
-              <Info size={13} />
-              {tr(
-                "Score bands: Critical 85 to 100, High 70 to 84, Medium 50 to 69, Low under 50. A band sets the order of review; it is not a finding.",
               )}
             </p>
           </Panel>
@@ -304,8 +668,9 @@ export function Fabric({
             <IndicatorSettings
               key={open}
               id={open}
-              sent={sent[open]}
-              onSend={(v) => setSent((s) => ({ ...s, [open]: v }))}
+              pending={sent[open]}
+              onSend={(p) => keep({ ...sent, [p.id]: p })}
+              onWithdraw={() => withdraw(open)}
               onStep={setOpen}
               onClose={() => setOpen(null)}
             />
@@ -315,17 +680,18 @@ export function Fabric({
 
       {/* ── which records it rests on ── */}
       {tab.id === "data" && (
-        <div className="fb-two">
+        <>
           <Panel
             className="fb-cov"
             serif
             title={tr("Data coverage by ministry")}
-            sub={tr("{n} ministries · six record types", {
-              n: COVERAGE.length,
-            })}
+            sub={tr(
+              "{n} ministries · six record types from each ministry, payments from the Treasury",
+              { n: COVERAGE.length },
+            )}
           >
             <div className="pb">
-              <ul className="cov-legend">
+              <ul className="cov-legend" aria-label={tr("State of a record type")}>
                 {STATE_ORDER.map((st) => {
                   const I = STATE_ICON[st];
                   return (
@@ -333,187 +699,317 @@ export function Fabric({
                       <span className={`cov ${st}`}>
                         <I size={15} strokeWidth={2} />
                       </span>
-                      {FEED_STATE[st]}
+                      <b>{FEED_STATE[st]}</b>
+                      <span>{FEED_NOTE[st]}</span>
                     </li>
                   );
                 })}
               </ul>
-              <table className="fb-table cov-table">
-                <thead>
-                  <tr>
-                    <th>{tr("Ministry")}</th>
-                    {FEEDS.map((f) => (
-                      <th key={f} className="c">
-                        {f}
+              <div className="cov-scroll">
+                <table className="fb-table cov-table">
+                  <thead>
+                    <tr className="cov-grp">
+                      <td />
+                      <th colSpan={FEEDS.length} scope="colgroup">
+                        {tr("Supplied by the ministry")}
                       </th>
-                    ))}
-                    <th>{tr("Coverage")}</th>
-                    <th className="r">{tr("Last received")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {COVERAGE.map((c) => {
-                    const m = ministryById(c.ministry);
-                    const cov = coverageOf(c.feeds);
-                    return (
-                      <tr key={c.ministry}>
-                        <td>
-                          <span className="cov-min">
-                            <MinistryLogo id={c.ministry} size={24} />
-                            {m.short}
-                          </span>
-                        </td>
-                        {c.feeds.map((st, i) => {
-                          const I = STATE_ICON[st];
-                          const node = (
-                            <>
-                              <b>
-                                {m.short} · {FEEDS[i]}
-                              </b>
-                              <div className="tip-row">
-                                <span>{tr("State")}</span>
-                                <span>{FEED_STATE[st]}</span>
-                              </div>
-                              <div>{FEED_NOTE[st]}</div>
-                            </>
-                          );
-                          return (
-                            <td key={i} className="c">
+                      <th scope="colgroup">{tr("From the Treasury")}</th>
+                      <td colSpan={3} />
+                    </tr>
+                    <tr>
+                      <th scope="col">{tr("Ministry")}</th>
+                      {FEEDS.map((f) => (
+                        <th key={f} scope="col">
+                          {f}
+                        </th>
+                      ))}
+                      <th scope="col" className="pay">
+                        {PAY_FEED}
+                      </th>
+                      <th scope="col">{tr("Coverage")}</th>
+                      <th scope="col">{tr("Indicators not calculated")}</th>
+                      <th scope="col" className="r">
+                        {tr("Last received")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {COVERAGE.map((c) => {
+                      const m = ministryById(c.ministry);
+                      const cov = coverageOf(c.feeds);
+                      const gaps = gapsOf(c.ministry);
+                      const cell = (st: FeedState, name: string, pay = false) => {
+                        const I = STATE_ICON[st];
+                        const node = (
+                          <>
+                            <b>
+                              {m.short} · {name}
+                            </b>
+                            <div className="tip-row">
+                              <span>{tr("State")}</span>
+                              <span>{FEED_STATE[st]}</span>
+                            </div>
+                            <div>{FEED_NOTE[st]}</div>
+                          </>
+                        );
+                        return (
+                          <td key={name} className={pay ? "pay" : undefined}>
+                            <span
+                              className={`cov ${st}`}
+                              onMouseMove={(e) => tip.show(e, node)}
+                              onMouseLeave={tip.hide}
+                            >
+                              <I size={16} strokeWidth={2} />
+                              <span className={st === "ok" ? "vh" : undefined}>
+                                {FEED_STATE[st]}
+                              </span>
+                            </span>
+                          </td>
+                        );
+                      };
+                      return (
+                        <tr
+                          key={c.ministry}
+                          className={cov < COVERAGE_FLOOR ? "low" : undefined}
+                        >
+                          <th scope="row">
+                            <span className="cov-min">
+                              <MinistryLogo id={c.ministry} size={24} />
+                              {m.short}
+                            </span>
+                          </th>
+                          {c.feeds.map((st, i) => cell(st, FEEDS[i]))}
+                          {cell(c.pay, PAY_FEED, true)}
+                          <td>
+                            <span className="cov-pct">
+                              <b className="num">{fmtPct(cov)}</b>
+                              <span className="ind-bar" aria-hidden>
+                                <i style={{ width: `${cov * 100}%` }} />
+                              </span>
+                            </span>
+                          </td>
+                          <td>
+                            {gaps.off.length ? (
                               <span
-                                className={`cov ${st}`}
-                                role="img"
-                                aria-label={`${FEEDS[i]}: ${FEED_STATE[st]}`}
-                                onMouseMove={(e) => tip.show(e, node)}
+                                className="cov-off"
+                                onMouseMove={(e) =>
+                                  tip.show(
+                                    e,
+                                    <>
+                                      <b>
+                                        {m.short} ·{" "}
+                                        {tr("Indicators not calculated")}
+                                      </b>
+                                      {gaps.off.map((id) => (
+                                        <div key={id}>
+                                          {indicatorById(id).name}
+                                        </div>
+                                      ))}
+                                    </>,
+                                  )
+                                }
                                 onMouseLeave={tip.hide}
                               >
-                                <I size={16} strokeWidth={2} />
+                                <b className="num">{gaps.off.length}</b>{" "}
+                                {tr("of {n}", { n: INDICATORS.length })}
                               </span>
-                            </td>
-                          );
-                        })}
-                        <td>
-                          <span className="cov-pct">
-                            <b className="num">{fmtPct(cov)}</b>
-                            <span className="ind-bar" aria-hidden>
-                              <i style={{ width: `${cov * 100}%` }} />
-                            </span>
-                          </span>
-                        </td>
-                        <td className="r t2">{ago(c.lastMins)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                            ) : (
+                              <span className="t2">{tr("None")}</span>
+                            )}
+                          </td>
+                          <td className="r t2">{ago(c.lastMins)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
               <p className="fb-fine">
                 <Info size={13} />
                 {tr(
-                  "Indicators that depend on a missing record type are not calculated. A low score in those ministries reflects reduced coverage.",
+                  "Coverage is the share of the six record types a ministry supplies, weighted by state: up to date 100%, delayed 85%, partial 50%, not connected 0%. Payments reach the platform from the Treasury and are matched to each ministry's contracts.",
                 )}
               </p>
             </div>
             {tip.el}
           </Panel>
 
-          <Panel
-            title={tr("Data sources")}
-            sub={tr("{n} feeds, each owned by the body that keeps the record", {
-              n: SOURCES.length,
-            })}
-          >
-            <div className="pb">
-              <table className="fb-table">
-                <thead>
-                  <tr>
-                    <th>{tr("Feed")}</th>
-                    <th>{tr("Held by")}</th>
-                    <th>{tr("Arrives")}</th>
-                    <th className="r">{tr("Volume")}</th>
-                  </tr>
-                </thead>
-                {KINDS.map((k) => (
-                  <tbody key={k}>
-                    <tr className="grp">
-                      <td colSpan={4}>{k}</td>
-                    </tr>
-                    {SOURCES.filter((s) => s.kind === k).map((s) => (
-                      <tr key={s.name}>
-                        <td>{s.name}</td>
-                        <td className="t2">{s.owner}</td>
-                        <td className="t2">{s.cadence}</td>
-                        <td className="r num">{s.n}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                ))}
-              </table>
-            </div>
-          </Panel>
-        </div>
-      )}
-
-      {/* ── how it is built ── */}
-      {tab.id === "architecture" && (
-        <>
-          <header className="fb-sechead">
-            <div>
-              <h2 className="display">{tr("Processing stages")}</h2>
-              <p>
+          <div className="fb-two">
+            {/* what the gaps cost, for the ministries where they are widest */}
+            <Panel
+              serif
+              title={tr("Ministries under {n} coverage", {
+                n: fmtPct(COVERAGE_FLOOR),
+              })}
+              sub={tr("{a} of {b} · scores read as a lower bound", {
+                a: LOW.length,
+                b: COVERAGE.length,
+              })}
+            >
+              <ul className="fb-low">
+                {LOW.map((c) => {
+                  const m = ministryById(c.ministry);
+                  const gaps = gapsOf(c.ministry);
+                  return (
+                    <li key={c.ministry}>
+                      <div className="fb-low-h">
+                        <span className="cov-min">
+                          <MinistryLogo id={c.ministry} size={24} />
+                          {m.short}
+                        </span>
+                        <b className="num">{fmtPct(coverageOf(c.feeds))}</b>
+                      </div>
+                      <dl>
+                        <div>
+                          <dt>{FEED_STATE.none}</dt>
+                          <dd>{gaps.missing.map(recordLabel).join(AR ? "، " : ", ")}</dd>
+                        </div>
+                        <div>
+                          <dt>
+                            {tr("Not calculated")}
+                            <span className="num">{gaps.off.length}</span>
+                          </dt>
+                          <dd>
+                            {FAMILY_ORDER.filter((f) =>
+                              gaps.off.some((id) => familyOf(id) === f),
+                            ).map((f) => (
+                              <span key={f}>
+                                <b>{FAMILY_LABEL[f]}</b>
+                                {gaps.off
+                                  .filter((id) => familyOf(id) === f)
+                                  .map((id) => indicatorById(id).name)
+                                  .join(AR ? "، " : ", ")}
+                              </span>
+                            ))}
+                          </dd>
+                        </div>
+                        {gaps.part.length > 0 && (
+                          <div>
+                            <dt>
+                              {tr("On partial records")}
+                              <span className="num">{gaps.part.length}</span>
+                            </dt>
+                            <dd>
+                              {tr("Indicators calculated from {list}", {
+                                list: gaps.partial
+                                  .map(recordLabel)
+                                  .join(AR ? "، " : ", "),
+                              })}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="fb-fine in">
+                <Info size={13} />
                 {tr(
-                  "Six processing stages, from ingestion to case preparation.",
+                  "An indicator that is not calculated adds no points. A low score in these ministries therefore reflects reduced coverage as well as fewer flags, and is read as a lower bound.",
                 )}
               </p>
-            </div>
-            <Seg
-              label={tr("Pipeline view")}
-              value={mode}
-              onChange={setMode}
-              options={[
-                { v: "what", label: tr("What it does") },
-                { v: "gcp", label: tr("On Google Cloud") },
-              ]}
-            />
-          </header>
+            </Panel>
 
-          <ol className={`fb-pipe ${mode}`}>
-            {PIPELINE.map((s, i) => (
-              <li
-                key={s.n}
-                className={`panel ${i === PIPELINE.length - 1 ? "last" : ""}`}
-              >
-                <div className="fb-node">
-                  <span className="num">{s.n}</span>
-                  {i < PIPELINE.length - 1 && (
-                    <ArrowRight size={14} className="flip" />
-                  )}
-                </div>
-                <h3>{s.name}</h3>
-                <p>{s.what}</p>
-                <div className="fb-metric num">{s.metric}</div>
-                {mode === "gcp" && (
-                  <div className="fb-gcp">
-                    {s.gcp.split(" · ").map((g) => (
-                      <span key={g}>{g}</span>
-                    ))}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
-
-          {mode === "gcp" && (
-            <section
-              className="fb-host panel"
-              aria-label={tr("Hosting and data residency")}
+            <Panel
+              serif
+              title={tr("Data sources")}
+              sub={tr(
+                "{n} feeds, each owned by the body that keeps the record",
+                {
+                  n: SOURCES.length,
+                },
+              )}
             >
-              <header>
-                <h3>{tr("Hosting and data residency")}</h3>
-                <p>
-                  {tr(
-                    "Google Cloud has no region in Iraq. Two routes are open as of December 2026; availability is confirmed with Google before design.",
+              <div className="pb">
+                <table className="fb-table">
+                  <thead>
+                    <tr>
+                      <th>{tr("Feed")}</th>
+                      <th>{tr("Held by")}</th>
+                      <th>{tr("Arrives")}</th>
+                      <th className="r">{tr("Volume")}</th>
+                    </tr>
+                  </thead>
+                  {KINDS.map((k) => (
+                    <tbody key={k}>
+                      <tr className="grp">
+                        <td colSpan={4}>{k}</td>
+                      </tr>
+                      {SOURCES.filter((s) => s.kind === k).map((s) => (
+                        <tr key={s.name}>
+                          <td>{s.name}</td>
+                          <td className="t2">{s.owner}</td>
+                          <td className="t2">{s.cadence}</td>
+                          <td className="r num">{s.n}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  ))}
+                </table>
+              </div>
+            </Panel>
+          </div>
+        </>
+      )}
+
+      {/* ── how it is built, where it runs, who may do what ── */}
+      {tab.id === "architecture" && (
+        <>
+          <Panel
+            className="fb-card"
+            serif
+            title={tr("Processing stages")}
+            sub={tr("From ingestion to case preparation")}
+            right={
+              <Seg
+                label={tr("Pipeline view")}
+                value={mode}
+                onChange={setMode}
+                options={[
+                  { v: "what", label: tr("What it does") },
+                  { v: "gcp", label: tr("On Google Cloud") },
+                ]}
+              />
+            }
+          >
+            <ol className={`fb-pipe ${mode}`}>
+              {PIPELINE.map((s, i) => (
+                <li
+                  key={s.n}
+                  className={i === PIPELINE.length - 1 ? "last" : undefined}
+                >
+                  <div className="fb-node">
+                    <span className="num">{s.n}</span>
+                    {i < PIPELINE.length - 1 && <i aria-hidden />}
+                  </div>
+                  <h3>{s.name}</h3>
+                  <p>{s.what}</p>
+                  <div className="fb-metric num">{s.metric}</div>
+                  {mode === "gcp" && (
+                    <div className="fb-gcp">
+                      {s.gcp.split(" · ").map((g) => (
+                        <span key={g}>{g}</span>
+                      ))}
+                    </div>
                   )}
-                </p>
-              </header>
+                </li>
+              ))}
+            </ol>
+          </Panel>
+
+          <Panel
+            className="fb-card"
+            serif
+            title={tr("Hosting and data residency")}
+            sub={tr("Two routes, as of December 2026")}
+          >
+            <div className="fb-host">
+              <p>
+                {tr(
+                  "Google Cloud has no region in Iraq. Two routes are open as of December 2026; availability is confirmed with Google before design.",
+                )}
+              </p>
               <ul>
                 {HOSTING.map((h) => (
                   <li key={h.name}>
@@ -536,11 +1032,139 @@ export function Fabric({
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
+            </div>
+          </Panel>
+
+          <div className="fb-two gov">
+            <Panel
+              serif
+              title={tr("Roles and permissions")}
+              sub={tr("{n} roles · signed in as {name}", {
+                n: ROLES.length,
+                name: signed(OFFICER),
+              })}
+            >
+              <div className="pb">
+                <div className="cov-scroll">
+                  <table className="fb-table fb-roles">
+                    <thead>
+                      <tr>
+                        <td />
+                        {ROLES.map((r) => (
+                          <th
+                            key={r.id}
+                            scope="col"
+                            className={r.name === OFFICER.role ? "me" : undefined}
+                          >
+                            <b>{r.name}</b>
+                            <span>{r.who}</span>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {PERMISSIONS.map((p) => (
+                        <tr key={p.cap}>
+                          <th scope="row">{p.cap}</th>
+                          {p.grants.map((g, i) => (
+                            <td
+                              key={ROLES[i].id}
+                              className={
+                                ROLES[i].name === OFFICER.role ? "me" : undefined
+                              }
+                            >
+                              {g === true ? (
+                                <span className="fb-yes">
+                                  <Check size={15} strokeWidth={2.4} />
+                                  <span className="vh">{tr("Allowed")}</span>
+                                </span>
+                              ) : g === false ? (
+                                <span className="fb-no">
+                                  <Minus size={14} />
+                                  <span className="vh">
+                                    {tr("Not allowed")}
+                                  </span>
+                                </span>
+                              ) : (
+                                <span className="fb-some">{g}</span>
+                              )}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <ul className="fb-notes">
+                  {ROLE_RULES.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+            </Panel>
+
+            <div className="fb-col">
+              <Panel serif title={LEGAL.heading} sub={tr("Governing text")}>
+                <div className="pb fb-legal">
+                  <b>{LEGAL.title}</b>
+                  <span>{LEGAL.issuer}</span>
+                  <ul className="fb-notes">
+                    {LEGAL.points.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+              </Panel>
+              {/* the body that owns the thresholds: who sits on it, when, and what is before it */}
+              <Panel serif title={committee.name} sub={committee.who}>
+                <div className="pb">
+                  <dl className="fb-facts">
+                    <div>
+                      <dt>{tr("Members")}</dt>
+                      <dd>{COMMITTEE}</dd>
+                    </div>
+                    <div>
+                      <dt>{tr("Decides")}</dt>
+                      <dd>
+                        {tr(
+                          "New indicators, threshold changes and retirements, each on a back-test.",
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{tr("Sits")}</dt>
+                      <dd>
+                        {tr("Monthly. Next sitting {date}.", {
+                          date: NEXT_SITTING,
+                        })}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{tr("Before it now")}</dt>
+                      <dd>
+                        {queue.length
+                          ? queue
+                              .map((q) => indicatorById(q.id).name)
+                              .join(AR ? "، " : ", ")
+                          : tr("No threshold change is waiting.")}
+                        <button
+                          className="fb-go"
+                          onClick={() => onView("indicators")}
+                        >
+                          {tr("Threshold changes in the indicator library")}
+                          <ArrowRight size={13} className="flip" />
+                        </button>
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </Panel>
+            </div>
+          </div>
 
           <div className="fb-two built">
             <Panel
+              serif
               title={tr("Models")}
               sub={tr("Purpose and evaluation metric")}
               right={<SimTag label={tr("Illustrative metrics")} />}

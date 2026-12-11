@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronLeft, ChevronRight, CircleDashed, FileSearch, Flag, Gauge, Hourglass, Image as ImageIcon, Info, ScanText, TriangleAlert, Undo2 } from 'lucide-react';
-import type { Decisions } from '../App';
 import { ScoreRing } from '../components/charts/Charts';
 import { MinistryLogo } from '../components/ministry';
-import { AiTag, Money, Panel, Photo, Rich, Score, SevChip, useNow, useSize } from '../components/ui';
-import { APPROVALS, caseByTender } from '../data/cases';
+import { AiTag, Money, Panel, Photo, Rich, Score, SevChip, tabKeys, useNow, useSize } from '../components/ui';
+import { APPROVALS, caseByTender, heroStanding, outcomeOf } from '../data/cases';
 import { CONTRACTS } from '../data/contracts';
 import { indicatorById, METHOD_LABEL, PHASE_LABEL } from '../data/indicators';
 import { ministryById } from '../data/ministries';
 import { EVIDENCE, LINK_LABEL, RINGS } from '../data/network';
 import { photoForMinistry } from '../data/photos';
+import { tenderRecord, type RecordNorm, type RecordStep, type TenderRecord } from '../data/tenderRecords';
 import { HERO, HERO_ID, independentPoints, lineItemPoints, nextStep, STAGE_SPLIT, stageGroup, tenderById, TENDERS, type Tender } from '../data/tenders';
 import { countdown, daysLong, daysShort, fmtPct, iqd, usd } from '../lib/format';
 import { AR, L, tr } from '../lib/i18n';
+import { useSession } from '../lib/session';
 
 const METHOD_KIND = { rule: 'sql', stat: 'sql', ml: 'ml', graph: 'graph', genai: 'genai' } as const;
 /** Bidders are lettered; Arabic uses its own first three letters. */
@@ -23,6 +24,8 @@ const SECTIONS = ['process', 'bids', 'doc', 'parties'] as const;
 type SectionId = (typeof SECTIONS)[number];
 const EVIDENCE_FOR: Record<string, SectionId> = { spec: 'doc', linked: 'parties', cover: 'bids', price: 'bids', window: 'process', newco: 'bids' };
 const SECTION_LABEL: Record<SectionId, string> = { process: tr('Procurement timeline'), bids: tr('Bid analysis'), doc: tr('Document analysis'), parties: tr('Bidder relationships') };
+/** the evidence a risk driver opens, in one word */
+const SECTION_SHORT: Record<SectionId, string> = { process: tr('Timeline'), bids: tr('Bids'), doc: tr('Document'), parties: tr('Bidders') };
 type FileTab = 'overview' | SectionId;
 /** A numbered section title. */
 const Ev = ({ id, children }: { id: SectionId; children: React.ReactNode }) => (
@@ -33,13 +36,29 @@ const Ev = ({ id, children }: { id: SectionId; children: React.ReactNode }) => (
 );
 
 export function TenderFile({
-  id, decisions, onSelect, onBack, onOpenNetwork, onOpenCase, onOpenContract,
-}: { id: string; decisions: Decisions; onSelect: (id: string) => void; onBack: () => void; onOpenNetwork: () => void; onOpenCase: () => void; onOpenContract: (contractId: string) => void }) {
+  id, tab, onTab, onSelect, onBack, onOpenNetwork, onOpenCase, onOpenContract, onOpenMethod,
+}: {
+  id: string;
+  /** the evidence section that is open; it is part of the address */
+  tab: string | null;
+  onTab: (tab: string | null) => void;
+  onSelect: (id: string) => void;
+  onBack: () => void;
+  onOpenNetwork: () => void;
+  onOpenCase: (caseId?: string | null, view?: string | null) => void;
+  onOpenContract: (contractId: string) => void;
+  onOpenMethod: () => void;
+}) {
+  const { rulings } = useSession();
   const t = tenderById(id) ?? tenderById(HERO_ID)!;
   const full = t.id === HERO_ID;
   const m = ministryById(t.ministry);
   const at = TENDERS.indexOf(t);
   const c = caseByTender(t.id);
+  const rec = tenderRecord(t.id);
+  const stage = (full && heroStanding(rulings).stage) || t.stage;
+  /* who the award is going to, or went to */
+  const party = full ? { label: tr('Recommended bidder'), name: HERO.bids[0].name } : rec?.contractor ? { label: stageGroup(t) === 'signed' ? tr('Contractor') : tr('Recommended bidder'), name: rec.contractor } : null;
   return (
     <div className="view tender">
       <article className="tf-file" key={t.id}>
@@ -83,20 +102,37 @@ export function TenderFile({
               <span>
                 {m.name} · {t.place}
               </span>
-              <span className="chip">{full ? HERO.method : tr('Sample record')}</span>
-              <span className="chip">{t.stage}</span>
+              <span className="chip">
+                <span className="chip-k">{tr('Method')}</span>
+                {full ? HERO.method : rec?.method}
+              </span>
+              <span className="chip">
+                <span className="chip-k">{tr('Stage')}</span>
+                {stage}
+              </span>
               {c && (
-                <span className="chip blue">
+                <button className="chip blue link" onClick={() => onOpenCase(c.id)} title={tr('Open the case')}>
                   {tr('Case')} <span className="en">{c.id}</span>
-                </span>
+                  <ArrowUpRight size={11} className="flip" />
+                </button>
               )}
             </div>
+            {party && (
+              <div className="tf-party">
+                <span>{party.label}</span>
+                <b>{party.name}</b>
+              </div>
+            )}
           </div>
           <ScoreBlock t={t} full={full} />
         </header>
         </div>
 
-        {full ? <FullFile decisions={decisions} onOpenNetwork={onOpenNetwork} onOpenCase={onOpenCase} /> : <SummaryFile t={t} onOpenHero={() => onSelect(HERO_ID)} onOpenCase={onOpenCase} onOpenContract={onOpenContract} />}
+        {full || !rec ? (
+          <FullFile tab={tab} onTab={onTab} onOpenNetwork={onOpenNetwork} onOpenCase={() => onOpenCase(HERO.caseId)} onOpenMethod={onOpenMethod} />
+        ) : (
+          <SummaryFile t={t} rec={rec} onOpenHero={() => onSelect(HERO_ID)} onOpenCase={onOpenCase} onOpenContract={onOpenContract} onOpenMethod={onOpenMethod} />
+        )}
       </article>
     </div>
   );
@@ -105,17 +141,19 @@ export function TenderFile({
 function ScoreBlock({ t, full }: { t: Tender; full: boolean }) {
   const now = useNow();
   const left = countdown((HERO.deadline - now) / 1000);
+  const rec = tenderRecord(t.id);
+  const estimate = full ? HERO.estimate : rec?.estimate;
   return (
     <div className="tf-score">
       <ScoreRing score={t.score} size={112} />
       <div className="tf-score-figs">
-        <div className="stat-label">{L('Contract value', 'قيمة العقد')}</div>
+        <div className="stat-label">{rec?.valueLabel ?? L('Contract value', 'قيمة العقد')}</div>
         <div className="stat-val">
           <Money bn={t.value} />
         </div>
         <div className="muted small">
           {usd(t.value)}
-          {full && <> · {tr('estimate {v}', { v: iqd(HERO.estimate) })}</>}
+          {estimate != null && <> · {tr('estimate {v}', { v: iqd(estimate) })}</>}
         </div>
         {full ? (
           <div className="tf-clock">
@@ -139,15 +177,18 @@ function ScoreBlock({ t, full }: { t: Tender; full: boolean }) {
 
 /* ───────────────────────── the full file ───────────────────────── */
 
-function FullFile({ decisions, onOpenNetwork, onOpenCase }: { decisions: Decisions; onOpenNetwork: () => void; onOpenCase: () => void }) {
-  const [tab, setTab] = useState<FileTab>('overview');
+function FullFile({
+  tab: address, onTab, onOpenNetwork, onOpenCase, onOpenMethod,
+}: { tab: string | null; onTab: (tab: string | null) => void; onOpenNetwork: () => void; onOpenCase: () => void; onOpenMethod: () => void }) {
+  const { rulings } = useSession();
+  const tab: FileTab = SECTIONS.includes(address as SectionId) ? (address as SectionId) : 'overview';
   const [hit, setHit] = useState<{ id: string; n: number } | null>(null); // the driver whose evidence was asked for
   const [pinned, setPinned] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const now = useNow();
   const left = countdown((HERO.deadline - now) / 1000);
   const over = HERO.bids[0].price - HERO.benchmark;
-  const pending = APPROVALS.filter((a) => !decisions[a.id]).length;
+  const pending = APPROVALS.filter((a) => !rulings[a.id]).length;
 
   // once the title has scrolled away, the score and the money stay in view beside the tabs
   useEffect(() => {
@@ -159,7 +200,7 @@ function FullFile({ decisions, onOpenNetwork, onOpenCase }: { decisions: Decisio
   }, []);
 
   const show = (next: FileTab, driver?: string) => {
-    setTab(next);
+    onTab(next === 'overview' ? null : next);
     setHit(driver ? { id: driver, n: Date.now() } : null);
   };
   // after a tab opens: bring it under the pinned bar, and light up the finding that was asked for
@@ -182,18 +223,23 @@ function FullFile({ decisions, onOpenNetwork, onOpenCase }: { decisions: Decisio
   return (
     <>
       <div className={`tf-work ${pinned ? 'pinned' : ''}`}>
-        <div className="tabs" role="tablist" aria-label={tr('Sections of the tender file')}>
-          <button role="tab" id="tf-tab-overview" aria-selected={tab === 'overview'} aria-controls="tf-panel" onClick={() => show('overview')}>
+        <div className="tabs" role="tablist" aria-label={tr('Sections of the tender file')} onKeyDown={tabKeys}>
+          <button role="tab" id="tf-tab-overview" aria-selected={tab === 'overview'} tabIndex={tab === 'overview' ? 0 : -1} aria-controls="tf-panel" onClick={() => show('overview')}>
             <Gauge size={15} strokeWidth={1.9} />
             {tr('Risk overview')}
           </button>
           {SECTIONS.map((sid, i) => (
-            <button key={sid} role="tab" id={`tf-tab-${sid}`} aria-selected={tab === sid} aria-controls="tf-panel" onClick={() => show(sid)}>
+            <button key={sid} role="tab" id={`tf-tab-${sid}`} aria-selected={tab === sid} tabIndex={tab === sid ? 0 : -1} aria-controls="tf-panel" onClick={() => show(sid)}>
               <span className="tab-n num">{i + 1}</span>
               {SECTION_LABEL[sid]}
             </button>
           ))}
         </div>
+        {tab !== 'overview' && (
+          <button className={`btn sm tf-act ${pending ? 'primary' : ''}`} onClick={onOpenCase}>
+            {pending ? tr('Review and decide') : tr('Open the full case')} <ArrowRight size={12} className="flip" />
+          </button>
+        )}
         <div className="tf-pin" aria-hidden={!pinned}>
           <span className="pin-fig">
             <span>{tr('Risk score')}</span>
@@ -222,7 +268,7 @@ function FullFile({ decisions, onOpenNetwork, onOpenCase }: { decisions: Decisio
       <div id="tf-panel" role="tabpanel" aria-labelledby={`tf-tab-${tab}`} className="tf-panel" ref={panel} key={tab}>
         {tab === 'overview' && (
           <>
-            <Assessment decisions={decisions} onOpenCase={onOpenCase} onEvidence={(d) => show(EVIDENCE_FOR[d], d)} />
+            <Assessment onOpenCase={onOpenCase} onOpenMethod={onOpenMethod} onEvidence={(d) => show(EVIDENCE_FOR[d], d)} />
             <div className="tf-evhead">
               <h2>{tr('Evidence')}</h2>
               <span>{tr('Four sections in the order of the procurement. Each risk driver opens the section that supports it.')}</span>
@@ -230,7 +276,7 @@ function FullFile({ decisions, onOpenNetwork, onOpenCase }: { decisions: Decisio
             <EvidenceCards onOpen={(sid) => show(sid)} />
           </>
         )}
-        {tab === 'process' && <Lifecycle />}
+        {tab === 'process' && <Lifecycle steps={HERO.timeline} norms={HERO.norms} note={tr('113 days elapsed · 3 steps flagged')} numbered />}
         {tab === 'bids' && <Bids />}
         {tab === 'doc' && <Evidence />}
         {tab === 'parties' && <Connected onOpenNetwork={onOpenNetwork} />}
@@ -307,14 +353,15 @@ function EvidenceCards({ onOpen }: { onOpen: (id: SectionId) => void }) {
 }
 
 /** The verdict an officer needs before any chart: why, how much, and what now. */
-function Assessment({ decisions, onOpenCase, onEvidence }: { decisions: Decisions; onOpenCase: () => void; onEvidence: (driver: string) => void }) {
+function Assessment({ onOpenCase, onOpenMethod, onEvidence }: { onOpenCase: () => void; onOpenMethod: () => void; onEvidence: (driver: string) => void }) {
+  const { rulings } = useSession();
+  const standing = heroStanding(rulings);
   const max = Math.max(...HERO.drivers.map((d) => d.pts));
   const added = HERO.drivers.reduce((a, d) => a + d.pts, 0);
   const bid = HERO.bids[0].price;
   const over = bid - HERO.benchmark;
   const scale = bid * 1.02;
-  const held = decisions[APPROVALS[0].id] === 'approved';
-  const pending = APPROVALS.filter((a) => !decisions[a.id]).length;
+  const pending = APPROVALS.filter((a) => !rulings[a.id]).length;
   const prices = [
     { label: tr('Comparable contracts'), v: HERO.benchmark, tone: '' },
     { label: tr('Ministry estimate'), v: HERO.estimate, tone: '' },
@@ -344,8 +391,8 @@ function Assessment({ decisions, onOpenCase, onEvidence }: { decisions: Decision
                     <i style={{ width: `${(d.pts / max) * 100}%` }} />
                   </span>
                   <b className="num en as-pts">+{d.pts}</b>
-                  <span className="as-to">
-                    <span className="num">{SECTIONS.indexOf(to) + 1}</span>
+                  <span className="as-to" title={tr('Open the evidence: {s}', { s: SECTION_LABEL[to] })}>
+                    {SECTION_SHORT[to]}
                     <ArrowRight size={11} strokeWidth={2.4} className="flip" />
                   </span>
                 </button>
@@ -354,7 +401,12 @@ function Assessment({ decisions, onOpenCase, onEvidence }: { decisions: Decision
           })}
         </ul>
         <footer className="as-total">
-          <span>{tr('Baseline {a} for the ministry and value band, plus {b} from indicators', { a: HERO.base, b: added })}</span>
+          <span>
+            {tr('Baseline {a} for the ministry and value band, plus {b} from indicators', { a: HERO.base, b: added })}
+            <button className="as-how" onClick={onOpenMethod}>
+              {tr('How a score is made')}
+            </button>
+          </span>
           <Score value={HERO.base + added} size={24} />
         </footer>
       </div>
@@ -402,13 +454,13 @@ function Assessment({ decisions, onOpenCase, onEvidence }: { decisions: Decision
         <div className="as-window">
           <Hourglass size={15} />
           <span>
-            <b>{held ? tr('Signature on hold') : tr('Hold available until signature')}</b>
-            {held ? tr('The hold is recorded in this file. No commitment is made until the review is complete.') : tr('Signature is planned for {d}. After signature, only recovery remains available.', { d: HERO.signature })}
+            <b>{standing.stage ?? tr('Hold available until signature')}</b>
+            {standing.stage ? outcomeOf(APPROVALS[0], rulings.pause?.option).done : tr('Signature is planned for {d}. After signature, only recovery remains available.', { d: HERO.signature })}
           </span>
         </div>
         <ul className="tf-next">
           {APPROVALS.map((a) => {
-            const st = decisions[a.id];
+            const st = rulings[a.id]?.verdict;
             const I = st === 'approved' ? Check : st === 'returned' ? Undo2 : CircleDashed;
             return (
               <li key={a.id} className={st ?? 'pending'}>
@@ -430,24 +482,25 @@ function Assessment({ decisions, onOpenCase, onEvidence }: { decisions: Decision
   );
 }
 
-function Lifecycle() {
-  const steps = HERO.timeline;
+/** Days carry their own plural in Arabic, so the unit is chosen for each number. */
+const unitFor = (unit: string, v: number) => (unit === 'd' ? (AR ? ` ${v === 1 ? 'يوم' : v === 2 ? 'يومان' : v >= 3 && v <= 10 ? 'أيام' : 'يوماً'}` : ' d') : unit);
+
+function Lifecycle({ steps, norms, note, numbered }: { steps: RecordStep[]; norms: RecordNorm[]; note: string; numbered?: boolean }) {
   return (
     <section className="panel tf-life" id="ev-process">
       <header className="tf-sec">
-        <h2>
-          <Ev id="process">{tr('Procurement timeline')}</Ev>
-        </h2>
-        <span className="muted">{tr('113 days elapsed · 3 steps flagged')}</span>
+        <h2>{numbered ? <Ev id="process">{tr('Procurement timeline')}</Ev> : tr('Procurement timeline')}</h2>
+        <span className="muted">{note}</span>
         <span className="sp" />
         <AiTag kind="sql" label={tr('Timeline')} />
       </header>
-      <ol className="life">
+      <ol className="life" style={{ ['--life-n' as string]: steps.length }}>
         {steps.map((s, i) => {
-          const gap = i > 0 ? s.day - steps[i - 1].day : 0;
+          const before = i > 0 ? steps[i - 1].day : undefined;
+          const gap = s.day != null && before != null ? s.day - before : null;
           return (
             <li key={s.label} data-ev={s.flag} className={`${s.flag ? (s.atNode ? 'flagged-node' : 'flagged') : ''} ${s.now ? 'now' : ''} ${s.future ? 'future' : ''}`}>
-              {i > 0 && <span className="life-gap num">{daysShort(gap)}</span>}
+              {gap != null && <span className="life-gap num">{daysShort(gap)}</span>}
               {s.flag && (
                 <span className={`life-flag ${s.atNode ? 'at-node' : ''}`}>
                   <TriangleAlert size={11} strokeWidth={2.4} />
@@ -461,23 +514,23 @@ function Lifecycle() {
           );
         })}
       </ol>
-      <div className="norms">
-        {HERO.norms.map((n, i) => {
+      <div className="norms" style={{ ['--norm-n' as string]: norms.length }}>
+        {norms.map((n, i) => {
           const max = Math.max(n.here, n.norm) * 1.12;
           const worse = n.highIsWorse ? n.here > n.norm : n.here < n.norm;
           return (
-            <div key={n.label} className="norm" data-ev={i === 0 ? 'window' : undefined}>
+            <div key={n.label} className="norm" data-ev={numbered && i === 0 ? 'window' : undefined}>
               <div className="stat-label">{n.label}</div>
               <div className="norm-row">
                 <b className={`num ${worse ? 'bad' : ''}`}>
                   {n.here}
-                  <small>{n.unit}</small>
+                  <small>{unitFor(n.unit, n.here)}</small>
                 </b>
                 <span>
-                  {tr('comparable tenders')}{' '}
+                  {n.against ?? tr('comparable tenders')}{' '}
                   <b className="num">
                     {n.norm}
-                    {n.unit}
+                    {unitFor(n.unit, n.norm)}
                   </b>
                 </span>
               </div>
@@ -530,7 +583,7 @@ function Bids() {
                 <td className="wrap">
                   <span className="bid-notes">
                     {b.notes.map((n) => (
-                      <span key={n} className="chip sev high">
+                      <span key={n} className="chip ind">
                         {n}
                       </span>
                     ))}
@@ -586,7 +639,7 @@ function LineItemScatter() {
             <circle key={`c${i}`} cx={x(p.x)} cy={y(p.y)} r={2.4} fill="var(--n-1)" opacity={0.8} />
           ))}
           {pts.map((p, i) => (
-            <circle key={i} cx={x(p.x)} cy={y(p.y)} r={2.3} fill="var(--sev-high)" opacity={0.9} />
+            <circle key={i} cx={x(p.x)} cy={y(p.y)} r={2.3} fill="var(--gold-hi)" opacity={0.95} />
           ))}
           <text x={w - pad.r} y={h - 8} className="tick" textAnchor="end">
             {tr("Winner's unit price →")}
@@ -598,7 +651,7 @@ function LineItemScatter() {
       )}
       <div className="legend fig-legend">
         <span>
-          <i style={{ background: 'var(--sev-high)', borderRadius: '50%' }} />
+          <i style={{ background: 'var(--gold-hi)', borderRadius: '50%' }} />
           {tr('This tender')}
         </span>
         <span>
@@ -664,7 +717,7 @@ function Comparables() {
 const CLAUSES: { n: string; ar: string; mark?: 'spec' | 'time' }[] = [
   { n: '٤-٢-١', ar: 'تُصمَّم المحطة للعمل في درجة حرارة محيطة تصل إلى (٥٥) درجة مئوية.' },
   { n: '٤-٢-٢', ar: 'تكون جميع المعدات مطابقة للمواصفة القياسية IEC 62271-203.' },
-  { n: '٤-٢-٣', ar: 'تكون المحطات الغازية المعزولة جهد (١٣٢) ك.ف من الطراز KT-145G حصراً، ولا تُقبل البدائل المماثلة.', mark: 'spec' },
+  { n: '٤-٢-٣', ar: 'تكون المحطات الثانوية المعزولة بالغاز (GIS) جهد (١٣٢) ك.ف من الطراز KT-145G حصراً، ولا تُقبل البدائل المماثلة.', mark: 'spec' },
   { n: '٤-٢-٤', ar: 'تُرفق مع العطاء شهادة فحص نوعي صادرة خلال سنة ٢٠٢٤ عن مختبر الشركة المصنِّعة نفسها.', mark: 'spec' },
   { n: '٤-٢-٥', ar: 'مدة تقديم العطاءات (٩) أيام من تاريخ نشر الإعلان.', mark: 'time' },
   { n: '٤-٢-٦', ar: 'يلتزم المقاول بتدريب كوادر الوزارة على التشغيل والصيانة.' },
@@ -672,7 +725,7 @@ const CLAUSES: { n: string; ar: string; mark?: 'spec' | 'time' }[] = [
 const FINDINGS: { clause: string; mark: 'spec' | 'time'; quote: string; why: string }[] = [
   {
     clause: '4.2.3', mark: 'spec',
-    quote: L('The 132 kV gas-insulated substations shall be model KT-145G only; equivalent alternatives are not accepted.', 'تكون المحطات الغازية المعزولة جهد (132) ك.ف من الطراز KT-145G حصراً، ولا تُقبل البدائل المماثلة.'),
+    quote: L('The 132 kV gas-insulated substations shall be model KT-145G only; equivalent alternatives are not accepted.', 'تكون المحطات الثانوية المعزولة بالغاز (GIS) جهد (132) ك.ف من الطراز KT-145G حصراً، ولا تُقبل البدائل المماثلة.'),
     why: L('Names a single model and rules out equivalents.', 'تسمّي طرازاً واحداً وتستبعد البدائل المماثلة.'),
   },
   {
@@ -683,7 +736,7 @@ const FINDINGS: { clause: string; mark: 'spec' | 'time'; quote: string; why: str
   {
     clause: '4.2.5', mark: 'time',
     quote: L('Bids are due nine days after the notice is published.', 'مدة تقديم العطاءات (9) أيام من تاريخ نشر الإعلان.'),
-    why: L('Comparable tenders allow a median of 34 days.', 'المناقصات المماثلة تمنح 34 يوماً في الوسيط.'),
+    why: L('Comparable tenders allow a median of 34 days.', 'وسيط مدة التقديم في المناقصات المماثلة 34 يوماً.'),
   },
 ];
 
@@ -719,7 +772,7 @@ function Evidence() {
             ))}
             <div className="paper-foot" dir="ltr">
               <span>47 / {HERO.docPages}</span>
-              <span>{L('Synthetic document', 'وثيقة تجريبية')}</span>
+              <span>{L('Synthetic document', 'وثيقة افتراضية')}</span>
             </div>
           </div>
         </div>
@@ -730,7 +783,7 @@ function Evidence() {
                 <span className="finding-n">
                   {tr('Clause')} <span className="en num">{f.clause}</span>
                 </span>
-                <span className="chip sev high">
+                <span className="chip ind plain">
                   <Flag size={10} strokeWidth={2.4} />
                   {indicatorById(f.mark === 'spec' ? 'spec' : 'window').name}
                 </span>
@@ -778,12 +831,15 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
               <g key={k} transform={`translate(${N[k][0]} ${N[k][1]})`} className="mg-co">
                 <circle r={17} />
                 <text dy="0.36em">{letter(k)}</text>
+                <text className="mg-name" y={k === 'B' ? 32 : -24}>
+                  {HERO.bids.find((b) => b.id === k)!.name.split(' ').slice(0, 2).join(' ')}
+                </text>
               </g>
             ))}
             {(
               [
                 ['dir', tr('Director'), L('H. J. A.', 'ح. ج. ع.')],
-                ['addr', tr('Address'), L('Al-Ashar', 'العشار')],
+                ['addr', tr('Address'), L('Al-Ashar', 'العشّار')],
                 ['phone', tr('Phone'), '•• 4471'],
               ] as [keyof typeof N, string, string][]
             ).map(([k, a, b]) => (
@@ -797,7 +853,7 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
             ))}
           </svg>
           <p className="mg-note">
-            <Rich text={tr('The winner **A** and the second bidder **B** share a director and an address. **B** and **C** list the same phone number. All three belong to a group of four firms with six awards since March 2025.')} />
+            <Rich text={tr('The winner **A** and the second bidder **B** share a director and an address. **B** and **C** list the same phone number. All three belong to a group of four firms with five awards since March 2025; this recommendation would be the sixth.')} />
           </p>
         </div>
         <div className="tf-links">
@@ -807,14 +863,14 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
               <span>{tr('connected firms')}</span>
             </div>
             <div>
-              <b className="num">{ring.tenders}</b>
+              <b className="num">{ring.awards}</b>
               <span>{tr('awards since March 2025')}</span>
             </div>
             <div>
               <b className="num">
                 <Money bn={ring.awarded} />
               </b>
-              <span>{tr('awarded to the group')}</span>
+              <span>{tr('awarded or recommended')}</span>
             </div>
           </div>
           <ul className="tf-records">
@@ -825,8 +881,9 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
                   <b>{e.text}</b>
                   <span>{e.source}</span>
                 </span>
-                <span className="tf-rec-conf num" title={tr('Confidence of the match')}>
-                  {fmtPct(e.conf)}
+                <span className="tf-rec-conf" title={tr('Confidence of the match')}>
+                  <span>{tr('Match')}</span>
+                  <b className="num">{fmtPct(e.conf)}</b>
                 </span>
               </li>
             ))}
@@ -842,34 +899,88 @@ function Connected({ onOpenNetwork }: { onOpenNetwork: () => void }) {
 
 /* ───────────────────────── summary for the other sample files ───────────────────────── */
 
-function SummaryFile({ t, onOpenHero, onOpenCase, onOpenContract }: { t: Tender; onOpenHero: () => void; onOpenCase: () => void; onOpenContract: (contractId: string) => void }) {
+function SummaryFile({
+  t, rec, onOpenHero, onOpenCase, onOpenContract, onOpenMethod,
+}: { t: Tender; rec: TenderRecord; onOpenHero: () => void; onOpenCase: (caseId?: string | null) => void; onOpenContract: (contractId: string) => void; onOpenMethod: () => void }) {
+  const { requested, request } = useSession();
   const g = STAGE_SPLIT.find((s) => s.id === stageGroup(t))!;
   const c = caseByTender(t.id);
   const k = CONTRACTS.find((x) => x.tenderId === t.id);
+  const asked = requested.includes(t.id); // a case was requested from this record
+  const max = Math.max(...rec.drivers.map((d) => d.pts));
+  const added = rec.drivers.reduce((a, d) => a + d.pts, 0);
+  const facts = [
+    { label: tr('Procurement method'), v: rec.method },
+    ...(rec.estimate != null ? [{ label: tr('Ministry estimate'), v: iqd(rec.estimate) }] : []),
+    { label: tr('Offers'), v: rec.bids },
+    ...(rec.contractor ? [{ label: tr('Contractor'), v: rec.contractor }] : []),
+    { label: tr('Stage'), v: t.stage },
+  ];
   return (
     <div className="tf-summary">
-      <div className="tf-sumgrid">
-        <Panel className="tf-card" serif title={tr('Risk drivers')} sub={t.lead}>
-          <ul className="sum-flags">
-            {t.flags.map((f) => {
-              const ind = indicatorById(f);
+      <section className="tf-assess">
+        <div className="panel raised as-card as-why">
+          <header>
+            <h2>{tr('Risk drivers')}</h2>
+            <span className="sp" />
+            <AiTag kind="ml" label={tr('Explained')} />
+          </header>
+          <p className="as-lead">{t.lead}</p>
+          <ul className="as-drivers plain">
+            {rec.drivers.map((d) => {
+              const ind = indicatorById(d.id);
               return (
-                <li key={f}>
-                  <Flag size={14} strokeWidth={2.2} />
-                  <div>
-                    <b>{ind.name}</b>
-                    <span>{ind.what}</span>
+                <li key={d.id}>
+                  <div className="as-row">
+                    <span className="as-name">
+                      <b>{ind.name}</b>
+                      <span>{d.note}</span>
+                    </span>
+                    <span className="as-bar">
+                      <i style={{ width: `${(d.pts / max) * 100}%` }} />
+                    </span>
+                    <b className="num en as-pts">+{d.pts}</b>
+                    <AiTag kind={METHOD_KIND[ind.method]} label={METHOD_LABEL[ind.method]} />
                   </div>
-                  <span className="chip">{PHASE_LABEL[ind.phase]}</span>
-                  <AiTag kind={METHOD_KIND[ind.method]} label={METHOD_LABEL[ind.method]} />
                 </li>
               );
             })}
           </ul>
-        </Panel>
+          <footer className="as-total">
+            <span>
+              {tr('Baseline {a} for the ministry and value band, plus {b} from indicators', { a: rec.base, b: added })}
+              <button className="as-how" onClick={onOpenMethod}>
+                {tr('How a score is made')}
+              </button>
+            </span>
+            <Score value={rec.base + added} size={24} />
+          </footer>
+        </div>
+
+        <div className="panel as-card as-stake">
+          <header>
+            <h2>{tr('Amount under review')}</h2>
+          </header>
+          <div className="as-big">
+            <Money bn={rec.stake.amount} />
+          </div>
+          <p className="as-lead">{rec.stake.label}</p>
+          <dl className="as-facts">
+            {facts.map((f) => (
+              <div key={f.label}>
+                <dt>{f.label}</dt>
+                <dd>{f.v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="as-fine">{rec.stake.basis}</p>
+        </div>
+
         <div className="panel as-card as-do">
           <header>
             <h2>{tr('Recommended actions')}</h2>
+            <span className="sp" />
+            <AiTag kind="agent" label={tr('Prepared')} />
           </header>
           <div className="as-window">
             <Hourglass size={15} />
@@ -878,16 +989,36 @@ function SummaryFile({ t, onOpenHero, onOpenCase, onOpenContract }: { t: Tender;
               {t.stage} · {nextStep(t)}
             </span>
           </div>
-          <p className="as-lead">{c ? tr('Case {id} is open and sits with {who}.', { id: c.id, who: c.owner.replace(/\.$/, '') }) : tr('No case has been opened for this tender yet.')}</p>
-          {k && (
-            <p className="as-lead">
-              {tr('The contract is in delivery: {a} of its value is paid and {b} is certified as complete.', { a: fmtPct(k.paid / k.current), b: fmtPct(k.certified) })}
-            </p>
-          )}
+          <ul className="tf-next">
+            {rec.actions.map((a) => (
+              <li key={a.title} className="pending">
+                <CircleDashed size={14} />
+                <div>
+                  <b>{a.title}</b>
+                  <span>{a.detail}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="as-fine">
+            {c ? tr('Case {id} is open and sits with {who}.', { id: c.id, who: c.owner.replace(/\.$/, '') }) : asked ? tr('A case is requested for this tender and waits in triage.') : tr('No case has been opened for this tender yet.')}
+            {k && <> {tr('The contract is in delivery: {a} of its value is paid and {b} is certified as complete.', { a: fmtPct(k.paid / k.current), b: fmtPct(k.certified) })}</>}
+          </p>
           <div className="as-btns">
-            <button className="btn" onClick={onOpenCase}>
-              {tr('Go to cases')} <ArrowRight size={14} className="flip" />
-            </button>
+            {c ? (
+              <button className="btn" onClick={() => onOpenCase(c.id)}>
+                {tr('Open the case')} <ArrowRight size={14} className="flip" />
+              </button>
+            ) : asked ? (
+              <span className="as-asked">
+                <Check size={13} strokeWidth={2.4} />
+                {tr('Case requested')}
+              </span>
+            ) : (
+              <button className="btn primary" onClick={() => request(t.id)}>
+                {tr('Open a case')}
+              </button>
+            )}
             {k && (
               <button className="btn" onClick={() => onOpenContract(k.id)}>
                 {tr('Contract payments')} <ArrowRight size={14} className="flip" />
@@ -895,17 +1026,26 @@ function SummaryFile({ t, onOpenHero, onOpenCase, onOpenContract }: { t: Tender;
             )}
           </div>
         </div>
-      </div>
+      </section>
+
+      <Lifecycle steps={rec.timeline} norms={rec.norms} note={rec.span} />
+
       <div className="panel sum-note">
         <Info size={15} />
         <div>
-          <b>{tr('This is a short sample record.')}</b>
-          <span>{tr('The complete evidence view, with the timeline, bids, document reading and network, is built out for one file in this demonstration.')}</span>
+          <b>{tr('Bid analysis, document analysis and bidder relationships')}</b>
+          <span>{tr('These three evidence sections are built out for one file in this demonstration.')}</span>
         </div>
-        <button className="btn gold" onClick={onOpenHero}>
-          {tr('Open the full file')} <ArrowRight size={14} className="flip" />
+        <button className="btn" onClick={onOpenHero}>
+          {tr('Open that file')} <ArrowRight size={14} className="flip" />
         </button>
       </div>
+      <p className="lead-note tf-fine">
+        <Info size={13} />
+        <span>
+          <b>{tr('For review only.')}</b> {tr('Indicators identify matters for review. They do not establish wrongdoing by any company or person.')}
+        </span>
+      </p>
     </div>
   );
 }

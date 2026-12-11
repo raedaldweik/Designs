@@ -22,6 +22,7 @@ export const PAY = {
   flaggedValue: CHECK_SPLIT.reduce((a, c) => a + c.value, 0), // IQD 214 bn
   contracts: 699, // flagged contracts in delivery; equals the "Contract in delivery" stage in tenders.ts
   recovered: 57, // IQD bn withheld or recovered after review, 2026
+  dueWeek: { n: 21, value: 118 }, // of the flagged requests, those due for release within 7 days
 };
 
 export type PayState = 'await' | 'review';
@@ -46,6 +47,27 @@ export type PayRow = {
   /** the contract in CONTRACTS, where the sample has one */
   monitor?: string;
 };
+/** Days until each sample request is due for release; a request under officer review has no date. */
+export const DUE_IN: Record<string, number> = { 'PR-0418-06': 2, 'PR-0731-14': 5, 'PR-1127-03': 3, 'PR-0655-04': 6, 'PR-0214-02': 8, 'PR-0988-07': 4, 'PR-0771-09': 9 };
+/** What the record shows for a request, beyond the one-line reason. */
+export const PAY_FACTS: Record<string, { k: string; v: string }[]> = {
+  'PR-1127-03': [
+    { k: L('Account at signature', 'الحساب عند التوقيع'), v: L('Ending 4471, state bank, Amarah branch', 'ينتهي بـ 4471، مصرف حكومي، فرع العمارة') },
+    { k: L('Account on this request', 'الحساب في هذه المعاملة'), v: L('Ending 9028, private bank, opened 14 Nov 2026', 'ينتهي بـ 9028، مصرف أهلي، فُتح في 14 تشرين الثاني 2026') },
+    { k: L('Change requested by', 'طلب التغيير مقدَّم من'), v: L('Letter of 6 Dec, signed by a new authorised signatory', 'كتاب بتاريخ 6 كانون الأول، بتوقيع مخوَّل جديد') },
+  ],
+  'PR-1304-05': [
+    { k: L('Account at signature', 'الحساب عند التوقيع'), v: L('Ending 2210, state bank, Diwaniyah branch', 'ينتهي بـ 2210، مصرف حكومي، فرع الديوانية') },
+    { k: L('Account on this request', 'الحساب في هذه المعاملة'), v: L('Ending 7735, held by Tall Al-Hinta Milling', 'ينتهي بـ 7735، يعود لشركة تل الحنطة للمطاحن') },
+  ],
+};
+/** Why a payment request is held. The officer chooses one and may add a note. */
+export const HOLD_REASONS: Record<Check, string> = {
+  prepay: L('Quantities are not supported by the site evidence', 'الكميات لا تسندها الأدلة الموقعية'),
+  amend: L('The variation order needs review before payment', 'أمر التغيير يحتاج إلى مراجعة قبل الصرف'),
+  acct: L('The payee account must be confirmed with the contractor', 'يجب التثبّت من حساب المستفيد مع المتعاقد'),
+  dupinv: L('The invoice may already have been paid', 'القائمة التجارية ربما صُرفت سابقاً'),
+};
 
 const P = (id: string, n: number, title: string, contractId: string, ministry: string, place: string, supplier: string, amount: number, check: Check, why: string, due: string, state: PayState = 'await', monitor?: string): PayRow =>
   ({ id, n, title, contractId, ministry, place, supplier, amount, check, why, due, state, monitor });
@@ -56,7 +78,7 @@ export const PAY_ROWS: PayRow[] = [
   P(FEATURED_PAY, 6, L('Sprinkler irrigation systems, Wasit', 'منظومات الري بالرش، واسط'), 'MOA-2026-C-0418', 'moa', L('Kut', 'الكوت'), L('Wadi Al-Saqi Irrigation', 'وادي الساقي للري'), 0.9, 'prepay',
     L('33 pivot units certified as installed; imagery of 10 November shows 13', 'أُيّد نصب 33 مرشّة محورية، والصور الفضائية بتاريخ 10 تشرين الثاني تُظهر 13'), L('Release due in 2 days', 'الصرف خلال يومين'), 'await', 'MOA-2026-C-0418'),
   P('PR-0731-14', 14, L('Mosul to Duhok highway rehabilitation · Section 3', 'تأهيل طريق الموصل – دهوك · المقطع الثالث'), 'MOCH-2025-C-0731', 'moch', L('Mosul', 'الموصل'), L('Qantara Al-Shamal Roads', 'قنطرة الشمال للطرق'), 5.2, 'amend',
-    L('Claimed against variation order 5 on the day it was filed', 'مطالبة على أمر التغيير الخامس في يوم تقديمه'), L('Release due in 5 days', 'الصرف خلال 5 أيام'), 'await', 'MOCH-2025-C-0731'),
+    L('Claimed against variation order 5 on the day the order was filed and approved', 'مطالبة على أمر التغيير الخامس في يوم تقديمه وإقراره'), L('Release due in 5 days', 'الصرف خلال 5 أيام'), 'await', 'MOCH-2025-C-0731'),
   P('PR-1127-03', 3, L('Compact water treatment units, Maysan', 'وحدات مجمّعة لتصفية الماء، ميسان'), 'MOWR-2026-C-1127', 'mowr', L('Amarah', 'العمارة'), L('Hor Al-Janoub Water Works', 'هور الجنوب لأعمال الماء'), 12.6, 'acct',
     L('Payee account changed 3 days before the request; the new account was opened in November', 'تغيّر حساب المستفيد قبل معاملة الصرف بثلاثة أيام، والحساب الجديد فُتح في تشرين الثاني'), L('Release due in 3 days', 'الصرف خلال 3 أيام')),
   P('PR-0655-04', 4, L('33 kV feeders, Maysan', 'مغذّيات 33 ك.ف، ميسان'), 'MOE-2025-C-0655', 'moe', L('Amarah', 'العمارة'), L('Barq Al-Janoub Electrical', 'برق الجنوب للأعمال الكهربائية'), 6.9, 'prepay',
@@ -170,7 +192,7 @@ export const CONTRACTS: Contract[] = [
       { n: 2, at: Q.dec25, reason: L('Subgrade replacement, km 22 to 31', 'استبدال طبقة الأساس، كم 22 – 31'), amount: 5.9 },
       { n: 3, at: Q.mar26, reason: L('Asphalt course raised from 5 cm to 7 cm', 'زيادة سُمك الطبقة الإسفلتية من 5 سم إلى 7 سم'), amount: 6.4, note: L('No revised design on file', 'لا يوجد تصميم معدَّل في الملف') },
       { n: 4, at: Q.sep26, reason: L('Slope protection and retaining walls', 'حماية الميول وجدران ساندة'), amount: 5.1 },
-      { n: 5, at: Q.dec26, reason: L('Interchange redesign at the Tel Kaif junction', 'إعادة تصميم تقاطع تلكيف'), amount: 5.2, pending: true, note: L('Filed today; a payment request followed the same day', 'قُدّم اليوم، وتبعته معاملة صرف في اليوم نفسه') },
+      { n: 5, at: Q.dec26, reason: L('Interchange redesign at the Tel Kaif junction', 'إعادة تصميم تقاطع تلكيف'), amount: 5.2, note: L('Filed and approved on 9 Dec; a payment request followed the same day', 'قُدّم وأُقرّ في 9 كانون الأول، وتبعته معاملة صرف في اليوم نفسه') },
     ],
     certs: [
       { n: 12, at: Q.jun26, amount: 4.6, state: 'paid' },

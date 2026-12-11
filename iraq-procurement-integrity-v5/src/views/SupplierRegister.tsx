@@ -3,39 +3,50 @@ import { ArrowUpRight, Building2, ChevronDown, ChevronUp, CircleCheck, Clock3, F
 import { ScoreRing } from '../components/charts/Charts';
 import { Drawer } from '../components/Drawer';
 import { AiTag, Empty, Money, Panel, Score, Seg } from '../components/ui';
+import { caseByTender } from '../data/cases';
 import { indicatorById, METHOD_LABEL } from '../data/indicators';
-import { LINK_LABEL, LINKS, NODES, RINGS } from '../data/network';
+import { LINK_LABEL, LINKS, NODES, RINGS, ringTally } from '../data/network';
 import { recordFor } from '../data/records';
-import { SCREENING_LABEL, SUPPLIERS, type Screening, type SupplierRow } from '../data/suppliers';
-import { fmtPct } from '../lib/format';
+import { decidedBids, matches, SCREEN_EVIDENCE, SCREENING_LABEL, SUPPLIERS, tendersOf, type Screening, type SupplierRow, type TenderOutcome } from '../data/suppliers';
+import { fmtPct, iqd, iqdBare } from '../lib/format';
 import { tr } from '../lib/i18n';
+import { useSession } from '../lib/session';
 
 type Filter = 'all' | 'group' | 'screening';
 const SCREEN_ICON: Record<Screening, typeof CircleCheck> = { clear: CircleCheck, debar: TriangleAlert, review: Clock3 };
 const SCREEN_CLASS: Record<Screening, string> = { clear: 'ok', debar: 'sev critical', review: 'warn' };
 const METHOD_KIND = { rule: 'sql', stat: 'sql', ml: 'ml', graph: 'graph', genai: 'genai' } as const;
+const OUTCOME: Record<TenderOutcome, string> = {
+  won: tr('Won'), rec: tr('Recommended, not signed'), eval: tr('In evaluation'), notrec: tr('Not recommended'), lost: tr('Lost'),
+};
+/** Bids that have a result. A supplier whose only bid is still open has no win rate yet. */
+const winRate = (s: SupplierRow) => (decidedBids(s) ? fmtPct(s.wins / decidedBids(s)) : '—');
+type Routes = {
+  onOpenGroup: (ringId: string, supplierId?: string) => void;
+  onOpenFile: (tid?: string) => void;
+  onOpenCase: (caseId?: string) => void;
+};
 
 /** Every supplier with a score, so an officer can start from the firm as well as from the tender. */
-export function SupplierRegister({ onOpenGroup }: { onOpenGroup: (ringId: string, supplierId?: string) => void }) {
+export function SupplierRegister({ onOpenGroup, onOpenFile, onOpenCase }: Routes) {
   const [filter, setFilter] = useState<Filter>('all');
   const [peek, setPeek] = useState<string | null>(null); // the supplier open in the preview drawer
   const [q, setQ] = useState('');
-  const rows = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return SUPPLIERS.filter((s) => (filter === 'group' ? !!s.ring : filter === 'screening' ? s.screening !== 'clear' : true)).filter(
-      (s) => !needle || `${s.name} ${s.city} ${RINGS.find((r) => r.id === s.ring)?.name ?? ''}`.toLowerCase().includes(needle),
-    );
-  }, [filter, q]);
+  // the search reads the name in both languages, the people on the record, the city, the group and the tender references
+  const rows = useMemo(
+    () => SUPPLIERS.filter((s) => (filter === 'group' ? !!s.ring : filter === 'screening' ? s.screening !== 'clear' : true)).filter((s) => matches(s, q)),
+    [filter, q],
+  );
   return (
     <Panel
       className="sr-panel"
-      title={tr('Supplier risk register')}
-      sub={tr('{n} sample suppliers, ranked by risk score · bids and awards in 2025 and 2026', { n: SUPPLIERS.length })}
+      title={tr('Sample suppliers')}
+      sub={tr('{n} suppliers, highest risk score first · bids and awards in 2025 and 2026', { n: SUPPLIERS.length })}
       right={
         <>
           <label className="tn-search sr-search">
             <Search size={14} />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Search supplier, city or group')} aria-label={tr('Search supplier, city or group')} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Supplier, person, city, group or tender')} aria-label={tr('Search by supplier, person, city, group or tender')} />
           </label>
           <Seg
             label={tr('Filter suppliers')}
@@ -83,9 +94,19 @@ export function SupplierRegister({ onOpenGroup }: { onOpenGroup: (ringId: string
                 </td>
                 <td>{ring ? <span className="chip warn">{ring.name}</span> : <span className="muted">{tr('None found')}</span>}</td>
                 <td className="r num">{s.bids}</td>
-                <td className="r num">{s.wins}</td>
-                <td className="r num">{fmtPct(s.wins / s.bids)}</td>
-                <td className="r num">{s.value ? <Money bn={s.value} prefix={false} /> : '—'}</td>
+                <td className="r num">
+                  {s.wins}
+                  {s.pending && <small className="sr-pend">{s.pending.kind === 'recommended' ? tr('1 recommended') : tr('1 in evaluation')}</small>}
+                </td>
+                <td className="r num">{winRate(s)}</td>
+                <td className="r num">
+                  {s.value ? <Money bn={s.value} prefix={false} /> : '—'}
+                  {s.pending && (
+                    <small className="sr-pend">
+                      {s.pending.kind === 'recommended' ? tr('{v} recommended', { v: iqdBare(s.pending.value) }) : tr('{v} lowest bid', { v: iqdBare(s.pending.value) })}
+                    </small>
+                  )}
+                </td>
                 <td>
                   <span className="sr-flags">
                     {s.flags.length ? s.flags.map((f) => <span key={f} className="chip">{indicatorById(f).name}</span>) : <span className="muted">{tr('None')}</span>}
@@ -132,22 +153,30 @@ export function SupplierRegister({ onOpenGroup }: { onOpenGroup: (ringId: string
         <Info size={13} />
         {tr('The supplier score combines indicators raised on the supplier\'s tenders, membership of a connected group and screening against debarment, sanctions and politically exposed persons lists. For review only.')}
       </p>
-      {peek && <SupplierPreview s={SUPPLIERS.find((x) => x.id === peek)!} rows={rows} onStep={setPeek} onClose={() => setPeek(null)} onOpenGroup={onOpenGroup} />}
+      {peek && (
+        <SupplierPreview s={SUPPLIERS.find((x) => x.id === peek)!} rows={rows} onStep={setPeek} onClose={() => setPeek(null)} onOpenGroup={onOpenGroup} onOpenFile={onOpenFile} onOpenCase={onOpenCase} />
+      )}
     </Panel>
   );
 }
 
-/** One supplier, read beside the register: its figures, its group, and the records that tie it to others. */
+/** One supplier, read beside the register: its figures, its tenders, what its screening rests on, its group and its links. */
 function SupplierPreview({
-  s, rows, onStep, onClose, onOpenGroup,
-}: {
-  s: SupplierRow; rows: SupplierRow[]; onStep: (id: string) => void; onClose: () => void; onOpenGroup: (ringId: string, supplierId?: string) => void;
-}) {
+  s, rows, onStep, onClose, onOpenGroup, onOpenFile, onOpenCase,
+}: { s: SupplierRow; rows: SupplierRow[]; onStep: (id: string) => void; onClose: () => void } & Routes) {
+  const { requested, request } = useSession();
   const at = rows.findIndex((r) => r.id === s.id);
   const ring = RINGS.find((r) => r.id === s.ring);
   const I = SCREEN_ICON[s.screening];
+  const tenders = tendersOf(s);
+  const beyond = s.bids - tenders.length; // bids on record that the sample does not hold
+  const screen = SCREEN_EVIDENCE[s.id];
+  const screenCase = screen ? caseByTender(screen.tender) : undefined;
+  const asked = screen ? requested.includes(screen.tender) : false;
+  // the file to open from the foot where the supplier is in no group
+  const own = tenders.find((t) => t.tid);
   // ownership and shared details on record for this supplier, where it appears in the graph
-  const ties = NODES.some((n) => n.id === s.id) ? LINKS.filter((l) => (l.s === s.id || l.t === s.id) && l.kind !== 'won' && l.kind !== 'bid') : [];
+  const ties = NODES.some((n) => n.id === s.id) ? LINKS.filter((l) => (l.s === s.id || l.t === s.id) && l.kind !== 'won' && l.kind !== 'rec' && l.kind !== 'bid') : [];
   return (
     <Drawer
       label={tr('Supplier preview')}
@@ -172,13 +201,30 @@ function SupplierPreview({
         )
       }
       foot={
-        ring ? (
-          <button className="btn primary" onClick={() => onOpenGroup(ring.id, s.id)}>
-            {tr('Open in the network')} <ArrowUpRight size={14} className="flip" />
-          </button>
-        ) : (
-          <span className="pv-nofoot">{tr('No connected group found for this supplier.')}</span>
-        )
+        <>
+          {/* the action a screening result calls for comes first; then the way on to the group or the tender */}
+          {screen &&
+            (screenCase ? (
+              <button className="btn primary" onClick={() => onOpenCase(screenCase.id)}>
+                {tr('Open case {id}', { id: screenCase.id })} <ArrowUpRight size={14} className="flip" />
+              </button>
+            ) : (
+              <button className="btn primary" disabled={asked} onClick={() => request(screen.tender)}>
+                {asked ? tr('Case requested') : tr('Open a case')}
+              </button>
+            ))}
+          {ring ? (
+            <button className={`btn ${screen ? '' : 'primary'}`} onClick={() => onOpenGroup(ring.id, s.id)}>
+              {tr('Open in the network')} <ArrowUpRight size={14} className="flip" />
+            </button>
+          ) : own ? (
+            <button className={`btn ${screen ? '' : 'primary'}`} onClick={() => onOpenFile(own.tid)}>
+              {tr('Open tender file {t}', { t: own.ref })} <ArrowUpRight size={14} className="flip" />
+            </button>
+          ) : (
+            <span className="pv-nofoot">{tr('No connected group found for this supplier.')}</span>
+          )}
+        </>
       }
     >
       <div className="pv" key={s.id}>
@@ -217,13 +263,98 @@ function SupplierPreview({
           </div>
           <div>
             <dt>{tr('Win rate')}</dt>
-            <dd className="num">{fmtPct(s.wins / s.bids)}</dd>
+            <dd className="num">{winRate(s)}</dd>
           </div>
           <div>
             <dt>{tr('Awarded value')}</dt>
             <dd className="num">{s.value ? <Money bn={s.value} /> : '—'}</dd>
           </div>
         </dl>
+        {s.pending && (
+          <p className="pv-pending">
+            <Clock3 size={13} />
+            <span>
+              {s.pending.kind === 'recommended'
+                ? tr('Recommended for {t} at {v}. The contract is not signed, so it is not counted as an award.', { t: s.pending.ref, v: iqd(s.pending.value) })
+                : tr('Lowest bidder on {t} at {v}. The bids are in evaluation, so it is not counted as an award.', { t: s.pending.ref, v: iqd(s.pending.value) })}
+            </span>
+          </p>
+        )}
+
+        {screen && (
+          <section className="pv-sec">
+            <h4>
+              {tr('Screening evidence')} <AiTag kind="ml" label={tr('Entity match')} />
+            </h4>
+            <dl className="pv-screen">
+              <div>
+                <dt>{tr('List')}</dt>
+                <dd>{screen.list}</dd>
+              </div>
+              <div>
+                <dt>{tr('Matched entry')}</dt>
+                <dd>
+                  <b>{screen.entity}</b>
+                  <span>{screen.listed}</span>
+                </dd>
+              </div>
+              <div>
+                <dt>{tr('Basis of the match')}</dt>
+                <dd>
+                  <ul>
+                    {screen.basis.map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+              <div>
+                <dt>{tr('Screened')}</dt>
+                <dd>{screen.screened}</dd>
+              </div>
+              <div>
+                <dt>{tr('Tender')}</dt>
+                <dd>
+                  <button className="pv-file mono en" onClick={() => onOpenFile(screen.tender)} title={tr('Open tender file')}>
+                    {screen.tender} <ArrowUpRight size={12} className="flip" />
+                  </button>
+                  <span>{screen.tenderWhat}</span>
+                </dd>
+              </div>
+            </dl>
+            {asked && !screenCase && (
+              <p className="pv-screen-done" role="status">
+                <CircleCheck size={13} /> {tr('A case was requested on {t}. It joins the duty officer\'s queue.', { t: screen.tender })}
+              </p>
+            )}
+            <p className="pv-screen-note">{tr('For review only. A match is a lead to verify with the companies registrar. It is not a finding against the supplier.')}</p>
+          </section>
+        )}
+
+        <section className="pv-sec">
+          <h4>
+            {tr('Tenders and awards')}
+            {beyond > 0 && <span className="pv-h-note">{tr('{a} of {b} bids are in the sample', { a: tenders.length, b: s.bids })}</span>}
+          </h4>
+          <ul className="pv-tenders">
+            {tenders.map((t) => (
+              <li key={t.ref}>
+                <span>
+                  <b className="mono">{t.ref}</b>
+                  <span>{t.what}</span>
+                </span>
+                <span className={`nw-state ${t.outcome}`}>{OUTCOME[t.outcome]}</span>
+                {t.tid ? (
+                  <button className="nw-file" onClick={() => onOpenFile(t.tid)} aria-label={`${tr('Open tender file')} ${t.ref}`} title={tr('Open tender file')}>
+                    <ArrowUpRight size={14} className="flip" />
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {ring && (
           <section className="pv-sec">
@@ -232,7 +363,7 @@ function SupplierPreview({
               <span>
                 <b>{ring.name}</b>
                 <span>
-                  {ring.pattern} · {tr('{a} firms · {b} awards', { a: ring.firms, b: ring.tenders })}
+                  {ring.pattern} · {ring.firms === 1 ? tr('1 firm') : tr('{a} firms', { a: ring.firms })} · {ringTally(ring)}
                 </span>
               </span>
               <Score value={ring.score} size={20} />

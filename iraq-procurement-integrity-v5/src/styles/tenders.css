@@ -12,10 +12,12 @@
   gap: var(--gap);
 }
 .tn-stage {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px 16px;
+  gap: 6px;
+  padding: 13px 18px 16px;
+  overflow: hidden;
   text-align: start;
   cursor: pointer;
   transition:
@@ -25,15 +27,35 @@
 .tn-stage:hover {
   border-color: var(--line-2);
 }
+/* the stage that matters most is tinted; only the stage that is filtering the list is outlined */
 .tn-stage.is-key {
-  border-color: rgb(var(--gold-c) / 0.34);
   background: linear-gradient(180deg, rgb(var(--key-a) / 0.55), rgb(var(--key-b) / 0.6));
 }
 .tn-stage.on {
-  border-color: var(--gold);
+  border-color: var(--gold-hi);
   box-shadow:
-    inset 0 0 0 1px rgb(var(--gold-c) / 0.5),
+    inset 0 0 0 1px var(--gold-hi),
     0 24px 60px -36px rgb(var(--gold-c) / 0.5);
+}
+.tn-stage-on {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--pill);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--chosen);
+  white-space: nowrap;
+}
+.tn-stage.on .tn-stage-on {
+  display: inline-flex;
+}
+.tn-stage.on .tn-can,
+.tn-stage.on .ct-check-ic {
+  display: none;
 }
 .tn-stage-top {
   display: flex;
@@ -42,7 +64,7 @@
   gap: 12px;
 }
 .tn-stage-label {
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text-2);
 }
 .tn-stage.is-key .tn-stage-label {
@@ -55,7 +77,7 @@
   height: 24px;
   padding: 0 10px;
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text);
   background: rgb(var(--tint) / 0.07);
@@ -71,25 +93,27 @@
   gap: 12px;
 }
 .tn-stage-figs b {
-  font-size: 38px;
+  font-size: var(--fs-30);
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
 }
 .tn-stage-figs span {
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text-2);
 }
+/* the share of value, drawn along the card's lower edge */
 .tn-stage-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
   display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(var(--tint) / 0.07);
+  height: 3px;
+  background: rgb(var(--tint) / 0.06);
 }
 .tn-stage-bar i {
   display: block;
   height: 100%;
-  border-radius: 2px;
   background: var(--n-3);
   animation: grow 0.4s var(--ease) both;
   transform-origin: 0 50%;
@@ -103,7 +127,7 @@
 
 /* ── the list ── */
 .tn-list {
-  padding: 20px 22px 14px;
+  padding: 16px 22px 14px;
 }
 .tn-tools {
   display: flex;
@@ -114,12 +138,12 @@
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 21px;
+  font-size: var(--fs-21);
   font-weight: 580;
   letter-spacing: -0.03em;
 }
 .tn-tools :is(h2, h3) .sub {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 400;
   letter-spacing: 0;
   color: var(--text-3);
@@ -146,7 +170,7 @@
   align-self: stretch;
   min-height: 24px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text);
   background: none;
   border: 0;
@@ -160,7 +184,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px 22px;
-  margin: 16px 0 18px;
+  margin: 12px 0 14px;
 }
 .tn-filter {
   display: flex;
@@ -168,18 +192,61 @@
   gap: 10px;
 }
 .tn-filter > span {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 .tn-filter .seg .chip {
   height: auto;
   padding: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
+}
+/* on the cream of a chosen option the label is ink, like every other chosen option */
+.tn-filter .seg button[aria-pressed='true'] .chip {
+  color: var(--ink);
+}
+/* a filter set from the cards above shows here too, with the way to remove it */
+.tn-applied {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding-inline: 12px 10px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--chosen);
+  white-space: nowrap;
+}
+.tn-applied span {
+  font-weight: 500;
+  opacity: 0.7;
+}
+.tn-applied svg {
+  opacity: 0.7;
+}
+.tn-applied:hover svg {
+  opacity: 1;
 }
 
 .tn-table td {
-  padding-block: 14px;
+  padding-block: 12px;
+}
+/* column names stay under the bar while the list scrolls */
+@media (min-width: 1100px) {
+  .tn-list .tf-tablewrap {
+    overflow: visible;
+  }
+  .tn-table thead th {
+    position: sticky;
+    top: var(--bar);
+    z-index: 3;
+    padding-block: 10px 9px;
+    background: rgb(var(--pane) / 0.94);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
 }
 .tn-table tbody tr {
   cursor: pointer;
@@ -205,7 +272,7 @@
 }
 .tn-name b {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -214,7 +281,7 @@
 .tn-do > span {
   display: block;
   margin-top: 3px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 .tn-name {
@@ -234,7 +301,7 @@
   gap: 8px;
 }
 .tn-flags em {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-style: normal;
   color: var(--text-3);
 }
@@ -245,7 +312,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
@@ -267,7 +334,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 .tn-go {
@@ -306,7 +373,7 @@
 .tn-empty {
   padding: 34px 0;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text-3);
 }
 .tn-foot {
@@ -314,7 +381,7 @@
   align-items: center;
   gap: 12px;
   padding-top: 12px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 
@@ -360,7 +427,7 @@
   height: 24px;
   padding: 0 10px;
   border-radius: var(--r-xs);
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text);
   background: rgb(var(--deep) / 0.62);
   -webkit-backdrop-filter: blur(10px);
@@ -403,5 +470,141 @@
   .sr-table th:nth-child(6),
   .sr-table td:nth-child(6) {
     display: none;
+  }
+}
+
+/* ── round six: scope pickers, a case that opens, held state ── */
+.tn-pick {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding-inline: 12px 6px;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  background: rgb(var(--tint) / 0.05);
+  border: 1px solid var(--line);
+  transition: border-color 0.2s;
+}
+.tn-pick:focus-within {
+  border-color: var(--line-gold);
+}
+.tn-pick select {
+  max-width: 168px;
+  height: 100%;
+  font: inherit;
+  font-size: var(--fs-13);
+  color: var(--text);
+  background: none;
+  border: 0;
+  outline: 0;
+  cursor: pointer;
+}
+.tn-pick select option {
+  color: var(--text);
+  background: var(--bg-2);
+}
+.tn-search {
+  width: 300px;
+}
+button.tn-case {
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: var(--r-sm);
+  transition: background 0.15s;
+}
+button.tn-case:hover {
+  background: rgb(var(--tint) / 0.08);
+}
+.tn-do b.held {
+  color: var(--text);
+}
+@media (max-width: 1280px) {
+  .tn-tools {
+    flex-wrap: wrap;
+  }
+  .tn-pick select {
+    max-width: 130px;
+  }
+}
+
+/* ── The three stages sit beside the page title, so the list starts on the first screen ── */
+.tenders .pagehead {
+  align-items: stretch;
+}
+.tenders .ph-main {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: flex-end;
+}
+.tenders .ph-side {
+  flex: 0 0 min(57%, 900px);
+  min-width: 0;
+  align-items: flex-end;
+}
+.tenders .ph-side .tn-stages {
+  flex: 1;
+  min-width: 0;
+}
+.ph-side .tn-stage {
+  gap: 5px;
+  padding: 11px 14px 13px;
+  background: var(--glass-dense);
+}
+.ph-side .tn-stage.is-key {
+  background: linear-gradient(180deg, rgb(var(--key-a) / 0.72), rgb(var(--key-b) / 0.78));
+}
+.ph-side .tn-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ph-side .tn-stage-top {
+  display: contents;
+}
+.ph-side .tn-stage-label {
+  order: 1;
+}
+.ph-side .tn-stage-figs {
+  order: 2;
+}
+.ph-side :is(.tn-can, .tn-stage-on) {
+  order: 3;
+  justify-self: start;
+  margin-top: 3px;
+}
+.ph-side .tn-stage-figs {
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.ph-side .tn-stage-figs span {
+  white-space: nowrap;
+}
+.ph-side .tn-stage-figs b {
+  font-size: var(--fs-24);
+}
+.ph-side .tn-stage-figs span {
+  font-size: var(--fs-12);
+}
+.ph-side .tn-stage-label {
+  color: var(--text);
+  font-weight: 550;
+}
+.ph-side .tn-can,
+.ph-side .tn-stage-on {
+  height: 22px;
+  padding: 0 8px;
+}
+@media (max-width: 1180px) {
+  .tenders .pagehead {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .tenders .ph-main {
+    flex: none;
+    align-self: stretch;
+  }
+  .tenders .ph-side {
+    max-width: none;
+    flex: none;
   }
 }

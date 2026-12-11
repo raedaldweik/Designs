@@ -40,6 +40,9 @@
   --s2: #d9773f;
   --s3: #2aa58f;
   --s4: #a97fd4;
+  /* one pair for a change or a comparison: moved the wrong way, moved the right way */
+  --worse: #f0904f;
+  --better: #7dbfae;
   --s-muted: #45474d;
   --o1: #5d5442;
   --o2: #7a6f55;

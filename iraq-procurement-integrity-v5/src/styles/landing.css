@@ -135,10 +135,10 @@
   height: 46px;
 }
 .l-top .brand-name b {
-  font-size: 17px;
+  font-size: var(--fs-16);
 }
 .l-top .brand-name small {
-  font-size: 12px;
+  font-size: var(--fs-12);
   margin-top: 2px;
 }
 /* the marker, the clock and the language lie flat on the page, as they do on the bar inside */
@@ -157,7 +157,7 @@
 .l-tools .bar-btn {
   height: 40px;
   padding: 0 12px;
-  font-size: 14px;
+  font-size: var(--fs-14);
   background: none;
   border-color: transparent;
   box-shadow: none;
@@ -165,7 +165,7 @@
   backdrop-filter: none;
 }
 .l-tools .bar-btn[lang='ar'] {
-  font-size: 15px;
+  font-size: var(--fs-14);
 }
 .l-tools .bar-btn:hover {
   background: rgb(var(--tint) / 0.07);
@@ -193,7 +193,7 @@
   height: 32px;
   padding: 0 14px 0 12px;
   border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 500;
   color: var(--gold-hi);
   background: rgb(var(--gold-c) / 0.1);
@@ -253,7 +253,7 @@
   height: 50px;
   padding-inline: 8px 20px;
   border-radius: var(--r-md);
-  font-size: 13px;
+  font-size: var(--fs-13);
   color: var(--text-2);
   white-space: nowrap;
   background: rgb(var(--float) / 0.66);
@@ -265,7 +265,7 @@
 .l-brief b {
   color: var(--text);
   font-weight: 620;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 .l-brief i {
   width: 3px;
@@ -280,7 +280,7 @@
   height: 34px;
   padding: 0 13px;
   border-radius: var(--pill);
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 550;
   color: var(--text);
   background: rgb(var(--tint) / 0.08);
@@ -413,7 +413,7 @@
 }
 .l-d {
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   line-height: 1.5;
   color: var(--text-3);
   flex: 1;
@@ -426,12 +426,12 @@
   margin-top: 14px;
   padding-top: 11px;
   border-top: 1px solid var(--line-soft);
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.35;
   color: var(--text-3);
 }
 .l-f b {
-  font-size: 20px;
+  font-size: var(--fs-21);
   font-weight: 600;
   letter-spacing: -0.03em;
   color: var(--text);
@@ -453,7 +453,7 @@
   gap: 14px;
   height: 52px;
   flex: none;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 
@@ -506,4 +506,19 @@
   .l-hero h1 {
     margin-top: 0;
   }
+}
+
+/* each figure in the "Today" line opens the list behind it */
+.l-brief button {
+  border-radius: var(--r-xs);
+  color: inherit;
+  transition: color 0.15s;
+}
+.l-brief button:hover {
+  color: var(--text);
+}
+.l-brief button:hover b {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--gold-c) / 0.7);
+  text-underline-offset: 4px;
 }

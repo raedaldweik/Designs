@@ -93,9 +93,9 @@ export const SEV_COUNTS = (['critical', 'high', 'medium', 'low'] as Severity[]).
 
 export const HERO = {
   /** the title as it appears on the Arabic tender document */
-  ar: 'تجهيز ونصب محطات ثانوية غازية ١٣٢ ك.ف — شمال البصرة / الحزمة الرابعة',
+  ar: 'تجهيز ونصب محطات ثانوية غازية 132 ك.ف — شمال البصرة / الحزمة الرابعة',
   /** the same title in the other language, shown under the headline */
-  alt: L('تجهيز ونصب محطات ثانوية غازية ١٣٢ ك.ف — شمال البصرة / الحزمة الرابعة', 'Supply and installation of 132 kV GIS substations — Basra North / Package 4'),
+  alt: L('تجهيز ونصب محطات ثانوية غازية 132 ك.ف — شمال البصرة / الحزمة الرابعة', 'Supply and installation of 132 kV GIS substations — Basra North / Package 4'),
   method: L('Open tender', 'مناقصة عامة'),
   estimate: 148.0, // ministry cost estimate, IQD bn
   benchmark: 142.3, // model benchmark for comparable scope, IQD bn
@@ -122,15 +122,15 @@ export const HERO = {
     { at: L('13 Dec', '13 كانون الأول'), label: L('Signature planned', 'موعد التوقيع'), day: 117, future: true },
   ],
   norms: [
-    { label: L('Days to bid', 'أيام التقديم'), here: 9, norm: 34, unit: L('d', ' يوم'), highIsWorse: false },
-    { label: L('Days to evaluate', 'أيام التحليل'), here: 1, norm: 21, unit: L('d', ' يوم'), highIsWorse: false },
+    { label: L('Days to bid', 'أيام التقديم'), here: 9, norm: 34, unit: 'd', highIsWorse: false },
+    { label: L('Days to evaluate', 'أيام التحليل'), here: 1, norm: 21, unit: 'd', highIsWorse: false },
     { label: L('Bids received', 'العطاءات المستلمة'), here: 3, norm: 6.2, unit: '', highIsWorse: false },
     { label: L('Price against benchmark', 'السعر مقابل المرجعي'), here: 131, norm: 100, unit: '%', highIsWorse: true },
   ],
   bids: [
-    { id: 'A', name: L('Zaqurah Power Engineering', 'زقورة لهندسة الطاقة'), alt: L('زقورة لهندسة الطاقة', 'Zaqurah Power Engineering'), price: 186.4, tech: 91, registered: L('Jun 2026', 'حزيران 2026'), fresh: true, win: true, result: L('Recommended', 'موصى بها'), notes: [L('New company', 'شركة حديثة'), L('Shares director with B', 'مدير مفوّض مشترك مع ب')] },
-    { id: 'B', name: L('Sawari Al-Khaleej Contracting', 'صواري الخليج للمقاولات'), alt: L('صواري الخليج للمقاولات', 'Sawari Al-Khaleej Contracting'), price: 195.5, tech: 78, registered: L('Mar 2019', 'آذار 2019'), fresh: false, win: false, result: L('Second', 'الثاني'), notes: [L('Shares director and address with A', 'مدير مفوّض وعنوان مشتركان مع أ')] },
-    { id: 'C', name: L('Barq Al-Janoub Electrical Works', 'برق الجنوب للأعمال الكهربائية'), alt: L('برق الجنوب للأعمال الكهربائية', 'Barq Al-Janoub Electrical Works'), price: 195.9, tech: 74, registered: L('Sep 2017', 'أيلول 2017'), fresh: false, win: false, result: L('Third', 'الثالث'), notes: [L('Shares phone number with B', 'رقم هاتف مشترك مع ب')] },
+    { id: 'A', name: L('Zaqurah Power Engineering', 'زقورة لهندسة الطاقة'), alt: L('زقورة لهندسة الطاقة', 'Zaqurah Power Engineering'), price: 186.4, tech: 91, registered: L('Jun 2026', 'حزيران 2026'), fresh: true, win: true, result: L('Recommended', 'موصى بها'), notes: [L('New company', 'شركة حديثة'), L('Shares director with B', 'مدير مفوّض مشترك مع (ب)')] },
+    { id: 'B', name: L('Sawari Al-Khaleej Contracting', 'صواري الخليج للمقاولات'), alt: L('صواري الخليج للمقاولات', 'Sawari Al-Khaleej Contracting'), price: 195.5, tech: 78, registered: L('Mar 2019', 'آذار 2019'), fresh: false, win: false, result: L('Second', 'الثاني'), notes: [L('Shares director and address with A', 'مدير مفوّض وعنوان مشتركان مع (أ)')] },
+    { id: 'C', name: L('Barq Al-Janoub Electrical Works', 'برق الجنوب للأعمال الكهربائية'), alt: L('برق الجنوب للأعمال الكهربائية', 'Barq Al-Janoub Electrical Works'), price: 195.9, tech: 74, registered: L('Sep 2017', 'أيلول 2017'), fresh: false, win: false, result: L('Third', 'الثالث'), notes: [L('Shares phone number with B', 'رقم هاتف مشترك مع (ب)')] },
   ],
   lineItems: 212,
   ratioB: 1.049,
@@ -175,10 +175,12 @@ export function independentPoints(seed: number, n = 120) {
 }
 
 /** Latest signals for the oversight page. */
-export const SIGNALS: { text: string; mins: number; sev: Severity }[] = [
-  { text: L('Award recommendation for MOE-2026-T-0417 received; objection period closes Saturday', 'وردت توصية الإحالة في MOE-2026-T-0417، ومدة الاعتراض تنتهي السبت'), mins: 38, sev: 'critical' },
-  { text: L('Fifth variation order filed on the Mosul to Duhok highway contract', 'أمر تغيير خامس على عقد طريق الموصل – دهوك'), mins: 204, sev: 'high' },
-  { text: L('New company registration shares an address with three active bidders', 'شركة مسجّلة حديثاً تشترك في العنوان مع ثلاثة متنافسين'), mins: 251, sev: 'medium' },
-  { text: L('Payment certificate issued ahead of a site milestone in Wasit', 'شهادة صرف صدرت قبل إنجاز مرحلة في موقع بواسط'), mins: 412, sev: 'medium' },
-  { text: L('Debarment list updated: 4 entities added, 1 name variant matched', 'تحديث القائمة السوداء: أُضيفت 4 جهات وطوبق اسم واحد مشابه'), mins: 655, sev: 'low' },
+/** Each alert names the record it is about, so the alert can open it. */
+export type SignalTarget = { kind: 'tender' | 'contract' | 'request' | 'network' | 'register'; id?: string };
+export const SIGNALS: { text: string; mins: number; sev: Severity; to: SignalTarget }[] = [
+  { text: L('Award recommendation for MOE-2026-T-0417 received; objection period closes Saturday', 'توصية بالإحالة: MOE-2026-T-0417 · الاعتراض حتى السبت'), mins: 38, sev: 'critical', to: { kind: 'tender', id: HERO_ID } },
+  { text: L('Fifth variation order filed and approved the same day on the Mosul to Duhok highway contract', 'أمر تغيير خامس قُدّم وأُقرّ في اليوم نفسه على عقد طريق الموصل – دهوك'), mins: 204, sev: 'high', to: { kind: 'contract', id: 'MOCH-2025-C-0731' } },
+  { text: L('New company registration shares an address with three active bidders', 'شركة مسجّلة حديثاً تشترك في العنوان مع ثلاثة متنافسين'), mins: 251, sev: 'medium', to: { kind: 'network' } },
+  { text: L('Payment certificate issued ahead of a site milestone in Wasit', 'شهادة صرف صدرت قبل إنجاز مرحلة في موقع بواسط'), mins: 412, sev: 'medium', to: { kind: 'request', id: 'PR-0418-06' } },
+  { text: L('Debarment list updated: 4 entities added, 1 name variant matched', 'تحديث القائمة السوداء: أُضيفت 4 جهات وطوبق اسم واحد مشابه'), mins: 655, sev: 'low', to: { kind: 'register' } },
 ];

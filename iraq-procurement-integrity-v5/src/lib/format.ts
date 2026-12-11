@@ -13,11 +13,12 @@ export function fmtCompact(n: number, digits = 1): string {
   return fmtInt(n);
 }
 
-/** Arabic counted nouns: 1 يوم · 2 يومان · 3–10 أيام · 11+ يوماً */
+/** Arabic counted nouns: 1 يوم · 2 يومان · 3–10 أيام · 11+ يوماً. The last two digits decide, so 1,204 takes the plural. */
 export function arCount(n: number, one: string, two: string, few: string, many: string): string {
   if (n === 1) return one;
   if (n === 2) return two;
-  return n >= 3 && n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+  const m = n % 100;
+  return m >= 3 && m <= 10 ? `${fmtInt(n)} ${few}` : `${fmtInt(n)} ${many}`;
 }
 /** "3 days" · "3 أيام" */
 export const daysLong = (n: number) => (AR ? arCount(n, 'يوم واحد', 'يومان', 'أيام', 'يوماً') : `${n} ${n === 1 ? 'day' : 'days'}`);
@@ -43,11 +44,11 @@ export function iqdBare(bn: number): string {
   const p = iqdParts(bn);
   return `${p.v} ${p.unit}`;
 }
-/** US$143M · US$37.4B (from IQD billions) */
+/** USD 143 m · USD 37.4 bn (from IQD billions): the same form as the dinar figures */
 export function usd(bn: number): string {
   const m = (bn * 1e9) / IQD_PER_USD / 1e6;
-  if (m >= 1000) return AR ? `${trim(m / 1000, 1)} مليار دولار` : 'US$' + trim(m / 1000, 1) + 'B';
-  return AR ? `${Math.round(m)} مليون دولار` : 'US$' + Math.round(m) + 'M';
+  if (m >= 1000) return AR ? `${trim(m / 1000, 1)} مليار دولار` : `USD ${trim(m / 1000, 1)} bn`;
+  return AR ? `${Math.round(m)} مليون دولار` : `USD ${Math.round(m)} m`;
 }
 
 export const fmtPct = (v: number, digits = 0) => (v * 100).toFixed(digits) + '%';
@@ -86,6 +87,17 @@ export function baghdadTime(d: Date) {
     date: new Intl.DateTimeFormat(LOC, { timeZone: TZ, weekday: AR ? 'long' : 'short', day: 'numeric', month: AR ? 'long' : 'short' }).format(d),
     long: new Intl.DateTimeFormat(LOC, { timeZone: TZ, weekday: AR ? 'long' : 'short', day: 'numeric', month: AR ? 'long' : 'short', year: 'numeric' }).format(d),
   };
+}
+
+/** "9 Dec 2026, 10:48" · "9 كانون الأول 2026، 10:48": the form every record of an action uses */
+export function stamp(ms: number): string {
+  const d = new Date(ms);
+  const date = new Intl.DateTimeFormat(LOC, { timeZone: TZ, day: 'numeric', month: AR ? 'long' : 'short', year: 'numeric' }).format(d);
+  return `${date}${AR ? '،' : ','} ${baghdadTime(d).time}`;
+}
+/** "9 Dec" · "9 كانون الأول" */
+export function dayMonth(ms: number): string {
+  return new Intl.DateTimeFormat(LOC, { timeZone: TZ, day: 'numeric', month: AR ? 'long' : 'short' }).format(new Date(ms));
 }
 
 export type Severity = 'critical' | 'high' | 'medium' | 'low';

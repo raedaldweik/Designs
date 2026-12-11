@@ -16,14 +16,39 @@ V5 keeps V4's look and adds what a ministry would ask for next:
 | Arabic terms | Procurement terms were checked against the text of Iraq's public-contract instructions and corrected (see *Arabic*) |
 | Built file | Drawers, tooltips, map controls and the entrance cards keep their blur in Chrome, Edge and Firefox. In V4's built file they were see-through there (see *Run*) |
 
+### Review round
+
+The first V5 build was reviewed three ways, each by a reviewer who had not seen it before: a design
+critique, a walkthrough as five users (head of oversight, integrity officer, payment controller,
+minister's office, auditor) and an Arabic read-through. They scored it 8.0 for visual design and 7.5
+for interaction, 8.0 for business value and 7.0 for usability, and 7 of 10 for the Arabic. This round
+works through what they found. The reports are not in the repository; the changes are:
+
+| Part | Change |
+| --- | --- |
+| Addresses | Every screen, record, tab and filter has its own address (`#cases/IQ-2026-0417/decisions`, `#tender?stage=award&gov=IQ.BA`, `#contracts?req=PR-1127-03`), so Back works, a link lands where it says and a filter set on one page carries to the next |
+| Decisions | Approving an option opens a confirmation: what is issued, to whom, until when, a required note, the officer's name. Afterwards the decision shows what happens next and can be reversed. Sending back asks for a reason |
+| One state everywhere | A decision or a payment hold taken in the session shows on the Overview (figure tiles, risk summary), the worklist, the tender file, the case, the brief, the entrance and the assistant. Nothing still says "awaiting decision" after it has been decided |
+| Payment hold | Same treatment: reason, confirmation, release, a *Held* filter with a count, and the hold shown on the contract monitor |
+| Overview | *Waiting for a decision* (with deadlines), *Changed this week* and *Recent alerts* under the map; every figure tile opens the list behind it; a governorate carries its scope into the worklist. The whole stage fits a 1366 × 768 laptop |
+| Worklist, payments, cases | The stage tiles moved up beside the page title, so the list starts on the first screen (first row at about y = 390 instead of 490 at 1366 × 768). Governorate and ministry filters, sortable columns, one search box for tender, company, case or indicator |
+| Tender files | The eleven tenders that had a short summary now have a full file each: drivers with points, timeline, bids, document findings, bidders. Each driver names the evidence tab it opens. The recommended bidder is named in the header |
+| Assistant | Opens on the record in view. Any typed question gets an answer: a prepared one where it fits, otherwise the sample records that match a reference or a company name, otherwise a plain statement of what the demonstration can answer. Every citation opens its record |
+| Method | *How a score is made* with the main tender as the worked example; indicator cards grouped by stage with the number reviewed behind each upheld share and a link to the tenders that carry the indicator; threshold changes need a reason and a second person; *Data coverage* adds payments, the indicators each ministry's gaps leave out, and the ministries under 70%; *Architecture* shows hosting and data residency for both routes, a roles and permissions table, the legal basis and the methodology committee |
+| Colour | Red, orange and amber mean severity and nothing else. An indicator is one neutral chip with a gold dot wherever it appears. Charts use gold and greys with direct labels; blue, purple and teal series are gone |
+| Type | Every font size is one of ten steps (`--fs-12` to `--fs-46` in `styles/base.css`); panel titles are 16 px everywhere. Money reads `IQD 186.4 bn` and `USD 143 m` on every page |
+| Panel tags | The small tag in a panel corner names the method (Language model, Agent, ML model, Graph, Analytics, Document reading, Officer). Google product names appear only in its tooltip and on *Architecture* |
+| Arabic | About 130 corrections from the read-through: terms aligned with the Instructions for the Implementation of Public Contracts No. 1 of 2025, Western digits throughout, percent signs kept with their numbers, plural forms after numbers |
+| Entrance picture | The view from orbit is now rendered from the app's own map (`tools/render-orbit.cjs`). The AI-generated picture it replaces drew the border wrongly; it is still in V4 and in git history |
+
 A concept platform for following public procurement across the ministries of Iraq: it scores tenders
 against integrity indicators, shows the evidence behind each score, traces links between bidders, and
 prepares the paperwork for an officer to approve.
 
 **This is a design demonstration, not an official system.** It has no back end. Every tender, supplier,
 person, figure and ranking comes from sample data in `src/data`. Ministry and governorate names are real;
-everything attached to them is synthetic. The interface says so on every screen, and the *Methodology and
-data* page lists which parts are running and which are scripted.
+everything attached to them is synthetic. The interface says so on every screen, and the *Method and data
+sources* page lists which parts are running and which are scripted.
 
 The platform carries no product name. The bar reads "Republic of Iraq · Procurement integrity platform".
 
@@ -87,17 +112,18 @@ Euphrates. Everything else stays out of the way of that picture.
 - **Imagery** — two kinds. The map is real: `assets/geo/iraq-night.jpg` is NASA night-lights imagery
   over shaded relief, regraded to black and gold and screened over the palette's night colour, and
   `components/IraqMap.tsx` projects it in Web Mercator under real governorate boundaries and river centre
-  lines, so pins, flows and the choropleth register exactly. The pictures are not: the six files in
-  `assets/photos/` (a container port, a civic building, a desert highway, a substation, a hospital-like
-  campus, Iraq from orbit) are AI-generated illustrations supplied by the project owner. None shows a
-  real site. `data/photos.ts` assigns one to each section and to each ministry's kind of works;
-  ministries with no picture of their own (Oil, Water Resources, Industry, Agriculture) fall back to the
-  view from orbit. Every picture is decorative, hidden from assistive technology, and fades into the page
-  so no text sits on a hard edge. Where one is shown plainly beside a record (the tender file, the tender
-  preview) it carries an *Illustrative image* caption, and the entrance says the same for all of them. In
-  Arabic a scene is mirrored so its subject stays on the far side from the text; the view from orbit is
-  cropped from its lit side instead, because a map is never mirrored. The border drawn on that picture
-  is not accurate, so it is used as atmosphere only; the entrance and the overview keep the real map.
+  lines, so pins, flows and the choropleth register exactly. The view from orbit
+  (`assets/photos/orbit.webp`) is a still of that same artwork, tilted, so its border and its lights are
+  the real ones; `tools/render-orbit.cjs` renders it again. The other five pictures in `assets/photos/`
+  (a container port, a civic building, a desert highway, a substation, a hospital-like campus) are
+  AI-generated illustrations supplied by the project owner. None shows a real site. `data/photos.ts`
+  assigns one to each section and to each ministry's kind of works; ministries with no picture of their
+  own (Oil, Water Resources, Industry, Agriculture) fall back to the view from orbit. Every picture is
+  decorative, hidden from assistive technology, and fades into the page so no text sits on a hard edge.
+  Where one is shown plainly beside a record (the tender file, the tender preview) it carries an
+  *Illustrative image* caption, and the entrance says the same for all of them. In Arabic a scene is
+  mirrored so its subject stays on the far side from the text; the view from orbit is cropped from its
+  lit side instead, because a map is never mirrored.
 - **Position** — indicators are for review only. An indicator opens a review; conclusions are reached by
   an officer, and letters, holds and referrals are issued only after a named officer approves them.
 - **Legibility and access** — checked against WCAG 2.2 AA with an automated scan (axe) and a pixel
@@ -172,15 +198,15 @@ Each page is built around the question one kind of reader brings to it, and puts
 | Screen | Reader | What is on it, in order |
 | --- | --- | --- |
 | **Entrance** | Anyone | Iraq at night with beams on flagged sites; seven cards as ways in; the demonstration notice |
-| **Overview** | Head of oversight | The night map across the page with five figure tiles, the priority queue and the risk summary floating on it. A governorate, picked on the map or from the list, zooms the map and shows that governorate's share, rank, most frequent indicator and queued tenders. Below: flags by indicator, flagged value by stage, flagged value by ministry, recent alerts |
-| **Tenders** | Integrity officer | Three stage tiles (correction possible, hold possible, monitoring and recovery) that filter the worklist: score, tender, ministry, value, primary indicator, available action, case. A row opens a preview drawer with the score, the indicators and the available action |
+| **Overview** | Head of oversight | The night map across the page with five figure tiles (each opens the list behind it), the priority queue and the risk summary floating on it. A governorate, picked on the map or from the list, zooms the map, shows that governorate's share, rank and most flagged tenders, and carries its scope into the worklist. Under the map: *Waiting for a decision* with deadlines, *Changed this week* with a link to the brief, *Recent alerts*, and flags by indicator, stage and ministry |
+| **Tenders** | Integrity officer | Three stage tiles beside the title (correction possible, hold possible, monitoring and recovery) that filter the worklist; governorate and ministry pickers, one search box for tender, company, case or indicator, family and risk filters; sortable columns: score, tender, ministry, value, primary indicator, available action, case. A row opens a preview drawer with the score, the recommended bidder, the indicators, what can still be done and the case; a tender without a case can be given one |
 | **Tender file** | Reviewer | A pinned strip (risk score, contract value, estimated overpayment, time left, *Review and decide*) over five tabs: *Risk overview* (six drivers, financial exposure, recommended actions, four evidence cards), *Procurement timeline*, *Bid analysis*, *Document analysis*, *Bidder relationships*. A driver opens its tab and marks the figure it rests on. Where the contract is in delivery, the summary links to it in *Contracts* |
-| **Contracts** | Payment controller | *Payment queue*: three figures (requests screened, flagged and unpaid, value withheld or recovered); four check tiles that filter the list; the requests with contract, contractor, amount, indicator and release date. A row opens the request with its quantity check against the bill of quantities and imagery, and *Hold this payment*. *Contract monitor*: a contract list beside the open contract: five figures from value at signature to progress seen in imagery, paid against certified and seen, the contract value with each variation order, the variation orders, payments, advance recovery and retention |
+| **Contracts** | Payment controller | *Payment queue*: four check tiles beside the title that filter the list; the requests with contract, contractor, amount, indicator and release date, soonest first. A row opens the request: quantities as contracted, invoiced, certified and seen in imagery, the checks run, the share of the contract paid before this request and with it, and *Hold this payment* with a reason, a confirmation and a release. *Contract monitor*: contracts in delivery beside the open contract: paid against delivered, contract value through each variation order, the orders, the payments and the certificates |
 | **Suppliers** | Investigator | *Networks*: one connected group at a time as a graph of firms, people, addresses and awards. A node keeps its links lit; a link opens its source record (register, reference, match confidence, fields). Group detail, award rotation, link evidence and name matching sit beside it. *Risk register*: every supplier with a score, group, bids, awards, win rate, indicators and screening result; a row opens a preview with the links on record |
-| **Cases** | Duty officer | Pending decisions and the nearest deadline; the pipeline with median days per stage; the case queue beside the open case, in three views. *Agent run*: the agents, their hand-offs and tools as a diagram that replays the run. *Decisions*: pending decisions with options, and the review observations. *Audit trail*: every step with who did it and when |
-| **Analytics** | Leadership and policy | *Ministry benchmarking*: weekly brief with a *Print version*, four figure tiles, ministry scorecard and profile. *Change analysis*: the change in flagged value between two periods as one tree, from the net change through ministry, procurement method and indicator to supplier group, with change by effect and the largest contributors. *Scenario simulation*: case threshold, reviewers and hold policy against workload, upheld rate, backlog and value protected, with a side-by-side comparison |
+| **Cases** | Duty officer | The pipeline with median days per stage beside the title; the case queue beside the open case, in three views. *Agent run*: the agents, their hand-offs and tools as a diagram that replays the run. *Decisions*: each proposed action with its options and fit; approving opens a confirmation (what is issued, to whom, until when, a note), sending back asks for a reason, and a decision taken shows what happens next. *Audit trail*: dated entries with the named actor, the option and the note, and *Export record* |
+| **Analytics** | Leadership and policy | *Ministry benchmarking*: a strip of four figures, then the ministry scorecard with data coverage beside each index (ministries under 70% are marked not comparable) and the selected ministry's profile; the weekly brief with its *as of* time and a *Print version*; decisions due this week, each opening its case. *Change analysis*: the change in flagged value between two periods as one tree. *Scenario simulation*: opens on current policy; a small illustrative model with its assumptions listed |
 | **Weekly brief (print)** | Minister's office | Two A4 sheets on white, outside the app shell: headline and four figures, summary, decisions due this week, tenders not yet signed, movement this week, contract payments, ministries, basis of the brief, sign-off. A side rail holds *Print or save as PDF* and the language |
-| **Methodology and data** | Data owner or auditor | *Indicator library*: four rules of use and the 24 indicators across six stages (planning to payment) with how often each was upheld on review; an indicator opens its threshold, back-test, change control and history. *Data coverage*: record types by ministry and the data sources. *Architecture*: processing stages, models and demonstration scope |
+| **Method and data sources** | Data owner or auditor | *Indicator library*: how a score is made, with the main tender as the worked example; four rules of use, each linking to where it shows; the 24 indicators by stage with the number reviewed behind each upheld share; an indicator opens its threshold, back-test, change control (reason, proposer, approver) and history. *Data coverage*: record types by ministry with payments from the Treasury, the indicators each gap leaves out, ministries under 70%, and the data sources. *Architecture*: processing stages, hosting and data residency for both routes, roles and permissions, legal basis, methodology committee, models and demonstration scope |
 
 The detailed story runs through one tender, `MOE-2026-T-0417`, and its case. Other tenders and cases open
 a short summary. A decision taken in *Cases* shows on the tender file. The contract story runs through
@@ -309,9 +335,10 @@ built for the client; the architecture has precedent, the cloud does not.
 - Get permission for the state emblem and the ministry marks, or swap them for approved artwork (see
   *Emblems and logos*). With real insignia on screen the demo can be mistaken for an official system, so
   keep the "Demo data" marker in the bar and the notes on each page.
-- Replace the pictures before a client sees them as anything but placeholders. They are AI-generated,
-  show no real site, and the view from orbit has an inaccurate border. Commissioned or licensed
-  photography of real Iraqi sites would do more for the demo; keep the captions either way.
+- Replace the five scene pictures before a client sees them as anything but placeholders. They are
+  AI-generated and show no real site. Commissioned or licensed photography of real Iraqi sites would do
+  more for the demo; keep the captions either way. The view from orbit is rendered from the real map
+  and can stay.
 - The demo has no product name by design. If one is chosen later, it goes in `src/App.tsx` (bar) and
   `src/views/Landing.tsx`.
 - Review the ministry scorecard: the order is invented, and a real ministry ranked first can read as a
@@ -332,8 +359,10 @@ built for the client; the architecture has precedent, the cloud does not.
   NASA asks for credit. The image is regraded and is not a current observation.
 - Governorate boundaries: Natural Earth as packaged in `datamaps` (MIT). River centre lines: Natural Earth
   (public domain), simplified. Both are for illustration and carry no position on any boundary.
-- Pictures in `assets/photos/`: AI-generated illustrations supplied by the project owner, re-encoded as
-  WebP and otherwise unchanged. They are not photographs.
+- Pictures in `assets/photos/`: five AI-generated illustrations supplied by the project owner,
+  re-encoded as WebP and otherwise unchanged; they are not photographs. `orbit.webp` is rendered from
+  the map artwork (NASA night-lights imagery and the Natural Earth boundary) and replaces an earlier
+  AI-generated view whose border was wrong.
 - Emblem and ministry marks: Wikimedia Commons and Arabic Wikipedia, as listed under *Emblems and logos*.
   They remain the property of the Republic of Iraq and its ministries.
 - Fonts (Geist, Geist Mono, Readex Pro, Amiri) are bundled through Fontsource under the SIL Open Font

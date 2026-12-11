@@ -1,9 +1,14 @@
-import { L } from '../lib/i18n';
+import { baghdadTime, dayMonth, fmtPct, iqd, stamp } from '../lib/format';
+import { L, tr } from '../lib/i18n';
+import { baghdad } from '../lib/now';
 import { rng } from '../lib/rng';
-import { OPEN_CASES, MEDIAN_DAYS_TO_RESOLVE } from './cases';
+import type { Hold, Ruling } from '../lib/session';
+import { APPROVALS, OPEN_CASES, MEDIAN_DAYS_TO_RESOLVE, REGISTER, WEEK_MOVES, heroStanding, outcomeOf } from './cases';
+import { COVERAGE, coverageOf } from './fabric';
 import { INDICATORS, indicatorById } from './indicators';
 import { FLAGGED_BY_MONTH, METHODS, MINISTRIES, ministryById, TOTALS } from './ministries';
 import { RINGS } from './network';
+import { HERO, HERO_ID } from './tenders';
 
 /* ───────────────────────── Change analysis ─────────────────────────
  * Change in flagged value between two three-month periods, broken down one dimension at a time.
@@ -132,12 +137,12 @@ export const EFFECTS: { id: string; label: string; v: number; note: string }[] =
 
 /** Tender-level and ministry-level items behind the change, largest first, then the largest reductions. */
 export const CONTRIBUTORS: { id: string; title: string; ministry: string; cause: string; v: number; tender?: string; ring?: string }[] = [
-  { id: 'c1', title: L('132 kV GIS substations, Basra North', 'محطات غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', cause: L('Award recommended on a specification that admits one model', 'توصية بالإحالة على مواصفة لا تقبل إلا طرازاً واحداً'), v: 186.4, tender: 'MOE-2026-T-0417', ring: 'south' },
+  { id: 'c1', title: L('132 kV GIS substations, Basra North', 'محطات ثانوية غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', cause: L('Award recommended on a specification that admits one model', 'توصية بالإحالة على مواصفة لا تقبل إلا طرازاً واحداً'), v: 186.4, tender: 'MOE-2026-T-0417', ring: 'south' },
   { id: 'c2', title: L('MRI and CT systems, six teaching hospitals', 'أجهزة رنين ومفراس لستة مستشفيات تعليمية'), ministry: 'moh', cause: L('Unit prices 42% above comparable contracts', 'أسعار الوحدات أعلى بنسبة 42% من العقود المماثلة'), v: 64.2, tender: 'MOH-2026-T-1162', ring: 'imaging' },
   { id: 'c3', title: L('Maintenance dredging, Umm Qasr', 'حفر وصيانة قناة أم قصر'), ministry: 'mot', cause: L('Fourth consecutive direct award to one contractor', 'رابع دعوة مباشرة على التوالي للمقاول نفسه'), v: 41, tender: 'MOT-2026-D-0214' },
   { id: 'c4', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', cause: L('Fourth and fifth variation orders approved in the period', 'أُقرّ أمرا التغيير الرابع والخامس خلال المدة'), v: 37, tender: 'MOCH-2025-C-0731' },
   { id: 'c5', title: L('School furniture and supplies', 'الأثاث واللوازم المدرسية'), ministry: 'moed', cause: L('Split orders consolidated into three open tenders', 'دُمجت أوامر الشراء المجزّأة في ثلاث مناقصات عامة'), v: -14 },
-  { id: 'c6', title: L('University construction programme', 'برنامج الأبنية الجامعية'), ministry: 'mohe', cause: L('Two flagged awards cancelled and re-tendered', 'أُلغيت إحالتان عليهما مؤشرات وأُعيد إعلانهما'), v: -8 },
+  { id: 'c6', title: L('University construction programme', 'برنامج الأبنية الجامعية'), ministry: 'mohe', cause: L('Two flagged awards cancelled and re-tendered', 'أُلغيت إحالتان عليهما مؤشرات وأُعيد إعلان المناقصتين'), v: -8 },
 ];
 export const TOP_CONTRIBUTOR = CONTRIBUTORS[0];
 
@@ -226,3 +231,141 @@ export const ASSUMPTIONS: string[] = [
   L(`${AWARDS_AT_RISK} awards scoring 70 or above reach signature in 12 weeks`, `${AWARDS_AT_RISK} إحالة بدرجة 70 فأكثر تبلغ التوقيع خلال 12 أسبوعاً`),
   L('Awards pending signature are reviewed ahead of other cases', 'الإحالات بانتظار التوقيع تُراجَع قبل غيرها من الملفات'),
 ];
+
+/* ───────────────────────── Data coverage ─────────────────────────
+ * The share of each ministry's record types that arrive, read from the Data sources page. A ministry that sends
+ * under 70% is compared on partial data: its index is shown, and marked as not comparable with the others. */
+
+export const COVERAGE_FLOOR = 0.7;
+export const coverageById = (id: string) => {
+  const c = COVERAGE.find((x) => x.ministry === id);
+  return c ? coverageOf(c.feeds) : 1;
+};
+export const isPartial = (id: string) => coverageById(id) < COVERAGE_FLOOR;
+export const PARTIAL_MINISTRIES = MINISTRIES.filter((m) => isPartial(m.id));
+/** "Education, Communications, Agriculture and Industry & Minerals" */
+export const PARTIAL_NAMES = (() => {
+  const n = PARTIAL_MINISTRIES.map((m) => m.short);
+  return n.length > 1 ? `${n.slice(0, -1).join(L(', ', '، '))} ${L('and', 'و')}${L(' ', '')}${n[n.length - 1]}` : (n[0] ?? '');
+})();
+
+/* ───────────────────────── Weekly brief ─────────────────────────
+ * What the brief card in Analytics and the printed brief both say, so the two cannot disagree. Figures are drawn
+ * at 06:00; a decision the officer takes during the session is stated with its own time. */
+
+type Rulings = Partial<Record<string, Ruling>>;
+const share = fmtPct(TOTALS.flaggedValue / TOTALS.value, 1);
+/** Estimated overpayment on the Basra recommendation: the recommended bid against the model benchmark. */
+export const HERO_OVERPAY = Math.round((HERO.bids[0].price - HERO.benchmark) * 10) / 10;
+const clock = (ms: number) => ({ d: dayMonth(ms), t: baghdadTime(new Date(ms)).time });
+
+/** Where the signature decision stands, as one sentence. */
+function holdSentence(rulings: Rulings): string {
+  const r = rulings.pause;
+  if (!r) return tr('A hold of 10 working days has been drafted and is pending officer approval.');
+  const at = clock(r.at);
+  if (r.verdict === 'returned') return tr('The drafted hold was sent back by the duty officer on {d} at {t}.', at);
+  if (r.option === 'cancel') return tr('Cancellation and a new tender were recommended to the ministry on {d} at {t}.', at);
+  if (r.option === 'proceed') return tr('The signature was cleared to proceed, with payment milestones monitored, on {d} at {t}.', at);
+  const ends = outcomeOf(APPROVALS[0], 'hold').next[0]?.when ?? '';
+  return tr('A hold of 10 working days was approved on {d} at {t} and ends on {e}.', { ...at, e: ends });
+}
+
+/** The three paragraphs of the summary. */
+export function briefParas(rulings: Rulings): string[] {
+  return [
+    tr('Contract value monitored across 12 ministries in 2026 is **{v}**. Tenders with indicators account for **{f}**, or {p} of that value.', { v: iqd(TOTALS.value), f: iqd(TOTALS.flaggedValue), p: share }),
+    `${tr('Highest priority: a recommended award of **{v}** for substations at the Ministry of Electricity, with an estimated overpayment of **{o}**. The objection period closes on 12 December.', { v: iqd(HERO.bids[0].price), o: iqd(HERO_OVERPAY) })} ${holdSentence(rulings)}`,
+    tr('The single-bid rate is rising at Transport and Electricity. Education and Higher Education continue to improve as more purchasing moves to open tender.'),
+  ];
+}
+
+export type BriefDecision = {
+  caseId: string;
+  /** the case view the decision is taken in, where there is one */
+  view?: string;
+  tender: string;
+  ministry: string;
+  title: string;
+  basis: string;
+  /** what is asked */
+  ask: string;
+  /** the option the review recommends */
+  rec: string;
+  owner: string;
+  due: string;
+  /** the approval the officer can rule on during the session */
+  approval?: string;
+};
+const owner = (caseId: string, role: string) => `${REGISTER.find((c) => c.id === caseId)?.owner ?? ''}${L(', ', '، ')}${role}`;
+const ROLE = { duty: L('duty officer', 'الموظف المناوب'), officer: L('case officer', 'موظف الملف') };
+const HOLD = APPROVALS[0].options?.find((o) => o.rec);
+export const BRIEF_DECISIONS: BriefDecision[] = [
+  {
+    caseId: HERO.caseId, view: 'decisions', tender: HERO_ID, ministry: 'moe', approval: 'pause',
+    title: L('Hold the signature on Basra North substations', 'التريّث في توقيع عقد محطات شمال البصرة'),
+    basis: L(`IQD 186.4 bn recommended · estimated overpayment IQD ${HERO_OVERPAY} bn`, `186.4 مليار د.ع موصى بإحالتها · زيادة تقديرية في السعر ${HERO_OVERPAY} مليار د.ع`),
+    ask: L('Approve a hold on the 13 Dec signature', 'الموافقة على التريّث في توقيع 13 كانون الأول'),
+    rec: HOLD ? `${HOLD.k} · ${HOLD.name}` : '',
+    owner: owner(HERO.caseId, ROLE.duty),
+    due: L('12 Dec', '12 كانون الأول'),
+  },
+  {
+    caseId: 'IQ-2026-0409', tender: 'MOH-2026-T-1162', ministry: 'moh',
+    title: tr('Re-benchmark imaging prices before signature'),
+    basis: L('IQD 64.2 bn · unit prices 42% above comparable contracts', '64.2 مليار د.ع · أسعار الوحدات أعلى بـ42% من العقود المماثلة'),
+    ask: L('Decide whether to sign at the bid prices', 'البتّ في التوقيع بالأسعار المقدَّمة'),
+    rec: L('Re-benchmark, then negotiate the price', 'إعادة مقارنة الأسعار ثم التفاوض عليها'),
+    owner: owner('IQ-2026-0409', ROLE.officer),
+    due: L('15 Dec', '15 كانون الأول'),
+  },
+  {
+    caseId: 'IQ-2026-0362', tender: 'MOT-2026-D-0214', ministry: 'mot',
+    title: tr('Review repeat direct awards for dredging'),
+    basis: L('IQD 41 bn · fourth consecutive direct award to one contractor', '41 مليار د.ع · رابع دعوة مباشرة متتالية للمقاول نفسه'),
+    ask: L('Decide how 2027 dredging is procured', 'البتّ في أسلوب التعاقد على أعمال الحفر لعام 2027'),
+    rec: L('Open tender; no more direct invitations', 'مناقصة عامة، ولا دعوات مباشرة أخرى'),
+    owner: owner('IQ-2026-0362', ROLE.duty),
+    due: L('17 Dec', '17 كانون الأول'),
+  },
+];
+
+/** How a decision stands once the officer has ruled on it in the session; null while it is still open. */
+export function decisionStatus(d: BriefDecision, rulings: Rulings): { approved: boolean; label: string; verb: string; when: string; what?: string } | null {
+  const r = d.approval ? rulings[d.approval] : undefined;
+  if (!r) return null;
+  const at = clock(r.at);
+  const when = `${at.d}${L(', ', '، ')}${at.t}`;
+  if (r.verdict === 'returned') return { approved: false, label: tr('Sent back {w}', { w: when }), verb: tr('Sent back'), when };
+  const a = APPROVALS.find((x) => x.id === d.approval);
+  const o = a ? outcomeOf(a, r.option) : undefined;
+  return { approved: true, label: tr('Approved {w}', { w: when }), verb: tr('Approved'), when, what: o?.name ? `${o.k} · ${o.name}` : undefined };
+}
+
+/** What moved in the week, against the week before, with what the officer has done in the session added. */
+export function weekMoves(s: { rulings: Rulings; holds: Partial<Record<string, Hold>> }): { k: string; v: number; last: number }[] {
+  const held = heroStanding(s.rulings).held ? 1 : 0;
+  const payments = Object.values(s.holds).filter(Boolean).length;
+  const referred = s.rulings.refer?.verdict === 'approved' ? 1 : 0;
+  return [
+    { k: tr('New flagged tenders'), v: WEEK_MOVES.flagged[0], last: WEEK_MOVES.flagged[1] },
+    { k: tr('Cases opened'), v: WEEK_MOVES.cases[0], last: WEEK_MOVES.cases[1] },
+    { k: tr('Awards held'), v: WEEK_MOVES.awardsHeld[0] + held, last: WEEK_MOVES.awardsHeld[1] },
+    { k: tr('Payments held'), v: WEEK_MOVES.paymentsHeld[0] + payments, last: WEEK_MOVES.paymentsHeld[1] },
+    { k: tr('Files referred to the Commission of Integrity'), v: WEEK_MOVES.referred[0] + referred, last: WEEK_MOVES.referred[1] },
+  ];
+}
+
+/** The figures are drawn at 06:00. A decision taken during the session moves the stamp to that decision's time. */
+const DRAWN = baghdad(12, 9, 6, 0);
+export function briefAsOf(s: { rulings: Rulings; holds: Partial<Record<string, Hold>> }): string {
+  const times = [...Object.values(s.rulings), ...Object.values(s.holds)].map((x) => x?.at ?? 0);
+  return stamp(Math.max(DRAWN, ...times));
+}
+/** High-risk awards still pending signature, and their value, once a hold approved in the session is taken out. */
+export function pendingAwards(rulings: Rulings): { n: number; value: number; held: boolean } {
+  const held = heroStanding(rulings).held;
+  return { n: TOTALS.pausable - (held ? 1 : 0), value: TOTALS.pausableValue - (held ? HERO.bids[0].price : 0), held };
+}
+/** The brief is drafted by an automated writer and checked by a named officer: both are credited by role. */
+export const BRIEF_CREDIT = { drafted: L('Case Writer (automated)', 'محرّر الملف (صياغة آلية)'), checked: tr('R. A., duty officer') };

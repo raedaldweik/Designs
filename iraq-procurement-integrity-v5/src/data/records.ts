@@ -28,7 +28,7 @@ const F = {
   outcome: L('Outcome', 'النتيجة'),
   date: L('Date', 'التاريخ'),
   value: L('Value', 'القيمة'),
-  gap: L('Above the winning bid', 'فوق العطاء الفائز'),
+  gap: L('Above the winning bid', 'الزيادة على العطاء الفائز'),
   member: L('Member', 'العضو'),
   detail: L('Shared detail', 'البيان المشترك'),
 };

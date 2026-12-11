@@ -45,22 +45,23 @@ export function Money({ bn, prefix = true }: { bn: number; prefix?: boolean }) {
   );
 }
 
+/** The tag names the method. The Google service that would run it is in the tooltip and on the architecture page, nowhere else. */
 const AI_META = {
-  genai: { label: tr('Gemini'), icon: Sparkles },
-  agent: { label: tr('Agent'), icon: Workflow },
-  ml: { label: tr('ML model'), icon: BrainCircuit },
-  graph: { label: tr('Graph'), icon: Waypoints },
-  sql: { label: tr('Analytics'), icon: Database },
-  doc: { label: tr('Document AI'), icon: ScanText },
-  human: { label: tr('Officer'), icon: UserCheck },
+  genai: { label: tr('Language model'), runs: 'Gemini', icon: Sparkles },
+  agent: { label: tr('Agent'), runs: 'Vertex AI Agent Engine', icon: Workflow },
+  ml: { label: tr('ML model'), runs: 'BigQuery ML', icon: BrainCircuit },
+  graph: { label: tr('Graph'), runs: 'Spanner Graph', icon: Waypoints },
+  sql: { label: tr('Analytics'), runs: 'BigQuery', icon: Database },
+  doc: { label: tr('Document reading'), runs: 'Document AI', icon: ScanText },
+  human: { label: tr('Officer'), runs: '', icon: UserCheck },
 } as const;
 export type AiKind = keyof typeof AI_META;
-/** Provenance tag: which capability produced this component. */
+/** Provenance tag: which method produced this component. */
 export function AiTag({ kind, label }: { kind: AiKind; label?: string }) {
   const m = AI_META[kind];
   const I = m.icon;
   return (
-    <span className={`aitag ${kind === 'human' ? 'sql' : kind}`}>
+    <span className={`aitag ${kind === 'human' ? 'sql' : kind}`} title={m.runs ? tr('In production: {x}', { x: m.runs }) : undefined}>
       <I size={11} strokeWidth={2.2} />
       {label ?? m.label}
     </span>
@@ -131,6 +132,20 @@ export function Seg<T extends string>({ value, onChange, options, label }: { val
       ))}
     </div>
   );
+}
+
+/** Arrow keys, Home and End move between the tabs of a tablist and open the one they land on. */
+export function tabKeys(e: React.KeyboardEvent<HTMLElement>) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const at = tabs.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
+  const step = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (at + step + tabs.length) % tabs.length;
+  e.preventDefault();
+  tabs[next].focus();
+  tabs[next].click();
 }
 
 /** Element size via ResizeObserver, for responsive SVG. */

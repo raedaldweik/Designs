@@ -31,11 +31,26 @@
   --r-sm: 6px;
   --r-xs: 4px;
   --pill: 999px;
+  /* type ladder: every font size in the product is one of these ten.
+     12 captions and table meta · 13 table body, chips, labels · 14 body · 16 panel titles · 18 lead text
+     21 section titles · 24 and 30 figures and record titles · 34 and 46 headline figures */
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-21: 21px;
+  --fs-24: 24px;
+  --fs-30: 30px;
+  --fs-34: 34px;
+  --fs-46: 46px;
   /* a container is glass: a translucent fill over a blur of whatever lies behind it (the page, a
      section's picture, the map), so it sits in the scene instead of covering it */
   --glass: linear-gradient(180deg, rgb(var(--tint) / 0.06), rgb(var(--tint) / 0.026)), rgb(var(--pane) / 0.5);
   --glass-key: linear-gradient(180deg, rgb(var(--gold-c) / 0.085), rgb(var(--tint) / 0.02) 46%), rgb(var(--pane) / 0.5);
   --glass-blur: blur(22px) saturate(1.3);
+  /* the first row under a page head lies on the section's picture: denser, so sibling cards read alike */
+  --glass-dense: linear-gradient(180deg, rgb(var(--tint) / 0.06), rgb(var(--tint) / 0.026)), rgb(var(--pane) / 0.82);
   --gap: 12px;
   --pad: 28px;
   --bar: 72px;
@@ -83,7 +98,7 @@ html {
   height: 36px;
   padding: 0 16px;
   border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 550;
   color: var(--ink);
   background: var(--text);
@@ -103,7 +118,7 @@ body {
   background: var(--bg-1);
   color: var(--text);
   font-family: var(--font);
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -123,7 +138,7 @@ button:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible,
 input:focus-visible {
-  outline: 1.5px solid var(--gold-hi);
+  outline: 2px solid var(--gold-hi);
   outline-offset: 2px;
 }
 h1,
@@ -167,8 +182,8 @@ ul {
 small {
   font-size: max(12px, 0.8333em);
 }
-/* Arabic units are words, so they need a word space after the figure. */
-[dir='rtl'] small.unit {
+/* a unit stands a thin space off its figure: 186.4 bn, 186.4 مليار */
+small.unit {
   margin-inline-start: 0.3em;
 }
 /* a run of Arabic inside an English page, or of English inside an Arabic one */
@@ -184,7 +199,7 @@ small {
 }
 .mono {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-12);
   letter-spacing: -0.01em;
   direction: ltr;
   unicode-bidi: isolate;
@@ -193,7 +208,7 @@ small {
   color: var(--text-3);
 }
 .small {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .sp {
   margin-inline-start: auto;
@@ -211,7 +226,7 @@ small {
   line-height: 1.04;
 }
 .label {
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text-3);
 }
@@ -302,13 +317,13 @@ small {
   line-height: 1.2;
 }
 .brand-name b {
-  font-size: 15.5px;
+  font-size: var(--fs-16);
   font-weight: 600;
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
 .brand-name small {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
   white-space: nowrap;
   transition: color 0.2s;
@@ -325,7 +340,7 @@ small {
   height: 26px;
   padding: 0 11px;
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--gold-hi);
   background: rgb(var(--gold-c) / 0.1);
@@ -374,7 +389,7 @@ small {
   height: 40px;
   padding: 0 17px;
   border-radius: var(--r-sm);
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
@@ -402,7 +417,7 @@ small {
   height: 18px;
   padding: 0 5px;
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   color: var(--ink);
   background: var(--gold);
@@ -416,11 +431,11 @@ small {
   white-space: nowrap;
 }
 .clock b {
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   font-weight: 560;
 }
 .clock small {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 .bar-btn {
@@ -430,7 +445,7 @@ small {
   height: 38px;
   padding: 0 14px;
   border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
@@ -457,7 +472,7 @@ small {
 }
 .bar-btn kbd {
   font-family: var(--font);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text-3);
   padding: 1px 6px;
@@ -515,14 +530,14 @@ small {
 /* the language switch shows the language it will switch to, in that language */
 .bar-btn.lang[lang='ar'] {
   font-family: var(--font-ar);
-  font-size: 13.5px;
+  font-size: var(--fs-14);
 }
 .bar .bar-btn.lang {
-  font-size: 14px;
+  font-size: var(--fs-14);
   color: var(--text);
 }
 .bar .bar-btn.lang[lang='ar'] {
-  font-size: 15px;
+  font-size: var(--fs-14);
 }
 .bar .bar-btn.lang svg {
   display: none;
@@ -552,7 +567,7 @@ small {
   height: 18px;
   padding: 0 4px;
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   color: var(--ink);
   background: var(--gold);
@@ -571,7 +586,7 @@ small {
   margin-inline-start: 6px;
   flex: none;
   border-radius: 50%;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   color: var(--text);
   background: linear-gradient(rgb(var(--tint) / 0.1), rgb(var(--tint) / 0.1)), rgb(var(--deep) / 0.6);
@@ -603,13 +618,20 @@ small {
 }
 
 /* page header: where you are, the page's name, and its figures */
+/* kept short: the page belongs to the work under it */
 .pagehead {
   position: relative;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 40px;
-  padding-block: 20px 26px;
+  gap: 32px;
+  padding-block: 4px 16px;
+}
+/* the row straight after a head with a picture */
+.pagehead.has-photo + * > .panel,
+.pagehead.has-photo + .panel,
+.pagehead.has-photo + .an-tabs + * > .panel:not(.tn-list) {
+  background: var(--glass-dense);
 }
 
 /* A picture. It fills whatever box it is given and shows the band of the scene that holds its subject. */
@@ -637,18 +659,18 @@ small {
   position: absolute;
   z-index: -1;
   top: calc(-1 * (var(--bar) + 10px));
-  height: max(calc(100% + var(--bar) + 190px), 420px);
+  height: max(calc(100% + var(--bar) + 190px), 400px);
   inset-inline-end: calc(-1 * var(--pad));
   width: min(66%, 1240px);
-  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 34%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 34%, rgba(0, 0, 0, 0.5) 62%, transparent 100%);
-  mask-image: linear-gradient(to left, #000 0%, #000 34%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 34%, rgba(0, 0, 0, 0.5) 62%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 34%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 32%, rgba(0, 0, 0, 0.5) 58%, transparent 96%);
+  mask-image: linear-gradient(to left, #000 0%, #000 34%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 32%, rgba(0, 0, 0, 0.5) 58%, transparent 96%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
   animation: photoin 0.9s var(--ease) both;
 }
 [dir='rtl'] .ph-photo {
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 34%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 34%, rgba(0, 0, 0, 0.5) 62%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 34%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 34%, rgba(0, 0, 0, 0.5) 62%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 34%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 32%, rgba(0, 0, 0, 0.5) 58%, transparent 96%);
+  mask-image: linear-gradient(to right, #000 0%, #000 34%, transparent 100%), linear-gradient(to bottom, #000 0%, #000 32%, rgba(0, 0, 0, 0.5) 58%, transparent 96%);
 }
 @keyframes photoin {
   from {
@@ -691,8 +713,8 @@ small {
   align-items: center;
   gap: 9px;
   height: 28px;
-  margin-bottom: 14px;
-  font-size: 12.5px;
+  margin-bottom: 8px;
+  font-size: var(--fs-13);
   font-weight: 500;
   color: var(--text-3);
 }
@@ -724,10 +746,10 @@ small {
 }
 .pagehead h1 {
   font-family: var(--display);
-  font-size: clamp(34px, 3.2vw, 52px);
+  font-size: clamp(28px, 2.3vw, 36px);
   font-weight: 560;
-  letter-spacing: -0.04em;
-  line-height: 1.04;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 .pagehead h1.stack {
@@ -743,10 +765,10 @@ small {
   color: var(--text-3);
 }
 .pagehead p {
-  margin-top: 14px;
-  max-width: 62ch;
-  font-size: 15px;
-  line-height: 1.55;
+  margin-top: 7px;
+  max-width: 96ch;
+  font-size: var(--fs-14);
+  line-height: 1.5;
   color: var(--text-2);
   text-wrap: pretty;
 }
@@ -758,8 +780,8 @@ small {
 }
 /* a figure beside a page title: a small panel */
 .metric {
-  min-width: 132px;
-  padding: 14px 18px 13px;
+  min-width: 118px;
+  padding: 10px 15px 9px;
   border-radius: var(--r-md);
   background: var(--glass);
   border: 1px solid var(--line);
@@ -771,22 +793,22 @@ small {
 }
 .metric span {
   display: block;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text-3);
   white-space: nowrap;
 }
 .metric b {
   display: block;
-  margin-top: 4px;
-  font-size: 26px;
+  margin-top: 2px;
+  font-size: var(--fs-21);
   font-weight: 580;
   letter-spacing: -0.035em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 .metric b small {
-  font-size: max(12px, 0.56em);
+  font-size: var(--fs-12);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--text-3);
@@ -870,19 +892,19 @@ small {
   align-items: baseline;
   flex-wrap: wrap;
   gap: 3px 10px;
-  font-size: 15px;
+  font-size: var(--fs-16);
   font-weight: 600;
   letter-spacing: -0.015em;
 }
 /* section titles on the page are a size up */
 .ph :is(h2, h3).serif {
   font-family: var(--display);
-  font-size: 21px;
+  font-size: var(--fs-21);
   font-weight: 580;
   letter-spacing: -0.03em;
 }
 .ph .sub {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 400;
   letter-spacing: 0;
   color: var(--text-3);
@@ -903,7 +925,7 @@ small {
   height: 22px;
   padding: 0 9px;
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text-2);
   background: rgb(var(--tint) / 0.075);
@@ -928,8 +950,29 @@ small {
   background: rgb(var(--med-c) / 0.14);
 }
 .chip.sev.low {
-  color: var(--low-hi);
-  background: rgb(var(--low-c) / 0.14);
+  color: var(--n-3);
+  background: rgb(var(--tint) / 0.09);
+}
+/* an indicator on a record: one look on every page. Severity colour belongs to the score alone. */
+.chip.ind {
+  gap: 7px;
+  font-weight: 550;
+  color: var(--text);
+  background: rgb(var(--tint) / 0.09);
+}
+.chip.ind::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.chip.ind.plain::before {
+  content: none;
+}
+.chip.ind svg {
+  color: var(--gold);
 }
 .chip.ok {
   color: var(--low-hi);
@@ -950,7 +993,7 @@ small {
   padding: 0;
   gap: 6px;
   background: none;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text-3);
 }
@@ -975,7 +1018,7 @@ small {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   color: var(--text-3);
   white-space: nowrap;
@@ -992,7 +1035,7 @@ small {
   height: 38px;
   padding: 0 16px;
   border-radius: var(--r-sm);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 550;
   color: var(--text);
   white-space: nowrap;
@@ -1043,12 +1086,12 @@ small {
 .btn.sm {
   height: 30px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
 }
 .btn.lg {
   height: 50px;
   padding: 0 24px;
-  font-size: 15px;
+  font-size: var(--fs-14);
 }
 .btn[disabled] {
   opacity: 0.45;
@@ -1067,7 +1110,7 @@ small {
   height: 28px;
   padding: 0 13px;
   border-radius: 5px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
@@ -1090,7 +1133,7 @@ small {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
@@ -1103,14 +1146,14 @@ small {
   white-space: nowrap;
 }
 .stat-val {
-  font-size: 34px;
+  font-size: var(--fs-34);
   font-weight: 580;
   letter-spacing: -0.04em;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
 .stat-val small {
-  font-size: max(12px, 0.44em);
+  font-size: var(--fs-14);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--text-3);
@@ -1121,7 +1164,7 @@ small {
 }
 .stat-note {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -1134,7 +1177,7 @@ small {
   height: 22px;
   padding: 0 8px;
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
   white-space: nowrap;
   background: rgb(var(--tint) / 0.07);
@@ -1165,7 +1208,7 @@ small {
   color: var(--sev-medium);
 }
 .score.low {
-  color: var(--sev-low);
+  color: var(--n-3);
 }
 
 .tip {
@@ -1176,7 +1219,7 @@ small {
   max-width: 290px;
   padding: 10px 12px;
   border-radius: var(--r-md);
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.5;
   color: var(--text);
   background: rgb(var(--float) / 0.96);
@@ -1205,7 +1248,7 @@ small {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.5;
   color: var(--text-3);
 }
@@ -1312,7 +1355,7 @@ small {
   border-bottom: 1px solid var(--line);
 }
 .drawer-head :is(h2, h3) {
-  font-size: 15px;
+  font-size: var(--fs-16);
   font-weight: 600;
   letter-spacing: -0.015em;
 }
@@ -1350,7 +1393,7 @@ small {
   padding: 10px 15px;
   border-radius: var(--r);
   border-end-end-radius: 3px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   background: rgb(var(--tint) / 0.09);
 }
 .msg-q.ar {
@@ -1364,7 +1407,7 @@ small {
 .msg-a {
   display: flex;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   line-height: 1.6;
   color: var(--text);
 }
@@ -1416,7 +1459,7 @@ small {
   height: 24px;
   padding: 0 10px;
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
   background: rgb(var(--tint) / 0.06);
 }
@@ -1437,7 +1480,7 @@ small {
   height: 30px;
   padding: 0 13px;
   border-radius: var(--r-sm);
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
   background: rgb(var(--tint) / 0.06);
   transition:
@@ -1456,7 +1499,7 @@ small {
 }
 .ask-scope {
   margin: 0 2px 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.5;
   color: var(--text-3);
 }
@@ -1479,7 +1522,7 @@ small {
   outline: 0;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 .ask-input input::placeholder {
   color: var(--text-3);
@@ -1542,7 +1585,7 @@ small {
   .nav button {
     gap: 8px;
     padding: 0 12px;
-    font-size: 13px;
+    font-size: var(--fs-13);
   }
   .bar-sep {
     margin-inline: 6px 2px;
@@ -1634,7 +1677,7 @@ small {
   height: 42px;
   padding: 0 16px;
   border-radius: 6px 6px 0 0;
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 500;
   color: var(--text-2);
   white-space: nowrap;
@@ -1668,7 +1711,7 @@ small {
   display: grid;
   place-items: center;
   border-radius: var(--pill);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   color: var(--ink);
   background: var(--gold);
@@ -1689,14 +1732,14 @@ small {
   flex: 1;
 }
 .pv-nofoot {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: var(--text-2);
 }
 .pv-step {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
 }
 .pv-step .num {
@@ -1724,15 +1767,15 @@ small {
   line-height: 1.35;
 }
 .pv-who b {
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
 }
 .pv-who span span {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-2);
 }
 .pv-who .mono {
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .pv-ico {
   display: grid;
@@ -1747,14 +1790,14 @@ small {
 }
 .pv h3 {
   margin-top: 14px;
-  font-size: 23px;
+  font-size: var(--fs-24);
   font-weight: 580;
   letter-spacing: -0.03em;
   line-height: 1.18;
   text-wrap: balance;
 }
 [dir='rtl'] .pv h3 {
-  font-size: 21px;
+  font-size: var(--fs-21);
   line-height: 1.45;
 }
 .pv-score {
@@ -1776,13 +1819,13 @@ small {
   display: flex;
   align-items: baseline;
   gap: 9px;
-  font-size: 25px;
+  font-size: var(--fs-24);
   font-weight: 580;
   letter-spacing: -0.035em;
   line-height: 1.1;
 }
 .pv-value small {
-  font-size: max(12px, 0.52em);
+  font-size: var(--fs-13);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--text-3);
@@ -1792,7 +1835,7 @@ small {
   margin-inline: 5px 0;
 }
 .pv-value > span {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 450;
   letter-spacing: 0;
   color: var(--text-2);
@@ -1831,11 +1874,11 @@ small {
   min-width: 0;
 }
 .pv-can b {
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 .pv-can span span {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: var(--text-2);
 }
 .pv-figs {
@@ -1850,19 +1893,19 @@ small {
   background: rgb(var(--tint) / 0.045);
 }
 .pv-figs dt {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
   white-space: nowrap;
 }
 .pv-figs dd {
   margin: 4px 0 0;
-  font-size: 17px;
+  font-size: var(--fs-16);
   font-weight: 600;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 .pv-figs dd small {
-  font-size: 12px;
+  font-size: var(--fs-16);
   font-weight: 500;
   letter-spacing: 0;
   color: var(--text-3);
@@ -1879,13 +1922,13 @@ small {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 550;
   color: var(--text-3);
 }
 .pv-sec > p {
   margin-top: 7px;
-  font-size: 13.5px;
+  font-size: var(--fs-14);
   line-height: 1.55;
   color: var(--text);
 }
@@ -1917,14 +1960,14 @@ small {
 .pv-flags b,
 .pv-ties b,
 .pv-group b {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   font-weight: 600;
   line-height: 1.4;
 }
 .pv-flags li > span:not(.aitag) > span,
 .pv-ties span span,
 .pv-group span span {
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.45;
   color: var(--text-2);
 }
@@ -1937,12 +1980,12 @@ small {
   border-bottom: 1px solid var(--line-soft);
 }
 .pv-ties .mono {
-  font-size: 12px;
+  font-size: var(--fs-12);
   color: var(--text-3);
 }
 .pv-ties em {
   font-style: normal;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 650;
   color: var(--gold-hi);
 }
@@ -1964,7 +2007,7 @@ small {
 }
 .pv-case.muted {
   color: var(--text-2);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 .pv .lead-note {
   margin-top: 18px;
@@ -1986,15 +2029,253 @@ small {
   color: var(--text-3);
 }
 .empty b {
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   color: var(--text);
 }
 .empty span {
   max-width: 44ch;
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   line-height: 1.5;
 }
 .empty .btn {
   margin-top: 10px;
+}
+
+/* ───────────────────────── Round six: shared pieces ───────────────────────── */
+/* who is signed in, what they see and what they may approve */
+.acct {
+  position: relative;
+  margin-inline-start: 6px;
+}
+.acct > .avatar {
+  margin: 0;
+  transition: box-shadow 0.2s;
+}
+.acct > .avatar:hover,
+.acct > .avatar[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.6);
+}
+.acct-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 10px);
+  inset-inline-end: 0;
+  width: 296px;
+  padding: 14px;
+  background: linear-gradient(180deg, rgb(var(--float-hi) / 0.5), rgb(var(--float) / 0.5)), rgb(var(--pane));
+  border-color: var(--line-2);
+  box-shadow: 0 28px 60px -20px rgb(var(--shade) / 0.9);
+  animation: viewin 0.16s ease-out both;
+}
+.acct-who {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-bottom: 12px;
+}
+.acct-who .avatar {
+  margin: 0;
+}
+.acct-who > span:last-child {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.acct-who b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.acct-who span span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.acct-menu dl {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.acct-menu dl > div {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+.acct-menu dt {
+  color: var(--text-3);
+}
+.acct-menu dd {
+  color: var(--text);
+}
+.acct-menu .btn {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* a chip that names what it holds: "Method  Open tender" */
+.chip-k {
+  color: var(--text-3);
+  font-weight: 400;
+}
+/* a chip that opens something */
+button.chip.link {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+button.chip.link:hover {
+  background: rgb(var(--tint) / 0.22);
+}
+button.chip.link svg {
+  color: var(--text-2);
+}
+
+/* a column heading that sorts */
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  color: inherit;
+  border-radius: var(--r-xs);
+}
+.th-sort svg {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.th-sort:hover {
+  color: var(--text);
+}
+.th-sort:hover svg {
+  opacity: 0.6;
+}
+th[aria-sort='descending'] .th-sort,
+th[aria-sort='ascending'] .th-sort {
+  color: var(--text);
+}
+th[aria-sort='descending'] .th-sort svg,
+th[aria-sort='ascending'] .th-sort svg {
+  opacity: 1;
+  color: var(--gold);
+}
+th[aria-sort='ascending'] .th-sort svg {
+  transform: rotate(180deg);
+}
+/* a count inside a segment */
+.seg-n {
+  margin-inline-start: 4px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+/* the party a preview is about */
+.pv-party {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: var(--fs-13);
+}
+.pv-party span {
+  color: var(--text-3);
+}
+.pv-party b {
+  font-weight: 600;
+}
+
+/* the record behind a figure or an action: who, when, why */
+.pv-record {
+  display: grid;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.pv-record > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+.pv-record dt {
+  color: var(--text-3);
+}
+.pv-record dd {
+  color: var(--text);
+}
+.pv-after {
+  margin-top: 8px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+/* a hold is a state of its own: neutral ivory, never the risk colours */
+.pv-can.held {
+  border-color: var(--line-2);
+  background: rgb(var(--tint) / 0.07);
+}
+.pv-can.held svg,
+.pv-can.held b {
+  color: var(--text);
+}
+.chip.held {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--text-2);
+}
+
+/* confirming a hold, in the foot of the drawer */
+.pv-hold {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pv-hold-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.pv-hold-h b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.pv-hold dl > div {
+  grid-template-columns: 96px minmax(0, 1fr);
+  padding: 7px 0;
+}
+.pv-hold .dec-note {
+  margin-top: 10px;
+}
+.pv-hold > .btn {
+  flex: none;
+  margin-top: 12px;
+}
+
+/* the record in view, above the assistant's conversation */
+.ask-ctx {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 9px 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.ask-ctx b {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.ask-ctx em {
+  overflow: hidden;
+  font-style: normal;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+}
+.ask-input .send[disabled] {
+  opacity: 0.4;
+  pointer-events: none;
 }

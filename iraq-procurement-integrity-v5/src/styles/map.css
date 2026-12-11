@@ -26,7 +26,7 @@
 }
 .iraq .ctx text {
   fill: rgb(var(--tint) / 0.52);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   text-anchor: middle;
 }
@@ -144,7 +144,7 @@
   --c: var(--sev-medium);
 }
 .iraq .pin.low {
-  --c: var(--sev-low);
+  --c: var(--n-3);
 }
 .iraq .pin .disc {
   stroke: var(--c);
@@ -187,10 +187,10 @@
 }
 .iraq .pin-label .t {
   fill: var(--text);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 .iraq .pin-label .s {
   fill: var(--text-2);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }

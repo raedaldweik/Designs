@@ -29,7 +29,7 @@ function DeltaBar({ v, lo, hi }: { v: number; lo: number; hi: number }) {
 }
 const range = (vals: number[]) => ({ lo: Math.min(0, ...vals), hi: Math.max(0, ...vals) });
 
-export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpenFile: (tid: string) => void; onOpenNetwork: () => void; onOpenTenders: () => void }) {
+export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpenFile: (tid: string) => void; onOpenNetwork: () => void; onOpenTenders: (scope?: Record<string, string>) => void }) {
   const [path, setPath] = useState<string[]>(RC_DEFAULT_PATH);
   const tip = useTip();
 
@@ -265,7 +265,7 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
                   {tr('Open tender file')} <ArrowUpRight size={12} className="flip" />
                 </button>
               ) : (
-                <button className="btn sm" onClick={onOpenTenders}>
+                <button className="btn sm" onClick={() => onOpenTenders(trail[0]?.ministry ? { min: trail[0].ministry } : undefined)}>
                   {tr('Open worklist')} <ArrowUpRight size={12} className="flip" />
                 </button>
               )}
@@ -321,7 +321,9 @@ export function RootCause({ onOpenFile, onOpenNetwork, onOpenTenders }: { onOpen
                     {tr('Open file')} <ArrowUpRight size={12} className="flip" />
                   </button>
                 ) : (
-                  <span className="rc-item-none" />
+                  <button className="btn sm ghost" onClick={() => onOpenTenders({ min: c.ministry })} aria-label={`${tr('Open worklist')}: ${ministryById(c.ministry).short}`}>
+                    {tr('Worklist')} <ArrowUpRight size={12} className="flip" />
+                  </button>
                 )}
               </li>
             ))}

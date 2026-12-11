@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ArrowRight, ArrowUpRight, Sparkles } from 'lucide-react';
-import { SECTIONS, type Section } from '../App';
+import { SECTIONS, type Query, type Section } from '../App';
 import { IraqMap } from '../components/IraqMap';
 import { Emblem } from '../components/ministry';
 import { Clock, LangButton, Money, Photo } from '../components/ui';
@@ -12,7 +12,9 @@ import { PAY } from '../data/contracts';
 import { SECTION_PHOTO } from '../data/photos';
 import { fmtInt } from '../lib/format';
 import { makeProjection } from '../lib/geo';
+import { heroStanding } from '../data/cases';
 import { L, tr } from '../lib/i18n';
+import { useSession } from '../lib/session';
 
 /* the tilted plane: wide enough that the imagery around Iraq fills the frame */
 const PLANE = { w: 1700, h: 1500, pad: [430, 530, 430, 530] as [number, number, number, number] };
@@ -27,7 +29,10 @@ const BLURB: Record<Section, string> = {
   fabric: tr('Indicator library, data coverage by ministry, models and architecture.'),
 };
 
-export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; pending: number }) {
+export function Landing({
+  onEnter, onOpenTenders, onOpenCase, pending,
+}: { onEnter: (t: Section) => void; onOpenTenders: (scope?: Query) => void; onOpenCase: () => void; pending: number }) {
+  const held = heroStanding(useSession().rulings).held;
   // one beam of light per governorate, as tall as its flagged value
   const beams = useMemo(() => {
     const P = makeProjection(PLANE.w, PLANE.h, PLANE.pad);
@@ -101,17 +106,17 @@ export function Landing({ onEnter, pending }: { onEnter: (t: Section) => void; p
           </button>
           <div className="l-brief">
             <span className="l-brief-tag">{tr('Today')}</span>
-            <span>
+            <button onClick={() => onOpenTenders()}>
               <b className="num">{fmtInt(TOTALS.flagged)}</b> {tr('flagged tenders')}
-            </span>
+            </button>
             <i />
-            <span>
-              <b className="num">{TOTALS.pausable}</b> {tr('high-risk awards pending signature')}
-            </span>
+            <button onClick={() => onOpenTenders({ stage: 'award' })}>
+              <b className="num">{TOTALS.pausable - (held ? 1 : 0)}</b> {tr('high-risk awards pending signature')}
+            </button>
             <i />
-            <span>
+            <button onClick={onOpenCase}>
               <b className="num">{pending}</b> {tr('decisions pending')}
-            </span>
+            </button>
           </div>
         </div>
       </main>
