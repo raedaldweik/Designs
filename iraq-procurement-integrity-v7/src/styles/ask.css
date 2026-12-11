@@ -827,10 +827,10 @@
 }
 .ask-rank col,
 .ask-rank th:nth-child(2) {
-  width: 35%;
+  width: 38%;
 }
 .ask-rank .ask-rank-tk {
-  width: 31%;
+  width: 28%;
 }
 .ask-rank .ask-n {
   width: 58px;
@@ -838,7 +838,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ask-rank thead th:last-child {
-  width: 17%;
+  width: 15%;
 }
 .ask-rank tbody tr {
   height: 40px;
@@ -996,6 +996,19 @@ button.ask-proj-t:hover {
 }
 .ask-scale i.g {
   color: var(--text-2);
+}
+/* 40% and 60% sit close: each label stands on the outer side of its line */
+.ask-scale i.lo {
+  transform: translateX(calc(-100% + 2px));
+}
+.ask-scale i.hi {
+  transform: translateX(-2px);
+}
+[dir='rtl'] .ask-scale i.lo {
+  transform: translateX(calc(100% - 2px));
+}
+[dir='rtl'] .ask-scale i.hi {
+  transform: translateX(2px);
 }
 .ask-track {
   height: 24px;
@@ -2047,12 +2060,6 @@ tr.on .ask-track .dot,
   }
   .ask-lead {
     font-size: var(--fs-12);
-  }
-  .ask-fig-n {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
   .ask-rank tbody tr {
     height: 35px;

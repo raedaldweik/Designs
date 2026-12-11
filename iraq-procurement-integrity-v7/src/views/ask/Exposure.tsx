@@ -139,7 +139,8 @@ function ExpoMap({ hover, chosen, onPoint, onPick }: { hover: string | null; cho
       </>
     );
   };
-  const classes = [tr('None'), tr('Under 30'), '30–49', tr('50 or more')];
+  // the three classes the governorates with any of the 41 projects fall in; the rest stay unfilled
+  const classes = [tr('Under 30'), '30–49', tr('50 or more')];
   return (
     <div className="ask-map">
       <div ref={ref} className="ask-map-geo">
@@ -162,7 +163,7 @@ function ExpoMap({ hover, chosen, onPoint, onPick }: { hover: string | null; cho
         )}
       </div>
       <div className="ask-map-key">
-        {MAP_STEPS.map((s, k) => (
+        {MAP_STEPS.slice(1).map((s, k) => (
           <span key={k} className="ask-map-k">
             <i style={{ opacity: Math.min(1, s * 1.25 + 0.12) }} />
             <small>{classes[k]}</small>
@@ -240,7 +241,7 @@ function RankTable({ hot, onHot, point, filter, onReview }: { hot: string | null
                 <span className="vh">{tr('Paid and seen built')}</span>
                 <span className="ask-scale" aria-hidden="true">
                   {[0, lo, hi, 1].map((t) => (
-                    <i key={t} className={t === lo || t === hi ? 'g' : ''} style={{ insetInlineStart: `${t * 100}%` }}>
+                    <i key={t} className={t === lo ? 'g lo' : t === hi ? 'g hi' : ''} style={{ insetInlineStart: `${t * 100}%` }}>
                       {pct(t)}
                     </i>
                   ))}
