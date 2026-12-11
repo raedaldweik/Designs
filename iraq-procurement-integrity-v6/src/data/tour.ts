@@ -69,7 +69,7 @@ export const TOUR: TourStep[] = [
     title: L('Each price checked against similar purchases', 'مقارنة كل سعر بمشتريات مماثلة'),
     body: L(
       'Unit prices are compared with 2.1 million price lines from past contracts, adjusted for region and date. Lines far above the usual range are shown for review before the award is signed.',
-      'تُقارن أسعار الوحدات بـ 2.1 مليون فقرة سعرية من عقود سابقة بعد تعديلها حسب المنطقة والتاريخ، وتُعرض للمراجعة الفقراتُ التي تتجاوز المدى المعتاد كثيراً قبل توقيع الإحالة.',
+      'تُقارن أسعار الوحدات بـ 2.1 مليون فقرة سعرية من عقود سابقة بعد تعديلها حسب المنطقة والتاريخ، وتُعرض للمراجعة الفقراتُ التي تتجاوز المدى المعتاد كثيراً قبل توقيع العقد.',
     ),
   },
   {
