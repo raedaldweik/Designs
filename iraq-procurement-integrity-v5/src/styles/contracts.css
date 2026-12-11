@@ -1,0 +1,394 @@
+/* Contracts: payments claimed against contracts in delivery, and what has been delivered for them. */
+.contracts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ── four checks, each one a filter ── */
+.ct-checks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.ct-check .tn-stage-top {
+  align-items: flex-start;
+  min-height: 36px;
+}
+.ct-check-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.07);
+}
+.ct-check.is-key .ct-check-ic {
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.18);
+}
+
+/* ── the queue ── */
+.ct-req {
+  width: 1%;
+}
+.ct-req .mono {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.ct-req > span:last-child,
+.ct-who > span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.ct-table .tn-name > .ct-contract {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 0;
+  font-size: inherit;
+  color: inherit;
+}
+.ct-contract > span:last-child > span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.ct-who {
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.ct-table .tn-name {
+  min-width: 280px;
+}
+.ct-table .tn-why {
+  min-width: 260px;
+  max-width: 360px;
+}
+
+/* a place where a list has nothing to show */
+/* ── the request in the drawer ── */
+.pv-figs.ct-figs {
+  grid-template-columns: 1fr 0.9fr 1.5fr;
+  margin-top: 14px;
+}
+.pv-figs.ct-figs.four {
+  grid-template-columns: 1.3fr repeat(3, 1fr);
+}
+.pv-figs dd.mono {
+  font-size: 13.5px;
+  letter-spacing: 0;
+}
+.pv-figs dd.ct-name {
+  font-size: 13px;
+  line-height: 1.3;
+  letter-spacing: 0;
+  white-space: normal;
+}
+.na {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.pv-sec h4 .aitag {
+  font-weight: 500;
+}
+.ct-match {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.ct-match th {
+  padding: 0 0 7px;
+  padding-inline-start: 10px;
+  text-align: start;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.ct-match th:first-child,
+.ct-match td:first-child {
+  padding-inline-start: 0;
+}
+.ct-match td {
+  padding: 9px 0;
+  padding-inline-start: 10px;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: top;
+}
+.ct-match td:first-child {
+  font-weight: 550;
+  line-height: 1.35;
+}
+.ct-match td:first-child span {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.ct-match .r {
+  text-align: end;
+  white-space: nowrap;
+}
+.ct-match td.num {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.ct-match td.bad {
+  color: var(--crit-hi);
+}
+.ct-checklist {
+  margin-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.ct-checklist li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: start;
+  padding: 9px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border-bottom: 1px solid var(--line-soft);
+}
+.ct-checklist svg {
+  margin-top: 2px;
+}
+.ct-checklist li.ok svg {
+  color: var(--sev-low);
+}
+.ct-checklist li.bad svg {
+  color: var(--sev-high);
+}
+.ct-checklist em {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text-3);
+}
+.ct-checklist li.bad em {
+  color: var(--high-hi);
+}
+
+/* ── the monitor: contracts beside the open one ── */
+.ct-gap {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.ct-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 28px;
+  padding: 22px 24px;
+}
+.ct-head h2 {
+  margin-top: 8px;
+  font-size: clamp(22px, 1.9vw, 30px);
+  font-weight: 580;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+[dir='rtl'] .ct-head h2 {
+  font-size: clamp(20px, 1.6vw, 26px);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.ct-finding {
+  max-width: 68ch;
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.ct-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.ct-head-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 190px;
+}
+.ct-score {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+.ct-score > span:last-child {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.ct-head-side .btn .mono {
+  font-size: 12px;
+}
+.ct-facts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.ct-facts .an-tile > b {
+  font-size: clamp(22px, 1.7vw, 28px);
+}
+.ct-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.ct-chart {
+  padding: 4px 18px 14px;
+}
+.ct-chart > .an-legend {
+  display: flex;
+  margin: 2px 0 6px;
+}
+.ct-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.ct-vo {
+  width: calc(100% - 36px);
+  margin: 4px 18px 14px;
+}
+.ct-vo td {
+  vertical-align: top;
+}
+.ct-vo .chip {
+  margin-inline-start: 8px;
+}
+.ct-vo-note {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--high-hi);
+}
+.ct-nowrap {
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.ct-certs {
+  margin: 0 18px;
+  border-top: 1px solid var(--line-soft);
+}
+.ct-certs li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+.ct-certs .mono {
+  font-size: 12px;
+  color: var(--text);
+}
+.ct-certs b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ct-certs b small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+  margin-inline: 4px 0;
+}
+.ct-bars {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+.ct-bars > div > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.ct-bars b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ct-bars > div > i {
+  display: block;
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: rgb(var(--tint) / 0.08);
+}
+.ct-bars > div > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--n-3);
+}
+.ct-note {
+  padding: 2px 4px 0;
+}
+
+@media (max-width: 1380px) {
+  .ct-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ct-facts .an-tile:nth-child(n + 4) {
+    grid-column: span 1;
+  }
+  .ct-table .tn-name {
+    min-width: 220px;
+  }
+  .ct-table .tn-why {
+    min-width: 210px;
+  }
+}
+@media (max-width: 1180px) {
+  .ct-checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ct-charts,
+  .ct-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ct-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ct-head-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .ct-score {
+    margin-bottom: 0;
+    margin-inline-end: auto;
+  }
+}
+
+/* a narrow queue drops the contractor column: the name is in the preview, one click away */
+@media (max-width: 1180px) {
+  .ct-table th:nth-child(3),
+  .ct-table td:nth-child(3) {
+    display: none;
+  }
+}

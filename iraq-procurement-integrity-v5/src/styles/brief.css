@@ -1,0 +1,475 @@
+/* ───────────────────────── The weekly brief as a document ─────────────────────────
+   Paper on the dark page, at its printed size: what is on screen is what the printer or the PDF gets.
+   The sheet carries its own light palette, so nothing on it depends on the dark tokens. */
+.brief {
+  position: relative;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  max-width: 1340px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 36px 28px 64px;
+}
+.brief-rail {
+  position: sticky;
+  top: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.brief-back {
+  margin-bottom: 26px;
+  margin-inline-start: -10px;
+}
+.brief-rail h1 {
+  margin-top: 4px;
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.brief-week {
+  font-size: 15px;
+  color: var(--text-2);
+}
+.brief-rail dl {
+  display: grid;
+  width: 100%;
+  margin: 14px 0 10px;
+  border-top: 1px solid rgb(var(--tint) / 0.1);
+}
+.brief-rail dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgb(var(--tint) / 0.1);
+  font-size: 13.5px;
+}
+.brief-rail dt {
+  color: var(--text-3);
+}
+.brief-rail dd {
+  font-weight: 500;
+  text-align: end;
+}
+.brief-rail .btn.primary {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+}
+.brief-rail .bar-btn.lang {
+  width: 100%;
+  justify-content: center;
+  min-height: 40px;
+  border: 1px solid rgb(var(--tint) / 0.12);
+  border-radius: var(--r-sm);
+}
+.brief-fine {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+/* the sheets are previewed a little over paper size, so their smallest type (7.8pt) reads at 12px on
+   screen; print resets this and the paper comes out at A4 */
+.brief-sheets {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+  zoom: 1.16;
+}
+
+.sheet {
+  --paper: #ffffff;
+  --ink: #17181b;
+  --ink-2: #44474d;
+  --ink-3: #62666d;
+  --rule: #d9d6cd;
+  --rule-2: #ebe9e2;
+  --wash: #f6f4ee;
+  --gold-ink: #86661a;
+  --crit-ink: #b3261e;
+  --high-ink: #a84d06;
+  --med-ink: #7a6200;
+  --low-ink: #2c7362;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 210mm;
+  height: 297mm;
+  padding: 15mm 16mm 11mm;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+  font-size: 9.6pt;
+  line-height: 1.45;
+  box-shadow: 0 30px 80px rgb(var(--shade) / 0.55), 0 2px 10px rgb(var(--shade) / 0.5);
+}
+.sheet .num,
+.sheet .mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* letterhead: the emblem and the issuing body on one side, the document on the other */
+.sh-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 11px;
+  border-bottom: 2px solid var(--ink);
+}
+.sh-head .emblem {
+  flex: none;
+}
+.sh-org,
+.sh-doc {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.sh-org b {
+  font-size: 13pt;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.sh-org span {
+  font-size: 9pt;
+  color: var(--ink-2);
+}
+.sh-doc {
+  margin-inline-start: auto;
+  text-align: end;
+  font-size: 8.6pt;
+  color: var(--ink-2);
+}
+.sh-doc b {
+  font-size: 11pt;
+  font-weight: 650;
+  color: var(--ink);
+}
+.sh-demo {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--ink);
+  font-size: 7.8pt;
+  color: var(--gold-ink);
+}
+.sh-run {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--ink);
+  font-size: 8.4pt;
+  color: var(--ink-2);
+}
+
+.sh-title {
+  margin: 16px 0 12px;
+  font-size: 17pt;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.sh-figs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.sh-figs > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px 10px;
+}
+.sh-figs > div + div {
+  border-inline-start: 1px solid var(--rule);
+}
+.sh-figs span {
+  min-height: 2.6em;
+  font-size: 8.2pt;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+.sh-figs b {
+  font-size: 14.5pt;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.sh-figs small {
+  font-size: 7.8pt;
+  color: var(--ink-3);
+}
+
+.sheet section {
+  margin-top: 15px;
+}
+.sheet h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--ink);
+  font-size: 10.5pt;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+.sheet h3 small {
+  font-size: 8.4pt;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.sh-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sh-body p {
+  text-wrap: pretty;
+}
+.sh-body b {
+  font-weight: 650;
+}
+
+.sh-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.6pt;
+}
+.sh-table th {
+  padding: 3px 6px 4px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 7.8pt;
+  font-weight: 500;
+  color: var(--ink-3);
+  text-align: start;
+  white-space: nowrap;
+}
+.sh-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--rule-2);
+  vertical-align: top;
+}
+.sh-table th:first-child,
+.sh-table td:first-child {
+  padding-inline-start: 0;
+}
+.sh-table th:last-child,
+.sh-table td:last-child {
+  padding-inline-end: 0;
+}
+.sh-table .r {
+  text-align: end;
+}
+.sh-table .nw {
+  white-space: nowrap;
+}
+.sh-table .c-n {
+  width: 22px;
+  color: var(--ink-3);
+}
+.sh-table td b {
+  font-weight: 600;
+}
+.sh-table td .mono {
+  display: block;
+  font-family: var(--mono);
+  font-size: 7.8pt;
+  color: var(--ink-3);
+}
+.sh-score {
+  font-weight: 700;
+}
+.sh-score.critical {
+  color: var(--crit-ink);
+}
+.sh-score.high {
+  color: var(--high-ink);
+}
+.sh-score.medium {
+  color: var(--med-ink);
+}
+.sh-score.low {
+  color: var(--low-ink);
+}
+
+.sh-moves {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.sh-moves > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 9px;
+}
+.sh-moves > div + div {
+  border-inline-start: 1px solid var(--rule);
+}
+.sh-moves b {
+  font-size: 14pt;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.sh-moves span {
+  font-size: 8pt;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+.sh-min td {
+  padding-block: 4.2px;
+  vertical-align: middle;
+}
+.sh-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 132px;
+}
+.sh-bar i {
+  flex: none;
+  height: 7px;
+  max-width: 84px;
+  min-width: 2px;
+  border-radius: 1px;
+  background: var(--ink-2);
+}
+.sh-bar .num {
+  white-space: nowrap;
+}
+.sh-note {
+  margin-top: 6px;
+  font-size: 7.8pt;
+  color: var(--ink-3);
+}
+
+.sh-list {
+  display: grid;
+  gap: 3px;
+  padding-inline-start: 14px;
+  font-size: 8.8pt;
+  color: var(--ink-2);
+  list-style: disc;
+}
+.sh-sign {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: auto !important;
+  padding-top: 18px;
+}
+.sh-sign > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 8.6pt;
+}
+.sh-sign span {
+  font-size: 7.8pt;
+  color: var(--ink-3);
+}
+.sh-sign b {
+  font-weight: 600;
+}
+.sh-sign i {
+  height: 22px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.sh-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 7px;
+  border-top: 1px solid var(--rule);
+  font-size: 7.8pt;
+  color: var(--ink-3);
+}
+.sh-sign + .sh-foot {
+  margin-top: 14px;
+}
+
+@media (max-width: 1340px) {
+  .brief {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding-top: 24px;
+  }
+  .brief-rail {
+    position: static;
+    max-width: calc(210mm * 1.16);
+    width: 100%;
+    margin: 0 auto;
+  }
+  .brief-back {
+    margin-bottom: 8px;
+  }
+}
+/* too narrow for the enlarged preview: the sheet drops to paper size (794px wide) */
+@media (max-width: 990px) {
+  .brief-sheets {
+    zoom: 1;
+  }
+  .brief-rail {
+    max-width: 210mm;
+  }
+}
+/* below that the row scrolls sideways, so the paper keeps its proportions */
+@media (max-width: 860px) {
+  .brief-sheets {
+    align-items: flex-start;
+    overflow-x: auto;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .backdrop,
+  .brief-rail {
+    display: none !important;
+  }
+  .brief {
+    display: block;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .brief-sheets {
+    display: block;
+    zoom: 1;
+  }
+  .sheet {
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .sheet:last-child {
+    break-after: auto;
+  }
+}

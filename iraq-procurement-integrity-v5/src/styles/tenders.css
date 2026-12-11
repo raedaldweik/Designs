@@ -1,0 +1,407 @@
+/* Tenders: the worklist. Stage first, because the stage decides what can still be done. */
+.tenders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* ── three stages, each one a filter ── */
+.tn-stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.tn-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 16px;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.tn-stage:hover {
+  border-color: var(--line-2);
+}
+.tn-stage.is-key {
+  border-color: rgb(var(--gold-c) / 0.34);
+  background: linear-gradient(180deg, rgb(var(--key-a) / 0.55), rgb(var(--key-b) / 0.6));
+}
+.tn-stage.on {
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--gold-c) / 0.5),
+    0 24px 60px -36px rgb(var(--gold-c) / 0.5);
+}
+.tn-stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tn-stage-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.tn-stage.is-key .tn-stage-label {
+  color: var(--gold-hi);
+}
+.tn-can {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--pill);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  background: rgb(var(--tint) / 0.07);
+  white-space: nowrap;
+}
+.tn-stage.is-key .tn-can {
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.18);
+}
+.tn-stage-figs {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.tn-stage-figs b {
+  font-size: 38px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.tn-stage-figs span {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.tn-stage-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(var(--tint) / 0.07);
+}
+.tn-stage-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--n-3);
+  animation: grow 0.4s var(--ease) both;
+  transform-origin: 0 50%;
+}
+.tn-stage.is-key .tn-stage-bar i {
+  background: var(--gold);
+}
+[dir='rtl'] .tn-stage-bar i {
+  transform-origin: 100% 50%;
+}
+
+/* ── the list ── */
+.tn-list {
+  padding: 20px 22px 14px;
+}
+.tn-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.tn-tools :is(h2, h3) {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 21px;
+  font-weight: 580;
+  letter-spacing: -0.03em;
+}
+.tn-tools :is(h2, h3) .sub {
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.tn-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 280px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  background: rgb(var(--tint) / 0.05);
+  border: 1px solid var(--line);
+  transition: border-color 0.2s;
+}
+.tn-search:focus-within {
+  border-color: var(--line-gold);
+}
+.tn-search input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  min-height: 24px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.tn-search input::placeholder {
+  color: var(--text-3);
+}
+.tn-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin: 16px 0 18px;
+}
+.tn-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tn-filter > span {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.tn-filter .seg .chip {
+  height: auto;
+  padding: 0;
+  background: none;
+  font-size: 12.5px;
+}
+
+.tn-table td {
+  padding-block: 14px;
+}
+.tn-table tbody tr {
+  cursor: pointer;
+  outline: 0;
+}
+.tn-table tbody tr:hover td,
+.tn-table tbody tr:focus-visible td {
+  background: rgb(var(--tint) / 0.04);
+}
+.tn-table tbody tr td:first-child {
+  border-start-start-radius: var(--r-sm);
+  border-end-start-radius: var(--r-sm);
+}
+.tn-table tbody tr td:last-child {
+  border-start-end-radius: var(--r-sm);
+  border-end-end-radius: var(--r-sm);
+}
+.tn-min {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.tn-name b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tn-name > span,
+.tn-why > span:last-child,
+.tn-do > span {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.tn-name {
+  min-width: 250px;
+  max-width: 340px;
+}
+.tn-why {
+  min-width: 240px;
+  max-width: 330px;
+}
+.tn-why > span:last-child {
+  color: var(--text-2);
+}
+.tn-flags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tn-flags em {
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text-3);
+}
+.tn-do {
+  min-width: 200px;
+}
+.tn-do b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+}
+.tn-do b.award {
+  color: var(--gold-hi);
+}
+.tn-do b.signed {
+  font-weight: 500;
+  color: var(--text-2);
+}
+.tn-case {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.tn-nocase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.tn-go {
+  width: 40px;
+}
+.tn-go button,
+.sr-go button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  border: 1px solid transparent;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.tn-table tbody tr:hover .tn-go button,
+.sr-table tbody tr:hover .sr-go button {
+  color: var(--text-2);
+  border-color: var(--line);
+}
+.tn-go button:hover,
+.sr-go button:hover {
+  color: var(--gold-hi) !important;
+  border-color: rgb(var(--gold-c) / 0.4) !important;
+  background: rgb(var(--gold-c) / 0.1);
+}
+/* the row open in the preview drawer */
+.tn-table tbody tr.on td,
+.sr-table tbody tr.on td {
+  background: rgb(var(--gold-c) / 0.09);
+}
+.tn-empty {
+  padding: 34px 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.tn-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+@media (max-width: 1380px) {
+  .tn-search {
+    width: 220px;
+  }
+  .tn-name {
+    min-width: 200px;
+  }
+  .tn-why {
+    min-width: 200px;
+  }
+}
+
+/* ── V4: the kind of works, at the top of a preview; captioned, because it is not the site ── */
+.pv-photo {
+  position: relative;
+  height: 132px;
+  margin-bottom: 18px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.pv-photo .photo {
+  position: absolute;
+  inset: 0;
+}
+.pv-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(var(--deep) / 0) 40%, rgb(var(--deep) / 0.66) 100%);
+}
+.pv-cap {
+  position: absolute;
+  z-index: 1;
+  bottom: 9px;
+  inset-inline-end: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--r-xs);
+  font-size: 12px;
+  color: var(--text);
+  background: rgb(var(--deep) / 0.62);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.sr-search {
+  width: 250px;
+}
+/* the register sheds columns before it would push the page sideways: bids and awards, then win rate */
+@media (max-width: 1280px) {
+  .sr-table th:nth-child(4),
+  .sr-table td:nth-child(4),
+  .sr-table th:nth-child(5),
+  .sr-table td:nth-child(5) {
+    display: none;
+  }
+}
+@media (max-width: 1180px) {
+  .sr-panel > .ph {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .sr-panel > .ph .aitag {
+    display: none;
+  }
+  .sr-table {
+    width: calc(100% - 20px);
+    margin-inline: 10px;
+  }
+  .sr-table th,
+  .sr-table td {
+    padding-inline: 8px;
+  }
+  .sr-table .sr-name {
+    white-space: normal;
+    min-width: 150px;
+  }
+}
+@media (max-width: 1090px) {
+  .sr-table th:nth-child(6),
+  .sr-table td:nth-child(6) {
+    display: none;
+  }
+}
