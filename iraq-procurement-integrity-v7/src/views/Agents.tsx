@@ -93,7 +93,7 @@ export function Agents({ q }: { q: Query }) {
 
       <div className="ag-work fit-grow">
         <section className="panel ag-canvas-panel" data-tour="agents-canvas" aria-labelledby="ag-canvas-h">
-          <Canvas t={p.t} sel={sel} onSel={setSel} motion={!reduced} />
+          <Canvas t={p.t} sel={sel} onSel={setSel} motion={!reduced && p.playing} />
           <Player p={player} />
         </section>
 

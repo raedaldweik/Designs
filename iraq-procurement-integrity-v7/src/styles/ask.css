@@ -334,7 +334,7 @@
 }
 /* the map, the ranked table and the gap by ministry; the table is the panel the answer is about */
 .ask-ws.is-exposure {
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 2.1fr) minmax(0, 0.84fr);
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 2fr) minmax(0, 0.98fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     'strip strip act'
@@ -541,16 +541,20 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 7px;
-  padding: 12px 14px;
+  padding: 11px 14px;
 }
 .ask-review .btn {
   width: 100%;
 }
 .ask-review p {
   font-size: var(--fs-12);
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--text-2);
   text-wrap: pretty;
+}
+.ask-review p .chip {
+  margin-inline-start: 2px;
+  vertical-align: 1px;
 }
 
 /* the main chart */
@@ -1070,9 +1074,23 @@ tr.on .ask-track .dot,
   margin-inline-start: -6px;
 }
 
-/* the sources keep their height under the ministries, which give way and scroll */
+/* the sources keep their height under the ministries, which give way and scroll; here they sit as a row of chips */
 .ask-ws.is-exposure .ask-side-in {
   flex: 0 1 auto;
+}
+.ask-ws.is-exposure .ask-src {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ask-ws.is-exposure .ask-src-b {
+  width: auto;
+  min-height: 28px;
+  gap: 7px;
+  padding: 3px 10px 3px 8px;
+}
+.ask-ws.is-exposure .ask-src-b small {
+  display: none;
 }
 
 /* the gap by ministry */
@@ -1080,7 +1098,7 @@ tr.on .ask-track .dot,
   flex: 1 1 0;
   min-height: 0;
   display: grid;
-  grid-auto-rows: minmax(20px, 30px);
+  grid-auto-rows: 26px;
   align-content: start;
   padding: 0 8px 8px;
   font-size: var(--fs-12);
@@ -1959,7 +1977,7 @@ tr.on .ask-track .dot,
     height: 50px;
   }
   .ask-mins {
-    grid-auto-rows: minmax(24px, 36px);
+    grid-auto-rows: 30px;
   }
   .ask-lead {
     font-size: var(--fs-14);

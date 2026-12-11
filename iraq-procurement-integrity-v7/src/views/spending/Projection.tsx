@@ -87,6 +87,9 @@ export function Projection({ s, base, out, changed, name }: { s: Scope; base: Ou
   // month names: every month where there is room, every other month where there is not
   const monthGap = ((1 - DEC_W) * iw) / 11;
   const every = monthGap < (AR ? 38 : 26) ? 2 : 1;
+  // November gives way to the December label where December is too narrow for both
+  const decLeft = (X(NOV) + X(YEAR_END)) / 2 - (AR ? 52 : 49);
+  const novOff = X(NOV - 15) + 18 > decLeft;
 
   // the labels at 31 December: the scenario's likely share, its range under it, the base beside them
   const yS = Y(sy[1]);
@@ -186,7 +189,7 @@ export function Projection({ s, base, out, changed, name }: { s: Scope; base: Ou
             </g>
           ))}
           {MONTH_END.slice(0, 11).map((d, i) =>
-            i % every ? null : (
+            i % every || (i === 10 && novOff) ? null : (
               <text key={d} x={X(d - 15)} y={pad.t + ih + 18} className="tick" textAnchor="middle">
                 {MONTHLY.months[i]}
               </text>

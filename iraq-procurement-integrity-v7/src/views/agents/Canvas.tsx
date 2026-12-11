@@ -286,10 +286,11 @@ function pos(b: Box): CSSProperties {
   return { left: b.x, top: b.y, width: b.w, height: b.h };
 }
 
-function Node({ id, box, sel, onSel, className, label, children }: { id: string; box: Box; sel: Sel; onSel: (s: Sel) => void; className: string; label: string; children: ReactNode }) {
+/** A node is a button named by its own text, so what is read out is what is seen. */
+function Node({ id, box, sel, onSel, className, children }: { id: string; box: Box; sel: Sel; onSel: (s: Sel) => void; className: string; children: ReactNode }) {
   const on = sel === id;
   return (
-    <button type="button" className={`ag-node ${className} ${on ? 'is-sel' : ''}`} style={pos(box)} aria-pressed={on} aria-label={label} onClick={() => onSel(on ? null : id)}>
+    <button type="button" className={`ag-node ${className} ${on ? 'is-sel' : ''}`} style={pos(box)} aria-pressed={on} onClick={() => onSel(on ? null : id)}>
       {children}
     </button>
   );
@@ -312,7 +313,7 @@ function Nodes({ L, t, sel, onSel }: { L: Lay; t: number; sel: Sel; onSel: (s: S
   return (
     <>
       {/* where the review starts */}
-      <Node id="request" box={L.req} sel={sel} onSel={onSel} className={`ag-req is-${rq}`} label={`${tr('Payment request')} ${REQUEST.id}, ${REQUEST.amount}. ${rqLabel}`}>
+      <Node id="request" box={L.req} sel={sel} onSel={onSel} className={`ag-req is-${rq}`}>
         <span className="ag-ic">
           <Banknote size={14} />
         </span>
@@ -327,7 +328,7 @@ function Nodes({ L, t, sel, onSel }: { L: Lay; t: number; sel: Sel; onSel: (s: S
         </span>
       </Node>
 
-      <Node id="coord" box={L.coord} sel={sel} onSel={onSel} className={`ag-coord is-${cs}`} label={`${tr('Coordinator')}: ${act}. ${ST_LABEL[cs]}`}>
+      <Node id="coord" box={L.coord} sel={sel} onSel={onSel} className={`ag-coord is-${cs}`}>
         <span className="ag-ic is-gold">
           <Workflow size={15} />
         </span>
@@ -353,7 +354,7 @@ function Nodes({ L, t, sel, onSel }: { L: Lay; t: number; sel: Sel; onSel: (s: S
         const line = st === 'done' ? a.short : st === 'wait' ? a.wait!.note : running ? `${running.name}…` : a.idle;
         const p = Math.min(1, Math.max(0, (t - a.span[0]) / (a.span[1] - a.span[0])));
         return (
-          <Node key={a.id} id={a.id} box={L.agents[i]} sel={sel} onSel={onSel} className={`ag-agent is-${st}`} label={`${a.name}: ${line}. ${ST_LABEL[st]}`}>
+          <Node key={a.id} id={a.id} box={L.agents[i]} sel={sel} onSel={onSel} className={`ag-agent is-${st}`}>
             <span className="ag-ic">
               <I size={14} />
             </span>
@@ -378,7 +379,7 @@ function Nodes({ L, t, sel, onSel }: { L: Lay; t: number; sel: Sel; onSel: (s: S
           const st = toolSt(t, x);
           const fits = L.chipRes;
           return (
-            <Node key={x.id} id={`tool:${x.id}`} box={L.tools[i][j]} sel={sel} onSel={onSel} className={`ag-tool is-${st}`} label={`${x.name}, ${a.name}: ${st === 'done' ? x.result : ST_LABEL[st]}`}>
+            <Node key={x.id} id={`tool:${x.id}`} box={L.tools[i][j]} sel={sel} onSel={onSel} className={`ag-tool is-${st}`}>
               <span className="ag-t-ic" aria-hidden="true">
                 {st === 'done' ? <CircleCheck size={11} /> : st === 'run' ? <i className="ag-spin" /> : <CircleDashed size={11} />}
               </span>
@@ -386,6 +387,10 @@ function Nodes({ L, t, sel, onSel }: { L: Lay; t: number; sel: Sel; onSel: (s: S
                 {x.name}
               </code>
               {fits && <span className="ag-t-res">{st === 'done' ? x.result : ''}</span>}
+              <span className="vh">
+                , {ST_LABEL[st]}
+                {st === 'done' && !fits ? `: ${x.result}` : ''}
+              </span>
             </Node>
           );
         }),
@@ -397,16 +402,17 @@ function Nodes({ L, t, sel, onSel }: { L: Lay; t: number; sel: Sel; onSel: (s: S
           const st = sourceSt(t, a.id, s);
           const I = SOURCE_ICON[src.kind];
           return (
-            <Node key={s} id={`src:${s}`} box={L.srcs[i][m]} sel={sel} onSel={onSel} className={`ag-src is-${st}`} label={`${src.name}. ${st === 'run' ? tr('Being read') : st === 'done' ? tr('Already read') : tr('Not read yet')}`}>
+            <Node key={s} id={`src:${s}`} box={L.srcs[i][m]} sel={sel} onSel={onSel} className={`ag-src is-${st}`}>
               <I size={12} aria-hidden="true" />
               <span className="ag-src-name">{src.short}</span>
+              <span className="vh">, {st === 'run' ? tr('Being read') : st === 'done' ? tr('Already read') : tr('Not read yet')}</span>
             </Node>
           );
         }),
       )}
 
       {/* the findings set side by side */}
-      <Node id="recon" box={L.recon} sel={sel} onSel={onSel} className={`ag-recon is-${rs}`} label={`${tr('Reconciliation')}: ${counts.map((x) => `${x.n} ${MARK_META[x.m].label}`).join(', ') || ST_LABEL[rs]}`}>
+      <Node id="recon" box={L.recon} sel={sel} onSel={onSel} className={`ag-recon is-${rs}`}>
         <span className="ag-n-top ag-recon-top">
           <span className="ag-ic is-gold is-sm">
             <Scale size={13} />
@@ -429,7 +435,7 @@ function Nodes({ L, t, sel, onSel }: { L: Lay; t: number; sel: Sel; onSel: (s: S
       </Node>
 
       {/* the output: a briefing a person approves */}
-      <Node id="brief" box={L.brief} sel={sel} onSel={onSel} className={`ag-brief is-${bs} ${v.state !== 'pending' && bs === 'done' ? `is-${v.state}` : ''}`} label={`${tr('Briefing for approval')}: ${briefLabel}`}>
+      <Node id="brief" box={L.brief} sel={sel} onSel={onSel} className={`ag-brief is-${bs} ${v.state !== 'pending' && bs === 'done' ? `is-${v.state}` : ''}`}>
         <span className="ag-paper" aria-hidden="true" />
         <span className="ag-n-top">
           <span className="ag-ic is-gold is-sm">

@@ -67,11 +67,12 @@ export function Exposure({ a, build }: { a: Answer; build: boolean }) {
             <Workflow size={15} />
             {tr('Start an agent review')}
           </button>
-          <p>{tr('Agents check the certificate, imagery, payments and registry for {id} and draft a briefing for approval.', { id: WASIT.project })}</p>
-          <SimTag label={tr('Simulated run on synthetic data')} />
+          <p>
+            {tr('Agents check the certificate, imagery, payments and registry for {id} and draft a briefing for approval.', { id: WASIT.project })} <SimTag label={tr('Simulated run on synthetic data')} />
+          </p>
         </div>
       </WsPanel>
-      <WsPanel i={2} area="map" className="ask-mapp" title={tr('Paid beyond progress seen, by governorate')} sub={tr('IQD bn')}>
+      <WsPanel i={2} area="map" className="ask-mapp" title={tr('Gap by governorate')} sub={tr('IQD bn')}>
         <ExpoMap
           hover={point?.kind === 'gov' ? point.id : (hotRow?.gov ?? null)}
           chosen={filter?.kind === 'gov' ? filter.id : null}
@@ -97,7 +98,7 @@ export function Exposure({ a, build }: { a: Answer; build: boolean }) {
       >
         <RankTable hot={hot} onHot={setHot} point={point} filter={filter} onReview={review} />
       </WsPanel>
-      <WsPanel i={4} area="min" className="ask-minp" title={tr('By ministry')} sub={tr('IQD bn paid beyond progress seen')}>
+      <WsPanel i={4} area="min" className="ask-minp" title={tr('Gap by ministry')} sub={tr('IQD bn')}>
         <ByMinistry
           hover={point?.kind === 'min' ? point.id : (hotRow?.ministry ?? null)}
           chosen={filter?.kind === 'min' ? filter.id : null}

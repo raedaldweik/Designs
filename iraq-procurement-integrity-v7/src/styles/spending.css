@@ -1162,6 +1162,30 @@
   }
 }
 
+/* the narrowest one-screen widths: more room for ministry names and the readout labels */
+@media (min-width: 1181px) and (max-width: 1299px) {
+  .sp-proj-body {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+  .sp-read-fig {
+    padding-inline: 7px;
+  }
+  .sp-read-label {
+    font-size: 11px;
+  }
+  .sp-mhead,
+  .sp-mrow {
+    grid-template-columns: minmax(0, 1fr) 42px 36px 42px 32px;
+    gap: 6px;
+  }
+  .sp-mhead {
+    padding-inline: 14px;
+  }
+  .sp-mrow {
+    padding-inline: 6px;
+  }
+}
+
 /* below 1181 px the page scrolls: panels take set heights */
 @media (max-width: 1180px), (max-height: 599px) {
   .sp-body {

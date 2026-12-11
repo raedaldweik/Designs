@@ -112,7 +112,8 @@
   transition: stroke 0.4s;
 }
 .ag-edge.is-run .ag-e-base {
-  stroke: rgb(var(--gold-c) / 0.3);
+  stroke: rgb(var(--gold-hi-c) / 0.7);
+  stroke-width: 1.5;
   stroke-dasharray: none;
 }
 .ag-edge.is-done .ag-e-base {

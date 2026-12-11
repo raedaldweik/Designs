@@ -393,22 +393,22 @@ const exposure: Answer = {
     ['اكثر من 60', 3], ['فوق 60', 3], ['اقل من 40', 3], ['دون 40', 3], ['في الصور', 1], ['انجازها', 1],
   ],
   text: L(
-    `**${EXPOSURE.projects} projects in ${EXPOSURE.governorates} governorates** are more than 60% paid but less than 40% seen built, by value, with **${m(EXPOSURE.gap)}** paid beyond the progress seen. Ranked by the gap, **Wasit irrigation is first: ${pct0(xw.paid)} paid, ${pct0(xw.built)} seen built**, followed by the Diwaniyah grain silo at ${pct0(xq.paid)} and ${pct0(xq.built)}.`,
-    `**${EXPOSURE.projects} مشروعاً في ${EXPOSURE.governorates} محافظة** صُرف منها أكثر من 60% ويظهر من إنجازها أقل من 40% بالقيمة، بمبلغ **${m(EXPOSURE.gap)}** مصروف زيادة على الإنجاز المرصود. وبترتيبها حسب الفجوة **يتصدّرها مشروع الري في واسط: صُرف ${pct0(xw.paid)} وظهر منجزاً ${pct0(xw.built)}**، يليه سايلو الحبوب في الديوانية بـ${pct0(xq.paid)} و${pct0(xq.built)}.`,
+    `**${EXPOSURE.projects} projects in ${EXPOSURE.governorates} governorates** are more than 60% paid but less than 40% seen built, by value, with **${m(EXPOSURE.gap)}** paid beyond the progress seen. Ranked by the gap, **Wasit irrigation is first: ${pct0(xw.paid)} paid, ${pct0(xw.built)} seen built, by value**, followed by the Diwaniyah grain silo at ${pct0(xq.paid)} and ${pct0(xq.built)}.`,
+    `**${EXPOSURE.projects} مشروعاً في ${EXPOSURE.governorates} محافظة** صُرف منها أكثر من 60% ويظهر من إنجازها أقل من 40% بالقيمة، بمبلغ **${m(EXPOSURE.gap)}** مصروف زيادة على الإنجاز المرصود. وبترتيبها حسب الفجوة **يتصدّرها مشروع الري في واسط: صُرف ${pct0(xw.paid)} وظهر منجزاً ${pct0(xw.built)} بالقيمة**، يليه سايلو الحبوب في الديوانية بـ${pct0(xq.paid)} و${pct0(xq.built)}.`,
   ),
   lead: L(
-    `Ranked by the gap, **Wasit irrigation is first: ${pct0(xw.paid)} paid, ${pct0(xw.built)} seen built**, followed by the Diwaniyah grain silo.`,
-    `وبترتيبها حسب الفجوة **يتصدّرها مشروع الري في واسط: صُرف ${pct0(xw.paid)} وظهر منجزاً ${pct0(xw.built)}**، يليه سايلو الحبوب في الديوانية.`,
+    `Ranked by the gap, **Wasit irrigation is first: ${pct0(xw.paid)} paid, ${pct0(xw.built)} seen built, by value**, then the Diwaniyah grain silo.`,
+    `يتصدّر الترتيب حسب الفجوة **مشروعُ الري في واسط: صُرف ${pct0(xw.paid)} وظهر منجزاً ${pct0(xw.built)} بالقيمة**، يليه سايلو الحبوب في الديوانية.`,
   ),
   caveat: L(
     'Seen built is measured by value from imagery and certificates. A gap is a question for a site visit, not a finding.',
     'يُقاس الإنجاز الظاهر بالقيمة من الصور وشهادات الإنجاز. والفجوة سؤال تجيب عنه زيارة الموقع، وليست استنتاجاً.',
   ),
   figures: [
-    { label: L('Projects', 'المشاريع'), value: n(EXPOSURE.projects), note: L('over 60% paid, under 40% seen built', 'صرف فوق 60% وإنجاز ظاهر دون 40%') },
+    { label: L('Projects', 'المشاريع'), value: n(EXPOSURE.projects), note: L('over 60% paid, under 40% seen built', 'صُرف فوق 60% وظهر دون 40%') },
     { label: L('Governorates', 'المحافظات'), value: n(EXPOSURE.governorates), note: L(`most in ${govById(xg1.gov)!.name} and ${govById(xg2.gov)!.name}`, `أكثرها في ${govById(xg1.gov)!.name} و${govById(xg2.gov)!.name}`) },
     { label: L('Paid beyond progress seen', 'المصروف زيادة على الإنجاز المرصود'), value: { bn: EXPOSURE.gap }, note: L('a gap to verify', 'فجوة تستوجب التحقق') },
-    { label: L('Paid ahead of progress seen', 'يسبق صرفها الإنجاز المرصود'), value: n(PROJECT_TOTALS.paidAhead), note: L(`in all; the ${EXPOSURE.projects} are a subset`, `في المجموع، ومنها الـ${EXPOSURE.projects}`) },
+    { label: L('All paid ahead of progress seen', 'جميع المشاريع التي يسبق صرفها الإنجاز'), value: n(PROJECT_TOTALS.paidAhead), note: L(`the ${EXPOSURE.projects} among them`, `ومنها الـ${EXPOSURE.projects}`) },
   ],
   chart: {
     title: L('Paid and seen built, by value', 'المصروف والإنجاز الظاهر، بالقيمة'),
