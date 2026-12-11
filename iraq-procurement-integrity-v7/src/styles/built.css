@@ -1,0 +1,167 @@
+/* "How it's built": the quiet button in a page head and the drawer it opens */
+.bw-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin-inline-start: 8px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: rgb(var(--tint) / 0.03);
+  color: var(--text-3);
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.bw-btn svg {
+  color: currentColor;
+}
+.crumb .bw-btn svg {
+  color: currentColor;
+}
+.bw-btn:hover,
+.bw-btn:focus-visible {
+  color: var(--gold-hi);
+  border-color: rgb(var(--gold-c) / 0.45);
+  background: rgb(var(--gold-c) / 0.08);
+}
+
+.drawer.bw {
+  width: min(500px, calc(100vw - 24px));
+}
+.drawer.bw .drawer-body {
+  gap: 18px;
+}
+.bw-part h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+}
+.bw-state {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding-inline: 7px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--line-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.bw-state.is-built {
+  color: var(--low-hi);
+  border-color: rgb(var(--low-c) / 0.4);
+}
+.bw-state.is-proposed {
+  color: var(--gold-hi);
+  border-color: rgb(var(--gold-c) / 0.4);
+}
+.bw-demo {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+.bw-demo li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  align-items: start;
+  gap: 10px;
+  font-size: var(--fs-13);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.bw-demo .bw-state {
+  justify-content: center;
+}
+
+/* the layers read top to bottom on one gold spine, from the sources to the person using the page */
+.bw-stack {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  list-style: none;
+}
+.bw-stack::before {
+  content: '';
+  position: absolute;
+  inset-block: 8px 8px;
+  inset-inline-start: 4px;
+  width: 1px;
+  background: linear-gradient(180deg, rgb(var(--gold-c) / 0.1), rgb(var(--gold-c) / 0.55), rgb(var(--gold-c) / 0.1));
+}
+.bw-layer {
+  position: relative;
+  padding-inline-start: 22px;
+}
+.bw-layer::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  inset-inline-start: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgb(var(--pane));
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 0 0 3px rgb(var(--gold-c) / 0.12);
+}
+.bw-layer-name {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.bw-layer > ul {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.bw-svc {
+  display: grid;
+  gap: 2px;
+  padding: 8px 11px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, rgb(var(--tint) / 0.05), rgb(var(--tint) / 0.02));
+}
+.bw-svc b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+.bw-svc span {
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.bw-svc em {
+  justify-self: start;
+  margin-top: 3px;
+  font-style: normal;
+  font-size: var(--fs-12);
+  color: var(--gold-hi);
+}
+.bw-note {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+[dir='rtl'] .bw-svc b {
+  text-align: right;
+}

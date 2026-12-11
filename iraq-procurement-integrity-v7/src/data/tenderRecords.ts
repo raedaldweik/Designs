@@ -347,16 +347,17 @@ export const RECORDS: Record<string, TenderRecord> = {
     contractor: L('Wadi Al-Saqi Irrigation', 'وادي الساقي للري'),
     base: 13,
     drivers: [
-      { id: 'prepay', pts: 49, note: L('70% paid and 68% certified; imagery of 10 November shows 31%', 'صُرف 70% وأُيّد إنجاز 68%، والصور الفضائية بتاريخ 10 تشرين الثاني تُظهر 31%') },
+      { id: 'prepay', pts: 49, note: L('By value, 70% paid and 68% certified; imagery of 7 December shows 31% built', 'بالقيمة، صُرف 70% وأُيّد إنجاز 68%، والصور الفضائية بتاريخ 7 كانون الأول تُظهر إنجاز 31%') },
     ],
-    stake: { amount: 3.7, label: L('Paid ahead of the progress visible in imagery', 'صُرف قبل الإنجاز الظاهر في الصور الفضائية'), basis: L('IQD 6.6 bn is paid; the works visible on 10 November are worth IQD 2.9 bn.', 'صُرف 6.6 مليار د.ع، وقيمة الأعمال الظاهرة في 10 تشرين الثاني 2.9 مليار د.ع.') },
+    stake: { amount: 3.7, label: L('Payment–progress gap to verify', 'فجوة بين الصرف والإنجاز تستوجب التحقق'), basis: L('IQD 6.6 bn is paid; the works visible on 7 December are worth IQD 2.9 bn. Units installed but not running, and buried pipes, do not show from above.', 'صُرف 6.6 مليار د.ع، وقيمة الأعمال الظاهرة في 7 كانون الأول 2.9 مليار د.ع. والمنظومات المنصوبة غير العاملة والأنابيب المدفونة لا تظهر من الجو.') },
     span: L('10 months in delivery · 1 step flagged', '10 أشهر قيد التنفيذ · خطوة واحدة عليها مؤشر'),
     timeline: [
       { at: D('Feb 2026', 'شباط 2026'), label: S.signed },
       { at: D('Aug 2026', 'آب 2026'), label: L('Payment 4 released', 'صرف الدفعة الرابعة') },
       { at: D('Oct 2026', 'تشرين الأول 2026'), label: L('Payment 5 released', 'صرف الدفعة الخامسة') },
-      { at: D('10 Nov 2026', '10 تشرين الثاني 2026'), label: L('Imagery reviewed', 'مراجعة الصور الفضائية'), flag: 'prepay', flagText: L('31% visible, 70% paid', 'الظاهر 31% والمصروف 70%'), atNode: true },
-      { at: D('Dec 2026', 'كانون الأول 2026'), label: L('Payment 6 in review', 'الدفعة 6 قيد التدقيق'), now: true },
+      { at: D('1 Dec 2026', '1 كانون الأول 2026'), label: L('Certificate 6 issued: 33 units listed', 'صدور شهادة الإنجاز 6: 33 منظومة مدرجة') },
+      { at: D('7 Dec 2026', '7 كانون الأول 2026'), label: L('Imagery reviewed', 'مراجعة الصور الفضائية'), flag: 'prepay', flagText: L('13 units running · by value 31% seen, 70% paid', '13 منظومة عاملة · بالقيمة: الظاهر 31% والمصروف 70%'), atNode: true },
+      { at: D('Dec 2026', 'كانون الأول 2026'), label: L('Request PR-0418-06 in review', 'المعاملة PR-0418-06 قيد التدقيق'), now: true },
     ],
     norms: [
       { label: L('Paid', 'المصروف'), here: 70, norm: 31, unit: '%', highIsWorse: true, against: AG.imagery },
@@ -364,8 +365,8 @@ export const RECORDS: Record<string, TenderRecord> = {
       { label: L('Contract period elapsed', 'المنقضي من مدة العقد'), here: 83, norm: 31, unit: '%', highIsWorse: true, against: AG.imagery },
     ],
     next: [
-      { title: L('Progress seen from above', 'الإنجاز المرصود من الجو'), detail: L('Imagery of 10 November shows 31% built against 70% paid', 'تُظهر صور 10 تشرين الثاني إنجاز 31% مقابل صرف 70%') },
-      { title: L('Site measurement', 'الكشف الموقعي'), detail: L('Pivots, main line and control panels counted against the certificates', 'عدّ المرشّات المحورية والخط الرئيس ولوحات السيطرة مقابل شهادات الإنجاز') },
+      { title: L('Progress seen from above', 'الإنجاز المرصود من الجو'), detail: L('Imagery of 7 December shows 31% built against 70% paid, by value', 'تُظهر صور 7 كانون الأول إنجاز 31% مقابل صرف 70%، بالقيمة') },
+      { title: L('Site measurement', 'الكشف الموقعي'), detail: L('Pivots, main line and control panels counted against certificate 6 before PR-0418-06 is released', 'عدّ المرشّات المحورية والخط الرئيس ولوحات السيطرة مقابل الشهادة 6 قبل إطلاق المعاملة PR-0418-06') },
     ],
   },
 

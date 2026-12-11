@@ -1,39 +1,30 @@
 import { useMemo, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, Banknote, FileSearch, HardHat, Play, ReceiptText, Send } from 'lucide-react';
-import { SECTIONS } from '../App';
+import { ArrowRight, ArrowUpRight, Database, MessagesSquare, Play, ScanText, TrendingUp, Waypoints, Workflow } from 'lucide-react';
 import { IraqMap } from '../components/IraqMap';
 import { Emblem } from '../components/ministry';
-import { Clock, LangButton, Money, Photo } from '../components/ui';
+import { Clock, LangButton, Photo } from '../components/ui';
 import { GOVERNORATES } from '../data/governorates';
-import { TOTALS } from '../data/ministries';
-import { SECTION_PHOTO } from '../data/photos';
+import type { PhotoId } from '../data/photos';
 import { GOV_PROJECTS, PROJECT_TOTALS, SOURCES, SPEND } from '../data/spend';
 import { TOUR } from '../data/tour';
 import { fmtInt, fmtPct } from '../lib/format';
 import { makeProjection } from '../lib/geo';
 import { AR, L, tr } from '../lib/i18n';
-import { useNav, type Section, type Tab } from '../lib/route';
+import { useNav, type Query, type Tab } from '../lib/route';
 
 /* the tilted plane: wide enough that the imagery around Iraq fills the frame */
 const PLANE = { w: 1700, h: 1500, pad: [430, 530, 430, 530] as [number, number, number, number] };
 
-const BLURB: Record<Section, string> = {
-  overview: tr('Where the budget stands, the projects to watch and the morning briefing.'),
-  spending: tr('Budget execution by ministry, the year-end forecast and what-if scenarios.'),
-  projects: tr('Progress measured from satellite imagery, set against what was paid.'),
-  tender: tr('Tenders with prices compared to similar purchases, and indicators for review.'),
-  networks: tr('Companies, owners, addresses and accounts as one graph.'),
-  ask: tr('Questions in Arabic or English, answered with a chart and its sources.'),
-  data: tr('Government systems joined, documents read and company records matched.'),
-};
+type Cap = { id: string; icon: typeof Database; photo: PhotoId; title: string; text: string; fig: ReactNode; figLabel: string; to: [Tab, string | null, Query?] };
 
-/** Follow the money: each step, what the platform holds for it, and the capability that watches it. */
-const STEPS: { icon: typeof Banknote; step: string; fig: ReactNode; what: string; cap: string; to: [Tab, string?, string?] }[] = [
-  { icon: Banknote, step: tr('Budget'), fig: <Money bn={SPEND.allocated} />, what: tr('allocated in 2026'), cap: tr('Forecasting'), to: ['spending', 'forecast'] },
-  { icon: FileSearch, step: tr('Tender'), fig: fmtInt(TOTALS.tenders), what: tr('tenders this year'), cap: tr('Price benchmarking'), to: ['tender'] },
-  { icon: ReceiptText, step: tr('Supplier'), fig: '63,000', what: tr('companies matched'), cap: tr('Graph analytics'), to: ['networks'] },
-  { icon: Send, step: tr('Payment'), fig: fmtPct(SPEND.paid / SPEND.allocated, 1), what: tr('of the budget paid'), cap: tr('Document reading'), to: ['data', 'reading'] },
-  { icon: HardHat, step: tr('Built'), fig: fmtInt(PROJECT_TOTALS.imaged), what: tr('projects checked from imagery'), cap: tr('Satellite imagery'), to: ['projects', 'PRJ-WA-0418'] },
+/** Six capabilities, each named by what it does and opening the page that shows it best. */
+const CAPS: Cap[] = [
+  { id: 'join', icon: Database, photo: 'orbit', title: tr('Joining data'), text: tr('10 government systems checked, matched and joined into one record.'), fig: SOURCES.length, figLabel: tr('sources joined'), to: ['data', null] },
+  { id: 'read', icon: ScanText, photo: 'highway', title: tr('Reading documents and imagery'), text: tr('Arabic certificates read into fields; progress counted from satellite scenes.'), fig: fmtInt(PROJECT_TOTALS.images), figLabel: tr('scenes read in 2026'), to: ['projects', 'PRJ-WA-0418'] },
+  { id: 'forecast', icon: TrendingUp, photo: 'substation', title: tr('Forecasting'), text: tr('Year-end spending with its range, and levers that show what a decision changes.'), fig: fmtPct(SPEND.yearEnd[1], 0), figLabel: tr('forecast by 31 December'), to: ['spending', null] },
+  { id: 'graph', icon: Waypoints, photo: 'port', title: tr('Connections'), text: tr('Companies, owners, addresses and accounts as one graph.'), fig: '63,000', figLabel: tr('companies in one graph'), to: ['networks', null] },
+  { id: 'ask', icon: MessagesSquare, photo: 'campus', title: tr('Questions'), text: tr('Asked in Arabic or English, answered with a map, a table and the sources.'), fig: 2, figLabel: tr('languages: Arabic and English'), to: ['ask', null] },
+  { id: 'agents', icon: Workflow, photo: 'civic', title: tr('Agents'), text: tr('Agents check a payment and draft a briefing; a person approves it.'), fig: 5, figLabel: tr('agents in one review'), to: ['agents', null, { run: 'wasit' }] },
 ];
 
 export function Landing() {
@@ -49,16 +40,6 @@ export function Landing() {
       return [{ id: g.id, x, y, h: 22 + 230 * Math.pow(d.projects / max, 0.8), hot: (d.delayed + d.stalled) / d.projects > 0.4 }];
     });
   }, []);
-
-  const figure: Record<Section, { v: ReactNode; l: string }> = {
-    overview: { v: <Money bn={SPEND.allocated} />, l: tr('investment budget') },
-    spending: { v: fmtPct(SPEND.yearEnd[1], 0), l: tr('forecast by 31 December') },
-    projects: { v: fmtInt(PROJECT_TOTALS.imaged), l: tr('checked from imagery this month') },
-    tender: { v: fmtInt(TOTALS.flagged), l: tr('flagged for review') },
-    networks: { v: '63,000', l: tr('companies in one graph') },
-    ask: { v: 2, l: tr('languages: Arabic and English') },
-    data: { v: SOURCES.length, l: tr('sources joined') },
-  };
 
   return (
     <div className="landing">
@@ -113,42 +94,25 @@ export function Landing() {
           <span className="l-cta-note">{tr('{n} stops · about 6 minutes', { n: TOUR.length })}</span>
         </div>
 
-        {/* follow the money: five steps, each with its figure and the capability that watches it */}
-        <ol className="l-flow" aria-label={tr('From budget to building')}>
-          {STEPS.map((s, i) => (
-            <li key={i}>
-              <button onClick={() => go(s.to[0], s.to[1] ?? null)}>
-                <span className="lf-top">
-                  <s.icon size={15} strokeWidth={1.9} />
-                  <span>{s.step}</span>
-                </span>
-                <b className="num">{s.fig}</b>
-                <span className="lf-what">{s.what}</span>
-                <span className="lf-cap">{s.cap}</span>
-              </button>
-              {i < STEPS.length - 1 && <ArrowRight size={14} className="lf-arrow flip" aria-hidden="true" />}
-            </li>
-          ))}
-        </ol>
       </main>
 
-      <nav className="l-index" aria-label={tr('Sections')}>
+      <nav className="l-index" aria-label={tr('Capabilities')}>
         <ol>
-          {SECTIONS.map((s) => (
-            <li key={s.id}>
-              <button className="l-card" onClick={() => go(s.id)}>
-                <Photo id={SECTION_PHOTO[s.id]} className="l-photo" />
+          {CAPS.map((c) => (
+            <li key={c.id}>
+              <button className="l-card" onClick={() => go(c.to[0], c.to[1], null, c.to[2])}>
+                <Photo id={c.photo} className="l-photo" />
                 <span className="l-card-top">
                   <span className="l-ico">
-                    <s.icon size={17} strokeWidth={1.8} />
+                    <c.icon size={17} strokeWidth={1.8} />
                   </span>
                   <ArrowUpRight size={16} className="l-go flip" />
                 </span>
-                <span className="l-t">{s.title}</span>
-                <span className="l-d">{BLURB[s.id]}</span>
+                <span className="l-t">{c.title}</span>
+                <span className="l-d">{c.text}</span>
                 <span className="l-f">
-                  <b className="num">{figure[s.id].v}</b>
-                  {figure[s.id].l}
+                  <b className="num">{c.fig}</b>
+                  {c.figLabel}
                 </span>
               </button>
             </li>

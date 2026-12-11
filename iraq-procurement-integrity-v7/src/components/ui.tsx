@@ -1,3 +1,4 @@
+import { BuiltWithButton } from './BuiltWith';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BrainCircuit, CircleAlert, Database, Languages, ScanText, ShieldCheck, Sparkles, TriangleAlert, UserCheck, Waypoints, Workflow } from 'lucide-react';
@@ -261,6 +262,7 @@ export function PageHead({
               <span>{c}</span>
             </span>
           ))}
+          <BuiltWithButton />
         </div>
         <h1 className={stack ? 'stack' : undefined}>
           {title}

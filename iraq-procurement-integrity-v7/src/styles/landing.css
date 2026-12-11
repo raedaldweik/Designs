@@ -300,7 +300,7 @@
   }
 }
 
-/* ── seven ways in ── */
+/* ── six capabilities ── */
 .l-index {
   position: relative;
   flex: none;
@@ -308,7 +308,7 @@
 }
 .l-index ol {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: var(--gap);
 }
 .l-card {
@@ -467,10 +467,10 @@
     --map-scale: 0.76;
   }
 }
-/* the seven cards stay on one row while the page is laid out for one screen */
+/* the six cards stay on one row while the page is laid out for one screen */
 @media (max-width: 1180px) {
   .l-index ol {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 /* short windows: the hero gives up height first, then the cards lose their descriptions */

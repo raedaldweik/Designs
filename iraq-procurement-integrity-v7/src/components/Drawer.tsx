@@ -40,7 +40,7 @@ export function useDrawer(onClose: () => void) {
 
 /** A preview drawer: a record read beside the list it came from, without leaving the list. */
 export function Drawer({
-  label, icon, title, head, foot, onClose, children,
+  label, icon, title, head, foot, onClose, children, className = 'preview',
 }: {
   /** accessible name of the dialog */
   label: string;
@@ -51,13 +51,15 @@ export function Drawer({
   foot?: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  /** the drawer's variant; a preview by default */
+  className?: string;
 }) {
   const box = useDrawer(onClose);
   // drawn at the top of the document, so no panel it was opened from can clip it or sit above it
   return createPortal(
     <>
       <div className="drawer-scrim" onClick={onClose} />
-      <div className="drawer preview" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={box}>
+      <div className={`drawer ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={box}>
         <div className="drawer-head">
           {icon}
           <h2>{title}</h2>

@@ -21,6 +21,7 @@ import './styles/spending.css';
 import './styles/ask.css';
 import './styles/data.css';
 import './styles/agents.css';
+import './styles/built.css';
 import './styles/tour.css';
 
 createRoot(document.getElementById('root')!).render(

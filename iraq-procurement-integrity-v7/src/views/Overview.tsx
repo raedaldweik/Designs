@@ -3,6 +3,7 @@ import { ArrowRight, ArrowUpRight, Banknote, Bot, CalendarClock, CircleCheck, Ga
 import { IraqMap, MAP_STEPS, type MapBox } from '../components/IraqMap';
 import { MinistryLogo } from '../components/ministry';
 import { AiTag, Money, Seg, Stat, useTip } from '../components/ui';
+import { BuiltWithButton } from '../components/BuiltWith';
 import { markProps, TipRow, useChartTip } from '../components/charts/tip';
 import { AGENTS, BRIEF_ITEMS, type AgentId } from '../data/briefing';
 import { govById } from '../data/governorates';
@@ -172,9 +173,9 @@ export function Overview({ q }: { q: Query }) {
     },
     {
       icon: Satellite,
-      label: tr('Projects paid ahead of works'),
+      label: tr('Paid ahead of progress seen'),
       value: fmtInt(PROJECT_TOTALS.paidAhead),
-      note: tr('{v} paid beyond what is built', { v: iqd(PROJECT_TOTALS.paidAheadValue) }),
+      note: tr('{v} paid beyond progress seen, to verify', { v: iqd(PROJECT_TOTALS.paidAheadValue) }),
       go: () => go('projects', null, null, { status: 'paidAhead' }),
       title: tr('Open the projects paid ahead of works'),
     },
@@ -335,6 +336,7 @@ export function Overview({ q }: { q: Query }) {
                   { v: 'count', label: tr('Active projects') },
                 ]}
               />
+              <BuiltWithButton />
             </div>
             <div className={`map-legend tone-${layer === 'late' ? 'gold' : 'grey'}`} ref={legendRef}>
               <div className="ml-ramp">

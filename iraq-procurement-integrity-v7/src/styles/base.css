@@ -719,7 +719,7 @@ small.unit {
   font-weight: 500;
   color: var(--text-3);
 }
-.crumb > span:last-child > span {
+.crumb > span:last-of-type > span {
   color: var(--text);
 }
 .crumb svg {

@@ -74,7 +74,7 @@ export const TENDERS: Tender[] = [
   T(10, 'MOC-2025-C-0342', L('Fibre backbone extension, western corridor', 'توسعة شبكة الكابل الضوئي، المحور الغربي'), 'moc', 'IQ.AN', L('Ramadi', 'الرمادي'), 43.3, 33.43, 26.7, 66,
     ['lowball', 'amend'], L('Bid 36% below estimate, then three amendments', 'عطاء أقل من الكلفة التخمينية بنسبة 36% ثم ثلاثة ملاحق'), L('In delivery', 'قيد التنفيذ'), 2210),
   T(11, 'MOA-2026-C-0418', L('Sprinkler irrigation systems, Wasit', 'منظومات الري بالرش، واسط'), 'moa', 'IQ.WA', L('Kut', 'الكوت'), 45.82, 32.5, 9.4, 62,
-    ['prepay'], L('Imagery shows 31% complete against 70% paid', 'الصور الفضائية تُظهر إنجاز 31% مقابل صرف 70%'), L('In delivery', 'قيد التنفيذ'), 2950),
+    ['prepay'], L('By value, imagery shows 31% built against 70% paid', 'بالقيمة، تُظهر الصور الفضائية إنجاز 31% مقابل صرف 70%'), L('In delivery', 'قيد التنفيذ'), 2950),
   T(12, 'MOIM-2026-T-0071', L('Spare parts for the fertiliser plant', 'مواد احتياطية لمعمل الأسمدة'), 'moim', 'IQ.BA', L('Khor Al-Zubair', 'خور الزبير'), 47.72, 30.2, 14.2, 58,
     ['spec'], L('Specification revised after bids were opened', 'عُدّلت المواصفة بعد فتح العطاءات'), L('Evaluation', 'قيد التحليل'), 4100, true),
 ];

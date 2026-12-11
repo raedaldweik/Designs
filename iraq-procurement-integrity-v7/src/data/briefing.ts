@@ -21,6 +21,17 @@ export type BriefItem = { id: string; agent: AgentId; text: string; sources: str
 /** the source names are SOURCES ids in spend.ts */
 export const BRIEF_ITEMS: BriefItem[] = [
   {
+    id: 'wasit',
+    agent: 'imagery',
+    text: L(
+      'Sprinkler irrigation in Wasit: the certificate of 1 December lists 33 pivot units, imagery of 7 December shows 13 running. By value, 70% is paid and 31% seen built. Agents reviewed request PR-0418-06 and suggest a site visit before it is released.',
+      'الري بالرش في واسط: تذكر شهادة الإنجاز المؤرخة 1 كانون الأول 33 منظومة محورية، وتُظهر صورة 7 كانون الأول 13 منظومة عاملة. وبالقيمة، صُرف 70% ويظهر منجزاً 31%. راجع الوكلاء المعاملة PR-0418-06 ويقترحون زيارة الموقع قبل إطلاقها.',
+    ),
+    sources: ['imagery', 'payments', 'docs'],
+    to: { tab: 'agents', q: { run: 'wasit' } },
+    open: L('Agent review', 'مراجعة الوكلاء'),
+  },
+  {
     id: 'forecast',
     agent: 'spending',
     text: L(
@@ -28,7 +39,7 @@ export const BRIEF_ITEMS: BriefItem[] = [
       'تعديل تقدير نهاية السنة إلى 68% من الموازنة بعد 70% الأسبوع الماضي، إذ تباطأ الصرف في وزارتي التربية والإعمار والإسكان خلال تشرين الثاني.',
     ),
     sources: ['budget', 'payments'],
-    to: { tab: 'spending', id: 'forecast' },
+    to: { tab: 'spending' },
     open: L('Forecast', 'التقدير'),
   },
   {
@@ -41,17 +52,6 @@ export const BRIEF_ITEMS: BriefItem[] = [
     sources: ['imagery', 'plan'],
     to: { tab: 'projects', id: 'PRJ-DQ-0217' },
     open: L('Project', 'المشروع'),
-  },
-  {
-    id: 'wasit',
-    agent: 'imagery',
-    text: L(
-      'Sprinkler irrigation in Wasit is 70% paid, and 31% of the works can be seen in imagery. A site visit is suggested before the next payment.',
-      'صُرف 70% من مشروع الري بالرش في واسط، ويظهر في الصور 31% من الأعمال. يُقترح إجراء زيارة ميدانية قبل الدفعة التالية.',
-    ),
-    sources: ['imagery', 'payments', 'docs'],
-    to: { tab: 'projects', id: 'PRJ-WA-0418' },
-    open: L('Imagery', 'الصور'),
   },
   {
     id: 'prices',
