@@ -1,0 +1,539 @@
+/* ── Overview ──
+   The map page of the earlier versions carries the layout (.oversight in oversight.css): figures, then
+   projects | map | briefing, then one row of four panels. What is new here is styled below. */
+
+/* ── projects to watch ── */
+.ow-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px;
+  padding: 0;
+}
+.ow-pick {
+  display: grid;
+  grid-template-columns: 18px 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 4px 8px 10px;
+  text-align: start;
+  border-radius: var(--r-sm);
+}
+[dir='rtl'] .ow-pick {
+  padding: 8px 10px 8px 4px;
+}
+.ow-open {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-inline-end: 6px;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+}
+.ow-open:hover,
+.ow-open:focus-visible {
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.12);
+}
+.ow-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.ow-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--text-2);
+}
+.ow-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--n-2);
+}
+.ow-status.critical i {
+  background: var(--sev-critical);
+}
+.ow-status.high i {
+  background: var(--sev-high);
+}
+.ow-status.medium i {
+  background: var(--sev-medium);
+}
+.ow-status.low i {
+  background: var(--sev-low);
+}
+.ow-figs {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* paid against built: the built share in ivory, and the paid share behind it in gold where it runs ahead */
+.pb-track {
+  position: relative;
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background: rgb(var(--tint) / 0.08);
+}
+.pb-track i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 2px;
+}
+.pb-paid {
+  background: rgb(var(--gold-c) / 0.75);
+}
+.pb-built {
+  background: var(--text-2);
+  box-shadow: 0 0 0 1px rgb(var(--pane));
+}
+.ow-key {
+  display: flex;
+  gap: 14px;
+  flex: none;
+  padding: 6px 18px 10px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  border-top: 1px solid var(--line-soft);
+}
+.ow-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ow-key i {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+}
+.ow-key .k-built {
+  background: var(--text-2);
+}
+.ow-key .k-paid {
+  background: rgb(var(--gold-c) / 0.75);
+}
+
+/* ── the morning briefing ── */
+.ow-brief {
+  padding: 14px 16px 12px;
+}
+.ob-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.ob-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.3);
+}
+.ow-brief .ob-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-18);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ob-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  margin: 8px 0 6px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ob-by > span {
+  margin-inline-end: auto;
+}
+.ob-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.32);
+}
+.ob-state.sent {
+  color: var(--low-hi);
+  background: rgb(var(--low-c) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--low-c) / 0.32);
+}
+.ob-agents {
+  display: flex;
+  gap: 5px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ob-agent {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.05);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: default;
+}
+.ob-agent .ok {
+  position: absolute;
+  inset-inline-end: -3px;
+  bottom: -3px;
+  color: var(--low-hi);
+  background: rgb(var(--pane));
+  border-radius: 50%;
+}
+.ob-agent:hover,
+.ob-agent:focus-visible {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.ob-items {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -8px;
+  padding: 0 8px;
+  list-style: none;
+  counter-reset: ob;
+}
+.ob-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border-top: 1px solid var(--line-soft);
+}
+.ob-item:first-child {
+  border-top: 0;
+}
+.ob-go {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 6px 9px 8px;
+  text-align: start;
+  border-radius: var(--r-sm);
+  transition: background 0.15s;
+}
+.ob-go:hover,
+.ob-go:focus-visible {
+  background: rgb(var(--tint) / 0.05);
+}
+.ob-text {
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text);
+}
+.ob-src {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ob-from {
+  min-width: 0;
+  flex: 1 1 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ob-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-start: auto;
+  font-weight: 600;
+  color: var(--gold-hi);
+}
+.ob-drop {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 8px;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+}
+.ob-drop:hover,
+.ob-drop:focus-visible {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.08);
+}
+.ob-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.ob-to {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ob-restore {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--gold-hi);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ob-done {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.ob-done svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--low-hi);
+}
+
+/* ── the lower row ── */
+.ow-chart {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ow-chart svg {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow: visible;
+}
+.ow-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.ow-plan {
+  fill: none;
+  stroke: var(--n-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+.ow-paid {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.ow-area {
+  fill: rgb(var(--gold-c) / 0.1);
+}
+.ow-pt {
+  fill: rgb(var(--pane));
+  stroke: var(--gold);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.ow-pt.now {
+  fill: var(--gold);
+}
+.ow-pt:is(:hover, :focus-visible) {
+  fill: var(--gold-hi);
+  outline: none;
+}
+.ow-chart-key {
+  display: flex;
+  gap: 14px;
+  flex: none;
+  padding-top: 4px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ow-chart-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ow-chart-key b {
+  color: var(--text);
+  font-weight: 600;
+}
+.ow-chart-key i {
+  width: 14px;
+  height: 0;
+  border-top: 2px solid var(--gold);
+}
+.ow-chart-key i.plan {
+  border-top: 1.5px dashed var(--n-2);
+}
+.ow-saved-total {
+  flex: none;
+  margin: -2px 0 4px;
+  font-size: var(--fs-24);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ow-saved-total small {
+  margin-inline: 2px 4px;
+  font-size: var(--fs-13);
+  font-weight: 500;
+  color: var(--text-3);
+}
+.ow-saved-total small.unit {
+  margin-inline: 4px 0;
+}
+.ow-saved .low-bars button {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.7fr) 34px;
+}
+.ow-ask-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 40px;
+  padding-inline: 12px 4px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--deep) / 0.45);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.3);
+  transition: box-shadow 0.2s;
+}
+.ow-ask-box:focus-within {
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--gold-c) / 0.7),
+    0 0 0 3px rgb(var(--gold-c) / 0.14);
+}
+.ow-ask-box > svg {
+  flex: none;
+  color: var(--gold-hi);
+}
+.ow-ask-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font: inherit;
+  font-size: var(--fs-13);
+  color: var(--text);
+  background: none;
+  border: 0;
+  outline: none;
+}
+.ow-ask-box input::placeholder {
+  color: var(--text-3);
+}
+.ow-ask-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  background: var(--gold);
+}
+.ow-ask-go[disabled] {
+  color: var(--text-3);
+  background: rgb(var(--tint) / 0.06);
+}
+.ow-ask-try {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  margin: 8px -8px 0;
+  padding: 0;
+  list-style: none;
+}
+.ow-ask-try button {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  text-align: start;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ow-ask-try button:hover,
+.ow-ask-try button:focus-visible {
+  color: var(--text);
+  background: var(--wash);
+}
+.ow-ask-try button::before {
+  content: '→ ';
+  color: var(--gold);
+}
+[dir='rtl'] .ow-ask-try button::before {
+  content: '← ';
+}
+
+.tip .tip-p {
+  margin: 2px 0 6px;
+  max-width: 240px;
+  color: var(--text-2);
+}
+/* a laptop: the briefing takes more of the width, and the project rows give up the ministry logo */
+@media (max-width: 1500px) {
+  .overview.oversight {
+    --ov-l: 292px;
+    --ov-r: 364px;
+  }
+  .ow-pick {
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .ow-pick > :nth-child(2),
+  .ow-watch .ph .aitag {
+    display: none;
+  }
+}
+@media (min-width: 1181px) and (min-height: 600px) and (max-height: 800px) {
+  .app.is-fit .ob-by {
+    margin: 6px 0 4px;
+  }
+  .app.is-fit .ob-go {
+    padding-block: 7px;
+  }
+  .app.is-fit .ow-saved-total {
+    font-size: var(--fs-21);
+  }
+}
