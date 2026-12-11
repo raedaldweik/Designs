@@ -31,7 +31,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   font-size: 13px;
   font-weight: 600;
   color: var(--gold-hi);
@@ -137,7 +137,7 @@
   padding: 0 10px;
   display: inline-flex;
   align-items: center;
-  border-radius: var(--pill);
+  border-radius: var(--r-xs);
   font-size: 12px;
   font-weight: 500;
   color: var(--gold-hi);
@@ -169,7 +169,7 @@
   align-items: center;
   width: 100%;
   padding: 11px 14px 13px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   text-align: start;
   background: rgb(var(--tint) / 0.035);
   border: 1px solid transparent;
@@ -217,7 +217,7 @@
   display: flex;
   flex-direction: column;
   padding: 14px 16px 15px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: rgb(var(--tint) / 0.035);
   transition: opacity 0.3s;
 }
@@ -526,7 +526,7 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
 }
 .cov-legend .cov {
   width: auto;

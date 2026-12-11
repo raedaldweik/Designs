@@ -7,12 +7,13 @@ as they were. The screens work as they do in V3; V4 changes the top bar and adds
 
 | Part | Change from V3 |
 | --- | --- |
-| Top bar | No longer a card of its own. It lies flat on the page with a hairline under it, is clear at the top of a page and takes the page colour once the page scrolls. The open section carries a gold outline that slides between sections; the language, the bell and the officer are plain; only *Ask the assistant* keeps an outline |
-| Page heads | Each section has a picture that runs from the top of the window, behind the bar, and fades toward the title and into the page: Tenders, Suppliers, Cases, Analytics, Methodology |
+| Top bar | No longer a card of its own. At the top of a page it has no fill and no line: it is the page. Once the page scrolls it takes the page colour as glass, with a hairline under it. The open section carries a gold outline that slides between sections; the language, the bell and the officer are plain; only *Ask the assistant* keeps an outline |
+| Page heads | Each section has a picture that runs from the top of the window, behind the bar, and fades toward the title and into the page: Tenders, Suppliers, Cases, Analytics, Methodology. The shade that keeps the bar legible belongs to the picture, so the bar looks the same as the page wherever there is no picture. The first row of panels sits on the picture's lower edge |
 | Tender file | The kind of works the tender is for sits behind the title and the score, captioned *Illustrative image* |
 | Cards | The overview's risk summary, the supplier group card and the case header carry the same kind of picture in a corner. The tender preview opens with it, captioned |
 | Entrance | The marker, the clock and the language lie flat as on the bar. Each of the six cards shows its section's picture, which comes up when the card is pointed at |
 | Selected options | Cream instead of ivory white, a step toward the gold |
+| Containers | Squarer and lighter. Corners follow one scale: 10 px workspace panels and drawers, 8 px figure tiles and secondary containers, 6 px buttons, fields, navigation and rows, 4 px tags and keys. Only status badges, counts, markers, the officer's initials and switches stay fully round. Panels are glass: half-transparent with a blur, so the map and the pictures show through them softly |
 
 A concept platform for following public procurement across the ministries of Iraq: it scores tenders
 against integrity indicators, shows the evidence behind each score, traces links between bidders, and
@@ -50,7 +51,7 @@ Euphrates. Everything else stays out of the way of that picture.
 - **Colour** — a near-black page (`#15171a`) with graphite cards a clear step lighter, and ivory type.
   Cards carry a hairline edge and a soft shadow. **Gold is the only accent**: the border of Iraq, city
   lights, the key figure on a page, the outline on the open section, and the one primary action on a
-  screen, which is a gold pill. Cream marks what is selected. Red, orange and amber appear only as risk,
+  screen, which is a gold button. Cream marks what is selected. Red, orange and amber appear only as risk,
   always with a label. Charts use neutral marks unless colour carries identity.
 - **Palette** — every colour is a token in `src/styles/theme.css`: page and card greys, the tint laid on
   surfaces for fills and hairlines, shadow, text greys, gold, the risk scale and the chart series. No other
@@ -62,15 +63,20 @@ Euphrates. Everything else stays out of the way of that picture.
 - **Wording** — titles name the thing on the page ("Flagged tenders", "Risk drivers", "Bid analysis",
   "Data coverage by ministry"). No slogans, no questions as headings, no sentences as headlines. Figures
   are written as numerals. Body copy states what is shown and what it is based on.
-- **Shell** — the top bar has no surface of its own. It lies on the page with a hairline under it: the
-  state emblem, "Republic of Iraq" and the demo-data marker at the start; the six sections in the middle,
-  the open one in a gold outline that slides; *Ask the assistant* (⌘K / Ctrl+K), the language, pending
-  approvals and the officer at the end. At the top of a page it is clear and the page's picture runs up
-  behind it under a shade; once the page scrolls it takes the page colour and blurs what passes under it.
+- **Shell** — the top bar has no surface of its own: the state emblem, "Republic of Iraq" and the
+  demo-data marker at the start; the six sections in the middle, the open one in a gold outline that
+  slides; *Ask the assistant* (⌘K / Ctrl+K), the language, pending approvals and the officer at the end.
+  At the top of a page it has no fill and no line, so where there is no picture it is simply the page.
+  The page's picture runs up behind it and carries its own shade there (`.ph-photo::after`). Once the
+  page scrolls, the bar takes the page colour as glass, with a hairline, and blurs what passes under it.
   No side rail.
-- **Surfaces** — rounded cards (20 px) with a hairline edge and a soft highlight that follows the pointer.
-  Figures sit in their own tiles; one tile per page carries the gold "key" treatment. Chips and filters are
-  pills. Sizes, radii and type tokens live in `src/styles/base.css`.
+- **Surfaces** — glass panels with a hairline edge and a soft highlight that follows the pointer: a
+  half-transparent fill over a 22 px blur (`--glass`, `--glass-key`, `--glass-blur`), so whatever lies
+  behind a panel, the map or a picture, shows through as a soft wash. Corners follow one scale: `--r`
+  10 px for workspace panels and drawers, `--r-md` 8 px for figure tiles and secondary containers,
+  `--r-sm` 6 px for buttons, fields, navigation and rows, `--r-xs` 4 px for tags and keys. `--pill` is
+  kept for status badges, counts and markers only. Figures sit in their own tiles; one tile per page
+  carries the gold "key" treatment. Sizes, radii and type tokens live in `src/styles/base.css`.
 - **Imagery** — two kinds. The map is real: `assets/geo/iraq-night.jpg` is NASA night-lights imagery
   over shaded relief, regraded to black and gold and screened over the palette's night colour, and
   `components/IraqMap.tsx` projects it in Web Mercator under real governorate boundaries and river centre

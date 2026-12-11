@@ -34,7 +34,7 @@
 .tf-illus,
 .tf-pager {
   height: 40px;
-  border-radius: var(--pill);
+  border-radius: var(--r-sm);
   background: rgb(var(--deep) / 0.52);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
@@ -99,7 +99,7 @@
   gap: 18px;
   padding-block: 16px;
   padding-inline: 16px 20px;
-  border-radius: 24px;
+  border-radius: var(--r-md);
   background: linear-gradient(180deg, rgb(var(--gold-c) / 0.12), rgb(var(--tint) / 0.025) 60%), rgb(var(--pane) / 0.72);
   border: 1px solid rgb(var(--gold-c) / 0.32);
   box-shadow:
@@ -281,7 +281,7 @@
 }
 .norm {
   padding: 14px 16px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: rgb(var(--tint) / 0.04);
 }
 .norm-row {
@@ -392,12 +392,12 @@
   background: rgb(var(--gold-c) / 0.07);
 }
 .tf-table tr.win td:first-child {
-  border-start-start-radius: 12px;
-  border-end-start-radius: 12px;
+  border-start-start-radius: var(--r-sm);
+  border-end-start-radius: var(--r-sm);
 }
 .tf-table tr.win td:last-child {
-  border-start-end-radius: 12px;
-  border-end-end-radius: 12px;
+  border-start-end-radius: var(--r-sm);
+  border-end-end-radius: var(--r-sm);
 }
 .bid-id {
   width: 30px;
@@ -434,7 +434,7 @@
   min-height: 21px;
   padding-top: 2px;
   padding-bottom: 2px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
@@ -450,7 +450,7 @@
   margin: 0;
   min-width: 0;
   padding: 16px 18px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: rgb(var(--tint) / 0.035);
 }
 .tf-charts figcaption {
@@ -567,7 +567,7 @@
 }
 .finding {
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: rgb(var(--crit-c) / 0.07);
   border: 1px solid rgb(var(--crit-c) / 0.2);
 }
@@ -611,7 +611,7 @@
   gap: 12px;
   margin-top: 10px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: rgb(var(--tint) / 0.045);
   border: 1px solid var(--line);
 }
@@ -803,7 +803,7 @@
 .tf-back {
   cursor: pointer;
   padding: 0 13px 0 11px;
-  border-radius: var(--pill);
+  border-radius: var(--r-sm);
   color: var(--text-2);
   background: var(--wash);
   border: 1px solid var(--line);
@@ -895,7 +895,7 @@
   padding: 10px 8px;
   margin-inline: -8px;
   width: calc(100% + 16px);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   text-align: start;
   transition: background 0.2s;
 }
@@ -942,7 +942,7 @@
   justify-content: center;
   gap: 3px;
   height: 22px;
-  border-radius: var(--pill);
+  border-radius: var(--r-sm);
   font-size: 12px;
   font-weight: 600;
   color: var(--text-3);
@@ -1033,7 +1033,7 @@
   flex-direction: column;
   gap: 2px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: rgb(var(--tint) / 0.04);
 }
 .as-deltas b {
@@ -1062,7 +1062,7 @@
   gap: 12px;
   padding: 14px 16px;
   margin-bottom: 6px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   color: var(--gold-hi);
   background: linear-gradient(180deg, rgb(var(--gold-c) / 0.14), rgb(var(--gold-c) / 0.05));
   border: 1px solid rgb(var(--gold-c) / 0.26);
@@ -1118,7 +1118,7 @@
   width: 26px;
   height: 26px;
   margin-inline-end: 12px;
-  border-radius: 9px;
+  border-radius: 5px;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0;
@@ -1155,7 +1155,7 @@
 }
 .tf-graph {
   padding: 16px 18px 18px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: rgb(var(--tint) / 0.03);
   border: 1px solid var(--line-soft);
 }
@@ -1171,7 +1171,7 @@
 }
 .tf-ringfacts > div {
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: rgb(var(--tint) / 0.04);
 }
 .tf-ringfacts b {
@@ -1265,7 +1265,7 @@
   margin-inline: -12px;
   padding: 0 12px;
   border: 1px solid transparent;
-  border-radius: 18px;
+  border-radius: var(--r);
   transition:
     background 0.25s,
     border-color 0.25s,
@@ -1297,7 +1297,7 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 7px;
+  border-radius: var(--r-xs);
   font-size: 12px;
   font-weight: 600;
   color: var(--text-2);
@@ -1444,7 +1444,7 @@
 [data-ev] {
   outline: 2px solid transparent;
   outline-offset: 5px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   transition: outline-color 0.5s;
 }
 [data-ev].ev-hit {

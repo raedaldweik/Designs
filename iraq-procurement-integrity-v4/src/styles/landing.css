@@ -192,7 +192,7 @@
   gap: 8px;
   height: 32px;
   padding: 0 14px 0 12px;
-  border-radius: var(--pill);
+  border-radius: var(--r-sm);
   font-size: 13px;
   font-weight: 500;
   color: var(--gold-hi);
@@ -252,7 +252,7 @@
   gap: 12px;
   height: 50px;
   padding-inline: 8px 20px;
-  border-radius: var(--pill);
+  border-radius: var(--r-md);
   font-size: 13px;
   color: var(--text-2);
   white-space: nowrap;
@@ -385,7 +385,7 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   color: var(--gold-hi);
   background: rgb(var(--gold-c) / 0.12);
   border: 1px solid rgb(var(--gold-c) / 0.2);

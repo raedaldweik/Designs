@@ -151,12 +151,12 @@
   border-bottom-color: transparent;
 }
 .sc-table tbody tr.on td:first-child {
-  border-start-start-radius: 14px;
-  border-end-start-radius: 14px;
+  border-start-start-radius: var(--r-sm);
+  border-end-start-radius: var(--r-sm);
 }
 .sc-table tbody tr.on td:last-child {
-  border-start-end-radius: 14px;
-  border-end-end-radius: 14px;
+  border-start-end-radius: var(--r-sm);
+  border-end-end-radius: var(--r-sm);
 }
 .sc-table tbody tr:focus-visible {
   outline: 1.5px solid var(--gold-hi);
@@ -328,7 +328,7 @@
   align-items: center;
   margin-top: 18px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
   background: rgb(var(--tint) / 0.045);
 }
 .mp-index b {
@@ -434,7 +434,7 @@
   align-items: start;
   margin: 0 -8px;
   padding: 9px 8px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   text-align: start;
   color: var(--text-3);
   transition: background 0.2s;
@@ -473,7 +473,7 @@
   gap: 14px;
   align-items: center;
   padding: 12px 10px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   transition: background 0.2s;
 }
 .mb-asks li:hover {
