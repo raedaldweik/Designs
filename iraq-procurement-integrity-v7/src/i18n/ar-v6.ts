@@ -143,4 +143,6 @@ export const DICT_V6: Record<string, string> = {
   Capabilities: 'القدرات',
   'Match confidence, illustrative': 'ثقة المطابقة، قيمة توضيحية',
   'Confidence of the match, illustrative': 'ثقة المطابقة، قيمة توضيحية',
+  'Payment review approved': 'تمت الموافقة على مراجعة الدفعة',
+  'Payment review returned to the analyst': 'أُعيدت مراجعة الدفعة إلى المحلل',
 };

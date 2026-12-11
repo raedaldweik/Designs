@@ -11,7 +11,7 @@ import { EXPOSURE, WASIT } from '../../data/story';
 import { arCount, fmtInt, fmtPct, iqd } from '../../lib/format';
 import { AR, tr } from '../../lib/i18n';
 import { useNav } from '../../lib/route';
-import { AS_OF, SourceList, Strip, WsPanel } from './parts';
+import { asOf, SourceList, Strip, WsPanel } from './parts';
 
 /**
  * The workspace for "more than 60% paid, less than 40% seen built": the figures and the next step across the top,
@@ -59,7 +59,7 @@ export function Exposure({ a, build }: { a: Answer; build: boolean }) {
   const review = () => go('agents', null, null, { run: 'wasit', play: '1' });
 
   return (
-    <div className={`ask-ws is-exposure ${build ? 'is-build' : ''}`} data-tour="ask-workspace" role="region" aria-label={tr('Answer workspace')}>
+    <div className={`ask-ws is-exposure ${build ? 'is-build' : ''}`} role="region" aria-label={tr('Answer workspace')}>
       <Strip a={a} i={0} />
       <WsPanel i={1} area="act" className="ask-act is-review">
         <div className="ask-review">
@@ -72,32 +72,36 @@ export function Exposure({ a, build }: { a: Answer; build: boolean }) {
           </p>
         </div>
       </WsPanel>
-      <WsPanel i={2} area="map" className="ask-mapp" title={tr('Gap by governorate')} sub={tr('IQD bn')}>
-        <ExpoMap
-          hover={point?.kind === 'gov' ? point.id : (hotRow?.gov ?? null)}
-          chosen={filter?.kind === 'gov' ? filter.id : null}
-          onPoint={(id) => setPoint(id ? { kind: 'gov', id } : null)}
-          onPick={(id) => pick({ kind: 'gov', id })}
-        />
-      </WsPanel>
-      <WsPanel
-        i={3}
-        area="rank"
-        className="ask-rankp"
-        title={tr('Ranked by the gap between paid and seen built')}
-        right={
-          filter ? (
-            <button className="ask-filter" onClick={() => setFilter(null)} aria-label={tr('Show all rows. Now showing: {x}', { x: filter.kind === 'gov' ? govName(filter.id) : minName(filter.id) })}>
-              {filter.kind === 'gov' ? govName(filter.id) : minName(filter.id)}
-              <X size={12} />
-            </button>
-          ) : (
-            <RankKey />
-          )
-        }
-      >
-        <RankTable hot={hot} onHot={setHot} point={point} filter={filter} onReview={review} />
-      </WsPanel>
+      {/* the map and the ranked table are what the tour lights; the column beside them stays free for its card */}
+      <div className="ask-pair" data-tour="ask-workspace">
+        <WsPanel i={2} area="map" className="ask-mapp" title={tr('Gap by governorate')} sub={tr('IQD bn')}>
+          <ExpoMap hover={point?.kind === 'gov' ? point.id : (hotRow?.gov ?? null)} chosen={filter?.kind === 'gov' ? filter.id : null} onPoint={(id) => setPoint(id ? { kind: 'gov', id } : null)} onPick={(id) => pick({ kind: 'gov', id })} />
+        </WsPanel>
+        <WsPanel
+          i={3}
+          area="rank"
+          className="ask-rankp"
+          title={tr('Ranked by the gap between paid and seen built')}
+          right={
+            filter ? (
+              <button
+                className="ask-filter"
+                onClick={() => setFilter(null)}
+                aria-label={tr('Show all rows. Now showing: {x}', {
+                  x: filter.kind === 'gov' ? govName(filter.id) : minName(filter.id),
+                })}
+              >
+                {filter.kind === 'gov' ? govName(filter.id) : minName(filter.id)}
+                <X size={12} />
+              </button>
+            ) : (
+              <RankKey />
+            )
+          }
+        >
+          <RankTable hot={hot} onHot={setHot} point={point} filter={filter} onReview={review} />
+        </WsPanel>
+      </div>
       <WsPanel i={4} area="min" className="ask-minp" title={tr('Gap by ministry')} sub={tr('IQD bn')}>
         <ByMinistry
           hover={point?.kind === 'min' ? point.id : (hotRow?.ministry ?? null)}
@@ -106,7 +110,7 @@ export function Exposure({ a, build }: { a: Answer; build: boolean }) {
           onPick={(id) => pick({ kind: 'min', id })}
         />
       </WsPanel>
-      <WsPanel i={5} area="side" className="ask-side-p" title={tr('Sources')} sub={AS_OF}>
+      <WsPanel i={5} area="side" className="ask-side-p" title={tr('Sources')} sub={asOf()}>
         <div className="ask-side-in fit-scroll" tabIndex={0} role="region" aria-label={tr('Sources')}>
           <SourceList a={a} />
         </div>
@@ -172,7 +176,12 @@ function ExpoMap({ hover, chosen, onPoint, onPick }: { hover: string | null; cho
       </div>
       <p className="ask-hint">{tr('Select a governorate to show only its rows')}</p>
       {tip.el}
-      <span className="vh">{tr('Highest: {g}, {v}', { g: govName(EXPOSURE.byGov[0].gov), v: iqd(GAP_MAX) })}</span>
+      <span className="vh">
+        {tr('Highest: {g}, {v}', {
+          g: govName(EXPOSURE.byGov[0].gov),
+          v: iqd(GAP_MAX),
+        })}
+      </span>
     </div>
   );
 }
@@ -220,7 +229,7 @@ function RankTable({ hot, onHot, point, filter, onReview }: { hot: string | null
       <TipRow color="var(--gold)" label={tr('Paid')} value={pct(r.paid)} on />
       <TipRow color="var(--text)" label={tr('Seen built, by value')} value={pct(r.built)} />
       <TipRow label={tr('Gap')} value={tr('{n} points', { n: r.pts })} />
-      <TipRow label={tr('Contract value')} value={iqd(r.value)} />
+      <TipRow label={tr('Project value')} value={iqd(r.value)} />
       <TipRow label={tr('Paid beyond progress seen')} value={iqd(r.gapBn)} />
       {r.real && <span className="tip-act">{tr('Select to open the project')}</span>}
     </>
@@ -247,22 +256,35 @@ function RankTable({ hot, onHot, point, filter, onReview }: { hot: string | null
                   ))}
                 </span>
               </th>
-              <th scope="col" className="ask-n">{tr('Gap, points')}</th>
-              <th scope="col" className="ask-n">{tr('Gap, IQD bn')}</th>
+              <th scope="col" className="ask-n">
+                {tr('Gap, points')}
+              </th>
+              <th scope="col" className="ask-n">
+                {tr('Gap, IQD bn')}
+              </th>
               <th scope="col">{tr('Status')}</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 && (
               <tr className="ask-rank-none">
-                <td colSpan={6}>{tr('None of the 10 widest gaps is in {x}.', { x: where ?? '' })}</td>
+                <td colSpan={6}>
+                  {tr('None of the 10 widest gaps is in {x}.', {
+                    x: where ?? '',
+                  })}
+                </td>
               </tr>
             )}
             {rows.flatMap((r) => {
               const dim = point && !match(r, point);
               const lead = r.id === WASIT.project;
               const name = `${r.rank}. ${r.title}: ${tr('Paid')} ${pct(r.paid)}, ${tr('Seen built, by value')} ${pct(r.built)}, ${tr('{n} points', { n: r.pts })}${r.real ? `. ${tr('Select to open the project')}` : ''}`;
-              const mark = markProps<HTMLSpanElement>(tip, () => trackTip(r), { label: name, role: r.real ? 'button' : 'img', onSelect: r.real ? () => go('projects', r.id) : undefined, place: 'beside' });
+              const mark = markProps<HTMLSpanElement>(tip, () => trackTip(r), {
+                label: name,
+                role: r.real ? 'button' : 'img',
+                onSelect: r.real ? () => go('projects', r.id) : undefined,
+                place: 'beside',
+              });
               const rowCells: ReactNode = (
                 <>
                   <td className="ask-rk num">{r.rank}</td>
@@ -297,7 +319,13 @@ function RankTable({ hot, onHot, point, filter, onReview }: { hot: string | null
                     >
                       <i className="g" style={{ insetInlineStart: `${lo * 100}%` }} />
                       <i className="g" style={{ insetInlineStart: `${hi * 100}%` }} />
-                      <i className="seg" style={{ insetInlineStart: `${r.built * 100}%`, width: `${(r.paid - r.built) * 100}%` }} />
+                      <i
+                        className="seg"
+                        style={{
+                          insetInlineStart: `${r.built * 100}%`,
+                          width: `${(r.paid - r.built) * 100}%`,
+                        }}
+                      />
                       <i className="dot built" style={{ insetInlineStart: `${r.built * 100}%` }} />
                       <i className="dot paid" style={{ insetInlineStart: `${r.paid * 100}%` }} />
                       <b className="lb built num" style={{ insetInlineEnd: `${(1 - r.built) * 100}%` }}>
@@ -382,7 +410,11 @@ function ByMinistry({ hover, chosen, onPoint, onPick }: { hover: string | null; 
             <span className="tip-act">{chosen === m.ministry ? tr('Select again to show all rows') : tr('Select to show only its rows')}</span>
           </>
         );
-        const props = markProps<HTMLLIElement>(tip, node, { label: `${minName(m.ministry)}: ${iqd(m.gap)}, ${projects(m.n)}${chosen === m.ministry ? `. ${tr('Showing only its rows')}` : ''}`, onSelect: () => onPick(m.ministry), place: 'beside' });
+        const props = markProps<HTMLLIElement>(tip, node, {
+          label: `${minName(m.ministry)}: ${iqd(m.gap)}, ${projects(m.n)}${chosen === m.ministry ? `. ${tr('Showing only its rows')}` : ''}`,
+          onSelect: () => onPick(m.ministry),
+          place: 'beside',
+        });
         return (
           <li
             key={m.ministry}

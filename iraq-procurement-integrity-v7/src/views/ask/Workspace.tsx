@@ -1,9 +1,13 @@
 import { CornerDownLeft } from 'lucide-react';
 import { ANSWERS, GROUPS, type Answer, type AnswerId, type Lang } from '../../data/answers';
-import { tr } from '../../lib/i18n';
+import { arCount } from '../../lib/format';
+import { AR, tr } from '../../lib/i18n';
 import { AnswerChart, DataTable } from './charts';
 import { Exposure } from './Exposure';
-import { AS_OF, AskNext, Links, SourceList, Strip, UI, WsPanel } from './parts';
+import { asOf, AskNext, Links, SourceList, Strip, UI, WsPanel } from './parts';
+
+/** "12 rows" · «12 صفاً» */
+const rows = (n: number) => (AR ? arCount(n, 'صف واحد', 'صفان', 'صفوف', 'صفاً') : `${n} ${n === 1 ? 'row' : 'rows'}`);
 
 /** The key under a chart: what each colour or line stands for. */
 export function Key({ a }: { a: Answer }) {
@@ -41,10 +45,10 @@ export function Workspace({ a, build, onAsk }: { a: Answer; build: boolean; onAs
         </div>
         {a.chart.note && <p className="ask-note">{a.chart.note}</p>}
       </WsPanel>
-      <WsPanel i={3} area="table" className="ask-tbl" title={tr('The figures')} sub={tr('{n} rows', { n: a.table.rows.length })}>
+      <WsPanel i={3} area="table" className="ask-tbl" title={tr('The figures')} sub={rows(a.table.rows.length)}>
         <DataTable table={a.table} label={a.chart.title} />
       </WsPanel>
-      <WsPanel i={4} area="side" className="ask-side-p" title={tr('Sources')} sub={AS_OF}>
+      <WsPanel i={4} area="side" className="ask-side-p" title={tr('Sources')} sub={asOf()}>
         <div className="ask-side-in fit-scroll" tabIndex={0} role="region" aria-label={tr('Sources and questions to ask next')}>
           <SourceList a={a} />
           <AskNext ids={a.next} onAsk={onAsk} />

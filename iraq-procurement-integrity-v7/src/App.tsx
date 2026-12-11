@@ -10,6 +10,7 @@ import { Networks } from './views/Networks';
 import { Ask } from './views/Ask';
 import { DataPage } from './views/DataPage';
 import { Agents } from './views/Agents';
+import { useVerdict } from './views/agents/run';
 import { Tour } from './components/Tour';
 import { Emblem } from './components/ministry';
 import { Clock, LangButton } from './components/ui';
@@ -55,7 +56,9 @@ function Inbox() {
   const { go } = useNav();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const items = INBOX.filter((i) => !(i.id === 'brief' && briefApprovedAt));
+  const review = useVerdict();
+  const items = INBOX.filter((i) => !(i.id === 'brief' && briefApprovedAt) && !(i.id === 'review' && review.state !== 'pending'));
+  const done = (briefApprovedAt ? 1 : 0) + (review.state !== 'pending' ? 1 : 0);
   const n = items.length;
   useEffect(() => {
     if (!open) return;
@@ -105,24 +108,39 @@ function Inbox() {
               <p className="inbox-none">{tr('Everything prepared today has been seen.')}</p>
             )}
           </section>
-          {briefApprovedAt && (
+          {done > 0 && (
             <section className="inbox-done">
               <h3>
                 {tr('Done today')}
-                <span className="num">1</span>
+                <span className="num">{done}</span>
               </h3>
               <ul>
-                <li>
-                  <button onClick={pick(() => go('overview'))}>
-                    <CircleCheck size={14} />
-                    <span>
-                      <b>{tr('Morning briefing approved and sent')}</b>
-                      <small>
-                        {tr('12 ministries')} · <span className="num">{baghdadTime(new Date(briefApprovedAt)).time}</span>
-                      </small>
-                    </span>
-                  </button>
-                </li>
+                {review.state !== 'pending' && (
+                  <li>
+                    <button onClick={pick(() => go('agents', null, null, { run: 'wasit' }))}>
+                      <CircleCheck size={14} />
+                      <span>
+                        <b>{review.state === 'approved' ? tr('Payment review approved') : tr('Payment review returned to the analyst')}</b>
+                        <small>
+                          PR-0418-06{review.at ? <> · <span className="num">{baghdadTime(new Date(review.at)).time}</span></> : null}
+                        </small>
+                      </span>
+                    </button>
+                  </li>
+                )}
+                {briefApprovedAt && (
+                  <li>
+                    <button onClick={pick(() => go('overview'))}>
+                      <CircleCheck size={14} />
+                      <span>
+                        <b>{tr('Morning briefing approved and sent')}</b>
+                        <small>
+                          {tr('12 ministries')} · <span className="num">{baghdadTime(new Date(briefApprovedAt)).time}</span>
+                        </small>
+                      </span>
+                    </button>
+                  </li>
+                )}
               </ul>
             </section>
           )}

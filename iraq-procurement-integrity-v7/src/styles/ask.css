@@ -332,14 +332,29 @@
     'strip strip act'
     'main table side';
 }
-/* the map, the ranked table and the gap by ministry; the table is the panel the answer is about */
+/*
+ * The map and the ranked table, as one pair, beside the next step, the gap by ministry and the sources; the table is
+ * the panel the answer is about. The column beside the pair is at least as wide as the tour's card, so the tour can
+ * light the pair and set its card beside it.
+ */
 .ask-ws.is-exposure {
-  grid-template-columns: minmax(0, 0.84fr) minmax(0, 2fr) minmax(0, 0.98fr);
+  grid-template-columns: minmax(0, 1fr) clamp(384px, 26vw, 500px);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'strip strip act'
-    'map rank min'
-    'map rank side';
+    'strip act'
+    'pair min'
+    'pair side';
+}
+.ask-pair {
+  grid-area: pair;
+  display: grid;
+  grid-template-columns: minmax(0, 0.76fr) minmax(0, 2fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: inherit;
+  min-height: 0;
+}
+.ask-pair > .ask-p {
+  grid-area: auto;
 }
 .ask-ws.is-none {
   grid-template: 'none' minmax(0, 1fr) / minmax(0, 1fr);
@@ -407,7 +422,7 @@
 }
 
 /* the panels arrive one after another; a workspace reopened from the history is shown at once */
-.ask-ws.is-build > .ask-p {
+.ask-ws.is-build .ask-p {
   animation: ask-in 0.34s var(--ease) both;
   animation-delay: calc(var(--i) * 85ms + 260ms);
 }
@@ -2090,6 +2105,11 @@ tr.on .ask-track .dot,
   .ask-ws > .ask-p {
     grid-area: auto;
   }
+  .ask-pair {
+    grid-area: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
   .ask-at-main,
   .ask-at-map {
     min-height: 380px;
@@ -2113,7 +2133,7 @@ tr.on .ask-track .dot,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ask-ws.is-build > .ask-p,
+  .ask-ws.is-build .ask-p,
   .ask-start > .ask-p,
   .ask-working span,
   .ak-bt i,

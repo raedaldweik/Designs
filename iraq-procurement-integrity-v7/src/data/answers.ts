@@ -397,8 +397,8 @@ const exposure: Answer = {
     `**${EXPOSURE.projects} مشروعاً في ${EXPOSURE.governorates} محافظة** صُرف منها أكثر من 60% ويظهر من إنجازها أقل من 40% بالقيمة، بمبلغ **${m(EXPOSURE.gap)}** مصروف زيادة على الإنجاز المرصود. وبترتيبها حسب الفجوة **يتصدّرها مشروع الري في واسط: صُرف ${pct0(xw.paid)} وظهر منجزاً ${pct0(xw.built)} بالقيمة**، يليه سايلو الحبوب في الديوانية بـ${pct0(xq.paid)} و${pct0(xq.built)}.`,
   ),
   lead: L(
-    `Ranked by the gap, **Wasit irrigation is first: ${pct0(xw.paid)} paid, ${pct0(xw.built)} seen built, by value**, then the Diwaniyah grain silo.`,
-    `يتصدّر الترتيب حسب الفجوة **مشروعُ الري في واسط: صُرف ${pct0(xw.paid)} وظهر منجزاً ${pct0(xw.built)} بالقيمة**، يليه سايلو الحبوب في الديوانية.`,
+    `Ranked by the gap, **Wasit irrigation is first: ${pct0(xw.paid)} paid, ${pct0(xw.built)} seen built, by value**.`,
+    `يتصدّر الترتيب حسب الفجوة **مشروعُ الري في واسط: صُرف ${pct0(xw.paid)} وظهر منجزاً ${pct0(xw.built)} بالقيمة**.`,
   ),
   caveat: L(
     'Seen built is measured by value from imagery and certificates. A gap is a question for a site visit, not a finding.',

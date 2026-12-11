@@ -81,7 +81,7 @@ export function Briefing({ t, rev }: { t: number; rev: number }) {
       ) : (
         <div className="ag-memo-scroll fit-scroll" tabIndex={0} aria-label={tr('Findings received')}>
           <p className="ag-collect">
-            {tr('The coordinator drafts the briefing once all 4 agents have returned.')} <b className="num">{returned.length}</b> / 4
+            {tr('The coordinator drafts the briefing once all 4 agents have returned.')} <span className="ag-nowrap"><b className="num">{returned.length}</b> / 4</span>
           </p>
           <ol className="ag-got">
             {AGENTS.map((a) => {

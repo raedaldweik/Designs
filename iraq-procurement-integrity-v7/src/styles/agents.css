@@ -1466,3 +1466,5 @@
     animation: none;
   }
 }
+
+.ag-nowrap { white-space: nowrap; }

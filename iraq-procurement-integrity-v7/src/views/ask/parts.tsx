@@ -13,12 +13,12 @@ export const UI: Lang = AR ? 'ar' : 'en';
 export const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** the language a question was asked in, as a sentence says it: "in Arabic" · «بالعربية» */
-export const LANG_NAME: Record<Lang, string> = { en: tr('in English'), ar: tr('in Arabic') };
-const ASKED_IN: Record<Lang, string> = { en: tr('Asked in English'), ar: tr('Asked in Arabic') };
-export const askedTag = (l: Lang) => ASKED_IN[l];
+export const langName = (l: Lang) => (l === 'ar' ? tr('in Arabic') : tr('in English'));
+/** the tag beside a question asked in the other language */
+export const askedTag = (l: Lang) => (l === 'ar' ? tr('Asked in Arabic') : tr('Asked in English'));
 
 /** The time every answer's data was copied to the platform this morning. */
-export const AS_OF = tr('As of 9 Dec 2026, 06:00');
+export const asOf = () => tr('As of 9 Dec 2026, 06:00');
 
 /**
  * One panel of the workspace. `area` places it in the grid; `i` is its place in the order the panels arrive,

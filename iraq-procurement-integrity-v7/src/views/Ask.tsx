@@ -7,7 +7,7 @@ import { MINISTRIES } from '../data/ministries';
 import { ALL_ACCESS_STEP, ANSWERS, answerById, askedIn, GROUPS, isArabic, matchQuestion, type AnswerId, type GroupId, type Lang } from '../data/answers';
 import { AR, tr } from '../lib/i18n';
 import { useNav, type Query } from '../lib/route';
-import { askedTag, LANG_NAME, reducedMotion, UI } from './ask/parts';
+import { askedTag, langName, reducedMotion, UI } from './ask/parts';
 import { NoMatch, Workspace } from './ask/Workspace';
 
 const GROUP_ICON: Record<GroupId, typeof Wallet> = { spending: Wallet, projects: Satellite, tenders: FileSearch, suppliers: Waypoints };
@@ -93,7 +93,7 @@ export function Ask({ q }: { q: Query }) {
   }, [st.cur]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const steps = useMemo(
-    () => (a && current ? [tr('Understood the question, asked {lang}, as: {q}.', { lang: LANG_NAME[current.lang], q: a.intent }), ...a.steps, a.access ?? ALL_ACCESS_STEP] : []),
+    () => (a && current ? [tr('Understood the question, asked {lang}, as: {q}.', { lang: langName(current.lang), q: a.intent }), ...a.steps, a.access ?? ALL_ACCESS_STEP] : []),
     [a, current],
   );
 
