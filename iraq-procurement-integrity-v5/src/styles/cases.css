@@ -645,16 +645,15 @@ li.cd-tile.done {
   padding: 10px 14px 14px;
   border-top: 1px solid var(--line);
   border-radius: 0 0 var(--r-md) var(--r-md);
-  background: rgb(27 28 31 / 0.94);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* opaque: inside the blurred panel a second blur does nothing, so anything translucent lets the text scrolling under it show */
+  background: rgb(27 28 31);
 }
 /* the note scrolls to just above those actions, not under them */
 .app.is-fit .dec-confirm .dec-note {
   scroll-margin-bottom: 76px;
 }
 .app.is-fit .dec.confirming .dec-actions {
-  background: rgb(33 31 27 / 0.95);
+  background: rgb(33 31 27);
 }
 /* before a choice is made the button states what is needed, and stays readable */
 .dec-actions .btn.primary[disabled] {

@@ -85,13 +85,13 @@ export type Approval = {
   /** the same letter in English, for a reader who does not read Arabic */
   en?: string;
 };
-const D = { d13: L('13 Dec 2026', '13 كانون الأول 2026'), d16: L('16 Dec 2026', '16 كانون الأول 2026'), d23: L('23 Dec 2026', '23 كانون الأول 2026') };
+const D = { d14: L('14 Dec 2026', '14 كانون الأول 2026'), d16: L('16 Dec 2026', '16 كانون الأول 2026'), d23: L('23 Dec 2026', '23 كانون الأول 2026') };
 export const APPROVALS: Approval[] = [
   {
     id: 'pause',
     title: L('Hold the signature', 'التريّث في التوقيع'),
     by: A.coord,
-    summary: L('The contract is due for signature on 13 Dec. A hold keeps every option open while the review runs.', 'موعد توقيع العقد 13 كانون الأول. التريّث يُبقي كل الخيارات متاحة إلى أن تكتمل المراجعة.'),
+    summary: L('The contract is due for signature on 14 Dec. A hold keeps every option open while the review runs.', 'موعد توقيع العقد 14 كانون الأول. التريّث يُبقي كل الخيارات متاحة إلى أن تكتمل المراجعة.'),
     options: [
       {
         id: 'hold', k: L('A', 'أ'), name: L('Hold for 10 working days', 'التريّث 10 أيام عمل'), detail: L('Review completes before any commitment · no cost to the ministry', 'تكتمل المراجعة قبل أي التزام · بلا كلفة على الوزارة'), fit: 91, rec: true,
@@ -109,10 +109,10 @@ export const APPROVALS: Approval[] = [
       },
       {
         id: 'proceed', k: L('C', 'ج'), name: L('Proceed with monitoring', 'المضي مع المتابعة'), detail: L('Signature goes ahead · payment milestones watched', 'يمضي التوقيع · تُتابع مراحل الصرف'), fit: 34, instead: true,
-        effect: L('Lets the signature go ahead on 13 Dec and places the payment milestones under monitoring', 'يمضي التوقيع في 13 كانون الأول وتوضع مراحل الصرف تحت المتابعة'),
+        effect: L('Lets the signature go ahead on 14 Dec and places the payment milestones under monitoring', 'يمضي التوقيع في 14 كانون الأول وتوضع مراحل الصرف تحت المتابعة'),
         note: '',
         done: L('Signature proceeds. Payment milestones placed under monitoring.', 'يمضي التوقيع. وُضعت مراحل الصرف تحت المتابعة.'),
-        next: [{ label: L('Signature planned', 'موعد التوقيع'), when: D.d13 }],
+        next: [{ label: L('Signature planned', 'موعد التوقيع'), when: D.d14 }],
       },
     ],
     effect: L('Notifies the contracts department and records the decision in the tender file', 'يُبلَّغ قسم العقود ويُثبَّت القرار في ملف المناقصة'),
@@ -181,12 +181,12 @@ const ST = {
   /** approved by the officer and waiting for the head of oversight to sign */
   signing: L('Referral awaiting signature', 'الرفع إلى النزاهة بانتظار التوقيع'),
 };
-const days = (n: number) => L(`${n} days`, n <= 10 ? `${n} أيام` : `${n} يوماً`);
+const days = (n: number) => (n === 1 ? L('1 day', 'يوم واحد') : n === 2 ? L('2 days', 'يومان') : L(`${n} days`, n <= 10 ? `${n} أيام` : `${n} يوماً`));
 const OPEN = L('Open', 'مفتوح');
 export const CASE_STAGE = ST;
 export const REGISTER: { id: string; tender: string; title: string; ministry: string; stage: string; referred?: boolean; owner: string; age: number; value: number; score: number; due: string; urgent?: boolean }[] = [
-  { id: 'IQ-2026-0417', tender: 'MOE-2026-T-0417', title: L('132 kV GIS substations, Basra North', 'محطات ثانوية غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', stage: ST.review, owner: L('R. A.', 'ر. ع.'), age: 3, value: 186.4, score: 94, due: days(3), urgent: true },
-  { id: 'IQ-2026-0409', tender: 'MOH-2026-T-1162', title: L('MRI and CT systems, teaching hospitals', 'أجهزة رنين ومفراس، المستشفيات التعليمية'), ministry: 'moh', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 5, value: 64.2, score: 88, due: days(2), urgent: true },
+  { id: 'IQ-2026-0417', tender: 'MOE-2026-T-0417', title: L('132 kV GIS substations, Basra North', 'محطات ثانوية غازية 132 ك.ف، شمال البصرة'), ministry: 'moe', stage: ST.review, owner: L('R. A.', 'ر. ع.'), age: 3, value: 186.4, score: 94, due: days(4), urgent: true },
+  { id: 'IQ-2026-0409', tender: 'MOH-2026-T-1162', title: L('MRI and CT systems, teaching hospitals', 'أجهزة رنين ومفراس، المستشفيات التعليمية'), ministry: 'moh', stage: ST.triage, owner: L('S. M.', 'س. م.'), age: 6, value: 64.2, score: 88, due: days(1), urgent: true },
   { id: 'IQ-2026-0377', tender: 'MOCH-2025-C-0731', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', stage: ST.review, owner: L('H. K.', 'ح. ك.'), age: 19, value: 97.5, score: 86, due: OPEN },
   { id: 'IQ-2026-0362', tender: 'MOT-2026-D-0214', title: L('Umm Qasr maintenance dredging', 'حفر وصيانة قناة أم قصر'), ministry: 'mot', stage: ST.referred, referred: true, owner: L('R. A.', 'ر. ع.'), age: 27, value: 41.0, score: 81, due: L('With the Commission', 'لدى هيئة النزاهة') },
   { id: 'IQ-2026-0358', tender: 'MOED-2026-P-2209', title: L('School furniture, 14 directorates', 'أثاث مدرسي، 14 مديرية'), ministry: 'moed', stage: ST.review, owner: L('Z. F.', 'ز. ف.'), age: 31, value: 12.8, score: 79, due: days(8) },

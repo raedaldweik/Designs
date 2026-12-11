@@ -65,7 +65,8 @@ usability. This round works through their list:
 
 | Part | Change |
 | --- | --- |
-| Decisions | At 1366 × 768 a decision's three options and its Approve and Send back buttons are all in view without scrolling, in both languages. The buttons stay pinned to the foot of the open card, and the note is brought into view when the confirm step opens. *What happens next* is one line |
+| Overview | The 3 waiting decisions are grouped under their case and deadline, with a *Taken today* group once one is made. The high-risk awards figure opens the 23 awards behind it. A governorate view says which figures stay national (*All of Iraq*). Hovering a legend step lights the governorates in it; contract value is drawn in grey so colour means risk only. The score ring gives its reading on hover and focus at every size |
+| Decisions | At 1366 × 768 a decision's three options and its Approve and Send back buttons are all in view without scrolling, in both languages. The buttons stay pinned to the foot of the open card on an opaque bar, so text scrolling under it no longer shows through, and the note is brought into view when the confirm step opens. *What happens next* is one line |
 | Cases | `#cases` opens on the decisions while any are waiting. The stage tiles give their count, share, median time and sample size on hover and focus, and a stage with no sample case says so. Cases 0409 and 0358 show the decision the brief lists for them, with their own officer and due date. The audit trail counts a sent-back decision as sent back, not in force |
 | Bell | After a hold or a decision, *Done today* lists what was done and when, so a count that refills with the next request no longer reads as if nothing happened |
 | Tender file | Company names open their entry in the supplier register. Financial exposure shows what its benchmark rests on: 12 comparable substations and their price range. In Document analysis a finding and its line on the page light up together. Red in the evidence cards marks only figures whose label names the norm they exceed. The bidder chips match: A and B share a director and an address, and B and C share a phone |
@@ -78,6 +79,7 @@ usability. This round works through their list:
 | Brief | Drawn at 10:48, the demonstration's time. *Cases with a decision due* lists 0409, 0417 and 0358, soonest first. The back link returns to the page the brief was opened from |
 | Assistant | Words match whole words in both languages, so "high" no longer finds "highway" and a place alone ("the weather in Basra") no longer pulls up a record. It compares any ministry with its peers, or ranks them all, from the scorecard's own figures. The suggestions fold into one row after the first question |
 | Shell | The assistant button keeps a short *Ask* label on laptop widths |
+| Dates | No date in the demonstration falls on the Friday–Saturday weekend. The Basra North objection period closes at 15:00 on Sunday 13 December and the signature is planned for Monday 14; the 10-working-day hold still ends on 23 December. Case 0409's decision is due on Thursday 10 December, with its tender's objection period. Payment releases, evaluation reports and five past dates (an award, an addendum, a variation order, an account opening, the start of a review) moved to working days |
 
 A concept platform for following public procurement across the ministries of Iraq: it scores tenders
 against integrity indicators, shows the evidence behind each score, traces links between bidders, and

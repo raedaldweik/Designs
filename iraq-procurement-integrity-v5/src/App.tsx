@@ -17,7 +17,7 @@ import { Clock, LangButton } from './components/ui';
 import { APPROVALS, decidedTitle, REGISTER } from './data/cases';
 import { DUE_IN, duePayments, PAY_ROWS } from './data/contracts';
 import { HERO_ID, tenderById } from './data/tenders';
-import { arCount, baghdadTime, daysLong, iqd } from './lib/format';
+import { arCount, baghdadTime, daysLong, daysWithin, iqd } from './lib/format';
 import { AR, L, tr } from './lib/i18n';
 import { demoNow } from './lib/now';
 import { OFFICER, SessionContext, useSession, type Session } from './lib/session';
@@ -135,7 +135,7 @@ function Inbox({ pending, onCase, onRequest }: { pending: number; onCase: () => 
               {decisionsWaiting(pending)}
               <span className="mono">{REGISTER[0].id}</span>
             </h3>
-            {waiting.length > 0 && <p className="inbox-due">{tr('Before the objection period closes on 12 Dec')}</p>}
+            {waiting.length > 0 && <p className="inbox-due">{tr('Before the objection period closes on 13 Dec')}</p>}
             {waiting.length ? (
               <ul>
                 {waiting.map((a) => (
@@ -163,7 +163,7 @@ function Inbox({ pending, onCase, onRequest }: { pending: number; onCase: () => 
                       <span>
                         <b>{r.title}</b>
                         <small>
-                          <bdi className="mono">{r.id}</bdi> · {iqd(r.amount)} · {AR ? `خلال ${arCount(DUE_IN[r.id], 'يوم واحد', 'يومين', 'أيام', 'يوماً')}` : tr('due in {d}', { d: daysLong(DUE_IN[r.id]) })}
+                          <bdi className="mono">{r.id}</bdi> · {iqd(r.amount)} · {tr('due in {d}', { d: daysWithin(DUE_IN[r.id]) })}
                         </small>
                       </span>
                       <ArrowRight size={13} className="flip" />

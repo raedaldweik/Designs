@@ -112,8 +112,8 @@ function pauseTurn(c: Ctx): Turn {
     `هناك ${p.n} إحالة عالية الخطورة موصى بها ولم تُوقَّع بعد، قيمتها الإجمالية ${iqd(p.value)}.`,
   );
   const basra = L(
-    '**Basra North substations**, IQD 186.4 bn, score 94. The specification admits one model and two rival bidders share a director. The objection period closes on 12 December.',
-    '**محطات شمال البصرة**، 186.4 مليار د.ع، الدرجة 94. المواصفة لا تقبل إلا طرازاً واحداً، ومتنافسان يشتركان في مدير مفوّض. مدة الاعتراض تنتهي في 12 كانون الأول.',
+    '**Basra North substations**, IQD 186.4 bn, score 94. The specification admits one model and two rival bidders share a director. The objection period closes on 13 December.',
+    '**محطات شمال البصرة**، 186.4 مليار د.ع، الدرجة 94. المواصفة لا تقبل إلا طرازاً واحداً، ومتنافسان يشتركان في مدير مفوّض. مدة الاعتراض تنتهي في 13 كانون الأول.',
   );
   const rest = [
     L('**MRI and CT systems**, IQD 64.2 bn, score 88. Unit prices are 42% above comparable contracts and only one bid was received.', '**أجهزة الرنين والمفراس**، 64.2 مليار د.ع، الدرجة 88. أسعار الوحدات أعلى بنسبة 42% من العقود المماثلة، ولم يُستلم سوى عطاء واحد.'),

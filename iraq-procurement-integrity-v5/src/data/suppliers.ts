@@ -147,7 +147,7 @@ export const SCREEN_EVIDENCE: Record<string, ScreenEvidence> = {
     ],
     screened: L('7 December 2026, when the committee was formed', '7 كانون الأول 2026، عند تشكيل اللجنة'),
     tender: 'MOTR-2026-T-0096',
-    tenderWhat: L('Flour milling and transport · lowest bid of IQD 33.6 bn in evaluation · report due on 18 December', 'طحن ونقل الطحين · أوطأ عطاء بمبلغ 33.6 مليار د.ع قيد التحليل · موعد محضر التحليل 18 كانون الأول'),
+    tenderWhat: L('Flour milling and transport · lowest bid of IQD 33.6 bn in evaluation · report due on 17 December', 'طحن ونقل الطحين · أوطأ عطاء بمبلغ 33.6 مليار د.ع قيد التحليل · موعد محضر التحليل 17 كانون الأول'),
   },
 };
 

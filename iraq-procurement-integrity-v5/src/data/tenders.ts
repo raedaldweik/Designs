@@ -82,13 +82,13 @@ const GROUP: Record<number, StageGroup> = { 1: 'award', 2: 'award', 3: 'signed',
 export const stageGroup = (t: Tender): StageGroup => GROUP[t.n];
 /** The next date or fact that matters for each sample tender. */
 const NEXT: Record<number, string> = {
-  1: L('Objection period closes in 3 days', 'مدة الاعتراض تنتهي خلال 3 أيام'),
+  1: L('Objection period closes in 4 days', 'مدة الاعتراض تنتهي خلال 4 أيام'),
   2: L('Signature due in 6 days', 'التوقيع خلال 6 أيام'),
   3: L('Five variation orders so far', 'خمسة أوامر تغيير حتى الآن'),
   4: L('Signed in October', 'وُقّع في تشرين الأول'),
   5: L('23 orders already placed', '23 أمر شراء صدرت'),
   6: L('Evaluation report due in 11 days', 'محضر التحليل خلال 11 يوماً'),
-  7: L('Evaluation report due in 9 days', 'محضر التحليل خلال 9 أيام'),
+  7: L('Evaluation report due in 8 days', 'محضر التحليل خلال 8 أيام'),
   8: L('Signature due in 14 days', 'التوقيع خلال 14 يوماً'),
   9: L('Signature due in 12 days', 'التوقيع خلال 12 يوماً'),
   10: L('Three amendments so far', 'ثلاثة ملاحق حتى الآن'),
@@ -110,9 +110,9 @@ export const HERO = {
   estimate: 148.0, // ministry cost estimate, IQD bn
   benchmark: 142.3, // model benchmark for comparable scope, IQD bn
   caseId: 'IQ-2026-0417',
-  signature: L('13 Dec', '13 كانون الأول'),
-  /** the objection period closes with office hours on 12 December; the demonstration's clock starts three days before */
-  deadline: baghdad(12, 12, 15, 0),
+  signature: L('14 Dec', '14 كانون الأول'),
+  /** the objection period closes with office hours on Sunday 13 December (Friday and Saturday are the weekend); the demonstration's clock starts on the Wednesday before */
+  deadline: baghdad(12, 13, 15, 0),
   base: 12, // score before any indicator fires
   drivers: [
     { id: 'spec', pts: 19, note: L('Clauses 4.2.3 and 4.2.4 admit a single model', 'الفقرتان 4.2.3 و4.2.4 لا تقبلان إلا طرازاً واحداً') },
@@ -128,8 +128,8 @@ export const HERO = {
     { at: L('11 Nov', '11 تشرين الثاني'), label: L('Bids closed and opened', 'غلق المناقصة وفتح العطاءات'), day: 85, flag: 'window', flagText: L('9 days to bid', '9 أيام للتقديم') },
     { at: L('12 Nov', '12 تشرين الثاني'), label: L('Evaluation signed', 'توقيع محضر التحليل'), day: 86, flag: 'cover', flagText: L('Evaluated in 1 day', 'تحليل في يوم واحد') },
     { at: L('06 Dec', '6 كانون الأول'), label: L('Award recommended', 'التوصية بالإحالة'), day: 110, flag: 'price', flagText: L('31% over benchmark', 'أعلى من السعر المرجعي بـ31%'), atNode: true },
-    { at: L('12 Dec', '12 كانون الأول'), label: L('Objection period closes', 'انتهاء مدة الاعتراض'), day: 116, now: true },
-    { at: L('13 Dec', '13 كانون الأول'), label: L('Signature planned', 'موعد التوقيع'), day: 117, future: true },
+    { at: L('13 Dec', '13 كانون الأول'), label: L('Objection period closes', 'انتهاء مدة الاعتراض'), day: 117, now: true },
+    { at: L('14 Dec', '14 كانون الأول'), label: L('Signature planned', 'موعد التوقيع'), day: 118, future: true },
   ],
   norms: [
     { label: L('Days to bid', 'أيام التقديم'), here: 9, norm: 34, unit: 'd', highIsWorse: false },
@@ -188,7 +188,7 @@ export function independentPoints(seed: number, n = 120) {
 /** Each alert names the record it is about, so the alert can open it. */
 export type SignalTarget = { kind: 'tender' | 'contract' | 'request' | 'network' | 'register'; id?: string };
 export const SIGNALS: { text: string; mins: number; sev: Severity; to: SignalTarget }[] = [
-  { text: L('Award recommendation for MOE-2026-T-0417 received; objection period closes Saturday', 'توصية بالإحالة: MOE-2026-T-0417 · الاعتراض حتى السبت'), mins: 38, sev: 'critical', to: { kind: 'tender', id: HERO_ID } },
+  { text: L('Award recommendation for MOE-2026-T-0417 received; objection period closes Sunday', 'توصية بالإحالة: MOE-2026-T-0417 · الاعتراض حتى الأحد'), mins: 38, sev: 'critical', to: { kind: 'tender', id: HERO_ID } },
   { text: L('Fifth variation order filed and approved the same day on the Mosul to Duhok highway contract', 'أمر تغيير خامس قُدّم وأُقرّ في اليوم نفسه على عقد طريق الموصل – دهوك'), mins: 204, sev: 'high', to: { kind: 'contract', id: 'MOCH-2025-C-0731' } },
   { text: L('New company registration shares an address with three active bidders', 'شركة مسجّلة حديثاً تشترك في العنوان مع ثلاثة متنافسين'), mins: 251, sev: 'medium', to: { kind: 'network' } },
   { text: L('Payment certificate issued ahead of a site milestone in Wasit', 'شهادة صرف صدرت قبل إنجاز مرحلة في موقع بواسط'), mins: 412, sev: 'medium', to: { kind: 'request', id: 'PR-0418-06' } },

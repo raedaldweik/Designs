@@ -77,8 +77,8 @@ export const RECORDS: Record<string, TenderRecord> = {
       { at: D('12 Oct', '12 تشرين الأول'), label: S.notice, day: 0 },
       { at: D('02 Nov', '2 تشرين الثاني'), label: S.opened, day: 21, flag: 'single', flagText: L('1 bid received', 'عطاء واحد مستلم') },
       { at: D('23 Nov', '23 تشرين الثاني'), label: S.evalSigned, day: 42 },
-      { at: D('04 Dec', '4 كانون الأول'), label: S.award, day: 53, flag: 'price', flagText: L('42% over benchmark', 'أعلى من السعر المرجعي بـ42%'), atNode: true },
-      { at: D('11 Dec', '11 كانون الأول'), label: S.objection, day: 60, now: true },
+      { at: D('03 Dec', '3 كانون الأول'), label: S.award, day: 52, flag: 'price', flagText: L('42% over benchmark', 'أعلى من السعر المرجعي بـ42%'), atNode: true },
+      { at: D('10 Dec', '10 كانون الأول'), label: S.objection, day: 59, now: true },
       { at: D('15 Dec', '15 كانون الأول'), label: S.signature, day: 64, future: true },
     ],
     norms: [
@@ -226,14 +226,14 @@ export const RECORDS: Record<string, TenderRecord> = {
       { id: 'coi', pts: 40, note: L('A committee member and a partner in the lowest bidder are registered at one home address', 'عضو في اللجنة وشريك في الشركة صاحبة أوطأ عطاء مسجّلان في عنوان سكن واحد') },
       { id: 'window', pts: 21, note: L('10 days to bid; comparable tenders allow 30', '10 أيام للتقديم، والمعتاد في المناقصات المماثلة 30') },
     ],
-    stake: { amount: 33.6, label: L('Lowest bid, under evaluation', 'أوطأ عطاء، قيد التحليل'), basis: L('Nothing is committed yet. The evaluation report is due on 18 December.', 'لا التزام حتى الآن. موعد محضر التحليل 18 كانون الأول.') },
+    stake: { amount: 33.6, label: L('Lowest bid, under evaluation', 'أوطأ عطاء، قيد التحليل'), basis: L('Nothing is committed yet. The evaluation report is due on 17 December.', 'لا التزام حتى الآن. موعد محضر التحليل 17 كانون الأول.') },
     span: L('30 days since the notice · 2 steps flagged', '30 يوماً منذ الإعلان · خطوتان عليهما مؤشر'),
     timeline: [
       { at: D('09 Nov', '9 تشرين الثاني'), label: S.notice, day: 0 },
       { at: D('19 Nov', '19 تشرين الثاني'), label: S.opened, day: 10, flag: 'window', flagText: L('10 days to bid', '10 أيام للتقديم') },
       { at: D('23 Nov', '23 تشرين الثاني'), label: L('Evaluation committee formed', 'تشكيل لجنة التحليل'), day: 14, flag: 'coi', flagText: L('Member linked to a bidder', 'عضو تربطه صلة بمتنافس'), atNode: true },
       { at: D('09 Dec', '9 كانون الأول'), label: S.evalNow, day: 30, now: true },
-      { at: D('18 Dec', '18 كانون الأول'), label: S.evalDue, day: 39, future: true },
+      { at: D('17 Dec', '17 كانون الأول'), label: S.evalDue, day: 38, future: true },
     ],
     norms: [
       { label: N.daysToBid, here: 10, norm: 30, unit: 'd', highIsWorse: false },
@@ -382,7 +382,7 @@ export const RECORDS: Record<string, TenderRecord> = {
     timeline: [
       { at: D('26 Oct', '26 تشرين الأول'), label: S.notice, day: 0 },
       { at: D('16 Nov', '16 تشرين الثاني'), label: S.opened, day: 21 },
-      { at: D('20 Nov', '20 تشرين الثاني'), label: L('Addendum 2 issued', 'صدور الملحق رقم 2'), day: 25, flag: 'spec', flagText: L('After bid opening', 'بعد فتح العطاءات') },
+      { at: D('19 Nov', '19 تشرين الثاني'), label: L('Addendum 2 issued', 'صدور الملحق رقم 2'), day: 24, flag: 'spec', flagText: L('After bid opening', 'بعد فتح العطاءات') },
       { at: D('09 Dec', '9 كانون الأول'), label: S.evalNow, day: 44, now: true },
       { at: D('22 Dec', '22 كانون الأول'), label: S.evalDue, day: 57, future: true },
     ],

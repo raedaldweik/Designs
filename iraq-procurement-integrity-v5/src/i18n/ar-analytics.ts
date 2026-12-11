@@ -6,8 +6,8 @@ export const DICT_ANALYTICS: Record<string, string> = {
   'Cancellation and a new tender were recommended to the ministry on {d} at {t}.': 'أُوصي للوزارة بالإلغاء وإعادة الإعلان في {d} الساعة {t}.',
   'The signature was cleared to proceed, with payment milestones monitored, on {d} at {t}.': 'أُجيز المضي في التوقيع مع متابعة مراحل الصرف في {d} الساعة {t}.',
   'A hold of 10 working days was approved on {d} at {t} and ends on {e}.': 'وُوفق على التريّث لعشرة أيام عمل في {d} الساعة {t}، وينتهي في {e}.',
-  'Highest priority: a recommended award of **{v}** for substations at the Ministry of Electricity, with an estimated overpayment of **{o}**. The objection period closes on 12 December.':
-    'الأولوية القصوى: توصية بإحالة محطات ثانوية بقيمة **{v}** في وزارة الكهرباء، بزيادة تقديرية في السعر قدرها **{o}**. تنتهي مدة الاعتراض في 12 كانون الأول.',
+  'Highest priority: a recommended award of **{v}** for substations at the Ministry of Electricity, with an estimated overpayment of **{o}**. The objection period closes on 13 December.':
+    'الأولوية القصوى: توصية بإحالة محطات ثانوية بقيمة **{v}** في وزارة الكهرباء، بزيادة تقديرية في السعر قدرها **{o}**. تنتهي مدة الاعتراض في 13 كانون الأول.',
   'Sent back {w}': 'أُعيد في {w}',
   'Approved {w}': 'وُوفق عليه في {w}',
   'Automated draft': 'صياغة آلية',

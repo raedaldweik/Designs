@@ -22,6 +22,8 @@ export function arCount(n: number, one: string, two: string, few: string, many: 
 }
 /** "3 days" · "3 أيام" */
 export const daysLong = (n: number) => (AR ? arCount(n, 'يوم واحد', 'يومان', 'أيام', 'يوماً') : `${n} ${n === 1 ? 'day' : 'days'}`);
+/** "in 2 days" · "خلال يومين": after a preposition Arabic takes the genitive dual */
+export const daysWithin = (n: number) => (AR ? arCount(n, 'يوم واحد', 'يومين', 'أيام', 'يوماً') : daysLong(n));
 /** "34 d" · "34 يوماً", for dense tables */
 export const daysShort = (n: number) => (AR ? arCount(n, 'يوم', 'يومان', 'أيام', 'يوماً') : `${n} d`);
 

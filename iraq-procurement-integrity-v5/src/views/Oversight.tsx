@@ -12,7 +12,7 @@ import { CONTRACT_GOV, GOVERNORATES, govById, type Governorate, MAX_SHARE } from
 import { FAMILY_LABEL, familyOf, indicatorById, INDICATORS, METHOD_LABEL, TOTAL_FLAGS, type Indicator } from '../data/indicators';
 import { MINISTRIES, ministryById, TOTALS, type Ministry } from '../data/ministries';
 import { HERO, HERO_ID, SIGNALS, STAGE_SPLIT, tenderById, TENDERS, type SignalTarget, type Tender } from '../data/tenders';
-import { ago, arCount, countdown, daysLong, fmtInt, fmtPct, iqd, iqdBare, iqdParts, SEV_LABEL, usd, type Severity } from '../lib/format';
+import { ago, arCount, countdown, daysLong, daysWithin, fmtInt, fmtPct, iqd, iqdBare, iqdParts, SEV_LABEL, usd, type Severity } from '../lib/format';
 import { AR, L, tr } from '../lib/i18n';
 import { useSession } from '../lib/session';
 import { photoForMinistry } from '../data/photos';
@@ -37,7 +37,7 @@ const nb = (s: string) => s.replace(/ · /g, ' · ');
 const isolate = (s: string): ReactNode => (AR ? s.split(/([A-Z]{2,}(?:-[A-Z0-9]+)+)/).map((p, i) => (i % 2 ? <bdi key={i}>{p}</bdi> : p)) : s);
 const signed = (d: number) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
 /** A number of days after "in" (خلال): Arabic puts the dual in the genitive there. */
-const within = (n: number) => (AR && n === 2 ? 'يومين' : daysLong(n));
+const within = daysWithin;
 
 /** A headline sum with its unit in words: IQD 48.6 trillion. */
 function Sum({ bn }: { bn: number }) {

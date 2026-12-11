@@ -56,12 +56,13 @@ export type PayRow = {
   seed?: { by: string; at: number };
 };
 /** Days until each sample request is due for release; a request under officer review has no date. */
-export const DUE_IN: Record<string, number> = { 'PR-0418-06': 2, 'PR-0731-14': 5, 'PR-1127-03': 3, 'PR-0655-04': 6, 'PR-0214-02': 8, 'PR-0988-07': 4, 'PR-0771-09': 9 };
+/** days to release from 9 Dec; none falls on the Friday–Saturday weekend */
+export const DUE_IN: Record<string, number> = { 'PR-0418-06': 1, 'PR-0731-14': 5, 'PR-1127-03': 4, 'PR-0655-04': 6, 'PR-0214-02': 8, 'PR-0988-07': 4, 'PR-0771-09': 8 };
 /** What the record shows for a request, beyond the one-line reason. */
 export const PAY_FACTS: Record<string, { k: string; v: string }[]> = {
   'PR-1127-03': [
     { k: L('Account at signature', 'الحساب عند التوقيع'), v: L('Ending 3016, state bank, Amarah branch', 'ينتهي بـ 3016، مصرف حكومي، فرع العمارة') },
-    { k: L('Account on this request', 'الحساب في هذه المعاملة'), v: L('Ending 9028, private bank, opened 14 Nov 2026', 'ينتهي بـ 9028، مصرف أهلي، فُتح في 14 تشرين الثاني 2026') },
+    { k: L('Account on this request', 'الحساب في هذه المعاملة'), v: L('Ending 9028, private bank, opened 15 Nov 2026', 'ينتهي بـ 9028، مصرف أهلي، فُتح في 15 تشرين الثاني 2026') },
     { k: L('Change asked for by', 'طالب التغيير'), v: L('The contractor, by letter of 6 Dec, signed by an authorised signatory added to the company file on 2 Dec', 'المتعاقد، بكتاب بتاريخ 6 كانون الأول، بتوقيع مخوَّل أُضيف إلى ملف الشركة في 2 كانون الأول') },
     { k: L('New holder confirmed', 'تأكيد صاحب الحساب الجديد'), v: L('Asked of the paying bank on 8 Dec · awaited', 'طُلب من المصرف الدافع في 8 كانون الأول · بالانتظار') },
   ],
@@ -91,11 +92,11 @@ export const FEATURED_PAY = 'PR-0418-06';
 
 export const PAY_ROWS: PayRow[] = [
   P(FEATURED_PAY, 6, L('Sprinkler irrigation systems, Wasit', 'منظومات الري بالرش، واسط'), 'MOA-2026-C-0418', 'moa', L('Kut', 'الكوت'), L('Wadi Al-Saqi Irrigation', 'وادي الساقي للري'), 0.9, 'prepay',
-    L('33 pivot units certified as installed; imagery of 10 November shows 13', 'أُيّد نصب 33 مرشّة محورية، والصور الفضائية بتاريخ 10 تشرين الثاني تُظهر 13'), L('Release due in 2 days', 'الصرف خلال يومين'), 'await', 'MOA-2026-C-0418'),
+    L('33 pivot units certified as installed; imagery of 10 November shows 13', 'أُيّد نصب 33 مرشّة محورية، والصور الفضائية بتاريخ 10 تشرين الثاني تُظهر 13'), L('Release due in 1 day', 'الصرف خلال يوم واحد'), 'await', 'MOA-2026-C-0418'),
   P('PR-0731-14', 14, L('Mosul to Duhok highway rehabilitation · Section 3', 'تأهيل طريق الموصل – دهوك · المقطع الثالث'), 'MOCH-2025-C-0731', 'moch', L('Mosul', 'الموصل'), L('Qantara Al-Shamal Roads', 'قنطرة الشمال للطرق'), 5.2, 'amend',
     L('Claimed against variation order 5 on the day the order was filed and approved', 'مطالبة على أمر التغيير الخامس في يوم تقديمه وإقراره'), L('Release due in 5 days', 'الصرف خلال 5 أيام'), 'await', 'MOCH-2025-C-0731'),
   P('PR-1127-03', 3, L('Compact water treatment units, Maysan', 'وحدات مجمّعة لتصفية الماء، ميسان'), 'MOWR-2026-C-1127', 'mowr', L('Amarah', 'العمارة'), L('Hor Al-Janoub Water Works', 'هور الجنوب لأعمال الماء'), 12.6, 'acct',
-    L('Payee account changed 3 days before the request; the new account was opened in November', 'تغيّر حساب المستفيد قبل معاملة الصرف بثلاثة أيام، والحساب الجديد فُتح في تشرين الثاني'), L('Release due in 3 days', 'الصرف خلال 3 أيام'), 'await', 'MOWR-2026-C-1127'),
+    L('Payee account changed 3 days before the request; the new account was opened in November', 'تغيّر حساب المستفيد قبل معاملة الصرف بثلاثة أيام، والحساب الجديد فُتح في تشرين الثاني'), L('Release due in 4 days', 'الصرف خلال 4 أيام'), 'await', 'MOWR-2026-C-1127'),
   P('PR-0655-04', 4, L('33 kV feeders, Maysan', 'مغذّيات 33 ك.ف، ميسان'), 'MOE-2025-C-0655', 'moe', L('Amarah', 'العمارة'), L('Barq Al-Janoub Electrical', 'برق الجنوب الكهربائية'), 6.9, 'prepay',
     L('55% of the value paid; acceptance certificates cover 38%', 'صُرف 55% من القيمة، ومحاضر الاستلام تغطي 38%'), L('Release due in 6 days', 'الصرف خلال 6 أيام')),
   P('PR-0214-02', 2, L('Maintenance dredging, Umm Qasr approach channel', 'حفر وصيانة القناة الملاحية لميناء أم قصر'), 'MOT-2026-D-0214', 'mot', L('Umm Qasr', 'أم قصر'), L('Marsa Al-Faw Marine Works', 'مرسى الفاو للأعمال البحرية'), 4.1, 'prepay',
@@ -105,9 +106,9 @@ export const PAY_ROWS: PayRow[] = [
   P('PR-0342-11', 11, L('Fibre backbone extension, western corridor', 'توسعة شبكة الكابل الضوئي، المحور الغربي'), 'MOC-2025-C-0342', 'moc', L('Ramadi', 'الرمادي'), L('Noor Al-Badiya Networks', 'نور البادية للشبكات'), 1.8, 'amend',
     L('Third amendment adds 34 km that the route survey does not list', 'الملحق الثالث يضيف 34 كم غير واردة في مسح المسار'), L('Officer review since 6 Dec', 'قيد مراجعة الموظف منذ 6 كانون الأول'), 'review', 'MOC-2025-C-0342'),
   P('PR-1304-05', 5, L('Grain silo rehabilitation, Diwaniyah', 'تأهيل سايلو الحبوب، الديوانية'), 'MOTR-2026-C-1304', 'motr', L('Diwaniyah', 'الديوانية'), L('Sanabil Babil Milling', 'سنابل بابل للمطاحن'), 3.3, 'acct',
-    L('Payee account changed to one held by another supplier in the same group', 'تغيّر حساب المستفيد إلى حساب يعود لمجهّز آخر في المجموعة نفسها'), L('Officer review since 4 Dec', 'قيد مراجعة الموظف منذ 4 كانون الأول'), 'review'),
+    L('Payee account changed to one held by another supplier in the same group', 'تغيّر حساب المستفيد إلى حساب يعود لمجهّز آخر في المجموعة نفسها'), L('Officer review since 3 Dec', 'قيد مراجعة الموظف منذ 3 كانون الأول'), 'review'),
   P('PR-0771-09', 9, L('Street lighting, Karbala centre', 'إنارة الشوارع، مركز كربلاء'), 'MOCH-2026-C-0771', 'moch', L('Karbala', 'كربلاء'), L('Qibab Al-Noor Electrical', 'قباب النور للأعمال الكهربائية'), 0.7, 'dupinv',
-    L('One delivery note is attached to two requests', 'محضر استلام واحد مرفق بمعاملتَي صرف'), L('Release due in 9 days', 'الصرف خلال 9 أيام')),
+    L('One delivery note is attached to two requests', 'محضر استلام واحد مرفق بمعاملتَي صرف'), L('Release due in 8 days', 'الصرف خلال 8 أيام')),
   // held earlier this week by other officers: the three "payments held" the Overview and the brief count
   P('PR-0389-04', 4, L('33 kV substations, Diyala', 'محطات ثانوية 33 ك.ف، ديالى'), 'MOE-2026-C-0389', 'moe', L('Baqubah', 'بعقوبة'), L('Hamrin Power Works', 'حمرين لأعمال الطاقة'), 5.6, 'acct',
     L('Payee account changed to one opened 9 days before the request', 'تغيّر حساب المستفيد إلى حساب فُتح قبل المعاملة بتسعة أيام'), L('Held since 8 Dec', 'قيد التريّث منذ 8 كانون الأول'), 'await', undefined, { by: BY.zf, at: baghdad(12, 8, 9, 15) }),

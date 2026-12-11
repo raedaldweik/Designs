@@ -9,7 +9,7 @@ import { indicatorById } from '../data/indicators';
 import { ministryById } from '../data/ministries';
 import { HERO, nextStep, tenderById } from '../data/tenders';
 import { saveCsv } from '../lib/export';
-import { arCount, baghdadTime, countdown, dayMonth, daysLong, daysShort, fmtPct, iqd, SEV_LABEL, sevOf, stamp } from '../lib/format';
+import { arCount, baghdadTime, countdown, dayMonth, daysLong, daysShort, daysWithin, fmtPct, iqd, SEV_LABEL, sevOf, stamp } from '../lib/format';
 import { AR, tr } from '../lib/i18n';
 import { DEMO_START } from '../lib/now';
 import { OFFICER, useSession, type LogEntry, type Ruling, type Verdict } from '../lib/session';
@@ -67,7 +67,7 @@ export function CaseDesk({
         icon={Gavel}
         crumb={[tr('Cases'), <span className="mono">{c.id}</span>]}
         title={tr('Case management')}
-        lede={pending.length ? pendingLine(pending.length, daysLong(left.d)) : tr('No decisions pending.')}
+        lede={pending.length ? pendingLine(pending.length, daysWithin(left.d)) : tr('No decisions pending.')}
       >
         {/* ── where every case stands ── */}
         <ol className="cd-pipe" aria-label={tr('Cases by stage')}>
@@ -309,7 +309,7 @@ function HeroCase({
               </>
             )}
           </b>
-          <span className="cd-until">{tr('12 Dec 2026 · last day for objections before signature')}</span>
+          <span className="cd-until">{tr('13 Dec 2026 · last day for objections before signature')}</span>
         </div>
         <button className="btn gold cd-open" onClick={() => onOpenFile(c.tender)}>
           {tr('Open tender file')} <ArrowUpRight size={14} className="flip" />
