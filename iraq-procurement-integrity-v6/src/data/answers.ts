@@ -347,7 +347,7 @@ const health: Answer = {
     L(`Read the ministry’s year-end forecast: ${pct0(moh.yearEnd[1])} likely.`, `قراءة توقع نهاية السنة للوزارة: ${pct0(moh.yearEnd[1])} مرجّحاً.`),
   ],
   links: [
-    { label: L('Open Health in Spending', 'فتح الصحة في الصرف'), to: { tab: 'spending', q: { min: 'moh' } } },
+    { label: L('Open Health in Spending', 'فتح الصحة في الصرف'), to: { tab: 'spending', q: { m: 'moh' } } },
     { label: L('Open Health projects', 'فتح مشاريع الصحة'), to: { tab: 'projects', q: { min: 'moh' } } },
   ],
   next: ['yearend', 'stalled', 'cash2027'],

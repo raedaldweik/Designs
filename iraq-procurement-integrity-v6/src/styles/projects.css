@@ -1043,6 +1043,10 @@ button.metric.pj-metric:hover {
   .pj-ticks small {
     display: none;
   }
+  /* the measure and the last visible change are on the imagery itself */
+  .pj-facts dl > div:nth-child(n + 5) {
+    display: none;
+  }
 }
 /* below the one-screen width the page scrolls, and the panels take a height of their own */
 @media (max-width: 1180px), (max-height: 599px) {

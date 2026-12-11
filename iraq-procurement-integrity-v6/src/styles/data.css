@@ -1275,14 +1275,19 @@
   line-height: 1.45;
   color: var(--text-2);
 }
+/* the dots run as one line of text, so each group stays a focusable inline box */
 .dt-pivots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
   margin-top: 10px;
+  line-height: 0;
 }
 .dt-pv {
-  display: contents;
+  display: inline;
+  border-radius: var(--r-xs);
+}
+.dt-pv i {
+  display: inline-block;
+  margin: 0 4px 4px 0;
+  margin-inline: 0 4px;
 }
 .dt-pv i,
 .dt-pv-key i {
