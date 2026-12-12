@@ -259,7 +259,9 @@ export function BidPage({ label }: { label: string }) {
       <header className="dc9-lh is-firm">
         <div className="dc9-lh-gov">
           <b>شركة لاماسو للأنظمة الطبية المحدودة</b>
-          <span>بغداد · رقم التسجيل 2015-B-04417</span>
+          <span>
+            بغداد · رقم التسجيل <bdi dir="ltr">2015-B-04417</bdi>
+          </span>
         </div>
         <div className="dc9-lh-ref" dir="ltr">
           <b>Lamassu Medical Systems Co.</b>

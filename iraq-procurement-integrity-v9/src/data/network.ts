@@ -68,7 +68,7 @@ const pe = (id: string, label: string, sub: string, ring: string): GNode => ({ i
 const at = (id: string, kind: 'address' | 'phone' | 'account', label: string, ring: string): GNode => ({ id, kind, label, ring });
 const te = (id: string, label: string, sub: string, ring: string | undefined, size = 1, key = false, tid?: string, state?: TenderState): GNode => ({ id, kind: 'tender', label, sub, ring, size, key, tid, state });
 const reg = (y: string) => L(`Registered ${y}`, `مسجّلة في ${y}`);
-const NONE = L('No links found', 'لا صلات ظاهرة');
+const NONE = L('No shared person or detail', 'لا يشترك في شخص أو بيان');
 const bn = (en: string, ar: string, v: string) => L(`${en} · ${v} bn`, `${ar} · ${v} مليار`);
 
 export const NODES: GNode[] = [
@@ -146,8 +146,8 @@ export const LINKS: GLink[] = [
   K('ghar', 'w0940', 'won'), K('sumer', 'w0940', 'bid'), K('hor', 'w0940', 'bid'),
   K('hor', 'w0512', 'won'), K('sumer', 'w0512', 'bid'), K('tall', 'w0512', 'bid'),
   // imaging
-  // one signatory and one phone for all three: Nimrud and Ashur on their bid forms, Lamassu on its manufacturer's authorisation
-  K('p4', 'lam', 'director'), K('p4', 'nim', 'director'), K('p4', 'ash', 'director'), K('nim', 'ph2', 'phone'), K('ash', 'ph2', 'phone'), K('lam', 'ph2', 'phone'),
+  // one signatory for all three firms; Nimrud and Ashur give the same phone on their bid forms
+  K('p4', 'lam', 'director'), K('p4', 'nim', 'director'), K('p4', 'ash', 'director'), K('nim', 'ph2', 'phone'), K('ash', 'ph2', 'phone'),
   // the imaging tender drew one bid, which is recommended and not signed
   K('lam', 'h1162', 'rec'), K('nim', 'h0871', 'won'), K('lam', 'h0871', 'bid'), K('ash', 'h0871', 'bid'),
   K('lam', 'h0644', 'won'), K('ash', 'h0644', 'bid'), K('nim', 'h0644', 'bid'),
@@ -206,7 +206,6 @@ export const EVIDENCE: { kind: LinkKind; link: [string, string]; text: string; s
   { ring: 'imaging', kind: 'director', link: ['p4', 'ash'], text: L('N. A. F. is the authorised signatory on the Ashur company record', 'ن. ع. ف. مخوَّل بالتوقيع في سجل شركة آشور'), source: SRC.registry, conf: 0.95, title: L('Authorised signatory on the company record', 'المخوَّل بالتوقيع في سجل الشركة'), ref: 'CR-2023-B-02871/S1' },
   { ring: 'imaging', kind: 'phone', link: ['nim', 'ph2'], text: L('Nimrud gives this number on its bid forms for T-0871 and T-0644', 'تدرج نمرود هذا الرقم في استمارتي عطائها للمناقصتين T-0871 وT-0644'), source: SRC.bids, conf: 0.93, title: L('Contact number on a bid form', 'رقم الاتصال في استمارة العطاء'), ref: 'BD-0871/N-04' },
   { ring: 'imaging', kind: 'phone', link: ['ash', 'ph2'], text: L('Ashur gives this number on its bid forms for T-0871 and T-0644', 'تدرج آشور هذا الرقم في استمارتي عطائها للمناقصتين T-0871 وT-0644'), source: SRC.bids, conf: 0.93, title: L('Contact number on a bid form', 'رقم الاتصال في استمارة العطاء'), ref: 'BD-0644/A-02' },
-  { ring: 'imaging', kind: 'phone', link: ['lam', 'ph2'], text: L('The manufacturer’s authorisation in the T-1162 bid gives this number for Lamassu', 'يرد هذا الرقم للاماسو في تخويل الشركة المصنّعة ضمن عطاء المناقصة T-1162'), source: L('Bid documents · manufacturer’s authorisation', 'وثائق العطاء · تخويل الشركة المصنّعة'), conf: 0.9, title: L('Contact number on the manufacturer’s authorisation', 'رقم الاتصال في تخويل الشركة المصنّعة'), ref: 'BD-1162/AUTH-1' },
 ];
 
 /** One entity, many spellings: how the same firm appears across sources. */

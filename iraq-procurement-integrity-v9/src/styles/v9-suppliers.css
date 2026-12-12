@@ -1021,10 +1021,8 @@ button.sp9-row:hover {
 }
 .sp9-row-main span {
   font-size: var(--fs-13);
+  line-height: 1.4;
   color: var(--text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .sp9-row-meta {
   font-size: var(--fs-12);

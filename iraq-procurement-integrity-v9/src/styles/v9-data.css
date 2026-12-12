@@ -540,6 +540,9 @@
   .dt9-ds ul {
     padding-inline-start: 12px;
   }
+  .dt9-tb > svg {
+    display: none;
+  }
   .dt9-res th,
   .dt9-res td {
     padding-inline: 6px;
@@ -1603,4 +1606,16 @@ html[dir='rtl'] .dt9-parties td[dir='ltr'] {
   .dt9-mt-svg {
     display: none;
   }
+}
+
+/* ───────────────────────── right to left ───────────────────────── */
+/* identifiers read left to right but line up with the Arabic around them */
+html[dir='rtl'] .dt9-log code,
+html[dir='rtl'] .dt9-role-p,
+html[dir='rtl'] .dt9-tags small,
+html[dir='rtl'] .dt9-tb > .dt9-mono {
+  text-align: right;
+}
+html[dir='rtl'] .dt9-role-iam {
+  justify-content: flex-end;
 }

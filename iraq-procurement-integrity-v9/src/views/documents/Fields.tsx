@@ -7,7 +7,7 @@ import { BID_ROWS, citeText, DOC_READ, fieldsText, PERSON_BELOW, rowsText, type 
 import { tr } from '../../lib/i18n';
 import { follow, toHash, useNav } from '../../lib/route';
 import { OFFICER } from '../../lib/session';
-import { Code } from '../data/code';
+import { Code, Iso } from '../data/code';
 
 export type FieldsTab = 'fields' | 'json';
 
@@ -118,7 +118,9 @@ export function Fields({
                   <span className="dc9-f-printed" dir={DOC_READ[doc].dir} lang={DOC_READ[doc].dir === 'rtl' ? 'ar' : 'en'}>
                     {f.printed}
                   </span>
-                  <span className="dc9-f-read">{f.person && done !== undefined ? f.person.options[done] : f.reading}</span>
+                  <span className="dc9-f-read">
+                    <Iso text={f.person && done !== undefined ? f.person.options[done] : f.reading} />
+                  </span>
                   <span className="dc9-f-cite">
                     <LocateFixed size={12} aria-hidden="true" />
                     {docName} · {citeText(f.page, f.lines)}
