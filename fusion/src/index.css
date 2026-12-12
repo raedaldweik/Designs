@@ -784,11 +784,6 @@ html[lang='ar'] .brief-h2, .brief-sheet[lang='ar'] .brief-h2 { font-size: 0.95re
 .chat-rail { width: 262px; flex: none; display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; }
 .chat-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; box-shadow: var(--glass-shadow-lg); }
 .chat-rule { border-color: rgba(15, 23, 42, 0.07); }
-.chat-watermark {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 340px; height: 340px; max-width: 62%; object-fit: contain; opacity: 0.07;
-  pointer-events: none; z-index: 0;
-}
 .chat-item {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.5rem; text-align: start;
   padding: 0.6rem 0.75rem; border-radius: 0.5rem; font-size: 0.75rem; color: var(--text-md);
@@ -822,7 +817,7 @@ html[dir='ltr'] .chat-title { text-align: left; }
 }
 .chat-new:hover { background: rgba(var(--brand-rgb), 0.08); }
 .chat-avatar { width: 2rem; height: 2rem; border-radius: 0.5rem; flex: none; display: flex; align-items: center; justify-content: center; }
-.chat-avatar.bot { padding: 0.25rem; background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(15, 23, 42, 0.10); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
+.chat-avatar.bot { color: var(--brand); background: rgba(255, 255, 255, 0.92); border: 1px solid rgba(15, 23, 42, 0.10); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
 .chat-avatar.user { color: #fff; background: var(--brand); }
 .msg-bot-bubble {
   background: var(--glass-strong);

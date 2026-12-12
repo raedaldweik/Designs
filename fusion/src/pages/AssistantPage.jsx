@@ -7,14 +7,12 @@ import SourceViewer from '../components/SourceViewer';
 import DetailsPopup from '../components/DetailsPopup';
 import { VoiceInput, SpeakerToggle, useSpeaker } from '../components/VoiceControls';
 import { AgentChip } from '../components/ui';
-import { Icon } from '../components/icons';
-
-const G = `${import.meta.env.BASE_URL}google-g.svg`;
+import { Icon, Spark } from '../components/icons';
 
 function BotAvatar() {
   return (
-    <div className="chat-avatar bot">
-      <img src={G} alt="" className="w-full h-full object-contain" />
+    <div className="chat-avatar bot" aria-hidden="true">
+      <Spark size={15} />
     </div>
   );
 }
@@ -151,7 +149,6 @@ export default function AssistantPage() {
 
       {/* The chat */}
       <div className="glass-card chat-main">
-        <img src={G} alt="" className="chat-watermark" />
 
         <div className="flex items-center justify-between gap-3 px-6 py-3 border-b chat-rule relative z-[5]">
           <div className="flex items-center gap-2 min-w-0">

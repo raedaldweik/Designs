@@ -183,6 +183,3 @@ server/
   authors. Use of national insignia can be restricted regardless of copyright,
   so confirm clearance before a public deployment.
 - Fonts: Manrope and Tajawal (SIL Open Font License).
-- The Google "G" used as the assistant's avatar and watermark is a Google
-  trademark; it is there because the platform runs on Google Cloud. Swap
-  `public/google-g.svg` if another mark is wanted.
