@@ -1,0 +1,413 @@
+import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronsUpDown, FileSearch, PenLine, ScanText, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Money } from '../components/ui';
+import { INDICATORS } from '../data/indicators';
+import { MINISTRIES, ministryById, TOTALS } from '../data/ministries';
+import { ROWS, type Row } from '../data/tenderList';
+import { STAGE_SPLIT, type StageGroup } from '../data/tenders';
+import { fmtInt, iqd } from '../lib/format';
+import { L } from '../lib/i18n';
+import { useNav } from '../lib/route';
+import { TenderModal, type ModalTab } from './TenderModal';
+import { signedIdx } from './tenders/data';
+import { dayMonthOf } from './tenders/detail';
+import { WHY } from './tenders/plain';
+
+export const STATUS: Record<StageGroup, string> = {
+  open: L('Being evaluated', 'قيد التحليل'),
+  award: L('Awaiting signature', 'بانتظار التوقيع'),
+  signed: L('Signed', 'موقَّع'),
+};
+const AWARD = STAGE_SPLIT.find((s) => s.id === 'award')!;
+/** the six most common reasons, by number of tenders in 2026 */
+const REASONS = [...INDICATORS].filter((i) => WHY[i.id]).sort((a, b) => b.count - a.count).slice(0, 6);
+const TOP_REASON = REASONS[0].count;
+/** the six ministries with the most money in flagged tenders */
+const BY_MIN = [...MINISTRIES].sort((a, b) => b.flaggedValue - a.flaggedValue).slice(0, 6);
+const TOP_MIN = BY_MIN[0].flaggedValue;
+const IN_LIST = { ministries: [...new Set(ROWS.map((r) => r.ministry))], reasons: [...new Set(ROWS.flatMap((r) => r.flags))] };
+
+type Period = 'all' | '2026' | 'q4' | '30d';
+type Risk = 'all' | 'high' | 'mid' | 'low';
+type Size = 'all' | 'big' | 'mid' | 'small';
+type SortKey = 'score' | 'value' | 'price' | 'bids' | 'published';
+const PERIODS: [Period, string][] = [
+  ['all', L('All', 'الكل')],
+  ['2026', '2026'],
+  ['q4', L('Q4', 'الربع الرابع')],
+  ['30d', L('Last 30 days', 'آخر 30 يوماً')],
+];
+const inPeriod = (r: Row, p: Period) => p === 'all' || (p === '2026' ? r.published >= '2026-01-01' : p === 'q4' ? r.published >= '2026-10-01' : r.published >= '2026-11-09');
+const inRisk = (r: Row, k: Risk) => k === 'all' || (k === 'high' ? r.score >= 80 : k === 'mid' ? r.score >= 60 && r.score < 80 : r.score < 60);
+const inSize = (r: Row, k: Size) => k === 'all' || (k === 'big' ? r.value >= 50 : k === 'mid' ? r.value >= 10 && r.value < 50 : r.value < 10);
+
+function Sel<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <span className={`fb14-sel ${value !== options[0][0] ? 'is-on' : ''}`}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>
+            {l}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={14} aria-hidden="true" />
+    </span>
+  );
+}
+
+/** What if prices were held to similar contracts: one slider over the tenders in view that are not yet signed. */
+function WhatIf({ rows }: { rows: Row[] }) {
+  const [allow, setAllow] = useState(10);
+  const m = useMemo(() => {
+    const pick = rows.filter((t) => t.group !== 'signed' && t.price > 100);
+    const now = pick.reduce((s, t) => s + t.value, 0);
+    const capped = pick.reduce((s, t) => s + Math.min(t.value, ((t.value * 100) / t.price) * (1 + allow / 100)), 0);
+    return { n: pick.length, now, capped, saved: now - capped };
+  }, [rows, allow]);
+  return (
+    <section className="c13">
+      <header>
+        <h2>{L('What if prices were capped?', 'ماذا لو وُضع سقف للأسعار؟')}</h2>
+        <span>{L(`${m.n} not yet signed, in view`, `${m.n} لم توقَّع بعد، ضمن العرض`)}</span>
+      </header>
+      <div className="c13-body wi14">
+        <label className="wi13-ctl" htmlFor="wi14-r">
+          <span>{L('Allow above similar contracts', 'السماح فوق العقود المماثلة')}</span>
+          <b className="num">+{allow}%</b>
+        </label>
+        <input
+          id="wi14-r"
+          className="wi13-range"
+          type="range"
+          min={0}
+          max={40}
+          step={5}
+          value={allow}
+          onChange={(e) => setAllow(+e.target.value)}
+          style={{ ['--v' as string]: `${(allow / 40) * 100}%` }}
+          aria-valuetext={`+${allow}%`}
+        />
+        <div className="wi14-out">
+          <div>
+            <p className="wi13-k">{L('Would be saved', 'سيُوفَّر')}</p>
+            <p className="wi13-big num" aria-live="polite">
+              <Money bn={m.saved} />
+            </p>
+          </div>
+          <div className="b13">
+            <span className="bl">{L('Now', 'الآن')}</span>
+            <span className="bt">
+              <i className="is-mute" style={{ width: '100%' }} />
+            </span>
+            <span className="bv num">{iqd(m.now)}</span>
+            <span className="bl">{L('Capped', 'مع السقف')}</span>
+            <span className="bt">
+              <i style={{ width: m.now ? `${(m.capped / m.now) * 100}%` : 0 }} />
+            </span>
+            <span className="bv num">{iqd(m.capped)}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Tenders: the country's flagged contracts as a working dashboard. A filter bar, the national figures, two charts
+ * that filter the list when clicked, a price-cap what-if over what is in view, and the list. A row opens the
+ * tender as a pop-up, with its documents and its bidders inside.
+ */
+export function Tenders({ openId, sub }: { openId: string | null; sub: string | null }) {
+  const { route, go, stay } = useNav();
+  const [q, setQ] = useState('');
+  const [period, setPeriod] = useState<Period>('all');
+  const [ministry, setMinistry] = useState('all');
+  const [reason, setReason] = useState('all');
+  const [risk, setRisk] = useState<Risk>('all');
+  const [status, setStatus] = useState<'all' | StageGroup>(route.q.status === 'award' ? 'award' : 'all');
+  const [size, setSize] = useState<Size>('all');
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'score', dir: -1 });
+
+  const rows = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const list = ROWS.filter(
+      (r) =>
+        inPeriod(r, period) &&
+        (ministry === 'all' || r.ministry === ministry) &&
+        (reason === 'all' || r.flags.includes(reason)) &&
+        inRisk(r, risk) &&
+        (status === 'all' || r.group === status) &&
+        inSize(r, size) &&
+        (!needle || `${r.title} ${r.id} ${r.place} ${ministryById(r.ministry)?.name ?? ''}`.toLowerCase().includes(needle)),
+    );
+    const v = (r: Row) => (sort.key === 'published' ? Date.parse(r.published) : r[sort.key]);
+    return [...list].sort((a, b) => (v(a) - v(b)) * sort.dir || b.score - a.score);
+  }, [q, period, ministry, reason, risk, status, size, sort]);
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  const dirty = q !== '' || period !== 'all' || ministry !== 'all' || reason !== 'all' || risk !== 'all' || status !== 'all' || size !== 'all';
+  const reset = () => {
+    setQ('');
+    setPeriod('all');
+    setMinistry('all');
+    setReason('all');
+    setRisk('all');
+    setStatus('all');
+    setSize('all');
+  };
+  const open = (id: string) => go('tender', id);
+  const by = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: -1 }));
+  const Th = ({ k, children, r }: { k: SortKey; children: string; r?: boolean }) => (
+    <th className={r ? 'r' : ''} aria-sort={sort.key === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button className={`th14 ${sort.key === k ? 'is-on' : ''}`} onClick={() => by(k)}>
+        {children}
+        {sort.key === k ? sort.dir === 1 ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" /> : <ChevronsUpDown size={12} aria-hidden="true" />}
+      </button>
+    </th>
+  );
+  const openRow = openId ? ROWS.find((r) => r.id === openId) : null;
+
+  return (
+    <div className="view v13 tn14">
+      <header className="h14">
+        <div className="h14-top">
+          <h1>{L('Which contracts need a second look?', 'أي العقود تحتاج إلى نظرة ثانية؟')}</h1>
+          <span className="h14-rule" aria-hidden="true" />
+        </div>
+        <div className="fb14" role="search" aria-label={L('Filter the tenders', 'تصفية المناقصات')}>
+          <div className="seg13" role="group" aria-label={L('Notice published', 'تاريخ الإعلان')}>
+            {PERIODS.map(([p, l]) => (
+              <button key={p} aria-pressed={period === p} onClick={() => setPeriod(p)}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <label className="fb14-search">
+            <Search size={14} aria-hidden="true" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Search tender, number, place', 'ابحث عن مناقصة أو رقم أو مكان')} aria-label={L('Search tenders', 'البحث في المناقصات')} />
+          </label>
+          <Sel
+            label={L('Ministry', 'الوزارة')}
+            value={ministry}
+            onChange={setMinistry}
+            options={[['all', L('All ministries', 'كل الوزارات')], ...MINISTRIES.filter((m) => IN_LIST.ministries.includes(m.id)).map((m): [string, string] => [m.id, m.short])]}
+          />
+          <Sel
+            label={L('Reason', 'السبب')}
+            value={reason}
+            onChange={setReason}
+            options={[['all', L('All reasons', 'كل الأسباب')], ...IN_LIST.reasons.filter((id) => WHY[id]).map((id): [string, string] => [id, WHY[id]])]}
+          />
+          <Sel
+            label={L('Risk', 'الخطورة')}
+            value={risk}
+            onChange={setRisk}
+            options={[
+              ['all', L('All risk levels', 'كل مستويات الخطورة')],
+              ['high', L('High, 80 and above', 'عالية، 80 فأكثر')],
+              ['mid', L('Medium, 60 to 79', 'متوسطة، 60 إلى 79')],
+              ['low', L('Lower, under 60', 'أدنى، أقل من 60')],
+            ]}
+          />
+          <Sel
+            label={L('Status', 'الحالة')}
+            value={status}
+            onChange={setStatus}
+            options={[['all', L('All statuses', 'كل الحالات')], ['open', STATUS.open], ['award', STATUS.award], ['signed', STATUS.signed]]}
+          />
+          <Sel
+            label={L('Value', 'القيمة')}
+            value={size}
+            onChange={setSize}
+            options={[
+              ['all', L('Any value', 'أي قيمة')],
+              ['big', L('IQD 50 bn and above', '50 مليار د.ع فأكثر')],
+              ['mid', L('IQD 10 to 50 bn', '10 إلى 50 مليار د.ع')],
+              ['small', L('Under IQD 10 bn', 'أقل من 10 مليارات د.ع')],
+            ]}
+          />
+          <button className="fb14-reset" onClick={reset} disabled={!dirty}>
+            {L('Reset', 'إعادة ضبط')}
+          </button>
+        </div>
+      </header>
+
+      <section className="ks14" aria-label={L('National figures', 'أرقام وطنية')}>
+        <div style={{ ['--kc' as string]: 'var(--k-blue)' }}>
+          <span className="ks14-ic" aria-hidden="true">
+            <FileSearch size={21} strokeWidth={1.8} />
+          </span>
+          <span className="ks14-t">
+            <span className="ks14-v num">{fmtInt(TOTALS.tenders)}</span>
+            <span className="ks14-l">{L('Tenders checked in 2026', 'مناقصة دُقّقت في 2026')}</span>
+          </span>
+        </div>
+        <div style={{ ['--kc' as string]: 'var(--k-teal)' }}>
+          <span className="ks14-ic" aria-hidden="true">
+            <ScanText size={21} strokeWidth={1.8} />
+          </span>
+          <span className="ks14-t">
+            <span className="ks14-v num">
+              {L('1.9 m', '1.9 مليون')}
+              <span className="ks14-chip">{L('96,400 documents', '96,400 وثيقة')}</span>
+            </span>
+            <span className="ks14-l">{L('Pages read by Gemini', 'صفحة قرأها Gemini')}</span>
+          </span>
+        </div>
+        <div style={{ ['--kc' as string]: 'var(--k-amber)' }}>
+          <span className="ks14-ic" aria-hidden="true">
+            <ShieldAlert size={21} strokeWidth={1.8} />
+          </span>
+          <span className="ks14-t">
+            <span className="ks14-v num">
+              {fmtInt(TOTALS.flagged)}
+              <span className="ks14-chip">{iqd(TOTALS.flaggedValue)}</span>
+            </span>
+            <span className="ks14-l">{L('Flagged by AI', 'عليها ملاحظات')}</span>
+          </span>
+        </div>
+        <div style={{ ['--kc' as string]: 'var(--k-red)' }}>
+          <span className="ks14-ic" aria-hidden="true">
+            <PenLine size={21} strokeWidth={1.8} />
+          </span>
+          <span className="ks14-t">
+            <span className="ks14-v num">
+              {fmtInt(AWARD.n)}
+              <span className="ks14-chip">{iqd(AWARD.value)}</span>
+            </span>
+            <span className="ks14-l">{L('Can still be stopped', 'يمكن إيقافها قبل التوقيع')}</span>
+          </span>
+        </div>
+        <div style={{ ['--kc' as string]: 'var(--k-green)' }}>
+          <span className="ks14-ic" aria-hidden="true">
+            <ShieldCheck size={21} strokeWidth={1.8} />
+          </span>
+          <span className="ks14-t">
+            <span className="ks14-v num">
+              <Money bn={TOTALS.protectedValue} />
+            </span>
+            <span className="ks14-l">{L('Stopped or repriced in 2026', 'أُوقف أو أُعيد تسعيره في 2026')}</span>
+          </span>
+        </div>
+      </section>
+
+      <div className="row13 tn14-mid">
+        <section className="c13">
+          <header>
+            <h2>{L('Why tenders are flagged', 'أسباب الملاحظات')}</h2>
+            <span>{L('Tenders in 2026 · click to filter', 'مناقصات 2026 · انقر للتصفية')}</span>
+          </header>
+          <div className="c13-body">
+            <div className="b14">
+              {REASONS.map((r) => (
+                <button key={r.id} aria-pressed={reason === r.id} onClick={() => setReason(reason === r.id ? 'all' : r.id)}>
+                  <span className="bl">{WHY[r.id]}</span>
+                  <span className="bt">
+                    <i style={{ width: `${(r.count / TOP_REASON) * 100}%` }} />
+                  </span>
+                  <span className="bv num">{fmtInt(r.count)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+        <section className="c13">
+          <header>
+            <h2>{L('Flagged value by ministry', 'قيمة الملاحظات بحسب الوزارة')}</h2>
+            <span>{L('IQD bn · click to filter', 'مليار د.ع · انقر للتصفية')}</span>
+          </header>
+          <div className="c13-body">
+            <div className="b14 is-amber">
+              {BY_MIN.map((m) => (
+                <button key={m.id} aria-pressed={ministry === m.id} onClick={() => setMinistry(ministry === m.id ? 'all' : m.id)}>
+                  <span className="bl">{m.short}</span>
+                  <span className="bt">
+                    <i style={{ width: `${(m.flaggedValue / TOP_MIN) * 100}%` }} />
+                  </span>
+                  <span className="bv num">{fmtInt(m.flaggedValue)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+        <WhatIf rows={rows} />
+      </div>
+
+      <section className="c13 fit-grow">
+        <header>
+          <h2>{L('Flagged tenders', 'المناقصات التي عليها ملاحظات')}</h2>
+          <span>{L(`The ${ROWS.length} with the highest risk, of ${fmtInt(TOTALS.flagged)}`, `الأعلى خطورة: ${ROWS.length} من ${fmtInt(TOTALS.flagged)}`)}</span>
+          <span className="sp" />
+          <p className="fb14-count num">
+            <b>{rows.length}</b> {L(`of ${ROWS.length} shown`, `من ${ROWS.length} معروضة`)} · <b>{iqd(total)}</b>
+          </p>
+        </header>
+        <div className="c13-body is-scroll fit-scroll" tabIndex={0}>
+          <table className="t13">
+            <thead>
+              <tr>
+                <Th k="score">{L('Risk', 'الخطورة')}</Th>
+                <th>{L('Tender', 'المناقصة')}</th>
+                <Th k="value" r>
+                  {L('Value', 'القيمة')}
+                </Th>
+                <Th k="price" r>
+                  {L('Price vs similar', 'السعر مقابل المماثل')}
+                </Th>
+                <Th k="bids" r>
+                  {L('Bids', 'العطاءات')}
+                </Th>
+                <th>{L('Main reason', 'السبب الرئيس')}</th>
+                <Th k="published">{L('Notice', 'الإعلان')}</Th>
+                <th>{L('Status', 'الحالة')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((t) => (
+                <tr
+                  key={t.id}
+                  tabIndex={0}
+                  onClick={() => open(t.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') open(t.id);
+                  }}
+                >
+                  <td>
+                    <span className={`risk num ${t.score >= 80 ? 'is-hi' : t.score >= 60 ? 'is-mid' : 'is-lo'}`}>{t.score}</span>
+                  </td>
+                  <td>
+                    <span className="name">
+                      <b>{t.title}</b>
+                      <small>
+                        {ministryById(t.ministry)?.short} · <bdi>{t.id}</bdi>
+                      </small>
+                    </span>
+                  </td>
+                  <td className="r val num">{iqd(t.value)}</td>
+                  <td className={`r num ${t.price > 113 ? 'up' : 'flat'}`}>{signedIdx(t.price)}</td>
+                  <td className="r num">{t.bids}</td>
+                  <td>{WHY[t.flags[0]]}</td>
+                  <td className="num when">{dayMonthOf(t.published)}</td>
+                  <td>
+                    <span className={`st is-${t.group}`}>
+                      <i />
+                      {STATUS[t.group]}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr className="is-empty">
+                  <td colSpan={8}>{L('No tender matches these filters.', 'لا مناقصة تطابق هذه التصفية.')}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {openRow && <TenderModal row={openRow} tab={(sub as ModalTab) ?? 'summary'} onTab={(t) => stay('tender', openRow.id, t === 'summary' ? null : t)} onClose={() => go('tender')} />}
+    </div>
+  );
+}
+
