@@ -1,0 +1,22 @@
+/* ═════════════════════════ V11 · one step smaller, no small print ═════════════════════════ */
+
+/* page titles and ledes */
+.pagehead h1,
+.sp9-head h1 {
+  font-size: clamp(22px, 1.7vw, 28px);
+  letter-spacing: -0.02em;
+}
+.pagehead p,
+.sp9-head p {
+  font-size: 13px;
+}
+.pagehead {
+  padding-block: 0 10px;
+}
+
+/* the review notes at the foot of panels: the executive view does without them */
+.sp9-caveat,
+.tn9-foot-note,
+.lead-note.tf-fine {
+  display: none !important;
+}

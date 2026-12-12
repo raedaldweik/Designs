@@ -1,0 +1,436 @@
+/* V9: Architecture. A document page: the platform drawn on the open canvas, then smoked panels for the access
+   model, where it runs, and what changes before a government service. */
+.ar9 {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding-bottom: 40px;
+}
+.ar9-mono {
+  font-family: var(--mono);
+  font-size: var(--fs-18) !important;
+  letter-spacing: 0 !important;
+}
+.ar9-sh {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 14px;
+}
+.ar9-sh h2,
+.ar9-ch h2 {
+  margin: 0;
+  font-size: var(--fs-21);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ar9-sh p {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--text-3);
+}
+.ar9-sh .tech {
+  margin-inline-start: auto;
+}
+
+/* the path chips */
+.ar9-flows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ar9-flows button {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  border: 1px solid rgb(var(--tint) / 0.14);
+  background: rgb(var(--tint) / 0.04);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  color: var(--text-2);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+.ar9-flows button:hover {
+  color: var(--text);
+  border-color: rgb(var(--gold-c) / 0.4);
+}
+.ar9-flows button.on {
+  color: var(--ink);
+  background: var(--chosen);
+  border-color: transparent;
+}
+
+/* the five lanes */
+.ar9-map {
+  padding: 6px 0 0;
+}
+.ar9-lanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 0.9fr) auto minmax(0, 1.1fr) auto minmax(0, 1.1fr) auto minmax(0, 1.15fr);
+  align-items: stretch;
+  gap: 10px;
+}
+.ar9-step {
+  align-self: center;
+  color: rgb(var(--gold-c) / 0.7);
+}
+.ar9-lane h3 {
+  margin: 0 0 10px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text-3);
+}
+.ar9-lane ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ar9-node > :is(button, div) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-height: 94px;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  text-align: start;
+  background: var(--solid);
+  border: 1px solid var(--solid-edge);
+  box-shadow: var(--solid-shadow);
+  transition:
+    opacity 0.25s,
+    border-color 0.25s,
+    transform 0.25s var(--ease);
+}
+.ar9-node.is-source > div {
+  background: rgb(var(--tint) / 0.03);
+  border-style: dashed;
+  box-shadow: none;
+}
+.ar9-node b {
+  font-size: var(--fs-16);
+  font-weight: 600;
+  color: var(--text);
+  text-align: start;
+}
+.ar9-node span {
+  font-size: var(--fs-13);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.ar9-node em {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 4px;
+  font-style: normal;
+  font-size: var(--fs-12);
+  font-weight: 550;
+  color: var(--gold-hi);
+}
+.ar9-node button:hover {
+  border-color: rgb(var(--gold-c) / 0.5);
+  transform: translateY(-1px);
+}
+.ar9-node.is-dim > * {
+  opacity: 0.3;
+}
+.ar9-node.is-lit > * {
+  border-color: rgb(var(--gold-c) / 0.6);
+  box-shadow:
+    var(--solid-shadow),
+    0 0 0 1px rgb(var(--gold-c) / 0.25),
+    0 0 28px -10px rgb(var(--gold-c) / 0.6);
+}
+
+.ar9-guards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 26px;
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--solid-edge);
+  background: rgb(var(--smoke) / 0.7);
+}
+.ar9-guards-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--gold-hi);
+}
+.ar9-guard {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.ar9-guard b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* the moments */
+.ar9-moments {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ar9-moment {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 18px;
+  text-align: start;
+  transition: border-color 0.2s;
+}
+.ar9-moment:hover {
+  border-color: rgb(var(--gold-c) / 0.5);
+}
+.ar9-moment b {
+  font-size: var(--fs-16);
+  font-weight: 600;
+  text-align: start;
+}
+.ar9-moment span {
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.ar9-moment em {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
+  font-style: normal;
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--gold-hi);
+}
+
+/* the cards */
+.ar9-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.ar9-card {
+  padding: 18px 22px 22px;
+}
+.ar9-ch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.ar9-ch > svg {
+  color: var(--gold-hi);
+}
+.ar9-ch h2 {
+  font-size: var(--fs-18);
+}
+.ar9-ch .tech {
+  margin-inline-start: auto;
+}
+.ar9-table-wrap {
+  overflow-x: auto;
+}
+.ar9-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-13);
+}
+.ar9-table th,
+.ar9-table td {
+  padding: 11px 12px;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+.ar9-table thead th {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--text-3);
+  background: var(--solid-2);
+}
+.ar9-table tbody th b {
+  display: block;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.ar9-table code {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--mono);
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  text-align: start;
+}
+.ar9-table td {
+  color: var(--text-2);
+  line-height: 1.45;
+}
+.ar9-table tr:last-child > * {
+  border-bottom: 0;
+}
+.ar9-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ar9-steps li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.ar9-steps li > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--gold-hi);
+  border: 1px solid rgb(var(--gold-c) / 0.4);
+}
+.ar9-steps p,
+.ar9-demo p {
+  margin: 3px 0 0;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.ar9-dl {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.ar9-dl div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 14px;
+}
+.ar9-dl dt {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.ar9-dl dd {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.ar9-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ar9-demo li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.ar9-state {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  border: 1px solid rgb(var(--tint) / 0.18);
+  color: var(--text-2);
+}
+.ar9-state.is-built {
+  color: var(--gold-hi);
+  border-color: rgb(var(--gold-c) / 0.45);
+}
+.ar9-next {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  color: var(--text);
+}
+.ar9-prod-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ar9-prod-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+}
+.ar9-prod-list li > span {
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--gold-hi);
+}
+.ar9-prod-list b {
+  font-size: var(--fs-16);
+  font-weight: 600;
+}
+.ar9-prod-list p {
+  margin: 0;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+@media (max-width: 1500px) {
+  .ar9-lanes {
+    gap: 6px;
+  }
+  .ar9-node > :is(button, div) {
+    padding: 12px 13px;
+  }
+  .ar9-node b {
+    font-size: var(--fs-14);
+  }
+  .ar9-moments {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ar9-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ar9-prod-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ar9-more {
+  align-self: flex-start;
+  margin-top: 14px;
+}
