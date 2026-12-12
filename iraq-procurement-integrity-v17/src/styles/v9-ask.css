@@ -1,0 +1,1994 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   V9 · Ask: conversational analytics.
+   The question at the top, as asked. Under it the answer assembles as a workspace: on the start side how it was
+   answered (the question read, the tables, the SQL, the jobs), across the rest what came back (the figures on glass,
+   the chart, the comparable contracts, the answer with its citations, the next steps). What to ask next and the box
+   to ask it in close the page. Detailed panels are smoked solid; only the headline figures and the answer are glass.
+   ───────────────────────────────────────────────────────────────────────────── */
+.view.ak9 {
+  --ak9-gap: 12px;
+  --ak9-rail: clamp(330px, 24vw, 470px);
+}
+
+/* ───────────────────────── head ───────────────────────── */
+.ak9-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  min-height: 32px;
+}
+.ak9-crumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-14);
+}
+.ak9-crumb > i {
+  width: 1px;
+  height: 14px;
+  background: rgb(var(--tint) / 0.24);
+  transform: rotate(18deg);
+}
+[dir='rtl'] .ak9-crumb > i {
+  transform: rotate(-18deg);
+}
+.ak9-crumb h1 {
+  font-size: var(--fs-21);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  white-space: nowrap;
+}
+.ak9-crumb .bw-btn {
+  margin-inline-start: 4px;
+  white-space: nowrap;
+}
+.ak9-tech {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.ak9-tech .tech-list {
+  flex-wrap: nowrap;
+}
+.ak9-tech .tech-note {
+  max-width: 34ch;
+  font-size: var(--fs-12);
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+/* ───────────────────────── the question ───────────────────────── */
+.ak9-q {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 2px 2px;
+}
+.ak9-q-who {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--chosen);
+  box-shadow: 0 6px 18px -8px rgb(var(--shade) / 0.9);
+}
+.ak9-q-main {
+  flex: 1;
+  min-width: 0;
+}
+.ak9-q-text {
+  font-size: clamp(22px, 1.65vw, 30px);
+  font-weight: 520;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgb(var(--shade) / 0.7);
+}
+.ak9-q-text[lang='ar'] {
+  font-family: var(--font-ar);
+  letter-spacing: 0;
+}
+/* a question in the other language keeps to the page's start side, beside the asker */
+[dir='ltr'] .ak9-q-text[dir='rtl'] {
+  text-align: left;
+}
+[dir='rtl'] :is(.ak9-q-text, .ak9-lib-g span, .ak9-lib-q span)[dir='ltr'] {
+  text-align: right;
+}
+[dir='ltr'] :is(.ak9-lib-g span, .ak9-lib-q span)[dir='rtl'] {
+  text-align: left;
+}
+/* a phrase the agent recognised: lit while it is read, then left underlined */
+.ak9-ent {
+  color: inherit;
+  background: none;
+  border-radius: 4px;
+  padding: 0 2px;
+  box-shadow: inset 0 -2px 0 rgb(var(--tint) / 0);
+  transition:
+    background-color 0.35s var(--ease),
+    box-shadow 0.35s var(--ease),
+    color 0.35s var(--ease);
+}
+.ak9-ent.is-lit {
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.07);
+  box-shadow: inset 0 -2px 0 rgb(var(--gold-c) / 0.7);
+}
+.ak9-q-read {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 4px;
+  font-size: var(--fs-14);
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.ak9-q-read em {
+  font-style: normal;
+  color: var(--text-3);
+}
+.ak9-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.12);
+  white-space: nowrap;
+}
+.ak9-q-act {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ak9-q-title {
+  font-size: var(--fs-24);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+
+/* ───────────────────────── the stage and the workspace grid ───────────────────────── */
+.ak9-stage {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ak9-ws {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: var(--ak9-gap);
+}
+.ak9-ws.is-imaging {
+  grid-template-columns: var(--ak9-rail) minmax(0, 1.42fr) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'trace tiles tiles'
+    'trace chart answer'
+    'trace table answer'
+    'trace table next';
+}
+/* on a short window the chart and the contracts share one panel */
+.ak9-ws.is-imaging:has(.ak9-at-evidence) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'trace tiles tiles'
+    'trace evidence answer'
+    'trace evidence next';
+}
+.ak9-ws.is-std {
+  grid-template-columns: var(--ak9-rail) minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'trace top top'
+    'trace chart table';
+}
+.ak9-ws.is-std.is-solo {
+  grid-template-areas:
+    'trace top top'
+    'trace chart chart';
+}
+.ak9-at-trace {
+  grid-area: trace;
+}
+.ak9-at-tiles {
+  grid-area: tiles;
+}
+.ak9-at-chart {
+  grid-area: chart;
+}
+.ak9-at-table {
+  grid-area: table;
+}
+.ak9-at-evidence {
+  grid-area: evidence;
+}
+.ak9-at-answer {
+  grid-area: answer;
+}
+.ak9-at-next {
+  grid-area: next;
+}
+.ak9-at-top {
+  grid-area: top;
+}
+
+/* a part of the workspace not yet made: an outline named by the step that makes it */
+.ak9-ghost {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r);
+  border: 1px dashed rgb(var(--tint) / 0.1);
+  background: rgb(var(--tint) / 0.012);
+  color: var(--text-3);
+  font-size: var(--fs-13);
+}
+.ak9-ghost > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.8;
+}
+.ak9-ghost i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgb(var(--tint) / 0.2);
+  font-size: var(--fs-12);
+  font-style: normal;
+}
+.ak9-ghost.ak9-at-tiles {
+  min-height: 92px;
+}
+.ak9-ghost.ak9-at-chart {
+  min-height: 300px;
+}
+.ak9-ghost.ak9-at-next {
+  min-height: 150px;
+}
+.ak9-ghost.ak9-at-top {
+  min-height: 104px;
+}
+/* the made part arrives */
+.ak9-slot {
+  min-height: 0;
+  animation: ak9-in 0.5s var(--ease) both;
+}
+@keyframes ak9-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+}
+
+/* a panel and its head */
+.ak9 .panel {
+  border-radius: var(--r);
+}
+.ak9-ph {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  min-height: 46px;
+  padding: 8px 16px 6px;
+}
+.ak9-ph h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+  font-size: var(--fs-16);
+  font-weight: 580;
+  line-height: 1.3;
+  color: var(--text);
+}
+.ak9-ph h2 > span {
+  font-size: var(--fs-13);
+  font-weight: 450;
+  color: var(--text-3);
+}
+.ak9-note {
+  padding: 0 16px 12px;
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+/* ───────────────────────── how this was answered ───────────────────────── */
+.ak9-trace {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ak9-trace > .ak9-ph {
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.ak9-steps {
+  flex: 1;
+  min-height: 0;
+  list-style: none;
+  margin: 0;
+  padding: 6px 10px 10px;
+  counter-reset: none;
+}
+.ak9-step {
+  position: relative;
+}
+/* the thread between the steps */
+.ak9-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 23px;
+  top: 34px;
+  bottom: -4px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(rgb(var(--gold-c) / 0.7), rgb(var(--gold-c) / 0.7)) 0 0 / 100% calc(var(--p, 0) * 100%) no-repeat, rgb(var(--tint) / 0.08);
+}
+.ak9-step-b {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  text-align: start;
+  color: var(--text);
+}
+button.ak9-step-b:hover:not([disabled]) {
+  background: rgb(var(--tint) / 0.05);
+}
+button.ak9-step-b[disabled] {
+  cursor: default;
+}
+.ak9-st {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: var(--fs-12);
+  font-style: normal;
+  font-weight: 600;
+  border: 1.5px solid rgb(var(--tint) / 0.22);
+  color: var(--text-3);
+  background: rgb(var(--smoke) / 1);
+}
+.ak9-st.is-done {
+  border-color: transparent;
+  color: var(--ink);
+  background: var(--gold);
+}
+.ak9-st.is-active {
+  border-color: var(--gold-hi);
+  color: var(--gold-hi);
+  box-shadow: 0 0 0 4px rgb(var(--gold-c) / 0.16);
+  animation: ak9-pulse 1.1s ease-in-out infinite;
+}
+@keyframes ak9-pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgb(var(--gold-c) / 0.06);
+  }
+}
+.ak9-step-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ak9-step-t b {
+  font-size: var(--fs-14);
+  font-weight: 560;
+  line-height: 1.35;
+}
+.ak9-step.is-wait .ak9-step-t b {
+  color: var(--text-3);
+  font-weight: 450;
+}
+.ak9-step-t small {
+  font-size: var(--fs-13);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ak9-working {
+  color: var(--gold-hi) !important;
+}
+.ak9-chev {
+  flex: none;
+  color: var(--text-3);
+  transition: transform 0.2s var(--ease);
+}
+.ak9-step.is-open .ak9-chev {
+  transform: rotate(180deg);
+}
+.ak9-step.is-wait .ak9-chev {
+  opacity: 0;
+}
+.ak9-step-d {
+  margin: 2px 0 8px;
+  padding-inline: 44px 4px;
+  animation: ak9-in 0.3s var(--ease) both;
+}
+.ak9-trace.is-fill .ak9-steps {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ak9-trace.is-fill .ak9-step {
+  flex: none;
+}
+/* the open step takes the room left and its detail scrolls inside it, so all six steps stay in view */
+.ak9-trace.is-fill .ak9-step.is-open {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ak9-trace.is-fill .ak9-step.is-open .ak9-step-d {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.ak9-trace.is-fill .ak9-step.is-open .ak9-step-d:has(.ak9-sqlbox) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ak9-trace.is-fill .ak9-sqlbox {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.ak9-trace.is-fill .ak9-sql {
+  flex: 0 1 auto;
+  min-height: 60px;
+  max-height: none;
+}
+.ak9-trace-f {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.ak9-trace-f .ak9-short {
+  display: none;
+}
+.ak9-rls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.05);
+  white-space: nowrap;
+}
+.ak9-rls svg {
+  color: var(--gold);
+}
+.ak9-trace-f > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--gold);
+}
+.ak9-trace-f code,
+.ak9 code {
+  font-family: var(--mono);
+  font-size: 0.94em;
+  color: var(--text);
+}
+
+/* step 1: the phrases and what they were read as */
+.ak9-ents ul,
+.ak9-tables ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.ak9-ents li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) auto minmax(0, 1.25fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--r-xs);
+  background: rgb(var(--tint) / 0.035);
+  transition: opacity 0.3s;
+}
+.ak9-ents li.is-wait,
+.ak9-jobs tr.is-wait {
+  opacity: 0.25;
+}
+.ak9-ents li > svg {
+  color: var(--text-3);
+}
+.ak9-ent-p {
+  font-family: var(--font-ar);
+  font-size: var(--fs-14);
+  color: var(--gold-hi);
+  text-align: start;
+}
+[dir='ltr'] .ak9-ent-p {
+  text-align: right;
+}
+.ak9-ent-v {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--fs-13);
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.ak9-ent-v code {
+  font-size: var(--fs-12);
+  word-break: break-all;
+}
+.ak9-ent-v small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+
+/* step 2: the tables the agent may use, the two it chose */
+.ak9-d-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.ak9-tables li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 9px;
+  border-radius: var(--r-xs);
+  border-inline-start: 2px solid transparent;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s;
+}
+.ak9-tables li code {
+  font-size: var(--fs-13);
+  color: var(--text-3);
+}
+.ak9-tables li small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ak9-tables li.is-on {
+  background: rgb(var(--gold-c) / 0.08);
+  border-inline-start-color: var(--gold);
+}
+.ak9-tables li.is-on code {
+  color: var(--text);
+}
+.ak9-tables li.is-on small {
+  color: var(--gold-hi);
+}
+
+/* step 3: the SQL */
+.ak9-sqlbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ak9-sqltabs {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ak9-sqltabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  white-space: nowrap;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+}
+.ak9-sqltabs button .num {
+  color: var(--text-3);
+}
+.ak9-sqltabs button[aria-pressed='true'] {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.08);
+  border-color: var(--line-2);
+}
+.ak9-sqltabs button[disabled] {
+  opacity: 0.6;
+}
+.ak9-sql {
+  margin: 0;
+  max-height: var(--ak9-sql-h, 420px);
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: rgb(0 0 0 / 0.32);
+  border: 1px solid rgb(var(--tint) / 0.07);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+.ak9-sql code {
+  display: block;
+}
+.ak9-sql-l {
+  display: block;
+  padding-left: 4ch;
+  text-indent: -4ch;
+  animation: ak9-type 0.25s ease-out both;
+}
+@keyframes ak9-type {
+  from {
+    opacity: 0;
+  }
+}
+.ak9-sql em {
+  font-style: normal;
+  color: #c8dcf0;
+  font-weight: 500;
+}
+.ak9-sql .s {
+  color: var(--cta-hi);
+}
+.ak9-sql .c {
+  color: var(--n-2);
+  font-style: italic;
+}
+
+/* step 4: the jobs */
+.ak9-run {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ak9-run .tech {
+  align-self: flex-start;
+}
+.ak9-run-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ak9-run-stats > div {
+  padding: 7px 10px;
+  border-radius: var(--r-xs);
+  background: rgb(var(--tint) / 0.04);
+}
+.ak9-run-stats dt {
+  font-size: var(--fs-12);
+  line-height: 1.3;
+  color: var(--text-3);
+}
+.ak9-run-stats > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.ak9-run-stats dd {
+  font-size: var(--fs-18);
+  font-weight: 560;
+  color: var(--text);
+  white-space: nowrap;
+}
+.ak9-run-stats dd small {
+  margin-inline-start: 3px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-3);
+}
+.ak9-jobs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-13);
+}
+.ak9-jobs :is(th, td) {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: end;
+  color: var(--text-2);
+  white-space: nowrap;
+  transition: opacity 0.3s;
+}
+.ak9-jobs small {
+  margin-inline-start: 3px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.ak9-jobs th {
+  white-space: normal;
+  text-align: start;
+  font-weight: 500;
+  color: var(--text);
+}
+.ak9-jobs th .num {
+  color: var(--text-3);
+}
+.ak9-result {
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: rgb(0 0 0 / 0.28);
+  border: 1px solid rgb(var(--tint) / 0.07);
+  overflow-x: auto;
+}
+.ak9-result table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--mono);
+  font-size: var(--fs-12);
+}
+.ak9-result :is(th, td) {
+  padding: 3px 6px;
+  text-align: right;
+  white-space: nowrap;
+}
+.ak9-result :is(th, td):first-child {
+  text-align: left;
+}
+.ak9-result th {
+  font-weight: 500;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--line);
+}
+.ak9-result td {
+  color: var(--text);
+}
+.ak9-result small {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ak9-d-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.ak9-d-sub {
+  margin-top: 8px;
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.ak9-run .ak9-d-note {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+
+/* ───────────────────────── the headline figures, on glass ───────────────────────── */
+.ak9-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--ak9-gap);
+}
+.ak9-tiles.n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ak9-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 18px 13px;
+  animation: ak9-in 0.55s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.ak9-tile-k {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  color: var(--text-2);
+}
+.ak9-tile-v {
+  font-size: var(--fs-34);
+  font-weight: 560;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--text);
+  white-space: nowrap;
+}
+.ak9-tile-v small {
+  font-size: 0.5em;
+  font-weight: 500;
+  color: var(--text-2);
+  letter-spacing: 0;
+  margin-inline: 0 4px;
+}
+.ak9-tile-v .unit {
+  margin-inline: 4px 0;
+}
+.ak9-tile-v.is-txt {
+  font-size: var(--fs-24);
+  letter-spacing: -0.02em;
+  white-space: normal;
+}
+.ak9-tile-n {
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.ak9-tile.is-lead {
+  background: linear-gradient(160deg, rgb(var(--cta-c) / 0.2), rgb(15 34 38 / 0.72));
+  border-color: rgb(var(--cta-c) / 0.34);
+}
+.ak9-tile.is-lead .ak9-tile-v {
+  color: var(--cta-hi);
+}
+
+/* ───────────────────────── the chart: each line against comparable prices ───────────────────────── */
+.ak9-chart {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.ak9-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.ak9-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ak9-key i {
+  display: inline-block;
+}
+.ak9-key i.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cta);
+  box-shadow: 0 0 0 2px rgb(var(--smoke) / 1);
+}
+.ak9-key i.band {
+  width: 16px;
+  height: 10px;
+  border-radius: 3px;
+  background: rgb(var(--gold-c) / 0.35);
+  border: 1px solid rgb(var(--gold-c) / 0.6);
+}
+.ak9-key i.med {
+  width: 2px;
+  height: 14px;
+  background: var(--text);
+}
+.ak9-chart > .ak9-key {
+  padding: 0 16px 4px;
+}
+.ak9-rc {
+  --lw: clamp(170px, 32%, 250px);
+  --vw: 58px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px 10px;
+  display: flex;
+  flex-direction: column;
+}
+.ak9-rc-axis,
+.ak9-rc-row,
+.ak9-rc-grid {
+  display: grid;
+  grid-template-columns: var(--lw) minmax(0, 1fr) var(--vw);
+  gap: 14px;
+}
+.ak9-rc-plot {
+  position: relative;
+  margin-inline: 8px;
+}
+.ak9-rc-axis {
+  flex: none;
+  height: 22px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ak9-rc-axis i {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  font-style: normal;
+  white-space: nowrap;
+}
+[dir='rtl'] .ak9-rc-axis i {
+  transform: translateX(50%);
+}
+.ak9-rc-axis i:first-child {
+  color: var(--text);
+  font-weight: 500;
+}
+.ak9-rc-list {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ak9-rc-row {
+  flex: 1 1 0;
+  min-height: 46px;
+  max-height: 62px;
+  align-items: center;
+  border-radius: var(--r-xs);
+  cursor: default;
+}
+.ak9-rc-row:hover,
+.ak9-rc-row:focus-visible {
+  background: rgb(var(--tint) / 0.04);
+}
+.ak9-rc-row + .ak9-rc-row {
+  border-top: 1px solid var(--line-soft);
+}
+.ak9-rc-l {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-inline-start: 4px;
+}
+.ak9-rc-l b {
+  font-size: var(--fs-14);
+  font-weight: 520;
+  color: var(--text);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ak9-rc-l small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ak9-rc-row .ak9-rc-plot {
+  height: 100%;
+}
+.ak9-rc-band {
+  position: absolute;
+  top: 50%;
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 4px;
+  background: rgb(var(--gold-c) / 0.3);
+  border: 1px solid rgb(var(--gold-c) / 0.55);
+}
+.ak9-rc-link {
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: linear-gradient(90deg, rgb(var(--cta-c) / 0.1), rgb(var(--cta-c) / 0.65));
+  transform-origin: left center;
+  animation: ak9-grow 0.7s var(--ease) both;
+}
+[dir='rtl'] .ak9-rc-link {
+  background: linear-gradient(270deg, rgb(var(--cta-c) / 0.1), rgb(var(--cta-c) / 0.65));
+  transform-origin: right center;
+}
+@keyframes ak9-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.ak9-rc-dot {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--cta);
+  box-shadow: 0 0 0 2px rgb(var(--smoke) / 1);
+  animation: ak9-dot 0.7s var(--ease) both;
+}
+[dir='rtl'] .ak9-rc-dot {
+  margin: -7px -7px 0 0;
+}
+@keyframes ak9-dot {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+.ak9-rc-axis bdi,
+.ak9-rc-v bdi {
+  unicode-bidi: isolate;
+}
+.ak9-rc-v {
+  font-size: var(--fs-16);
+  font-weight: 600;
+  color: var(--text);
+  text-align: end;
+}
+.ak9-rc-row.is-all {
+  margin-top: 4px;
+  border-top: 1px solid var(--line-2);
+}
+.ak9-rc-row.is-all .ak9-rc-l b {
+  font-weight: 600;
+}
+.ak9-rc-row.is-all .ak9-rc-dot {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+}
+[dir='rtl'] .ak9-rc-row.is-all .ak9-rc-dot {
+  margin: -9px -9px 0 0;
+}
+.ak9-rc-row.is-all .ak9-rc-v {
+  font-size: var(--fs-18);
+  color: var(--cta-hi);
+}
+/* grid lines through every row, behind the marks */
+.ak9-rc-grid {
+  position: absolute;
+  inset: 22px 16px 10px;
+  pointer-events: none;
+}
+.ak9-rc-grid i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--grid);
+}
+.ak9-rc-grid i.is-med {
+  width: 2px;
+  margin-inline-start: -1px;
+  background: rgb(var(--tint) / 0.55);
+}
+
+/* ───────────────────────── the comparable contracts ───────────────────────── */
+.ak9-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.ak9-tbl {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+}
+.ak9-tbl table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--fs-13);
+}
+.ak9-tbl thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 8px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  text-align: start;
+  color: var(--text-3);
+  background: var(--solid-2);
+  border-bottom: 1px solid var(--line-2);
+}
+.ak9-tbl :is(tbody, tfoot) :is(th, td) {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: start;
+  font-weight: 400;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.ak9-tbl tbody th code {
+  font-size: var(--fs-13);
+}
+.ak9-tbl .is-n {
+  text-align: end !important;
+}
+.ak9-tbl td.is-n {
+  color: var(--text);
+}
+.ak9-tbl td.is-none {
+  color: var(--text-3);
+}
+.ak9-tbl tfoot :is(th, td) {
+  font-weight: 560;
+  color: var(--text);
+  border-bottom: 0;
+}
+.ak9-tbl tfoot tr:first-child :is(th, td) {
+  border-top: 1px solid var(--line-2);
+}
+.ak9-tbl tfoot tr.is-bid :is(th, td) {
+  color: var(--cta-hi);
+}
+
+/* ───────────────────────── the answer, on glass ───────────────────────── */
+.ak9-answer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r);
+}
+.ak9-answer .seg button {
+  height: 26px;
+  padding: 0 10px;
+}
+.ak9-answer-b {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 18px 14px;
+}
+.ak9-say {
+  font-size: var(--fs-16);
+  line-height: 1.65;
+  color: var(--text);
+  text-wrap: pretty;
+}
+.ak9-say[lang='ar'] {
+  font-family: var(--font-ar);
+  font-size: 15.5px;
+  line-height: 1.85;
+}
+.ak9-say b {
+  font-weight: 620;
+  color: var(--cta-hi);
+}
+.ak9-cite {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin-inline: 2px 1px;
+  padding: 0 4px;
+  border-radius: 4px;
+  vertical-align: 0.45em;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--gold);
+}
+.ak9-cites {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid rgb(var(--tint) / 0.12);
+  display: grid;
+  gap: 8px;
+}
+.ak9-cites li {
+  display: flex;
+  gap: 10px;
+  font-size: var(--fs-13);
+}
+.ak9-cites li > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 5px;
+  font-size: var(--fs-12);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--gold);
+}
+.ak9-cites li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.4;
+}
+.ak9-cites code {
+  font-size: var(--fs-12);
+  color: var(--gold-hi);
+}
+.ak9-cites b {
+  font-weight: 520;
+  color: var(--text);
+}
+.ak9-cites small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ak9-asof {
+  margin-top: 8px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+
+/* ───────────────────────── next steps ───────────────────────── */
+.ak9-hand ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ak9-hand li {
+  min-width: 0;
+  animation: ak9-in 0.45s var(--ease) both;
+  animation-delay: calc(120ms + var(--i, 0) * 60ms);
+}
+.ak9-hand-b {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  background: rgb(var(--tint) / 0.04);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.ak9-hand-b:hover {
+  background: rgb(var(--tint) / 0.08);
+  border-color: rgb(var(--tint) / 0.24);
+}
+.ak9-hand-b > svg:first-child {
+  flex: none;
+  color: var(--gold);
+}
+.ak9-hand-b > svg:last-child {
+  flex: none;
+  color: var(--text-3);
+}
+.ak9-hand-b > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.ak9-hand-b b {
+  font-size: var(--fs-14);
+  font-weight: 580;
+}
+.ak9-hand-b small {
+  font-size: var(--fs-12);
+  line-height: 1.35;
+  color: var(--text-3);
+}
+.ak9-hand-b.is-primary {
+  color: var(--ink);
+  border-color: transparent;
+  background: linear-gradient(180deg, rgb(var(--acc-hi-c)), rgb(var(--acc-c)) 58%, rgb(var(--acc-lo-c)));
+}
+.ak9-hand-b.is-primary:hover {
+  background: linear-gradient(180deg, #f6e8c0, rgb(var(--acc-c)) 58%, rgb(var(--acc-lo-c)));
+}
+.ak9-hand-b.is-primary > svg,
+.ak9-hand-b.is-primary small {
+  color: rgb(12 21 18 / 0.72);
+}
+
+/* ───────────────────────── what to ask next, and the box to ask it in ───────────────────────── */
+.ak9-composer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 8px 7px 14px;
+  border-radius: var(--r);
+}
+[dir='rtl'] .ak9-composer {
+  padding: 7px 14px 7px 8px;
+}
+.ak9-next {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  min-height: 36px;
+}
+.ak9-next-k {
+  flex: none;
+  font-size: var(--fs-13);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.ak9-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  background: rgb(var(--tint) / 0.04);
+  font-size: var(--fs-13);
+  color: var(--text);
+  text-decoration: none;
+  animation: ak9-in 0.4s var(--ease) both;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+.ak9-chip:hover {
+  background: rgb(var(--tint) / 0.09);
+  border-color: rgb(var(--gold-c) / 0.45);
+}
+.ak9-chip > svg {
+  flex: none;
+  color: var(--gold);
+}
+.ak9-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ak9-chip > span[lang='ar'] {
+  font-family: var(--font-ar);
+}
+.ak9-chip small {
+  flex: none;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ak9-field {
+  flex: 0 0 clamp(300px, 22vw, 420px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding-inline: 12px 4px;
+  border-radius: var(--r-sm);
+  background: rgb(0 0 0 / 0.22);
+  border: 1px solid var(--line-2);
+  color: var(--text-3);
+}
+.ak9-field:focus-within {
+  border-color: rgb(var(--gold-c) / 0.6);
+}
+.ak9-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  outline: none;
+  font: inherit;
+  font-size: var(--fs-14);
+  color: var(--text);
+}
+.ak9-field input::placeholder {
+  color: var(--text-3);
+}
+.ak9-field .btn {
+  height: 32px;
+}
+
+/* ───────────────────────── an answer from the library ───────────────────────── */
+.ak9-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ak9-gap);
+}
+.ak9-lead {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 20px;
+  border-radius: var(--r);
+}
+.ak9-lead .ak9-say {
+  font-size: var(--fs-16);
+  line-height: 1.55;
+}
+.ak9-caveat {
+  display: flex;
+  gap: 7px;
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.ak9-caveat svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ak9-ws.is-std .ak9-tiles {
+  display: flex;
+}
+.ak9-ws.is-std .ak9-tile {
+  width: clamp(150px, 11vw, 210px);
+}
+.ak9-ws.is-std .ak9-tile-v {
+  font-size: var(--fs-30);
+}
+.ak9-ws.is-std .ak9-tile-v.is-txt {
+  font-size: var(--fs-21);
+}
+.ak9-chart-in {
+  flex: 1;
+  min-height: 0;
+  padding: 0 14px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.ak9-chart-in > * {
+  flex: 1;
+  min-height: 0;
+}
+.ak9-key-std {
+  margin: 0;
+}
+/* the rows of the paid-against-built chart take the height the workspace gives them */
+.ak9-chart-in .ak-gap ul {
+  grid-auto-rows: minmax(16px, 54px);
+}
+.ak9-chart .ak-table,
+.ak9-table .ak-table {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0 8px 8px;
+}
+.ak9-trace-more {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.ak9-trace-more h3 {
+  font-size: var(--fs-13);
+  font-weight: 560;
+  color: var(--text);
+}
+.ak9-trace-more h3 + * {
+  margin-bottom: 4px;
+}
+.ak9-ws.is-std .ak9-trace-f {
+  max-height: 46%;
+  overflow: auto;
+}
+.ak9-ws.is-std .ak9-step-b {
+  align-items: flex-start;
+}
+.ak9-ws.is-std .ak9-step-t b {
+  font-size: var(--fs-13);
+  font-weight: 450;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.ak9-ws.is-std .ak9-step.is-done .ak9-step-t b {
+  color: var(--text);
+}
+.ak9-ws.is-std .ak9-step:not(:last-child)::before {
+  top: 36px;
+}
+.ak9-srcs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.ak9-srcs li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.ak9-srcs li > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--gold);
+}
+.ak9-srcs li > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+.ak9-srcs b {
+  font-size: var(--fs-13);
+  font-weight: 520;
+  color: var(--text);
+}
+.ak9-srcs small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ak9-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ak9-links .btn {
+  text-decoration: none;
+}
+
+/* ───────────────────────── all questions ───────────────────────── */
+.ak9-lib {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr));
+  gap: var(--ak9-gap);
+}
+.ak9-lib > .panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  animation: ak9-in 0.45s var(--ease) both;
+}
+.ak9-lib-lead {
+  gap: 14px;
+  padding: 18px;
+}
+.ak9-lib-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-13);
+  color: var(--gold-hi);
+}
+.ak9-lib-q {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  border: 1px solid rgb(var(--gold-c) / 0.35);
+  background: rgb(var(--gold-c) / 0.07);
+  text-align: start;
+  color: var(--text);
+  transition: background-color 0.2s;
+}
+.ak9-lib-q:hover {
+  background: rgb(var(--gold-c) / 0.13);
+}
+.ak9-lib-q > span {
+  font-family: var(--font-ar);
+  font-size: var(--fs-21);
+  line-height: 1.55;
+}
+[dir='ltr'] .ak9-lib-q > span {
+  text-align: right;
+}
+.ak9-lib-q small {
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.ak9-lib-lead > p {
+  font-size: var(--fs-14);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.ak9-lib-g h2 {
+  flex: none;
+  padding: 16px 18px 8px;
+  font-size: var(--fs-16);
+  font-weight: 580;
+}
+.ak9-lib-g ul {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ak9-lib-g button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border-radius: var(--r-sm);
+  text-align: start;
+  font-size: var(--fs-14);
+  line-height: 1.45;
+  color: var(--text);
+  transition: background-color 0.2s;
+}
+.ak9-lib-g button:hover {
+  background: rgb(var(--tint) / 0.06);
+}
+.ak9-lib-g button > svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--gold);
+}
+.ak9-lib-g button > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.ak9-lib-g button [lang='ar'] {
+  font-family: var(--font-ar);
+}
+.ak9-none-w {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ak9-gap);
+}
+.ak9-none {
+  flex: none;
+}
+.ak9-none > p {
+  padding: 0 16px 14px;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  color: var(--text-2);
+  max-width: 120ch;
+}
+
+/* ───────────────────────── one screen ───────────────────────── */
+@media (min-width: 1181px) and (min-height: 600px) {
+  .app.is-fit .view.ak9 {
+    gap: 10px;
+  }
+}
+@media (min-width: 1181px) and (max-height: 860px) {
+  .view.ak9 {
+    --ak9-gap: 10px;
+  }
+  .ak9-q {
+    padding-top: 0;
+  }
+  .ak9-q-who {
+    width: 32px;
+    height: 32px;
+  }
+  .ak9-q-read {
+    margin-top: 2px;
+    font-size: var(--fs-13);
+  }
+  .ak9-ph {
+    min-height: 40px;
+    padding-block: 6px 4px;
+  }
+  .ak9-step-b {
+    min-height: 38px;
+    padding-block: 3px;
+  }
+  .ak9-st {
+    width: 26px;
+    height: 26px;
+  }
+  .ak9-step:not(:last-child)::before {
+    top: 32px;
+    inset-inline-start: 22px;
+  }
+  /* the summary sits beside the step's name */
+  .ak9-trace.is-fill .ak9-step-t {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .ak9-trace.is-fill .ak9-step-t b {
+    white-space: nowrap;
+  }
+  .ak9-trace.is-fill .ak9-step-t small {
+    min-width: 0;
+  }
+  .ak9-step-d {
+    padding-inline-start: 40px;
+    margin-bottom: 4px;
+  }
+  .ak9-trace-f {
+    padding-block: 8px 9px;
+  }
+  .ak9-ws.is-imaging,
+  .ak9-ws.is-imaging:has(.ak9-at-evidence) {
+    grid-template-columns: var(--ak9-rail) minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'trace tiles tiles'
+      'trace evidence answer'
+      'trace next next';
+  }
+  /* the context line keeps to one line, and the SQL takes the full width of the column */
+  .ak9-trace-f .ak9-long {
+    display: none;
+  }
+  .ak9-trace-f .ak9-short {
+    display: inline;
+  }
+  .ak9-trace.is-fill .ak9-step-d:has(.ak9-sqlbox) {
+    padding-inline: 2px;
+  }
+  .ak9-trace.is-fill .ak9-step.is-open:has(.ak9-sqlbox)::before {
+    display: none;
+  }
+  /* the next steps run in one row under the evidence and the answer */
+  .ak9-hand {
+    display: flex;
+    align-items: center;
+  }
+  .ak9-hand .ak9-ph {
+    flex: none;
+    min-height: 0;
+    padding-block: 0;
+  }
+  .ak9-hand .ak9-ph h2 > span {
+    display: none;
+  }
+  .ak9-hand ul {
+    flex: 1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 7px;
+    padding-inline-start: 0;
+  }
+  .ak9-hand-b {
+    min-height: 40px;
+  }
+  .ak9-ghost.ak9-at-next {
+    min-height: 56px;
+  }
+  .ak9-rc-row {
+    min-height: 30px;
+  }
+  .ak9-tile {
+    padding: 8px 16px 9px;
+  }
+  .ak9-tile-v {
+    font-size: 28px;
+  }
+  .ak9-tile-n {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ak9-crumb h1 {
+    font-size: var(--fs-18);
+  }
+  .ak9-hand-b small,
+  .ak9-hand-b > svg:last-child {
+    display: none;
+  }
+  .ak9-hand-b b {
+    font-size: var(--fs-13);
+  }
+  .ak9-cites {
+    margin-top: 8px;
+    padding-top: 8px;
+    gap: 5px;
+  }
+  .ak9-cites small,
+  .ak9-cites b {
+    display: none;
+  }
+  .ak9-cites {
+    grid-template-columns: repeat(2, auto);
+    justify-content: start;
+    column-gap: 16px;
+  }
+  .ak9-cites li > i {
+    width: 18px;
+    height: 18px;
+  }
+  .ak9-cites li {
+    gap: 7px;
+  }
+  .ak9-cites code {
+    font-size: 11px;
+  }
+  .ak9-answer-b {
+    padding-inline: 16px;
+  }
+  .ak9-ws.is-std .ak9-tile-v {
+    font-size: var(--fs-24);
+  }
+  .ak9-say {
+    font-size: var(--fs-14);
+    line-height: 1.6;
+  }
+  .ak9-say[lang='ar'] {
+    font-size: 14.5px;
+    line-height: 1.75;
+  }
+  .ak9-hand-b {
+    min-height: 46px;
+    padding-block: 6px;
+  }
+  .ak9-composer {
+    padding-block: 5px;
+  }
+  .ak9-field {
+    height: 36px;
+  }
+  .ak9-chip {
+    height: 32px;
+  }
+  .ak9-sql {
+    font-size: 12px;
+  }
+  .ak9-lead {
+    padding-block: 10px;
+  }
+  .ak9-lead .ak9-say {
+    font-size: var(--fs-14);
+  }
+}
+/* a library answer on a short window: notes may take two lines, and the sources keep to their names */
+@media (min-width: 1181px) and (max-height: 860px) {
+  .ak9-ws.is-std .ak9-tile-n {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .ak9-ws.is-std .ak9-trace-f {
+    max-height: 52%;
+  }
+  .ak9-ws.is-std .ak9-trace-more {
+    gap: 4px;
+  }
+  .ak9-ws.is-std .ak9-srcs {
+    gap: 2px;
+  }
+  .ak9-ws.is-std .ak9-srcs small {
+    display: none;
+  }
+  .ak9-ws.is-std .ak9-asof {
+    margin-block: 2px;
+  }
+}
+@media (min-width: 1181px) and (max-height: 740px) {
+  .ak9-crumb h1 {
+    font-size: var(--fs-18);
+  }
+  .ak9-q-text {
+    font-size: 21px;
+  }
+}
+/* narrower windows: fewer follow-ups beside the box */
+@media (max-width: 1500px) {
+  .ak9-next .ak9-chip.k3 {
+    display: none;
+  }
+  /* the figures need their width more than the bars do */
+  .ak9-ws.is-std {
+    grid-template-columns: var(--ak9-rail) minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  .ak9-table .ak-table :is(th, td) {
+    padding-inline: 6px;
+  }
+  .ak9-table .ak-table {
+    font-size: var(--fs-12);
+  }
+  .ak9-tech .tech-note {
+    max-width: 27ch;
+  }
+}
+
+@media (max-width: 1300px) {
+  .ak9-next .ak9-chip.k2 {
+    display: none;
+  }
+}
+
+/* below the one-screen width the page scrolls as a document */
+@media (max-width: 1180px) {
+  .ak9-ws.is-imaging,
+  .ak9-ws.is-imaging:has(.ak9-at-evidence),
+  .ak9-ws.is-std,
+  .ak9-ws.is-std.is-solo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: none;
+  }
+  .ak9-ws > * {
+    grid-area: auto !important;
+  }
+  .ak9-at-chart,
+  .ak9-at-evidence {
+    min-height: 380px;
+  }
+  .ak9-lib {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ak9-head,
+  .ak9-q,
+  .ak9-composer {
+    flex-wrap: wrap;
+  }
+  .ak9-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ak9-slot,
+  .ak9-tile,
+  .ak9-hand li,
+  .ak9-chip,
+  .ak9-step-d,
+  .ak9-sql-l,
+  .ak9-rc-link,
+  .ak9-rc-dot,
+  .ak9-lib > .panel {
+    animation: none;
+  }
+  .ak9-st.is-active {
+    animation: none;
+  }
+  .ak9-ent {
+    transition: none;
+  }
+}

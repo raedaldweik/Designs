@@ -1,0 +1,1907 @@
+/* Case desk: decisions first, then where every case stands, then the file that is open. */
+.cases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* where every case stands */
+.cd-pipe {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.cd-pipe li {
+  display: flex;
+  min-width: 0;
+}
+.cd-tile {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px 20px;
+  overflow: hidden;
+  text-align: start;
+}
+/* a stage tile narrows the queue to its stage; the outline marks the one in use, as on Tenders */
+button.cd-tile {
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+button.cd-tile:hover {
+  border-color: var(--line-2);
+}
+button.cd-tile.on {
+  border-color: var(--gold-hi);
+  box-shadow: inset 0 0 0 1px var(--gold-hi);
+}
+/* the closed cases are a total beside the stages: no card, so it does not read as a filter */
+li.cd-tile.done {
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid var(--line-2);
+  justify-content: center;
+}
+.cd-pipe-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.cd-pipe-top svg {
+  color: var(--text-3);
+}
+.cd-tile > b {
+  font-size: var(--fs-34);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+.cd-pipe-note {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.cd-pipe-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgb(var(--tint) / 0.05);
+}
+.cd-pipe-bar i {
+  display: block;
+  height: 100%;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  background: var(--gold);
+}
+
+/* queue beside the open case */
+.cd-body {
+  display: grid;
+  grid-template-columns: 348px minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.cd-queue {
+  position: sticky;
+  top: calc(var(--bar) + 10px);
+  padding-bottom: 8px;
+}
+.cd-queue ul {
+  padding: 0 8px;
+}
+.cd-queue button {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  width: 100%;
+  padding: 12px 10px;
+  border-radius: var(--r-sm);
+  text-align: start;
+  transition: background 0.2s;
+}
+.cd-queue button:hover {
+  background: rgb(var(--tint) / 0.04);
+}
+.cd-queue button.on {
+  background: rgb(var(--gold-c) / 0.1);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-c) / 0.3);
+}
+.cq-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cq-main > b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.cq-main > span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.cq-main .mono {
+  font-size: var(--fs-12);
+}
+.cq-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+}
+.cq-due {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.cq-due.bad > span:last-child {
+  color: var(--sev-critical);
+}
+.cd-file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+  animation: viewin 0.2s ease-out both;
+}
+
+/* the open case */
+/* title, clock and the way to the file on one row; the case's views and its stage on the row under it */
+.cd-casehead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    'title clock open'
+    'bar bar bar';
+  align-items: center;
+  gap: 14px 22px;
+  padding: 18px 22px 0;
+}
+.cd-casehead > .cd-title {
+  grid-area: title;
+}
+.cd-casehead > .cd-clock {
+  grid-area: clock;
+}
+.cd-casehead > .cd-open {
+  grid-area: open;
+  align-self: end;
+}
+/* a sample case has no views to switch, so its head closes under the title */
+.cd-casehead:not(:has(.cd-headbar)) {
+  padding-bottom: 18px;
+}
+.cd-headbar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-inline: -22px;
+  padding-inline: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+.cd-headbar .cd-tabs {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.cd-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.cd-id .mono {
+  color: var(--text);
+}
+.cd-id i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.cd-title h2 {
+  margin-top: 8px;
+  font-size: clamp(22px, 1.9vw, 30px);
+  font-weight: 580;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+[dir='rtl'] .cd-title h2 {
+  font-size: clamp(20px, 1.6vw, 26px);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.cd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 12px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.cd-meta > span:not(.chip) {
+  white-space: nowrap;
+}
+/* the clock: two hairlines hold the number, like an inscription */
+.cd-clock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 20px;
+  border-radius: var(--r-md);
+  border: 1px solid rgb(var(--gold-c) / 0.3);
+  background: linear-gradient(180deg, rgb(var(--gold-c) / 0.12), rgb(var(--gold-c) / 0.02));
+  box-shadow: inset 0 1px 0 rgb(var(--gold-hi-c) / 0.2);
+}
+.cd-clock b {
+  font-size: clamp(28px, 2.3vw, 38px);
+  font-weight: 580;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+  white-space: nowrap;
+}
+[dir='rtl'] .cd-clock b {
+  font-size: clamp(22px, 1.8vw, 28px);
+  line-height: 1.4;
+}
+.cd-until {
+  margin-top: 3px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.cd-clock b small {
+  font-size: max(12px, 0.5em);
+  font-weight: 500;
+  color: var(--text-2);
+  margin-inline-end: 4px;
+}
+/* where the case stands: five steps, read in the order of the language */
+.cd-stage {
+  display: flex;
+  padding-block: 8px;
+}
+.cd-stage li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 62px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.cd-stage li i {
+  position: relative;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg-1);
+  border: 1.5px solid rgb(var(--tint) / 0.25);
+}
+.cd-stage li + li::before {
+  content: '';
+  position: absolute;
+  top: 8.5px;
+  inset-inline-end: 50%;
+  width: 100%;
+  height: 1px;
+  background: rgb(var(--tint) / 0.2);
+}
+.cd-stage li.done,
+.cd-stage li.now {
+  color: var(--text);
+}
+.cd-stage li.done i {
+  color: var(--ink);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.cd-stage li.done + li::before,
+.cd-stage li.done::before {
+  background: var(--gold);
+}
+.cd-stage li.now i {
+  border-color: var(--gold-hi);
+  box-shadow: 0 0 0 4px rgb(var(--gold-hi-c) / 0.16);
+}
+.cd-stage li.now i::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold-hi);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.tools code {
+  height: 21px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-xs);
+  font-family: var(--mono);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.06);
+  direction: ltr;
+}
+.tools .fact {
+  height: 21px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  border: 1px solid var(--line);
+}
+.tools .fact b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* run */
+.run-list {
+  padding: 4px 18px 18px;
+}
+.run-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 54px 32px minmax(0, 1fr);
+  gap: 12px;
+  padding-bottom: 18px;
+  animation: viewin 0.2s ease-out both;
+}
+.run-list li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 81.5px;
+  top: 34px;
+  bottom: 2px;
+  width: 1px;
+  background: var(--line-2);
+}
+.run-list time {
+  padding-top: 9px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  text-align: end;
+  white-space: nowrap;
+}
+.run-ico {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: rgb(var(--tint) / 0.07);
+  color: var(--gold-hi);
+}
+.run-ico.genai {
+  color: var(--gold-hi);
+}
+.run-ico.ml {
+  color: var(--sev-low);
+}
+.run-ico.graph {
+  color: var(--gold-hi);
+}
+.run-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+.run-who .chip {
+  margin-inline-start: auto;
+}
+.run-body > b {
+  display: block;
+  margin-top: 5px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.run-body p {
+  margin-top: 3px;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+  max-width: 62ch;
+}
+.run-wait {
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line-gold);
+  background: rgb(var(--gold-c) / 0.05);
+}
+.run-wait > b {
+  margin-top: 0;
+}
+.run-list li.wait {
+  padding-bottom: 0;
+}
+
+.dec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+.dec {
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: rgb(var(--deep) / 0.35);
+}
+.dec.open {
+  border-color: var(--line-2);
+}
+.dec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+}
+.dec-head b,
+.dec.done b {
+  display: block;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.dec-head span,
+.dec.done span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.dec-head svg {
+  color: var(--text-3);
+  transition: transform 0.3s var(--ease);
+}
+.dec.open .dec-head svg {
+  transform: rotate(180deg);
+}
+.dec-body {
+  padding: 0 14px 14px;
+}
+.dec-body > p {
+  font-size: var(--fs-13);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+.opts button {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  transition:
+  border-color 0.2s,
+  background 0.2s;
+}
+.opts button:hover {
+  border-color: var(--line-2);
+}
+.opts-note {
+  margin-top: 2px;
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.opts button.on {
+  border-color: rgb(var(--gold-c) / 0.6);
+  background: rgb(var(--gold-c) / 0.16);
+}
+.opts i {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: var(--fs-13);
+  font-weight: 650;
+  background: rgb(var(--tint) / 0.08);
+}
+.opts button.on i {
+  color: var(--ink);
+  background: var(--gold-hi);
+}
+.opts b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+.opts em {
+  font-style: normal;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  padding: 1px 8px;
+  border-radius: var(--pill);
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.16);
+}
+.opts span span {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+/* how well an option fits, as a short bar: it is not a risk score and must not look like one */
+.opts .fit {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 92px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-3);
+}
+.opts .fit b {
+  display: inline;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+}
+.opts .fit-bar {
+  display: block;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  background: rgb(var(--tint) / 0.09);
+}
+.opts .fit-bar i {
+  display: block;
+  width: auto;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--n-3);
+}
+.opts button.on .fit-bar i,
+.opts .fit.rec .fit-bar i {
+  background: var(--gold);
+}
+.dec-letter {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  font-family: var(--font-ar);
+  font-size: var(--fs-14);
+  line-height: 1.8;
+  color: var(--text);
+  background: rgb(var(--tint) / 0.05);
+  border: 1px solid var(--line);
+}
+.dec-letter .label {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font);
+  text-align: start;
+}
+.dec-effect {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 14px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.dec-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.dec-actions .btn.primary {
+  flex: 1;
+}
+/* an open decision keeps its actions at the foot of the list while the card runs on below it */
+.app.is-fit .dec.open .dec-actions {
+  position: sticky;
+  bottom: -12px;
+  z-index: 2;
+  margin: 12px -14px -14px;
+  padding: 10px 14px 14px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  /* opaque: inside the blurred panel a second blur does nothing, so anything translucent lets the text scrolling under it show */
+  background: rgb(27 28 31);
+}
+/* the note scrolls to just above those actions, not under them */
+.app.is-fit .dec-confirm .dec-note {
+  scroll-margin-bottom: 76px;
+}
+.app.is-fit .dec.confirming .dec-actions {
+  background: rgb(33 31 27);
+}
+/* before a choice is made the button states what is needed, and stays readable */
+.dec-actions .btn.primary[disabled] {
+  opacity: 1;
+  color: var(--text-2);
+  background: transparent;
+  border: 1px dashed var(--line-2);
+  box-shadow: none;
+}
+.dec.done {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+}
+.dec-stamp {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #0c211c;
+  background: var(--sev-low);
+}
+/* `.dec.done span` sets the caption colour; the stamp is a span too and keeps its own */
+.dec.done .dec-stamp {
+  color: var(--ink);
+}
+.dec.done.returned .dec-stamp {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.14);
+}
+
+/* decisions beside findings */
+.cd-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.cd-found ul {
+  padding: 0 20px;
+}
+.cd-found li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 4px 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.cd-found li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.cd-found li b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.cd-found li p {
+  margin-top: 3px;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.cd-found li > .btn {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 6px;
+}
+.cd-hitl {
+  margin: 4px 20px 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+/* the record of the review */
+.cd-team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 20px 16px;
+}
+.cd-team li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px 7px 8px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+}
+[dir='rtl'] .cd-team li {
+  padding: 7px 8px 7px 12px;
+}
+.cd-team li.run {
+  border-color: rgb(var(--gold-c) / 0.3);
+  background: rgb(var(--gold-c) / 0.08);
+}
+.cd-team li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.cd-team b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ag-ico {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.06);
+}
+.cd-team li.run .ag-ico {
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.16);
+}
+.ag-state {
+  font-size: var(--fs-12);
+  padding: 0 7px;
+  border-radius: var(--pill);
+  color: var(--text-3);
+  background: rgb(var(--tint) / 0.06);
+  white-space: nowrap;
+}
+.ag-state.run,
+.ag-state.wait {
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.14);
+}
+.ag-state.watch {
+  color: var(--low-hi);
+  background: rgb(var(--low-c) / 0.12);
+}
+
+/* a sample case */
+.cd-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 24px;
+  padding: 20px 24px;
+}
+.cd-facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cd-facts .wide {
+  grid-column: 1 / -1;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.cd-facts span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.cd-facts b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.cd-facts b.bad {
+  color: var(--sev-critical);
+}
+
+@media (max-width: 1500px) {
+  .cd-body {
+    grid-template-columns: 312px minmax(0, 1fr);
+  }
+}
+@media (max-width: 1180px) {
+  .cd-body,
+  .cd-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cd-queue {
+    position: static;
+  }
+  .cd-pipe {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.cd-run .run-body p {
+  max-width: 92ch;
+}
+
+/* ───────────────────────── The case's three views ───────────────────────── */
+.cd-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  animation: viewin 0.2s ease-out both;
+}
+
+/* ── Agent run: the review as a diagram, ending at the officer ── */
+.ar-phases {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 34px;
+  padding: 4px 22px 0;
+}
+.ar-phases span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+.ar-phases i {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.07);
+}
+.ar-map {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 116px);
+  gap: 14px 34px;
+  padding: 18px 22px 22px;
+}
+.ar-map.tech {
+  grid-template-rows: repeat(3, 170px);
+}
+.ar-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.ar-wires path {
+  fill: none;
+}
+.ar-wires .base {
+  stroke: rgb(var(--tint) / 0.16);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.ar-wires .live {
+  stroke: var(--gold);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  filter: drop-shadow(0 0 5px rgb(var(--gold-c) / 0.55));
+  transition: stroke-dashoffset 0.8s var(--ease);
+}
+.ar-wires .on .live {
+  stroke-dashoffset: 0;
+}
+.ar-wires circle {
+  fill: rgb(var(--float-hi));
+  transition: fill 0.3s 0.55s;
+}
+.ar-wires .on circle {
+  fill: var(--gold-hi);
+}
+.ar-node {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 11px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: rgb(var(--pane-hi));
+  transition:
+    border-color 0.35s,
+    background 0.35s,
+    box-shadow 0.35s;
+}
+/* an agent's card opens its step below the diagram */
+.ar-node[role='button'] {
+  cursor: pointer;
+}
+.ar-node[role='button']:hover {
+  border-color: rgb(var(--gold-c) / 0.45);
+}
+.ar-node.is-sel {
+  box-shadow: 0 0 0 1px var(--gold-hi), 0 18px 40px -24px rgb(var(--gold-c) / 0.6);
+}
+.ar-node.done {
+  border-color: var(--line-2);
+  background: rgb(var(--float));
+}
+.ar-node.run {
+  border-color: rgb(var(--gold-c) / 0.55);
+  background: linear-gradient(180deg, rgb(var(--key-a)), rgb(var(--key-b)));
+  box-shadow:
+    0 0 0 4px rgb(var(--gold-c) / 0.09),
+    0 16px 36px -18px rgb(var(--gold-c) / 0.55);
+}
+.ar-top {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  min-width: 0;
+}
+.ar-top b {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-2);
+}
+.ar-node:is(.run, .done) .ar-top b {
+  color: var(--text);
+}
+.ar-ico {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  background: rgb(var(--tint) / 0.07);
+}
+.ar-node:is(.run, .done) .ar-ico {
+  color: var(--gold-hi);
+}
+.ar-node.run .ar-ico {
+  background: rgb(var(--gold-c) / 0.2);
+}
+.ar-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: var(--pill);
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  background: rgb(var(--tint) / 0.06);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ar-node.run .ar-state {
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.18);
+}
+.ar-node.done .ar-state {
+  color: var(--low-hi);
+  background: rgb(var(--low-c) / 0.12);
+}
+.ar-out {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: var(--fs-12);
+  line-height: 1.35;
+  color: var(--text-2);
+  opacity: 0;
+  transform: translateY(3px);
+  transition:
+    opacity 0.35s,
+    transform 0.35s;
+}
+.ar-out.show {
+  opacity: 1;
+  transform: none;
+}
+/* the output keeps its own lines: the card never squeezes it into a half line */
+.ar-node > .ar-out {
+  flex: none;
+}
+[dir='rtl'] .ar-out {
+  line-height: 1.6;
+}
+.ar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+.ar-tools code {
+  height: 20px;
+  padding: 0 7px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-xs);
+  font-family: var(--mono);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.07);
+  direction: ltr;
+}
+/* the score is the one figure in the diagram */
+.ar-score {
+  font-size: var(--fs-34);
+  font-weight: 620;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  transition: color 0.4s;
+}
+.ar-score.high {
+  color: var(--sev-high);
+}
+.ar-score.critical {
+  color: var(--sev-critical);
+}
+.ar-node.officer .btn {
+  margin-top: auto;
+  align-self: stretch;
+  min-width: 0;
+  padding-inline: 8px;
+}
+/* the button label shrinks with the card rather than spilling over its edge */
+.ar-node.officer .btn > :not(svg) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ar-node.officer.idle .ar-top b {
+  color: var(--text-2);
+}
+
+/* the same steps as a list: the sequence never depends on the drawing */
+.ar-steps {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin: 0 22px;
+  border-top: 1px solid var(--line);
+}
+.ar-steps button {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 10px 12px 0;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.ar-steps button::before {
+  content: '';
+  position: absolute;
+  top: -1.5px;
+  inset-inline: 0 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.3s;
+}
+.ar-steps li.past button::before {
+  background: rgb(var(--gold-c) / 0.5);
+}
+.ar-steps button[aria-current]::before {
+  background: var(--gold-hi);
+}
+.ar-steps button span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--text-2);
+}
+.ar-steps button:hover span,
+.ar-steps button[aria-current] span {
+  color: var(--text);
+}
+.ar-steps button[aria-current] time {
+  color: var(--gold-hi);
+}
+.ar-detail {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  min-height: 122px;
+  margin: 4px 22px 20px;
+  padding: 16px 18px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-soft);
+  background: rgb(var(--tint) / 0.03);
+}
+.ar-detail-body > b {
+  display: block;
+  margin-top: 5px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.ar-detail-body p {
+  margin-top: 3px;
+  max-width: 88ch;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.ar-detail > .btn {
+  align-self: center;
+}
+@media (max-width: 1500px) {
+  .ar-phases,
+  .ar-map {
+    column-gap: 22px;
+  }
+  .ar-map {
+    grid-template-rows: repeat(3, 128px);
+  }
+  .ar-map.tech {
+    grid-template-rows: repeat(3, 196px);
+  }
+}
+
+/* ── V4: the case header is wide and short, so its picture takes the far end and fades toward the title ── */
+.cd-casehead > .card-photo {
+  inset: 0;
+  inset-inline-start: auto;
+  width: min(52%, 640px);
+  height: auto;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, rgba(0, 0, 0, 0.7) 30%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, rgba(0, 0, 0, 0.7) 30%, transparent 100%);
+}
+[dir='rtl'] .cd-casehead > .card-photo {
+  -webkit-mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.7) 30%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.7) 30%, transparent 100%);
+}
+.cd-casehead > .card-photo img {
+  opacity: 0.42;
+}
+
+/* ───────────────────────── Deciding, and the record of it ───────────────────────── */
+/* what the case is waiting on, with dates: one line under the case head */
+.cd-follow {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 26px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-13);
+}
+.cd-follow li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.cd-follow li b {
+  font-weight: 600;
+  color: var(--text);
+}
+.cd-follow .cd-follow-h {
+  align-items: center;
+  font-weight: 550;
+  color: var(--text-2);
+}
+.cd-follow .cd-follow-h svg {
+  color: var(--gold);
+}
+
+/* the second step of a decision: what will be recorded, by whom, with a note */
+.dec.confirming {
+  border-color: var(--line-gold);
+  background: linear-gradient(180deg, rgb(var(--gold-c) / 0.06), transparent 120px), rgb(var(--deep) / 0.35);
+}
+.dec-confirm {
+  padding: 12px 14px 14px;
+}
+.dec-confirm-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.dec-confirm-h b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.dec-confirm dl,
+.pv-hold dl {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.dec-confirm dl > div,
+.pv-hold dl > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+}
+.dec-confirm dt,
+.pv-hold dt {
+  color: var(--text-3);
+}
+.dec-confirm dd,
+.pv-hold dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--text-2);
+}
+.dec-confirm dd > b,
+.pv-hold dd > b {
+  font-weight: 600;
+  color: var(--text);
+}
+.dec-confirm dd > span,
+.pv-hold dd > span {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.dec-confirm dd > span b {
+  font-weight: 600;
+  color: var(--text-2);
+}
+.dec-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.dec-note em {
+  margin-inline-start: 6px;
+  font-style: normal;
+  color: var(--text-3);
+}
+.dec-note textarea,
+.dec-letter textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-2);
+  font: inherit;
+  font-size: var(--fs-13);
+  line-height: 1.55;
+  color: var(--text);
+  background: rgb(var(--deep) / 0.5);
+  resize: vertical;
+}
+.dec-note textarea:focus-visible,
+.dec-letter textarea:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: 1px;
+}
+.dec-letter textarea {
+  min-height: 92px;
+  font-family: var(--font-ar);
+  font-size: var(--fs-14);
+  line-height: 1.8;
+}
+.dec-letter label {
+  display: block;
+}
+.dec-letter-en {
+  margin-top: 10px;
+  font-family: var(--font);
+  font-size: var(--fs-13);
+  line-height: 1.55;
+  color: var(--text-2);
+  direction: ltr;
+  text-align: start;
+}
+.dec-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.dec-reasons .chip {
+  height: 26px;
+  border-radius: var(--r-sm);
+  transition: background 0.15s;
+}
+.dec-reasons .chip:hover {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.14);
+}
+.dec-confirm .dec-actions {
+  align-items: center;
+  gap: 14px;
+}
+.dec-confirm .dec-actions .btn.primary {
+  flex: none;
+  min-width: 190px;
+}
+.dec-confirm .dec-actions .btn.primary[disabled] {
+  opacity: 0.5;
+  color: var(--ink);
+  background: linear-gradient(180deg, rgb(var(--acc-hi-c)), rgb(var(--acc-c)) 58%, rgb(var(--acc-lo-c)));
+  border: 1px solid transparent;
+}
+.dec-fine {
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  color: var(--text-3);
+}
+
+/* a decision once taken: who, when, what it did and what follows */
+.dec.done {
+  align-items: start;
+}
+.dec.done > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dec.done .dec-done-what {
+  margin-top: 4px;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.dec.done .dec-next {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: var(--text-2);
+}
+.dec.done .dec-next svg {
+  flex: none;
+  color: var(--gold);
+}
+.dec-closed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-13);
+  color: var(--text-2);
+  background: rgb(var(--low-c) / 0.08);
+}
+.dec-closed > svg {
+  flex: none;
+  color: var(--low-hi);
+}
+.dec-closed > span {
+  flex: 1;
+}
+
+/* the audit trail keeps clock times and the officer's note */
+.run-list.dated time {
+  font-size: var(--fs-12);
+}
+.run-note {
+  margin-top: 6px !important;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  color: var(--text) !important;
+  background: rgb(var(--tint) / 0.05);
+  border-inline-start: 2px solid var(--line-gold);
+}
+.run-note > span {
+  margin-inline-end: 6px;
+  color: var(--text-3);
+}
+
+/* a sample case: the decision its own officer has to take, as the weekly brief lists it */
+.cd-ask {
+  padding-bottom: 16px;
+}
+.cd-ask .ph > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.cd-ask-title {
+  display: block;
+  padding: 0 18px 12px;
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.cd-ask dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 28px;
+  padding: 12px 18px 0;
+  border-top: 1px solid var(--line);
+  margin: 0 18px;
+  padding-inline: 0;
+}
+.cd-ask dl div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.cd-ask dt {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.cd-ask dd {
+  font-size: var(--fs-13);
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+/* a sample case: why it is open */
+.cd-why {
+  padding-bottom: 6px;
+}
+.cd-why > p {
+  padding: 0 18px 4px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.cd-why .pv-flags {
+  padding: 4px 18px 12px;
+}
+
+/* a queue row: the reference line never breaks; a long due note wraps in its own column */
+.cq-main > span:not(.cq-tags) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cq-due > span:last-child {
+  max-width: 88px;
+  white-space: normal;
+  text-align: end;
+  line-height: 1.3;
+}
+
+/* ── The pipeline sits beside the page title, so the case in hand starts on the first screen ── */
+.cases .pagehead {
+  align-items: stretch;
+}
+.cases .ph-main {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: flex-end;
+}
+.cases .ph-side {
+  flex: 0 0 min(62%, 960px);
+  min-width: 0;
+  align-items: flex-end;
+}
+.ph-side .cd-pipe {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  /* the last tile carries the longer note */
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.34fr);
+}
+.ph-side .cd-tile {
+  padding: 11px 14px 13px;
+}
+/* near-solid, so the tiles read as one tone whatever part of the picture is behind each */
+.ph-side button.cd-tile {
+  background: rgb(var(--pane) / 0.9);
+}
+/* the closed total sits in its own quieter box: readable on any picture, and plainly not a filter */
+.ph-side li.cd-tile.done {
+  padding: 11px 14px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: rgb(var(--deep) / 0.78);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.ph-side .cd-tile > b {
+  font-size: var(--fs-24);
+  line-height: 1.2;
+}
+.ph-side .cd-pipe-top {
+  color: var(--text);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.ph-side .cd-pipe-note {
+  line-height: 1.35;
+}
+@media (max-width: 1180px) {
+  .cases .pagehead {
+    flex-direction: column;
+    gap: 14px;
+  }
+  .cases .ph-main {
+    flex: none;
+    align-self: stretch;
+  }
+  .cases .ph-side {
+    flex: none;
+  }
+  /* six narrow columns: the gaps give way so every agent's name fits */
+  .ar-phases,
+  .ar-map {
+    column-gap: 12px;
+    padding-inline: 14px;
+  }
+  .ar-map:not(.tech) {
+    grid-template-rows: repeat(3, minmax(116px, auto));
+  }
+  .ar-steps button span {
+    white-space: normal;
+  }
+}
+
+/* the queue narrowed to one stage */
+.cq-only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 6px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.05);
+}
+.cq-only > .btn {
+  display: inline-flex;
+  grid-template-columns: none;
+  width: auto;
+  padding: 4px 10px;
+  align-items: center;
+}
+.cq-only > span {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text);
+}
+.cq-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 4px 0;
+  padding: 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-3);
+}
+.cq-none b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+}
+.cq-none .btn {
+  margin-top: 4px;
+}
+/* a case asked for today has no number yet: hatched, to set it apart from the numbered cases */
+.cd-queue button.cq-asked {
+  margin-bottom: 4px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: repeating-linear-gradient(135deg, rgb(var(--tint) / 0.025) 0 6px, transparent 6px 12px);
+}
+
+/* the fit score never breaks between the number and its scale */
+.opts .fit-n {
+  white-space: nowrap;
+}
+
+/* withdrawing a decision: a second step with a reason, under the decision it withdraws */
+.dec-undo {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.dec.done .dec-undo > b {
+  font-size: var(--fs-14);
+}
+.dec.done .dec-undo > p {
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.dec.done .dec-undo .dec-note > span {
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.dec-undo .dec-actions {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.dec.done .dec-undo .dec-fine {
+  flex: 1 1 260px;
+  font-size: var(--fs-12);
+}
+/* what was decided and withdrawn earlier on the same action */
+.dec-past {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.05);
+}
+.dec-past svg {
+  flex: none;
+  translate: 0 2px;
+  color: var(--text-3);
+}
+.run-list li.is-withdrawal .run-ico {
+  color: var(--text);
+  background: rgb(var(--tint) / 0.12);
+}
+
+/* what the approved decisions set in motion, at the top of the observations column */
+/* one row: the heading, then each date that now applies, wrapping only when there are several */
+.cd-found > .cd-follow {
+  margin: 14px 18px 4px;
+  padding: 9px 12px;
+  gap: 4px 20px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: rgb(var(--gold-c) / 0.07);
+  box-shadow: inset 0 0 0 1px var(--line-gold);
+}
+.cd-found > .cd-follow li {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  white-space: normal;
+}
+.cd-found > .cd-follow li b {
+  font-size: var(--fs-13);
+}
+
+/* ── One screen: the queue and the open case each scroll inside their own panel ── */
+@media (min-width: 1181px) and (min-height: 600px) {
+  .app.is-fit .cases .pagehead {
+    padding-bottom: 2px;
+  }
+  .app.is-fit .cd-body {
+    align-items: stretch;
+  }
+  .app.is-fit .cd-queue {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .app.is-fit .cq-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 8px;
+  }
+  .app.is-fit .cd-file {
+    min-height: 0;
+  }
+  .app.is-fit .cd-file > .cd-casehead {
+    flex: none;
+  }
+  .app.is-fit .cd-view {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  /* decisions beside observations: each column keeps its heading and scrolls its own list */
+  .app.is-fit .cd-view > .cd-two {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .app.is-fit .cd-two > .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app.is-fit .cd-two > .panel > header {
+    flex: none;
+  }
+  .app.is-fit .dec-list,
+  .app.is-fit .cd-found-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .app.is-fit .cd-two > .panel > :is(.dec-closed, .cd-hitl, .cd-follow) {
+    flex: none;
+  }
+  /* the record keeps its heading and tools while its entries scroll */
+  .app.is-fit .cd-view > .cd-run {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app.is-fit .cd-run > header {
+    flex: none;
+  }
+  /* the diagram tightens; each card's full output is in the step detail below it */
+  .app.is-fit .ar-map:not(.tech) {
+    grid-template-rows: repeat(3, 116px);
+  }
+  .app.is-fit .ar-out {
+    -webkit-line-clamp: 2;
+  }
+  [dir='rtl'] .app.is-fit .ar-map:not(.tech) {
+    grid-template-rows: repeat(3, 124px);
+  }
+  .app.is-fit .cd-run > .run-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* a short window: the stage tiles keep their figures (the median is in each tile's readout), the case head
+   tightens, so the agent run and the decisions start higher */
+@media (min-width: 1181px) and (min-height: 600px) and (max-height: 860px) {
+  .app.is-fit .ph-side .cd-pipe-note {
+    display: none;
+  }
+  .app.is-fit .ph-side .cd-tile,
+  .app.is-fit .ph-side li.cd-tile.done {
+    padding: 9px 13px 11px;
+  }
+  .app.is-fit .ph-side .cd-tile > b {
+    font-size: var(--fs-21);
+  }
+  .app.is-fit .cd-casehead {
+    gap: 10px 18px;
+    padding-top: 12px;
+  }
+  .app.is-fit .cd-casehead .cd-meta {
+    margin-top: 6px;
+  }
+  .app.is-fit .cd-clock {
+    padding: 9px 16px;
+  }
+  .app.is-fit .cd-clock b {
+    font-size: 28px;
+  }
+  [dir='rtl'] .app.is-fit .cd-clock b {
+    font-size: 22px;
+  }
+  .app.is-fit .ar-map:not(.tech) {
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+  /* a laptop screen: the line under the title repeats the Decisions count and the clock, so it gives way, and the
+     case head, the panel heads and the options tighten until a decision's options and its buttons are all in view */
+  .app.is-fit .cases .pagehead p {
+    display: none;
+  }
+  .app.is-fit .cd-casehead {
+    padding-top: 10px;
+  }
+  .app.is-fit .cd-title h2 {
+    margin-top: 4px;
+  }
+  .app.is-fit .cd-casehead .cd-meta img,
+  .app.is-fit .cd-casehead .cd-meta .mlogo {
+    width: 22px;
+    height: 22px;
+  }
+  .app.is-fit .cd-stage {
+    padding-block: 5px;
+  }
+  .app.is-fit .cd-stage li {
+    gap: 3px;
+  }
+  .app.is-fit .cd-two > .panel > header.ph {
+    min-height: 44px;
+    padding-block: 10px 6px;
+  }
+  .app.is-fit .dec-head {
+    padding-block: 9px;
+  }
+  .app.is-fit .dec-body > p {
+    line-height: 1.45;
+  }
+  .app.is-fit .opts {
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .app.is-fit .opts button {
+    padding-block: 7px;
+  }
+  .app.is-fit .opts em {
+    padding-block: 0;
+    line-height: 18px;
+  }
+  .app.is-fit .opts .fit {
+    width: 76px;
+  }
+  .app.is-fit .dec.open .dec-actions {
+    padding-block: 8px 12px;
+  }
+  /* Arabic sets each line taller, so its lines close up a little more */
+  [dir='rtl'] .app.is-fit .cd-title h2 {
+    line-height: 1.3;
+  }
+  [dir='rtl'] .app.is-fit .cd-two > .panel > header.ph {
+    padding-block: 8px 4px;
+  }
+  [dir='rtl'] .app.is-fit .dec-head {
+    padding-block: 7px;
+  }
+  [dir='rtl'] .app.is-fit .opts {
+    gap: 4px;
+  }
+  [dir='rtl'] .app.is-fit .opts button {
+    padding-block: 5px;
+  }
+}

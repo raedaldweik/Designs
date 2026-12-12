@@ -1,0 +1,1222 @@
+/* ───────────────────────── Spending: the projection, its levers, the ministries ───────────────────────── */
+
+/* the head carries the scope's figures beside the title */
+.spending > .pagehead {
+  align-items: stretch;
+  padding-bottom: 10px;
+}
+.spending .ph-main {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: flex-end;
+}
+.spending .ph-side {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 62%;
+  align-items: flex-end;
+}
+.sp-figs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(118px, auto);
+  gap: 8px;
+}
+.sp-fig {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 9px 14px 10px;
+  border-radius: var(--r-md);
+  background: linear-gradient(180deg, rgb(var(--tint) / 0.05), rgb(var(--tint) / 0.02)), rgb(var(--pane) / 0.78);
+  border: 1px solid rgb(var(--tint) / 0.13);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+}
+.sp-fig.is-key {
+  border-color: rgb(var(--gold-c) / 0.36);
+  background: linear-gradient(180deg, rgb(var(--key-a) / 0.74), rgb(var(--key-b) / 0.8));
+}
+.sp-fig-label {
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.sp-fig.is-key .sp-fig-label,
+.sp-fig.is-key > b {
+  color: var(--gold-hi);
+}
+.sp-fig > b {
+  margin-top: 2px;
+  font-size: var(--fs-24);
+  font-weight: 580;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+[dir='rtl'] .sp-fig > b {
+  line-height: 1.35;
+}
+.sp-fig > b small {
+  font-size: var(--fs-12);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-3);
+  margin-inline: 0 5px;
+}
+.sp-fig > b small.unit {
+  margin-inline: 5px 0;
+}
+.sp-fig-note {
+  margin-top: 2px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+/* ── the page: the projection, and the ministries beside it ──
+   The ministries take at least 372 px at 1366, so a card of that width can sit beside the projection. */
+.sp-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 460px);
+  gap: var(--gap);
+  min-height: 0;
+}
+.spending .sp-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--glass-dense);
+}
+.spending .r {
+  text-align: end;
+}
+.sp-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--gold-hi);
+  white-space: nowrap;
+}
+.sp-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tip .tip-note {
+  margin: 4px 0 2px;
+  color: var(--text-3);
+}
+
+/* ───────────────────────── The projection ───────────────────────── */
+.spending .sp-proj {
+  border-color: rgb(var(--gold-c) / 0.24);
+  background:
+    radial-gradient(120% 80% at 82% 0%, rgb(var(--gold-c) / 0.075), transparent 60%),
+    linear-gradient(180deg, rgb(var(--tint) / 0.05), rgb(var(--tint) / 0.02)),
+    rgb(var(--pane) / 0.84);
+}
+[dir='rtl'] .spending .sp-proj {
+  background:
+    radial-gradient(120% 80% at 18% 0%, rgb(var(--gold-c) / 0.075), transparent 60%),
+    linear-gradient(180deg, rgb(var(--tint) / 0.05), rgb(var(--tint) / 0.02)),
+    rgb(var(--pane) / 0.84);
+}
+.sp-proj-head {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  min-height: 0;
+  padding: 13px 18px 4px;
+}
+.sp-proj-head h2 {
+  font-size: var(--fs-16);
+}
+.sp-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding-inline: 4px 2px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.12);
+  border: 1px solid rgb(var(--gold-c) / 0.4);
+  animation: sp-in 0.3s var(--ease) both;
+}
+.sp-scope.is-all {
+  padding-inline: 10px;
+  font-weight: 500;
+  color: var(--text-2);
+  background: rgb(var(--tint) / 0.05);
+  border-color: var(--line);
+}
+.sp-scope button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  border-radius: var(--r-xs);
+  color: var(--gold-hi);
+}
+.sp-scope button:hover {
+  background: rgb(var(--gold-c) / 0.18);
+}
+@keyframes sp-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+
+/* the key: a swatch for each mark, drawn as the mark is */
+.sp-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  font-size: var(--fs-12);
+  color: var(--text-2);
+}
+.sp-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.sp-key i {
+  flex: none;
+  width: 16px;
+  height: 0;
+}
+.sp-key .k-paid {
+  border-top: 2px solid var(--gold);
+}
+.sp-key .k-plan {
+  border-top: 1.5px dashed var(--n-3);
+}
+.sp-key .k-fc {
+  border-top: 2px dashed var(--gold-hi);
+}
+.sp-key .k-band {
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(var(--gold-hi-c) / 0.08), rgb(var(--gold-hi-c) / 0.4));
+}
+.sp-key .k-base {
+  border-top: 1.5px dashed var(--n-1);
+}
+.sp-key-base {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.sp-key-base.on {
+  opacity: 1;
+}
+
+.sp-proj-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(290px, 25vw, 360px);
+  grid-template-rows: minmax(0, 1fr);
+}
+.sp-proj-chart {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 2px 6px 4px 6px;
+  overflow: hidden;
+}
+.sp-proj-chart svg {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+}
+.sp-chart svg:focus {
+  outline: none;
+}
+.sp-chart svg:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
+}
+
+/* ── chart marks ── */
+.sp-dec {
+  fill: rgb(var(--tint) / 0.028);
+}
+.sp-dec-label {
+  fill: var(--text-2);
+}
+.sp-plan {
+  fill: none;
+  stroke: var(--n-3);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+  opacity: 0.85;
+}
+.sp-paid {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgb(var(--gold-c) / 0.35));
+}
+.sp-fc {
+  fill: none;
+  stroke: var(--gold-hi);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+}
+.sp-fan-edge {
+  fill: none;
+  stroke: rgb(var(--gold-hi-c) / 0.38);
+  stroke-width: 1;
+}
+.sp-ghost-band {
+  fill: rgb(var(--tint) / 0.07);
+}
+.sp-ghost-line {
+  fill: none;
+  stroke: var(--n-1);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.sp-today {
+  stroke: var(--text-3);
+  stroke-dasharray: 2 3;
+}
+.sp-today-label {
+  fill: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+.sp-dot {
+  fill: var(--gold);
+  stroke: rgb(var(--pane));
+  stroke-width: 2;
+}
+.sp-dot.gold {
+  fill: var(--gold-hi);
+}
+.sp-dot.plan {
+  fill: var(--n-3);
+}
+.sp-label {
+  fill: var(--text-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: rgb(var(--pane));
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.sp-label.strong {
+  fill: var(--text);
+  font-weight: 650;
+}
+.sp-label.gold {
+  fill: var(--gold-hi);
+  font-size: var(--fs-14);
+}
+.sp-ghost-label {
+  fill: var(--text-3);
+}
+.sp-unspent line {
+  stroke: var(--text-3);
+  stroke-width: 1;
+}
+
+/* ── the what-if rail ── */
+.sp-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 14px 12px;
+  border-inline-start: 1px solid var(--line-soft);
+}
+.sp-rail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+.sp-rail-head h3 {
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.sp-rail-head .sp {
+  flex: 1;
+}
+.sp-reset {
+  height: 28px;
+  padding: 0 10px;
+}
+
+/* the scenario against the base */
+.sp-read {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.sp-read-fig {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 9px 10px 10px;
+  border-radius: var(--r-md);
+  background: rgb(var(--tint) / 0.035);
+  border: 1px solid var(--line);
+  transition:
+    border-color 0.3s,
+    background 0.3s;
+}
+.sp-read-fig.is-on {
+  border-color: rgb(var(--gold-c) / 0.4);
+  background: linear-gradient(180deg, rgb(var(--gold-c) / 0.12), rgb(var(--gold-c) / 0.03));
+}
+.sp-read-label {
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-read-v {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+.sp-read-v b {
+  font-size: var(--fs-21);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+[dir='rtl'] .sp-read-v b {
+  line-height: 1.35;
+}
+.sp-read-v b small {
+  font-size: var(--fs-12);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-3);
+  margin-inline: 0 4px;
+}
+.sp-read-v b small.unit {
+  margin-inline: 4px 0;
+}
+.sp-read-fig.is-on .sp-read-v b small {
+  color: rgb(var(--gold-hi-c) / 0.7);
+}
+.sp-read-v > span {
+  font-size: var(--fs-12);
+  font-weight: 650;
+  color: var(--gold-hi);
+}
+.sp-read-fig.is-on .sp-read-v b {
+  color: var(--gold-hi);
+}
+.sp-read-d {
+  min-height: 18px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sp-read-fig.is-on .sp-read-d {
+  color: var(--text);
+  font-weight: 600;
+}
+.sp-read-d.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* the year end, enlarged */
+.sp-land {
+  position: relative;
+  margin-top: 8px;
+  padding-block: 5px 0;
+  border-radius: var(--r-xs);
+}
+.sp-land:focus-visible,
+.sp-cash-col:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.sp-land-track {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 2px;
+  background: rgb(var(--tint) / 0.08);
+}
+.sp-land-track i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 2px;
+}
+.sp-land-track .base {
+  inset-block: -3px;
+  border: 1px dashed var(--n-2);
+  transition: opacity 0.3s;
+}
+.sp-land-track .range {
+  background: linear-gradient(90deg, rgb(var(--gold-hi-c) / 0.35), rgb(var(--gold-hi-c) / 0.7), rgb(var(--gold-hi-c) / 0.35));
+}
+.sp-land-track .mid {
+  inset-block: -4px;
+  width: 2px;
+  margin-inline-start: -1px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px rgb(var(--pane));
+}
+.sp-land-ends,
+.sp-cash-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 3px;
+  font-size: var(--fs-12);
+  line-height: 1.2;
+  color: var(--text-3);
+}
+
+/* cash by month, January to June 2027: time runs left to right, as on the projection */
+.sp-cash {
+  margin-top: 8px;
+}
+.sp-cash-bars,
+.sp-cash-ends {
+  direction: ltr;
+}
+.sp-cash-bars {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 28px;
+}
+.sp-cash-col {
+  position: relative;
+  flex: 1;
+  border-radius: 2px;
+}
+.sp-cash-col i {
+  position: absolute;
+  bottom: 0;
+  border-radius: 2px 2px 0 0;
+}
+.sp-cash-col .sched {
+  inset-inline: 0;
+  background: rgb(var(--tint) / 0.08);
+}
+.sp-cash-col .now {
+  inset-inline: 3px;
+  background: linear-gradient(180deg, var(--gold-hi), var(--gold));
+}
+.sp-cash-col .base {
+  z-index: 1;
+  inset-inline: 3px;
+  border: 1px dashed var(--n-3);
+  border-bottom: 0;
+  transition: opacity 0.3s;
+}
+.sp-cash-col:hover .sched {
+  background: rgb(var(--tint) / 0.16);
+}
+
+/* the levers */
+.sp-levers {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.sp-lever {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sp-lever.is-off {
+  opacity: 0.55;
+}
+.sp-range {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.sp-range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sp-range-label {
+  font-size: var(--fs-13);
+  font-weight: 550;
+  line-height: 1.35;
+  color: var(--text);
+}
+.sp-range-row b {
+  flex: none;
+  min-width: 56px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  text-align: end;
+  color: var(--text-3);
+}
+.sp-lever.is-on .sp-range-row b {
+  color: var(--gold-hi);
+}
+.sp-range input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.sp-range input[type='range']:disabled {
+  cursor: not-allowed;
+}
+.sp-range input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold) var(--p), rgb(var(--tint) / 0.14) var(--p));
+}
+.sp-range input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gold) var(--p), rgb(var(--tint) / 0.14) var(--p));
+}
+/* in Arabic a quantity slider fills from the right, as the page reads */
+[dir='rtl'] .sp-range input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(270deg, var(--gold) var(--p), rgb(var(--tint) / 0.14) var(--p));
+}
+[dir='rtl'] .sp-range input[type='range']::-moz-range-track {
+  background: linear-gradient(270deg, var(--gold) var(--p), rgb(var(--tint) / 0.14) var(--p));
+}
+.sp-range input[type='range']:focus,
+.sp-range input[type='range']:focus-visible {
+  outline: none;
+}
+.sp-range input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 3px solid var(--gold);
+  box-shadow: 0 4px 12px -4px rgb(var(--shade) / 0.8);
+  transition: transform 0.15s;
+}
+.sp-range input[type='range']:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.sp-range input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+  border: 3px solid var(--gold);
+}
+.sp-range input[type='range']:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 3px rgb(var(--page)),
+    0 0 0 5px var(--gold-hi);
+}
+.sp-range input[type='range']:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 3px rgb(var(--page)),
+    0 0 0 5px var(--gold-hi);
+}
+.sp-how {
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.sp-how .sp-link {
+  min-height: 0;
+  vertical-align: baseline;
+  white-space: normal;
+}
+.sp-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.sp-toggle .sp-switch {
+  margin-inline-end: 12px;
+}
+.sp-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.sp-switch {
+  flex: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: rgb(var(--tint) / 0.16);
+  transition: background 0.2s;
+}
+.sp-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: inset-inline-start 0.2s var(--ease);
+}
+.sp-toggle input:checked + .sp-switch {
+  background: var(--gold);
+}
+.sp-toggle input:checked + .sp-switch::after {
+  inset-inline-start: 17px;
+  background: var(--ink);
+}
+.sp-toggle input:focus-visible + .sp-switch {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+
+/* the arithmetic, where the window is tall enough to show it, and combinations to try */
+.sp-calc-wrap {
+  display: none;
+  flex: 0 1000 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.sp-calc-wrap:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.sp-calc {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+.sp-calc caption {
+  padding-bottom: 6px;
+  text-align: start;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+}
+.sp-calc th,
+.sp-calc td {
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line-soft);
+  white-space: nowrap;
+}
+.sp-calc thead th {
+  padding-top: 0;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.sp-calc tbody th {
+  font-weight: 500;
+  text-align: start;
+  color: var(--text-2);
+}
+.sp-calc td {
+  padding-inline-start: 12px;
+  color: var(--text);
+}
+.sp-calc tr.is-off th,
+.sp-calc tr.is-off td {
+  color: var(--text-3);
+}
+.sp-calc tr.is-base th,
+.sp-calc tr.is-base td {
+  color: var(--text-2);
+}
+.sp-calc tfoot th,
+.sp-calc tfoot td {
+  border-bottom: 0;
+  font-weight: 650;
+  text-align: start;
+  color: var(--gold-hi);
+}
+.sp-calc tfoot td {
+  text-align: end;
+}
+.sp-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.sp-presets > span {
+  margin-inline-end: 2px;
+}
+.sp-presets button {
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-12);
+  font-weight: 550;
+  color: var(--text-2);
+  background: var(--wash);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s;
+}
+.sp-presets button:hover {
+  color: var(--text);
+  border-color: var(--line-2);
+}
+.sp-presets button[aria-pressed='true'] {
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.12);
+  border-color: rgb(var(--gold-c) / 0.45);
+}
+
+/* the footnote under the chart: what the forecast is, and what is illustrative */
+.sp-proj-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sp-proj-main > .sp-proj-chart {
+  flex: 1 1 0;
+}
+.sp-proj-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 18px 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-12);
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.sp-proj-foot p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 9px;
+}
+.sp-proj-foot p:first-child > span {
+  color: var(--text-2);
+}
+.sp-uses {
+  min-height: 24px;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--gold-hi);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.sp-uses:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* ───────────────────────── The ministries ───────────────────────── */
+.sp-mins {
+  overflow: hidden;
+}
+.sp-mins > .ph {
+  flex-wrap: wrap;
+  row-gap: 0;
+  min-height: 0;
+  padding: 13px 18px 6px;
+}
+.sp-mins > .ph .sp-link {
+  margin-inline-start: auto;
+}
+.sp-mins > .ph h2 {
+  font-size: var(--fs-16);
+}
+.sp-mhead,
+.sp-mrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(48px, 70px) 44px 36px;
+  align-items: center;
+  gap: 8px;
+}
+.sp-mhead {
+  padding: 0 18px 4px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  border-bottom: 1px solid var(--line);
+}
+.sp-msort {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  min-height: 24px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.sp-msort svg {
+  opacity: 0;
+}
+.sp-msort:hover {
+  color: var(--text);
+}
+.sp-msort:hover svg {
+  opacity: 0.5;
+}
+.sp-msort.on {
+  color: var(--gold-hi);
+}
+.sp-msort.on svg {
+  opacity: 1;
+}
+.sp-msort:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  border-radius: var(--r-xs);
+}
+.sp-msort-allocated {
+  grid-column: 2;
+}
+.sp-msort-paid {
+  grid-column: 4;
+}
+.sp-msort-ye {
+  grid-column: 5;
+}
+.sp-mlist {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+}
+.sp-mlist:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: -2px;
+}
+.sp-mlist li {
+  flex: 1 0 auto;
+  display: flex;
+  min-height: 25px;
+  max-height: 44px;
+}
+.sp-mlist li.is-all {
+  margin-bottom: 3px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.sp-mrow {
+  width: 100%;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-13);
+  text-align: start;
+  transition: background 0.2s;
+}
+.sp-mrow:hover {
+  background: rgb(var(--tint) / 0.05);
+}
+.sp-mrow.on {
+  background: rgb(var(--gold-c) / 0.13);
+  box-shadow: inset 2px 0 0 var(--gold);
+}
+[dir='rtl'] .sp-mrow.on {
+  box-shadow: inset -2px 0 0 var(--gold);
+}
+.sp-mrow:focus-visible {
+  outline: 1.5px solid var(--gold-hi);
+  outline-offset: -1px;
+}
+.sp-mname {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-weight: 500;
+}
+.sp-mname > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[dir='rtl'] .sp-mname > span:last-child {
+  padding-block: 2px;
+}
+.is-all .sp-mname {
+  font-weight: 600;
+}
+.sp-malloc {
+  color: var(--text-2);
+}
+.sp-mpaid {
+  color: var(--text);
+  font-weight: 600;
+}
+.sp-mye {
+  color: var(--gold-hi);
+  font-weight: 600;
+}
+.sp-mbar {
+  position: relative;
+  height: 8px;
+  border-radius: 2px;
+  background: rgb(var(--tint) / 0.08);
+}
+.sp-mbar i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 2px;
+}
+.sp-mbar .fc {
+  background: rgb(var(--gold-hi-c) / 0.3);
+}
+.sp-mbar .paid {
+  background: var(--gold);
+}
+.sp-mbar .rng {
+  inset-block: -3px;
+  border: 1px solid rgb(var(--gold-hi-c) / 0.75);
+  border-radius: 2px;
+}
+.sp-mrow.on .sp-mbar {
+  background: rgb(var(--tint) / 0.12);
+}
+.sp-mfoot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 18px 10px;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.sp-mkey {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.sp-mkey > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.sp-mkey i {
+  flex: none;
+  width: 10px;
+  height: 8px;
+  border-radius: 2px;
+}
+.sp-mkey .k-paid {
+  background: var(--gold);
+}
+.sp-mkey .k-fc {
+  background: rgb(var(--gold-hi-c) / 0.3);
+}
+.sp-mkey .k-rng {
+  border: 1px solid rgb(var(--gold-hi-c) / 0.75);
+}
+
+/* ───────────────────────── One screen ───────────────────────── */
+@media (min-width: 1181px) and (min-height: 600px) {
+  .app.is-fit .spending .sp-body {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .app.is-fit .spending .sp-body > * {
+    min-height: 0;
+  }
+}
+@media (min-width: 1181px) and (max-height: 860px) {
+  .spending > .pagehead {
+    padding-bottom: 6px;
+  }
+  .sp-presets {
+    display: none;
+  }
+  .sp-fig {
+    padding: 7px 12px 8px;
+  }
+  .sp-fig > b {
+    font-size: var(--fs-21);
+  }
+  .sp-levers {
+    gap: 9px;
+  }
+  .sp-read-v b {
+    font-size: var(--fs-18);
+  }
+}
+@media (min-width: 1181px) and (max-height: 740px) {
+  .spending .pagehead p {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .sp-fig-note {
+    display: none;
+  }
+  .sp-proj-head,
+  .sp-mins > .ph {
+    padding-block: 9px 3px;
+  }
+  .sp-rail {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .sp-read-fig {
+    padding: 7px 10px 8px;
+  }
+  .sp-land {
+    margin-top: 5px;
+  }
+  .sp-cash {
+    margin-top: 5px;
+  }
+  .sp-cash-bars {
+    height: 22px;
+  }
+  .sp-how {
+    display: none;
+  }
+  .sp-levers {
+    gap: 6px;
+  }
+  .sp-proj-foot {
+    padding-block: 4px 6px;
+  }
+  .sp-mfoot {
+    padding-block: 6px 7px;
+  }
+}
+/* a tall window: the rows and their figures take the height they are given */
+@media (min-width: 1181px) and (min-height: 1000px) {
+  .sp-levers {
+    gap: 14px;
+  }
+  .sp-calc-wrap {
+    display: block;
+  }
+  .sp-mlist li {
+    max-height: 60px;
+  }
+  .sp-mrow {
+    font-size: var(--fs-14);
+  }
+  .sp-mbar {
+    height: 10px;
+  }
+  .sp-fig > b {
+    font-size: var(--fs-30);
+  }
+  .sp-read-v b {
+    font-size: var(--fs-24);
+  }
+  .sp-cash-bars {
+    height: 40px;
+  }
+}
+
+/* the narrowest one-screen widths: more room for ministry names and the readout labels */
+@media (min-width: 1181px) and (max-width: 1299px) {
+  .sp-proj-body {
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+  .sp-read-fig {
+    padding-inline: 7px;
+  }
+  .sp-read-label {
+    font-size: 11px;
+  }
+  .sp-mhead,
+  .sp-mrow {
+    grid-template-columns: minmax(0, 1fr) 42px 36px 42px 32px;
+    gap: 6px;
+  }
+  .sp-mhead {
+    padding-inline: 14px;
+  }
+  .sp-mrow {
+    padding-inline: 6px;
+  }
+}
+
+/* below 1181 px the page scrolls: panels take set heights */
+@media (max-width: 1180px), (max-height: 599px) {
+  .sp-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-proj-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .sp-proj-chart {
+    height: 340px;
+  }
+  .sp-rail {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line-soft);
+    padding-top: 12px;
+  }
+  .sp-mlist {
+    flex: none;
+  }
+  .spending .pagehead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .spending .ph-side {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-scope {
+    animation: none;
+  }
+}
