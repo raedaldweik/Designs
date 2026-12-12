@@ -1,0 +1,254 @@
+/* ═════════════════════════ V12 · Overview: plain figures, one list of what needs attention ═════════════════════════ */
+
+/* flatter panels */
+.ovx .ovx-glass,
+.ovx .ovx-min.ovx-glass,
+.ovx .ovx-low > .ovx-glass,
+.ovx .ovx-brief.ovx-glass,
+.ovx .ovx-kpi.ovx-glass {
+  border-radius: 10px;
+  background: rgb(9 21 22 / 0.88);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  box-shadow: none;
+}
+.ovx .ovx-kpi.k-stalled {
+  background: rgb(9 21 22 / 0.88);
+}
+
+/* figures: what it is, the number, what it means */
+.ovx .ovx-kpi {
+  height: auto;
+  padding: calc(12 * var(--u)) calc(18 * var(--u));
+}
+.ovx .ovx-kpi-t {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ovx .ovx-kpi-l {
+  font-size: max(11.5px, calc(13 * var(--u)));
+  color: var(--text-3);
+  order: 0;
+}
+.ovx .ovx-kpi-v {
+  font-size: max(19px, calc(25 * var(--u)));
+  font-weight: 600;
+}
+.ovx .ovx-kpi-v small {
+  font-size: 0.55em;
+  margin-inline: 4px 0;
+  color: var(--text-2);
+}
+.ovx .ovx-kpi-v small:first-child {
+  margin-inline: 0 4px;
+}
+.ovx .ovx-kpi-n {
+  font-size: max(11.5px, calc(12.5 * var(--u)));
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+/* what needs attention */
+.ovx .ovx-ins-ic.is-bad {
+  color: #f28b86;
+  background: rgb(242 106 102 / 0.12);
+}
+.ovx .ovx-ins-ic.is-warn {
+  color: #f2c46d;
+  background: rgb(242 196 109 / 0.1);
+}
+.ovx .ovx-brief .ovx-ins {
+  margin-top: 6px;
+}
+
+/* the lower row: three questions */
+.ovx .ovx-low.is-three {
+  grid-template-columns: 1fr 1fr 1.15fr;
+}
+
+/* will the budget be spent: one bar */
+.ovx-bullet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: calc(18 * var(--u)) calc(22 * var(--u)) 0;
+}
+.ovx-bl-track {
+  position: relative;
+  height: 22px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.06);
+}
+.ovx-bl-track i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 4px;
+}
+.ovx-bl-track .bl-range {
+  inset-block: 5px;
+  background: rgb(169 210 143 / 0.18);
+  border-radius: 2px;
+}
+.ovx-bl-track .bl-fore {
+  background: repeating-linear-gradient(135deg, rgb(169 210 143 / 0.45) 0 4px, rgb(169 210 143 / 0.15) 4px 8px);
+}
+.ovx-bl-track .bl-paid {
+  background: #a9d28f;
+}
+.ovx-bl-track .bl-plan {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 0;
+  border-inline-start: 2px solid rgb(var(--acc-hi-c));
+}
+.ovx-bl-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.ovx-bl-figs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: calc(10 * var(--u)) 0 0;
+}
+.ovx-bl-figs dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: max(11.5px, calc(12.5 * var(--u)));
+  color: var(--text-3);
+}
+.ovx-bl-figs dt i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.ovx-bl-figs .k-paid {
+  background: #a9d28f;
+}
+.ovx-bl-figs .k-fore {
+  background: repeating-linear-gradient(135deg, rgb(169 210 143 / 0.7) 0 2px, rgb(169 210 143 / 0.2) 2px 4px);
+}
+.ovx-bl-figs .k-plan {
+  width: 2px !important;
+  border-radius: 0 !important;
+  background: rgb(var(--acc-hi-c));
+}
+.ovx-bl-figs dd {
+  margin: 2px 0 0;
+  font-size: max(17px, calc(22 * var(--u)));
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* contracts to check before signing */
+.ovx-check {
+  list-style: none;
+  margin: 0;
+  padding: calc(10 * var(--u)) calc(14 * var(--u)) 0;
+  display: flex;
+  flex-direction: column;
+}
+.ovx-check li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.06);
+}
+.ovx-check button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: calc(8 * var(--u)) 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ovx-check button:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+.ovx-check-s {
+  flex: none;
+  width: 28px;
+  font-size: 17px;
+  font-weight: 650;
+  color: #f28b86;
+}
+.ovx-check-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ovx-check-t > span,
+.ovx-check-t small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ovx-check-t > span {
+  font-size: max(12px, calc(13.5 * var(--u)));
+  font-weight: 550;
+  color: var(--text);
+}
+.ovx-check-t small {
+  font-size: max(11px, calc(12 * var(--u)));
+  color: var(--text-3);
+}
+.ovx-check-v {
+  flex: none;
+  font-size: max(11.5px, calc(12.5 * var(--u)));
+  color: var(--text-2);
+}
+.ovx .ovx-kpi-v {
+  gap: 0;
+}
+
+/* V12: the briefing has no approval button below it, so all three items fit in Arabic too */
+@media (min-height: 701px) {
+  [dir='rtl'] .ovx-ins li:nth-child(3) {
+    display: list-item;
+  }
+}
+.ovx .ovx-ins-t span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+[dir='rtl'] .ovx .ovx-ins-t b,
+[dir='rtl'] .ovx .ovx-ins-t span {
+  line-height: 1.3;
+}
+/* contracts to check: three rows inside the card */
+.ovx-check {
+  padding-top: calc(4 * var(--u));
+}
+.ovx-check button {
+  padding-block: calc(6 * var(--u));
+}
+.ovx-check-t > span,
+.ovx-check-t small {
+  line-height: 1.3;
+}
+/* a lone unit follows the number (Arabic: 28.6 ترليون د.ع) */
+.ovx .ovx-kpi-v small:only-child {
+  margin-inline: 6px 0;
+}
+/* short windows: the lower row gives up a little height */
+@media (max-height: 700px) {
+  .ovx .ovx-low.is-three {
+    height: 168px;
+    min-height: 0;
+  }
+  .ovx-bullet {
+    padding-top: 10px;
+  }
+}
