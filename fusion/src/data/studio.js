@@ -1,4 +1,4 @@
-import { L } from './common';
+import { L } from './common.js';
 
 // Fusion Studio: two investigations.
 // Case A — a recycled image (fast). Case B — a measurable claim (slow).

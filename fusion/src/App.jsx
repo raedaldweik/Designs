@@ -2,9 +2,7 @@ import { Suspense, lazy } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { UI } from './data/common';
 import GlobalWatch from './pages/GlobalWatch';
-import Assistant from './components/Assistant';
 import { Segmented } from './components/ui';
-import { Spark } from './components/icons';
 
 // The Studio (charts), the brief and the assistant page load on first visit;
 // the watch map is the landing page.
@@ -23,7 +21,7 @@ function Bokeh() {
 }
 
 function Header() {
-  const { t, lang, setLang, page, setPage, setAssistant, assistant } = useApp();
+  const { t, lang, setLang, page, setPage } = useApp();
   const pages = [
     { id: 'watch', label: t(UI.nav.watch) },
     { id: 'studio', label: t(UI.nav.studio) },
@@ -52,16 +50,6 @@ function Header() {
           options={[{ id: 'ar', label: 'العربية' }, { id: 'en', label: 'English' }]}
           value={lang} onChange={setLang} label="Language / اللغة"
         />
-        {page !== 'assistant' && (
-          <button
-            type="button" className="gemini-btn"
-            onClick={() => setAssistant(assistant === 'closed' ? 'docked' : 'closed')}
-            aria-expanded={assistant !== 'closed'}
-          >
-            <span style={{ color: 'var(--brand)' }}><Spark size={15} /></span>
-            {t(UI.ask)}
-          </button>
-        )}
       </div>
     </header>
   );
@@ -81,7 +69,6 @@ function Layout() {
           {page === 'assistant' && <AssistantPage />}
         </Suspense>
       </main>
-      <Assistant />
     </div>
   );
 }

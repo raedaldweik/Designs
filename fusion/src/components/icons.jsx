@@ -29,6 +29,7 @@ const PATHS = {
   undo: 'M8 8H4V4M4 8a8 8 0 1 1-1 6',
   chevron: 'M6 9l6 6 6-6',
   pin: 'M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21zM12 8.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
+  user: 'M12 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7zM5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5',
 };
 
 export function Icon({ name, size = 16, stroke = 2, className, style }) {

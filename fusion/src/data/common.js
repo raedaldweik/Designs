@@ -38,7 +38,6 @@ export const UI = {
     briefs: L('السبت 12 كانون الأول 2026 · 08:35 بغداد', 'Saturday 12 December 2026 · 08:35 Baghdad'),
     assistant: L('السبت 12 كانون الأول 2026 · 08:45 بغداد', 'Saturday 12 December 2026 · 08:45 Baghdad'),
   },
-  ask: L('اسأل المساعد', 'Ask the assistant'),
   home: L('العودة إلى الرصد العام', 'Back to Global Watch'),
   sources: L('المصادر', 'Sources'),
   close: L('إغلاق', 'Close'),

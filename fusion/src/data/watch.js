@@ -1,4 +1,4 @@
-import { L } from './common';
+import { L } from './common.js';
 
 // Global Watch: the seven-day window and the consolidated developments.
 

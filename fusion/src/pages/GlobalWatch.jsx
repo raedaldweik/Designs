@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { DISCIPLINES, UI, VERDICTS } from '../data/common';
 import { DAYS, DEVELOPMENTS, TODAY, WATCH_TEXT as TX } from '../data/watch';
 import { CASES } from '../data/studio';
+import { AX } from '../data/assistant';
 import WatchMap from '../components/WatchMap';
 import { DirArrow, DisciplineSlots, Panel, VerdictChip } from '../components/ui';
 import { Icon, Spark } from '../components/icons';
@@ -11,7 +12,7 @@ const LEGEND = ['pending', 'supported', 'inconclusive', 'contradicted'];
 const MAX_VOL = Math.max(...DAYS.map((d) => d.vol));
 
 export default function GlobalWatch() {
-  const { t, lang, dir, cases, investigate, openBrief, askFrom, watchFocus, setWatchFocus } = useApp();
+  const { t, lang, dir, cases, investigate, openBrief, askAssistant, watchFocus, setWatchFocus } = useApp();
   const mapRef = useRef(null);
   // Arriving from a "show on the map" link selects that development.
   const [selectedId, setSelectedId] = useState(watchFocus);
@@ -98,7 +99,7 @@ export default function GlobalWatch() {
             {t(selected.brief === 'fri' ? TX.inFriBrief : TX.inBrief)} · {t(TX.openBrief)} <DirArrow />
           </button>
         )}
-        <button type="button" className="btn btn-ghost w-full" onClick={() => askFrom(selected.ask)}>
+        <button type="button" className="btn btn-ghost w-full" onClick={() => askAssistant(t(AX.askAbout(t(selected.title))), `dev:${selected.id}`)}>
           <span style={{ color: 'var(--brand)' }}><Spark size={13} /></span> {t(TX.askAbout)}
         </button>
       </div>

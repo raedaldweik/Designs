@@ -1,11 +1,16 @@
-// Production server for FUSION: serves the built site from ./dist.
-// No dependencies. Listens on 0.0.0.0:$PORT (Railway injects PORT).
+// Production server for FUSION: serves the built site from ./dist and the
+// assistant's API (see ./server). Listens on 0.0.0.0:$PORT (Railway injects PORT).
+//   GET  /api/health      liveness, plus which model (if any) is behind the assistant
+//   GET  /api/scenarios   the suggested questions
+//   POST /api/chat        one question in, a stream of newline-delimited JSON events out
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import { chat, scenariosPayload } from './server/chat.js';
+import * as llm from './server/llm.js';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), 'dist');
 const PORT = Number(process.env.PORT) || 8080;
@@ -30,7 +35,9 @@ const TYPES = {
 const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt', '.md']);
 const gzCache = new Map(); // path → { mtimeMs, body }
 
-if (!existsSync(join(ROOT, 'index.html'))) {
+// "node server.js --api" serves the API alone, for "npm run dev" (Vite proxies /api to it).
+const API_ONLY = process.argv.includes('--api');
+if (!API_ONLY && !existsSync(join(ROOT, 'index.html'))) {
   console.error('dist/index.html not found. Run "npm run build" first.');
   process.exit(1);
 }
@@ -66,16 +73,81 @@ async function serveFile(req, res, file, status = 200) {
   send(res, status, headers, body, req.method === 'HEAD');
 }
 
+const json = (res, status, data, head) => send(res, status, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' }, JSON.stringify(data), head);
+
+// The chat endpoint can spend model tokens, so it is rationed per client.
+const WINDOW_MS = 60_000;
+const PER_WINDOW = Number(process.env.CHAT_RATE_PER_MINUTE || 30);
+const MAX_ACTIVE = Number(process.env.CHAT_MAX_CONCURRENT || 12);
+const hits = new Map(); // client → timestamps
+let active = 0;
+function allow(req) {
+  const who = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const now = Date.now();
+  const recent = (hits.get(who) || []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= PER_WINDOW) { hits.set(who, recent); return false; }
+  recent.push(now);
+  hits.set(who, recent);
+  if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < WINDOW_MS)) hits.delete(k);
+  return true;
+}
+
+function readJson(req, limit = 64 * 1024) {
+  return new Promise((done, fail) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) { fail(Object.assign(new Error('Request body too large'), { status: 413 })); req.destroy(); } else chunks.push(c);
+    });
+    req.on('end', () => {
+      try { done(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { fail(Object.assign(new Error('Body is not valid JSON'), { status: 400 })); }
+    });
+    req.on('error', fail);
+  });
+}
+
+async function handleChat(req, res) {
+  let body;
+  try { body = await readJson(req); } catch (e) { return json(res, e.status || 400, { error: e.message }); }
+  if (!body || typeof body.message !== 'string' || !body.message.trim()) return json(res, 400, { error: 'message is required' });
+  if (body.message.length > 4000) return json(res, 413, { error: 'message is too long' });
+  if (!allow(req)) return json(res, 429, { error: 'Too many questions in a short time. Wait a minute and try again.' });
+  if (active >= MAX_ACTIVE) return json(res, 503, { error: 'The assistant is busy. Try again in a moment.' });
+
+  active += 1;
+  const gone = new AbortController();
+  res.on('close', () => { if (!res.writableEnded) gone.abort(); });
+  res.writeHead(200, {
+    'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform',
+    'X-Accel-Buffering': 'no', 'X-Content-Type-Options': 'nosniff',
+  });
+  try {
+    for await (const ev of chat(body, gone.signal)) {
+      if (gone.signal.aborted) break;
+      res.write(`${JSON.stringify(ev)}\n`);
+    }
+  } catch (err) {
+    console.error(err);
+    if (!gone.signal.aborted) res.write(`${JSON.stringify({ type: 'final', answer: 'The assistant hit an unexpected error. Try again.', trace: [], charts: [], citations: [], actions: [], usage: null, model: null, error: true })}\n`);
+  } finally {
+    active -= 1;
+    res.end();
+  }
+}
+
 const server = createServer(async (req, res) => {
   try {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      return send(res, 405, { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' }, 'Method not allowed');
-    }
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname === '/api/health') {
-      const body = JSON.stringify({ status: 'ok', service: 'fusion', started: STARTED });
-      return send(res, 200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' }, body, req.method === 'HEAD');
+    if (req.method === 'POST' && url.pathname === '/api/chat') return await handleChat(req, res);
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      return send(res, 405, { Allow: url.pathname === '/api/chat' ? 'POST' : 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' }, 'Method not allowed');
     }
+    const head = req.method === 'HEAD';
+    if (url.pathname === '/api/health') return json(res, 200, { status: 'ok', service: 'fusion', started: STARTED, assistant: llm.llmInfo() }, head);
+    if (url.pathname === '/api/scenarios') return json(res, 200, scenariosPayload(url.searchParams.get('lang')), head);
+    if (url.pathname.startsWith('/api/')) return json(res, 404, { error: 'Not found' }, head);
+    if (API_ONLY) return send(res, 404, { 'Content-Type': 'text/plain; charset=utf-8' }, 'API only. The site is served by Vite in development.', head);
 
     let rel;
     try { rel = decodeURIComponent(url.pathname); } catch { rel = '/'; }
@@ -97,4 +169,14 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => console.log(`FUSION listening on http://0.0.0.0:${PORT}`));
+
+// Resolve the model and prove the key works once, in the deploy log. Never blocks startup.
+if (llm.llmEnabled()) {
+  llm.activeModel()
+    .then((model) => { console.log(`Assistant: ${llm.PROVIDER} · ${model} (${llm.RESOLUTION.source})`); return llm.selfTest(); })
+    .then((t) => console.log(t.ok ? `Assistant self-test passed on ${t.model} in ${t.ms} ms` : `Assistant self-test FAILED: ${t.error || 'empty reply'}`))
+    .catch((e) => console.error(`Assistant self-test error: ${llm.describeError(e)}`));
+} else {
+  console.log('Assistant: no model credentials; suggested questions run as direct tool runs.');
+}
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => server.close(() => process.exit(0)));

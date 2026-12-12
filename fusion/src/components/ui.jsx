@@ -1,5 +1,6 @@
 import { useApp } from '../context/AppContext';
 import { DISCIPLINES, VERDICTS } from '../data/common';
+import { AGENTS } from '../data/assistant';
 import { Icon } from './icons';
 
 /** Glass panel with the shared title treatment (the Nabd `Panel` recipe). */
@@ -94,4 +95,11 @@ export function Cite({ n, onClick, hot, title }) {
 /** Directional arrow that follows reading direction. */
 export function DirArrow({ size = 15 }) {
   return <Icon name="arrow" size={size} className="flip-rtl" />;
+}
+
+/** Which agent did a step: a small coloured label (the Nabd agent chip). */
+export function AgentChip({ agent }) {
+  const { t } = useApp();
+  const c = AGENTS[agent] || AGENTS.system;
+  return <span className="agent-chip" style={{ background: c.bg, color: c.fg }}>{t(c.label)}</span>;
 }

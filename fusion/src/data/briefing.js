@@ -1,4 +1,4 @@
-import { L } from './common';
+import { L } from './common.js';
 
 // The Daily National Brief. It is assembled only from findings whose verdict an
 // analyst has confirmed. Judgments tied to a Studio case appear once that case

@@ -14,18 +14,18 @@ import lakes from '../geo/lakes.json';
 // Same pattern as Nabd's MapCard: a live vector basemap (overridable through
 // VITE_BASEMAP_STYLE) with a bundled Natural Earth fallback, so the map still
 // draws real geography when tiles cannot be reached.
-const STYLE_URL = import.meta.env.VITE_BASEMAP_STYLE || 'https://tiles.openfreemap.org/styles/positron';
-const FALLBACK_STYLE = {
+export const STYLE_URL = import.meta.env.VITE_BASEMAP_STYLE || 'https://tiles.openfreemap.org/styles/positron';
+export const FALLBACK_STYLE = {
   version: 8,
   sources: {},
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#cddae6' } }],
 };
-const IRAQ_BOUNDS = [[38.7, 29.0], [48.8, 37.45]];
+export const IRAQ_BOUNDS = [[38.7, 29.0], [48.8, 37.45]];
 // Room left for the floating controls, so Iraq sits in the clear part of the map.
 const fitPadding = (width) => (width < 720
   ? { top: 118, bottom: 268, left: 14, right: 14 }
   : { top: 64, bottom: 130, left: 40, right: 40 });
-const REGION_BOUNDS = [[29, 21.5], [59, 43]];
+export const REGION_BOUNDS = [[29, 21.5], [59, 43]];
 
 // Arabic labels need the RTL text plugin for shaping; it is bundled in /public.
 if (maplibregl.getRTLTextPluginStatus() === 'unavailable') {
@@ -39,8 +39,17 @@ const HOT_FC = fc(HOTSPOTS.map((h, i) => ({ type: 'Feature', properties: { i }, 
 const [w, s, e, n] = HAMMAR_AOI;
 const AOI_FC = fc([{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } }]);
 
+/**
+ * Remove a map. A map taken down while its basemap is still loading cancels those
+ * requests; the listener keeps MapLibre from reporting the cancellation as an error.
+ */
+export function disposeMap(map) {
+  try { map.style?.on('error', () => {}); } catch { /* no style yet */ }
+  map.remove();
+}
+
 /** Add FUSION's own layers on top of whichever basemap is active. */
-function decorate(map, offline) {
+export function decorate(map, offline) {
   const before = offline ? undefined : map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
   const src = (id, data) => { if (!map.getSource(id)) map.addSource(id, { type: 'geojson', data }); };
   const add = (layer) => { if (!map.getLayer(layer.id)) map.addLayer(layer, before); };
@@ -88,7 +97,7 @@ function decorate(map, offline) {
 const isBaseLabel = (l) => l.type === 'symbol' && !l.id.startsWith('fx-');
 const QUIET_LABELS = new Set(['label_state', 'label_other']);
 
-function applyLanguage(map, lang) {
+export function applyLanguage(map, lang) {
   const expr = lang === 'ar'
     ? ['coalesce', ['get', 'name:ar'], ['get', 'name:nonlatin'], ['get', 'name']]
     : ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
@@ -99,7 +108,7 @@ function applyLanguage(map, lang) {
   }
 }
 
-function applyLayers(map, layers, aoiOn) {
+export function applyLayers(map, layers, aoiOn) {
   const vis = (on) => (on ? 'visible' : 'none');
   const set = (id, on) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(on)); };
   set('fx-hot-glow', layers.firms); set('fx-hot-core', layers.firms);
@@ -219,7 +228,7 @@ const WatchMap = forwardRef(function WatchMap(
       markersRef.current = []; labelMarkersRef.current = [];
       popupRef.current?.remove(); popupRef.current = null;
       tip.remove();
-      map.remove();
+      disposeMap(map);
       mapRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
