@@ -23,7 +23,7 @@ signed on 15 December.
 
 Projects closes the loop: payments compared with what satellite images show on site.
 
-## What V17 changes: the header, a landscape behind the pages, and everything answers
+## What V17 changes: the header, and everything answers
 
 Same pages, data and click path as V16 (`src/styles/v17.css`).
 
@@ -31,8 +31,8 @@ Same pages, data and click path as V16 (`src/styles/v17.css`).
   the tabs run underneath, with the page's one line of context at the far end. Each page hands its title
   to the bar through `BarHead` (`src/components/BarHead.tsx`), so nothing is repeated in the page.
 - **The open tab is a colour, not a bubble.** Cyan text with a thin lit underline that slides between tabs.
-- **A landscape behind the working pages.** The terrain photograph, graded into the blue family, sits
-  behind the glass on Overview, Spending, Projects, Tenders and Suppliers. The Gemini page stays plain.
+- **Colours are V16's, unchanged.** A landscape photograph behind the working pages was tried and taken
+  out again: it turned the whole page blue.
 - **Everything answers the pointer.** One readout for the whole app (`src/components/HoverTip.tsx`):
   any element carrying `hint(...)` shows what the figure means on hover or keyboard focus, and says what a
   click will do.

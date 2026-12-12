@@ -151,17 +151,6 @@
   }
 }
 
-/* ───────────────────────── the land behind the working pages, at blue hour and well back ───────────────────────── */
-body[data-bg='head'] .backdrop {
-  background:
-    radial-gradient(46% 52% at 0% 0%, rgb(45 130 255 / 0.3), transparent 70%),
-    radial-gradient(40% 48% at 100% 0%, rgb(138 107 255 / 0.28), transparent 70%),
-    linear-gradient(180deg, rgb(4 7 15 / 0.3), rgb(4 7 15 / 0.56) 50%, rgb(4 7 15 / 0.76)),
-    linear-gradient(180deg, rgb(36 72 172), rgb(46 54 150)),
-    url('../assets/photos/terrain.webp') center top / cover no-repeat,
-    #04070f;
-  background-blend-mode: normal, normal, normal, color, normal, normal;
-}
 
 /* ───────────────────────── everything answers the pointer ───────────────────────── */
 .ht17.is-below {
