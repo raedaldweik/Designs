@@ -1,0 +1,188 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   V9: three surfaces, and a landscape that shows as much as each page can afford.
+
+   Frosted glass is for the few things that sit on the landscape and are read at a glance: figure tiles,
+   the briefing, a selected insight (.glass, .metric). Smoked solid teal is for work that is read closely:
+   tables, documents, detailed charts (.panel, the default). Open canvas is for the map, the supplier graph
+   and the agent run, which draw straight on the page with no box around them (.canvas).
+
+   body[data-bg] sets how much of the landscape shows: full on the entrance and the overview, head (the
+   picture behind the page head, deep teal where the work is) by default, dim on the graph, the agents and
+   the documents.
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --smoke: 10 25 26;
+  --solid: linear-gradient(180deg, rgb(var(--tint) / 0.035) 0%, rgb(var(--tint) / 0.012) 160px), rgb(var(--smoke) / 0.93);
+  /* a table head, a row plate, a field inside a solid panel */
+  --solid-2: rgb(18 37 38 / 0.97);
+  --solid-edge: rgb(var(--tint) / 0.1);
+  --solid-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 28px 56px -30px rgb(var(--shade) / 0.95);
+  --frosted: linear-gradient(160deg, rgb(190 205 195 / 0.13), rgb(15 34 38 / 0.72));
+  --frosted-edge: rgb(var(--tint) / 0.15);
+  --frosted-blur: blur(24px) saturate(115%);
+  --frosted-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 30px 60px -32px rgb(var(--shade) / 0.8);
+}
+
+/* smoked solid teal: the default container */
+.panel {
+  background: var(--solid);
+  border-color: var(--solid-edge);
+  box-shadow: var(--solid-shadow);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.panel.raised {
+  border-color: rgb(var(--gold-c) / 0.26);
+  background: linear-gradient(180deg, rgb(var(--gold-c) / 0.075) 0%, rgb(var(--gold-c) / 0) 160px), rgb(var(--smoke) / 0.94);
+}
+
+/* frosted glass: figures and highlights */
+.glass,
+.panel.glass,
+.metric {
+  background: var(--frosted);
+  border: 1px solid var(--frosted-edge);
+  box-shadow: var(--frosted-shadow);
+  -webkit-backdrop-filter: var(--frosted-blur);
+  backdrop-filter: var(--frosted-blur);
+}
+.glass {
+  border-radius: var(--r);
+}
+
+/* open canvas: no box at all */
+.canvas,
+.panel.canvas {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* how much landscape */
+body[data-bg='head'] .backdrop {
+  background:
+    linear-gradient(180deg, rgb(var(--deep) / 0.18) 0%, rgb(var(--deep) / 0.5) 20vh, rgb(var(--deep) / 0.88) 44vh, rgb(var(--deep) / 0.97) 72vh),
+    url('../assets/photos/terrain.webp') center top / cover no-repeat,
+    rgb(var(--deep));
+}
+body[data-bg='dim'] .backdrop {
+  background:
+    linear-gradient(180deg, rgb(var(--deep) / 0.5) 0%, rgb(var(--deep) / 0.86) 16vh, rgb(var(--deep) / 0.97) 38vh),
+    url('../assets/photos/terrain.webp') center top / cover no-repeat,
+    rgb(var(--deep));
+}
+
+/* ───────────────────────── technology chips ───────────────────────── */
+.tech {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding: 0 10px 0 9px;
+  border-radius: var(--r-xs);
+  border: 1px solid rgb(var(--tint) / 0.15);
+  background: rgb(var(--tint) / 0.05);
+  font-size: var(--fs-12);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+.tech i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--n-3);
+}
+.tech b {
+  font-weight: 600;
+  color: var(--text);
+}
+.tech small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  padding-inline-start: 7px;
+  border-inline-start: 1px solid rgb(var(--tint) / 0.16);
+}
+.tech.is-live i {
+  background: var(--gold);
+  box-shadow: 0 0 0 3px rgb(var(--gold-c) / 0.22);
+}
+.tech.is-simulated i {
+  background: var(--n-3);
+}
+.tech.is-prepared i {
+  background: transparent;
+  border: 1.5px solid var(--n-3);
+}
+.tech.is-proposed {
+  border-style: dashed;
+  background: none;
+}
+.tech.is-proposed i {
+  background: transparent;
+  border: 1.5px dashed var(--n-2);
+}
+.tech.is-compact {
+  height: 22px;
+  padding: 0 8px 0 7px;
+}
+.tech-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.tech-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ───────────────────────── the bar, with the longer V9 name ───────────────────────── */
+@media (max-width: 1800px) {
+  .nav a svg {
+    display: none;
+  }
+  .nav a {
+    padding: 0 13px;
+  }
+}
+@media (max-width: 1700px) {
+  .bar .brand-name small {
+    display: none;
+  }
+  .bar .brand-name b {
+    max-width: 10em;
+    white-space: normal;
+    font-size: var(--fs-13);
+    line-height: 1.22;
+  }
+}
+@media (max-width: 1320px) {
+  .bar .brand-name {
+    display: none;
+  }
+}
+@media (max-width: 2100px) {
+  [dir='rtl'] .bar .clock {
+    display: none;
+  }
+}
+@media (max-width: 1700px) {
+  [dir='rtl'] .bar .brand-name b {
+    max-width: 13.5em;
+  }
+}
+
+/* the product a tour stop shows, with what the demo really does */
+.tour-tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
