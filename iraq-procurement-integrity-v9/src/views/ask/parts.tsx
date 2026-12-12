@@ -145,7 +145,7 @@ export function Trace({ steps, pb, start, head, foot, fill }: { steps: TraceStep
     setPick((p) => (p === k ? null : k));
   };
   return (
-    <section className={`panel ak9-trace ak9-at-trace ${fill ? 'is-fill' : ''}`} aria-label={tr('How this was answered')}>
+    <section className={`panel ak9-trace ak9-at-trace ${fill ? 'is-fill' : ''}`} data-tour="ask-trace" aria-label={tr('How this was answered')}>
       <Head title={tr('How this was answered')} end={head} />
       <ol className={`ak9-steps ${fill ? '' : 'fit-scroll'}`} tabIndex={fill ? undefined : 0}>
         {steps.map((s, k) => {

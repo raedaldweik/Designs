@@ -149,16 +149,8 @@ export type Project = {
 const S6 = [L('Jul', 'تموز'), L('Aug', 'آب'), L('Sep', 'أيلول'), L('Oct', 'ت1'), L('Nov', 'ت2'), L('Dec', 'ك1')];
 const scenes = (built: number[]) => built.map((b, i) => ({ at: `${S6[i]} 2026`, built: b }));
 
-/** The sample projects shown in full. The first is the one the tour opens. */
+/** The sample projects shown in full. */
 export const PROJECTS: Project[] = [
-  {
-    id: 'PRJ-WA-0418', title: L('Sprinkler irrigation systems, Wasit', 'منظومات الري بالرش، واسط'), ministry: 'moa', gov: 'IQ.WA', place: L('Kut', 'الكوت'), lon: 45.95, lat: 32.38,
-    kind: 'pivots', contractor: L('Wadi Al-Saqi Irrigation', 'وادي الساقي للري'), contractId: 'MOA-2026-C-0418',
-    value: 9.4, elapsed: 0.83, paid: 0.7, certified: 0.68, built: 0.31, status: 'paidAhead',
-    seen: L('13 centre-pivot units seen running on 7 December; the certificate of 1 December lists 33 as installed', 'تظهر 13 منظومة ري محوري عاملة في صورة 7 كانون الأول، وتذكر شهادة الإنجاز المؤرخة 1 كانون الأول نصب 33'),
-    measure: { unit: L('pivot units', 'منظومة محورية'), seen: 13, of: 40 },
-    scenes: scenes([0.04, 0.09, 0.16, 0.22, 0.27, 0.31]),
-  },
   {
     id: 'PRJ-NI-0731', title: L('Mosul to Duhok highway, Section 3', 'طريق الموصل – دهوك، المقطع الثالث'), ministry: 'moch', gov: 'IQ.NI', place: L('Mosul', 'الموصل'), lon: 43.05, lat: 36.55,
     kind: 'road', contractor: L('Qantara Al-Shamal Roads', 'قنطرة الشمال للطرق'), contractId: 'MOCH-2025-C-0731',
@@ -235,7 +227,6 @@ export const PROJECTS: Project[] = [
   },
 ];
 export const projectById = (id: string) => PROJECTS.find((p) => p.id === id);
-export const TOUR_PROJECT = PROJECTS[0].id;
 
 
 /**

@@ -176,6 +176,9 @@ export function Architecture({ part }: { part: string | null }) {
               </li>
             ))}
           </ol>
+          <button className="btn sm ghost ar9-more" onClick={() => go('data', 'governance')}>
+            {tr('See one query under each role')} <ArrowRight size={13} className="flip" />
+          </button>
         </section>
       </div>
 

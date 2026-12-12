@@ -1434,3 +1434,9 @@ body:has(.ovx) .backdrop::after {
     display: none;
   }
 }
+/* on the shortest windows the layout stops shrinking to keep its text legible: two rows in either language */
+@media (max-height: 700px) {
+  .ovx-ins li:nth-child(3) {
+    display: none;
+  }
+}

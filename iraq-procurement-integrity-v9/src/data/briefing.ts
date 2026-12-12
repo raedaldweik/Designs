@@ -93,7 +93,7 @@ export const BRIEF_ITEMS: BriefItem[] = [
     agent: 'registry',
     text: L('1,120 new company registrations matched to existing companies. 14 need a person to confirm.', 'طوبق 1,120 تسجيلاً جديداً مع شركات قائمة، و14 منها بحاجة إلى تأكيد موظف.'),
     sources: ['registry'],
-    to: { tab: 'data' },
+    to: { tab: 'data', id: 'matching' },
     open: L('Matches', 'المطابقات'),
   },
 ];

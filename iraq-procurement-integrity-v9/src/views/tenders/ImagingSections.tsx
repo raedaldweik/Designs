@@ -134,7 +134,7 @@ export function Prices() {
           ))}
         </dl>
 
-        <div className="tn9-lines-wrap">
+        <div className="tn9-lines-wrap" data-tour="tender-prices">
           <table className="tn9-t tn9-lines">
             <thead>
               <tr>

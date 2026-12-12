@@ -445,27 +445,3 @@ export const AUDIT: AuditEntry[] = [
   { t: '06:04:31', who: L('Loader', 'أداة التحميل'), method: 'tabledata.insertAll', resource: 'documents.fields', note: L('+17 rows; 2 for a person to confirm', '+17 صفاً؛ اثنان منها بحاجة إلى تأكيد موظف') },
   { t: '06:00:14', who: L('Loader', 'أداة التحميل'), method: 'jobservice.insert', resource: 'registry.registrations', note: L('+1,120 rows loaded', 'تحميل 1,120 صفاً') },
 ];
-
-/* ───────────────────────── retained for the old storyline ───────────────────────── */
-
-/**
- * Kept only because data/story.ts and data/agentrun.ts still import them; no page of the Data or Documents area
- * shows them. Remove with those files.
- */
-export type BoxId = 'contract' | 'project' | 'contractor' | 'certno' | 'date' | 'period' | 'items' | 'item-0' | 'item-1' | 'item-2' | 'item-3' | 'total' | 'due' | 'received' | 'signature' | 'stamp';
-export type CertLine = { desc: string; gloss: string; unit: string; qty: number; price: number; conf: number };
-export const CERT_LINES: CertLine[] = [
-  { desc: 'منظومة ري محوري', gloss: L('Centre-pivot irrigation unit', 'منظومة ري محوري'), unit: 'عدد', qty: 33, price: 158_000_000, conf: 0.99 },
-  { desc: 'خط ناقل رئيسي PVC قطر 315 ملم', gloss: L('Main PVC line, 315 mm', 'خط ناقل رئيسي 315 ملم'), unit: 'م.ط', qty: 10_150, price: 42_000, conf: 0.97 },
-  { desc: 'مضخة غاطسة مع لوحة سيطرة', gloss: L('Submersible pump with control panel', 'مضخة غاطسة مع لوحة سيطرة'), unit: 'عدد', qty: 31, price: 21_500_000, conf: 0.98 },
-  { desc: 'قواعد خرسانية للمنظومات', gloss: L('Concrete bases', 'قواعد خرسانية'), unit: 'م³', qty: 396, price: 185_000, conf: 0.96 },
-];
-export const CERT_TOTAL = CERT_LINES.reduce((a, l) => a + l.qty * l.price, 0); // 6,380,060,000
-export const CERT_DUE = 900_000_000;
-export type DocField = { id: BoxId; label: string; read: string; norm?: string; conf: number; hand?: boolean };
-export const DOC_FIELDS: DocField[] = [
-  { id: 'total', label: L('Total to date', 'المجموع لغاية تاريخه'), read: '6,380,060,000', norm: L('IQD 6.38 bn · 68% of the contract', '6.38 مليار د.ع · 68% من العقد'), conf: 0.98 },
-  { id: 'received', label: L('Received by accounts, handwritten', 'تاريخ الورود، بخط اليد'), read: 'وردنا 2/12', norm: L('2 Dec 2026, or 7 Dec', '2 كانون الأول 2026، أو 7 كانون الأول'), conf: 0.61, hand: true },
-  { id: 'signature', label: L('Signature', 'التوقيع'), read: L('Present', 'موجود'), norm: L('Resident engineer M. T.', 'المهندس المقيم م. ت.'), conf: 0.99 },
-  { id: 'stamp', label: L('Stamp', 'الختم'), read: L('Present', 'موجود'), norm: L('Wasit Agriculture Directorate', 'مديرية زراعة واسط'), conf: 0.96 },
-];

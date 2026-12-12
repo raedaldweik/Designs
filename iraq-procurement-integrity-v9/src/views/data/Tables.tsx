@@ -121,6 +121,15 @@ function Schema({ id }: { id: string }) {
   );
 }
 
+const bidTip = (bid: number, med: number) => (
+  <>
+    <b>{AR ? 'عطاء T-1162' : 'T-1162 bid'}</b>
+    <span>
+      {AR ? `${bid.toFixed(2)} مليار د.ع · ${Math.round((bid / med) * 100)}% من الوسيط` : `IQD ${bid.toFixed(2)} bn · ${Math.round((bid / med) * 100)}% of the median`}
+    </span>
+  </>
+);
+
 /** The comparable unit prices the median came from, as a share of the median, with the bid beside them. */
 function Spread() {
   const tip = useChartTip();
@@ -171,6 +180,7 @@ function Spread() {
                     className="dt9-sp-dot"
                     style={{ left: x(pct) }}
                     tabIndex={0}
+                    role="img"
                     aria-label={`${p.id}: ${p.v.toFixed(2)}`}
                     onMouseEnter={(e) => tip.over(e.currentTarget, body)}
                     onMouseLeave={tip.hide}
@@ -183,10 +193,11 @@ function Spread() {
                 className="dt9-sp-bid"
                 style={{ left: x((r.bid / r.med) * 100) }}
                 tabIndex={0}
+                role="img"
                 aria-label={`${tr('T-1162 bid')}: ${r.bid.toFixed(2)}`}
-                onMouseEnter={(e) => tip.over(e.currentTarget, <span>{AR ? `عطاء T-1162: ${r.bid.toFixed(2)} مليار د.ع` : `T-1162 bid: IQD ${r.bid.toFixed(2)} bn`}</span>)}
+                onMouseEnter={(e) => tip.over(e.currentTarget, bidTip(r.bid, r.med))}
                 onMouseLeave={tip.hide}
-                onFocus={(e) => tip.over(e.currentTarget, <span>{r.bid.toFixed(2)}</span>)}
+                onFocus={(e) => tip.over(e.currentTarget, bidTip(r.bid, r.med))}
                 onBlur={tip.hide}
               />
               <span className="dt9-sp-bidl num" style={{ left: x((r.bid / r.med) * 100) }}>
@@ -223,7 +234,7 @@ export function Tables() {
     <div className="dt9-tables fit-grow">
       <Explorer sel={tab === 'schema' ? sel : null} onSel={pick} />
 
-      <section className="panel dt9-editor" aria-label={tr('Query editor')}>
+      <section className="panel dt9-editor" data-tour="data-query" aria-label={tr('Query editor')}>
         <div className="dt9-etabs" role="tablist" aria-label={tr('Query editor')}>
           <button role="tab" aria-selected={tab === 'query'} onClick={() => setTab('query')}>
             <FileCode2 size={14} aria-hidden="true" />

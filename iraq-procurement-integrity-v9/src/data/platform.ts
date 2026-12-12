@@ -42,16 +42,16 @@ export const LANES: Lane[] = [
     nodes: [
       { id: 'docai', name: 'Document AI', job: L('Text and layout from Arabic scans', 'النص والتخطيط من النسخ العربية'), flows: ['docs'], product: true },
       { id: 'gemini', name: 'Gemini', job: L('Fields with citations; compares specifications', 'حقول مع مواضعها، ومقارنة المواصفات'), flows: ['docs', 'ask', 'agents'], page: { tab: 'documents', label: L('Documents', 'الوثائق') }, product: true },
-      { id: 'match', name: L('Entity resolution in BigQuery', 'مطابقة الكيانات في BigQuery'), job: L('One company, however it is spelled', 'شركة واحدة مهما اختلف رسم اسمها'), flows: ['ingest', 'graph'], page: { tab: 'data', label: L('Data', 'البيانات') }, product: true },
+      { id: 'match', name: L('Entity resolution in BigQuery', 'مطابقة الكيانات في BigQuery'), job: L('One company, however it is spelled', 'شركة واحدة مهما اختلف رسم اسمها'), flows: ['ingest', 'graph'], page: { tab: 'data', id: 'matching', label: L('Data', 'البيانات') }, product: true },
     ],
   },
   {
     id: 'store',
     title: L('Store and govern', 'الحفظ والحوكمة'),
     nodes: [
-      { id: 'bq', name: 'BigQuery', job: L(`Datasets ${GCP.datasets.procurement}, ${GCP.datasets.registry}, ${GCP.datasets.documents}`, `مجموعات البيانات ${GCP.datasets.procurement} و${GCP.datasets.registry} و${GCP.datasets.documents}`), flows: ['ingest', 'docs', 'ask', 'agents', 'graph'], page: { tab: 'data', label: L('Data', 'البيانات') }, product: true },
+      { id: 'bq', name: 'BigQuery', job: L(`Datasets ${GCP.datasets.procurement}, ${GCP.datasets.registry}, ${GCP.datasets.documents}`, `مجموعات البيانات ${GCP.datasets.procurement} و${GCP.datasets.registry} و${GCP.datasets.documents}`), flows: ['ingest', 'docs', 'ask', 'agents', 'graph'], page: { tab: 'data', id: 'tables', label: L('Data', 'البيانات') }, product: true },
       { id: 'bqgraph', name: 'BigQuery Graph', job: L('Companies, people and tenders as one graph', 'الشركات والأشخاص والمناقصات في شبكة واحدة'), flows: ['graph', 'agents'], page: { tab: 'networks', label: L('Suppliers', 'المجهّزون') }, product: true },
-      { id: 'catalog', name: 'Knowledge Catalog', job: L('Lineage, quality checks, policy tags', 'مسار البيانات وفحوص الجودة ووسوم السياسات'), flows: ['ingest'], product: true },
+      { id: 'catalog', name: 'Knowledge Catalog', job: L('Lineage, quality checks, policy tags', 'مسار البيانات وفحوص الجودة ووسوم السياسات'), flows: ['ingest'], page: { tab: 'data', label: L('Data', 'البيانات') }, product: true },
     ],
   },
   {
@@ -76,7 +76,7 @@ export const GUARDS: { name: string; job: string }[] = [
 /** The three services the client asked to see working, and where each is shown. */
 export const MOMENTS: { product: string; what: string; tab: Tab; id?: string; page: string }[] = [
   { product: 'Gemini', what: L('Reads clause 2.4 in Arabic and compares it with four datasheets', 'يقرأ الفقرة 2.4 بالعربية ويقارنها بأربع نشرات فنية'), tab: 'documents', id: 'compare', page: L('Documents', 'الوثائق') },
-  { product: 'BigQuery', what: L('Prices the bid against 9 comparable contracts in one query', 'يقارن أسعار العطاء بـ9 عقود مماثلة في استعلام واحد'), tab: 'data', page: L('Data', 'البيانات') },
+  { product: 'BigQuery', what: L('Prices the bid against 9 comparable contracts in one query', 'يقارن أسعار العطاء بـ9 عقود مماثلة في استعلام واحد'), tab: 'data', id: 'tables', page: L('Data', 'البيانات') },
   { product: 'Agent Development Kit', what: L('Five agents compile assessment PA-1162-01, step by step', 'خمسة وكلاء يعدّون التقييم PA-1162-01 خطوة بخطوة'), tab: 'agents', page: L('Agents', 'الوكلاء') },
   { product: 'Conversational Analytics API', what: L('Answers a question asked in Arabic, with its SQL', 'يجيب عن سؤال بالعربية ويعرض استعلامه'), tab: 'ask', page: L('Ask', 'اسأل') },
   { product: 'BigQuery Graph', what: L('Finds the firms that share a signatory', 'يكشف الشركات التي تشترك في مخوَّل بالتوقيع'), tab: 'networks', page: L('Suppliers', 'المجهّزون') },

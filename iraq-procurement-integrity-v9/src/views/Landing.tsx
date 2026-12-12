@@ -33,7 +33,7 @@ export function Landing() {
 
       <main className="l-hero ln9-hero">
         <h1 className="display">
-          {tr('National Data')}
+          {tr('National Data')}{' '}
           <br />
           <em>{tr('& AI Platform')}</em>
         </h1>

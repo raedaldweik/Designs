@@ -59,4 +59,5 @@ export const DICT_V9: Record<string, string> = {
   'Played back in the page from a script; no service is called': 'يُعرض داخل الصفحة وفق سيناريو معدّ، ولا تُستدعى أي خدمة',
   'Results computed in advance from the synthetic data; no service is called now': 'نتائج حُسبت مسبقاً من البيانات التجريبية، ولا تُستدعى أي خدمة الآن',
   'Part of the proposed design; not built in this demo': 'جزء من التصميم المقترح، ولم يُبنَ في هذا العرض',
+  'See one query under each role': 'استعلام واحد كما يراه كل دور',
 };

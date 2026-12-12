@@ -134,7 +134,7 @@ function Workbench({ doc, model, initial, confirmed, onConfirm }: { doc: FileDoc
 
   return (
     <>
-      <section className="panel dc9-view" aria-label={label}>
+      <section className="panel dc9-view" aria-label={doc.title}>
         <header className="dc9-vh">
           <h2>
             {doc.title}
@@ -161,6 +161,9 @@ function Workbench({ doc, model, initial, confirmed, onConfirm }: { doc: FileDoc
         <div
           className={`dc9-viewer fit-scroll ${layout ? 'has-layout' : ''}`}
           ref={viewer}
+          tabIndex={0}
+          role="region"
+          aria-label={label}
           onMouseOver={(e) => setHot((e.target as Element).closest<HTMLElement>('[data-rg]')?.dataset.rg ?? null)}
           onMouseLeave={() => setHot(null)}
           onClick={(e) => {

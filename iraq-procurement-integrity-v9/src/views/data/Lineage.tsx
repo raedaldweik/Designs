@@ -82,7 +82,7 @@ export function Lineage() {
           })}
         </ol>
 
-        <div className="dt9-lin-map fit-scroll" ref={box}>
+        <div className="dt9-lin-map fit-scroll" ref={box} tabIndex={0} role="region" aria-label={tr('From source to page')}>
           <svg className="dt9-lin-svg" aria-hidden="true">
             {[...curves]
               .sort((x, y) => Number(onPath(x.a, x.b)) - Number(onPath(y.a, y.b)))

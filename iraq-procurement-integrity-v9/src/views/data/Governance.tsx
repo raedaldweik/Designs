@@ -180,7 +180,7 @@ export function Governance() {
           <span className="sp" />
           <Tech name="Cloud Audit Logs" state="prepared" />
         </header>
-        <ol className="dt9-log fit-scroll">
+        <ol className="dt9-log fit-scroll" tabIndex={0} aria-label={tr('Audit log')}>
           {AUDIT.map((a, i) => (
             <li key={i} className={a.denied ? 'is-denied' : ''}>
               <span className="dt9-log-t num">{a.t}</span>

@@ -22,8 +22,7 @@ const where = (m: Mark) => JSON.stringify(m.circle ?? m.rect ?? m.poly);
 
 /**
  * The imagery of one site: the monthly scenes drawn from the project's layout, the outlines of what the model counted,
- * a swipe between two scenes with the units new since the earlier one outlined in gold, and a strip of the six scenes
- * with, in Wasit, certificate 6 in its place between them.
+ * a swipe between two scenes with the units new since the earlier one outlined in gold, and a strip of the six scenes.
  */
 export function Imagery({
   p,

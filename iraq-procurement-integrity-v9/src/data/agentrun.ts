@@ -166,7 +166,7 @@ export const SOURCES: Record<SourceId, Source> = {
     where: `gs://${GCP.project}-reference/datasheets/`,
     product: 'Document AI',
     note: L('Public PDFs, 16 pages', 'ملفات PDF عامة، 16 صفحة'),
-    link: { label: L('Open the documents', 'فتح الوثائق'), to: { tab: 'documents' } },
+    link: { label: L('Compare the datasheets', 'مقارنة النشرات الفنية'), to: { tab: 'documents', id: 'compare' } },
   },
   contracts: {
     id: 'contracts',

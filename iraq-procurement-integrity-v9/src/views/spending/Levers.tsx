@@ -147,7 +147,6 @@ export const Levers = forwardRef<HTMLInputElement, { s: Scope; scn: Scenario; se
   const released = (lb.certs * scn.certs) / 100;
   const stalled = Math.round((lb.stalled * scn.stalled) / 100);
   const moved = (lb.move * scn.move) / 100;
-  // the Wasit request is among the payments held when the scope includes the Ministry of Agriculture
 
   return (
     <div className="sp-rail" role="group" aria-labelledby="sp-rail-h">

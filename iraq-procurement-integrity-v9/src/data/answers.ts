@@ -339,7 +339,7 @@ const yearend: Answer = {
 /* ───────────────────────── 3. Paid ahead of works ───────────────────────── */
 
 /** the featured projects with imagery for every month; the retired irrigation storyline is left out */
-const byGap = PROJECTS.filter((p) => p.id !== 'PRJ-WA-0418').sort((a, b) => b.paid - b.built - (a.paid - a.built));
+const byGap = [...PROJECTS].sort((a, b) => b.paid - b.built - (a.paid - a.built));
 const silo = PROJECTS.find((p) => p.id === 'PRJ-QA-1304')!;
 const siloPts = Math.round((silo.paid - silo.built) * 100);
 

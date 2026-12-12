@@ -91,7 +91,7 @@ export function Compare() {
             <CiteLink c={cite('spec.clause')} />
           </div>
 
-          <table className="dc9-mx" onMouseLeave={() => setHot(null)}>
+          <table className="dc9-mx" data-tour="docs-compare" onMouseLeave={() => setHot(null)}>
             <caption className="vh">{tr('Clause 2.4 compared with Models A to D')}</caption>
             <thead>
               <tr>

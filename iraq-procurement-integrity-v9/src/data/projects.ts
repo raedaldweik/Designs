@@ -101,9 +101,6 @@ type Extra = {
 };
 
 const EXTRA: Record<string, Extra> = {
-  // Wasit: certified 58% on 10 Nov (certificates 1 to 5, foundation.ts CERT_BEFORE), 68% on 7 Dec after certificate 6
-  // of 1 Dec (IQD 900 m due, request PR-0418-06 not yet released). Paid 70% on 7 Dec includes the advance not yet recovered.
-  'PRJ-WA-0418': { paid: [0.32, 0.41, 0.5, 0.58, 0.64, 0.7], certified: [0.3, 0.37, 0.44, 0.51, 0.58, 0.68], months: 18, certifiedUnits: 33 },
   'PRJ-NI-0731': { paid: [0.42, 0.46, 0.5, 0.54, 0.57, 0.6], certified: [0.39, 0.43, 0.47, 0.51, 0.54, 0.57], months: 30 },
   'PRJ-BA-2207': { paid: [0.3, 0.36, 0.45, 0.45, 0.45, 0.45], certified: [0.25, 0.32, 0.4, 0.4, 0.4, 0.4], months: 18 },
   'PRJ-NI-0612': { paid: [0.37, 0.4, 0.43, 0.46, 0.49, 0.52], certified: [0.39, 0.42, 0.46, 0.49, 0.52, 0.55], months: 36 },

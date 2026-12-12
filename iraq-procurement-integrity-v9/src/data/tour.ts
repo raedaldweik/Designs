@@ -68,24 +68,24 @@ export const TOUR: TourStep[] = [
     tech: [{ name: 'Gemini', state: 'prepared' }],
   },
   {
-    to: { tab: 'data' },
-    target: 'data-flow',
+    to: { tab: 'data', id: 'tables' },
+    target: 'data-query',
     cap: L('Data foundation', 'أساس البيانات'),
-    title: L('Government systems, one record', 'أنظمة حكومية في سجل واحد'),
+    title: L('One query over the national record', 'استعلام واحد على السجل الوطني'),
     body: L(
-      'Each source stays with the ministry that owns it. A copy lands in BigQuery, is checked and matched on the keys the systems share. The price comparison is one query over that record, shown as it would run.',
-      'يبقى كل مصدر لدى الوزارة المالكة له، وتصل نسخة منه إلى BigQuery فتُفحص وتُطابق بالمفاتيح المشتركة بين الأنظمة. ومقارنة الأسعار استعلام واحد على هذا السجل، معروض كما سيُنفَّذ.',
+      'Tenders, contracts, prices and the registry land in BigQuery in Doha; each source stays with the ministry that owns it. The price comparison is one query over 9 past contracts, shown with its result and job details.',
+      'تصل المناقصات والعقود والأسعار وسجل الشركات إلى BigQuery في الدوحة، ويبقى كل مصدر لدى الوزارة المالكة له. ومقارنة الأسعار استعلام واحد على 9 عقود سابقة، معروض مع نتيجته وتفاصيل تنفيذه.',
     ),
     tech: [{ name: 'BigQuery', state: 'prepared' }],
   },
   {
     to: { tab: 'ask', q: { q: 'imaging' } },
-    target: 'ask-workspace',
+    target: 'ask-trace',
     cap: L('Questions in plain language', 'أسئلة باللغة اليومية'),
     title: L('Asked in Arabic, answered as a workspace', 'سؤال بالعربية وإجابة في مساحة عمل'),
     body: L(
-      'A question about imaging prices, asked in Arabic, becomes a query, a chart and a table, with the SQL and its sources beside them. The answer here is played back from a script.',
-      'يتحوّل سؤال بالعربية عن أسعار أجهزة التصوير إلى استعلام ومخطط وجدول، وإلى جانبها نص الاستعلام ومصادره. والإجابة هنا مُعادة من نص معدّ مسبقاً.',
+      'A question about imaging prices, asked in Arabic, is understood, matched to 2 tables, written as SQL and run on BigQuery; the chart, the table and the answer follow, with their sources. Each step can be opened. The answer is played back from a script.',
+      'يُفهم سؤال بالعربية عن أسعار أجهزة التصوير، ويُطابق مع جدولين، ويُكتب استعلاماً بلغة SQL ويُنفَّذ على BigQuery، ثم يأتي المخطط والجدول والإجابة مع مصادرها. ويمكن فتح كل خطوة. والإجابة مُعادة من نص معدّ مسبقاً.',
     ),
     tech: [{ name: 'Conversational Analytics API', state: 'simulated' }],
   },
@@ -126,8 +126,8 @@ export const TOUR: TourStep[] = [
 /** What the agents prepared since 06:00, in the bell. */
 export const INBOX: { id: string; title: string; note: string; to: Place }[] = [
   { id: 'review', title: L('Procurement assessment ready for approval', 'تقييم إجراءات تعاقد جاهز للموافقة'), note: L('PA-1162-01, MRI and CT for six hospitals · 5 agents', 'PA-1162-01، رنين ومفراس لستة مستشفيات · 5 وكلاء'), to: { tab: 'agents' } },
-  { id: 'docs', title: L('Bid for T-1162 read', 'قراءة العطاء المقدَّم للمناقصة T-1162'), note: L('38 pages in Arabic and English · 2 fields for a person to confirm', '38 صفحة بالعربية والإنجليزية · حقلان بحاجة إلى تأكيد موظف'), to: { tab: 'documents' } },
+  { id: 'docs', title: L('Bid for T-1162 read', 'قراءة العطاء المقدَّم للمناقصة T-1162'), note: L('38 pages in Arabic and English · 2 fields for a person to confirm', '38 صفحة بالعربية والإنجليزية · حقلان بحاجة إلى تأكيد موظف'), to: { tab: 'documents', id: 'bid' } },
   { id: 'brief', title: L('Morning briefing ready for approval', 'موجز الصباح جاهز للموافقة'), note: L('Prepared by 4 agents at 06:40', 'أعدّه 4 وكلاء في 06:40'), to: { tab: 'overview' } },
   { id: 'forecast', title: L('Year-end forecast revised', 'تحديث تقدير نهاية السنة'), note: L('68% of the budget, from 70% last week', '68% من الموازنة، بعد 70% الأسبوع الماضي'), to: { tab: 'spending' } },
-  { id: 'matching', title: L('1,120 new registrations matched', 'مطابقة 1,120 تسجيلاً جديداً'), note: L('14 need a person to confirm', '14 منها بحاجة إلى تأكيد موظف'), to: { tab: 'data' } },
+  { id: 'matching', title: L('1,120 new registrations matched', 'مطابقة 1,120 تسجيلاً جديداً'), note: L('14 need a person to confirm', '14 منها بحاجة إلى تأكيد موظف'), to: { tab: 'data', id: 'matching' } },
 ];
