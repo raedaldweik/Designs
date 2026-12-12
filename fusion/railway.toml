@@ -1,0 +1,11 @@
+# Railway deployment. Set the service's Root Directory to this folder ("fusion");
+# Railway then builds the Dockerfile beside this file.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+healthcheckPath = "/api/health"
+healthcheckTimeout = 120
