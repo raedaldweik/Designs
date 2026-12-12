@@ -711,3 +711,7 @@
     gap: 18px;
   }
 }
+a.gm-chip,
+a.gm-chip span {
+  text-decoration: none;
+}
