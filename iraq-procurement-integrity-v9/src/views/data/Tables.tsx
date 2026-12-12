@@ -9,7 +9,7 @@ import { AR, L, tr } from '../../lib/i18n';
 import { rowsText } from '../../data/documents';
 import { Code } from './code';
 
-const rowsShort = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1e4 ? `${Math.round(n / 1e3)} K` : fmtInt(n));
+const rowsShort = (n: number) => (n >= 1e6 ? (AR ? `${(n / 1e6).toFixed(1)} مليون` : `${(n / 1e6).toFixed(1)} M`) : n >= 1e4 ? (AR ? `${Math.round(n / 1e3)} ألف` : `${Math.round(n / 1e3)} K`) : fmtInt(n));
 
 /** The project's datasets and their tables, as the console lists them. */
 function Explorer({ sel, onSel }: { sel: string | null; onSel: (id: string) => void }) {
@@ -40,7 +40,9 @@ function Explorer({ sel, onSel }: { sel: string | null; onSel: (id: string) => v
                     <li key={t.id}>
                       <button className={`dt9-tb ${sel === t.id ? 'is-sel' : ''}`} aria-pressed={sel === t.id} onClick={() => onSel(t.id)}>
                         <Table2 size={13} aria-hidden="true" />
-                        <span className="dt9-mono">{t.id}</span>
+                        <span className="dt9-mono" dir="ltr">
+                          {t.id}
+                        </span>
                         {QUERY_TABLES.includes(t.id) && <i className="dt9-inq" title={tr('Read by the price query')} />}
                         <small className="num">{rowsShort(t.rows)}</small>
                       </button>
@@ -75,7 +77,7 @@ function Schema({ id }: { id: string }) {
     <div className="dt9-schema fit-scroll">
       <dl className="dt9-meta">
         <div>
-          <dt>{tr('Rows')}</dt>
+          <dt>{tr('Table rows')}</dt>
           <dd className="num">{fmtInt(t.rows)}</dd>
         </div>
         <div>

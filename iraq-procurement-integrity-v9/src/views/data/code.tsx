@@ -73,6 +73,27 @@ export function Code({
   );
 }
 
+/**
+ * Identifiers and masked numbers inside Arabic text keep their own left-to-right order: "2015-B-04417" would
+ * otherwise read "B-04417-2015", and "••• 3318" would turn round.
+ */
+const LTR_BITS = /(\d{4}-[A-Z]-\d{5}|•+ ?\d+|\+964 [\d• ]+\d)/;
+export function Iso({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(LTR_BITS).map((p, i) =>
+        i % 2 ? (
+          <bdi key={i} dir="ltr">
+            {p}
+          </bdi>
+        ) : (
+          <Fragment key={i}>{p}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
 /** A small inline identifier: `procurement.bid_lines` */
 export function Ident({ children }: { children: ReactNode }) {
   return (

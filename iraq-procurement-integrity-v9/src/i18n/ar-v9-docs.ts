@@ -10,8 +10,8 @@ export const DICT_V9_DOCS: Record<string, string> = {
   'For a person to confirm': 'بانتظار تأكيد موظف',
   'none for a person': 'لا شيء بانتظار موظف',
   'To a person to confirm': 'إلى موظف للتأكيد',
-  '{title}: six documents, {pages} pages in Arabic and English. Every field read cites its page and line.':
-    '{title}: ست وثائق في {pages} صفحة بالعربية والإنجليزية. ويُحيل كل حقل مقروء إلى صفحته وسطره.',
+  'Six documents of tender {id}, {pages} pages in Arabic and English. Every field read cites its page and line.':
+    'ست وثائق من المناقصة {id} في {pages} صفحة بالعربية والإنجليزية. ويُحيل كل حقل مقروء إلى صفحته وسطره.',
   'Clause 2.4 compared with Models A to D': 'مقارنة الفقرة 2.4 بالطرازات من A إلى D',
   'The specification against the four datasheets': 'دفتر المواصفات مقابل النشرات الفنية الأربع',
   'Clause 2.4 compared': 'مقارنة الفقرة 2.4',

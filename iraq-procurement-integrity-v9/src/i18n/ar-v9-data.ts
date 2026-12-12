@@ -14,6 +14,7 @@ export const DICT_V9_DATA: Record<string, string> = {
   'Who may see what, enforced in BigQuery by role, by ministry and by column, and every query logged.':
     'من يحق له رؤية ماذا، تفرضه BigQuery حسب الدور والوزارة والعمود، مع تسجيل كل استعلام.',
   Datasets: 'مجموعات البيانات',
+  'Table rows': 'صفوف الجداول',
   Tables: 'الجداول',
   M: 'مليون',
 
@@ -25,6 +26,7 @@ export const DICT_V9_DATA: Record<string, string> = {
   Landing: 'الاستلام',
   Warehouse: 'المستودع',
   Answering: 'الإجابة',
+  'Reading and extraction': 'القراءة والاستخراج',
 
   // tables and query
   'Datasets and tables': 'مجموعات البيانات والجداول',

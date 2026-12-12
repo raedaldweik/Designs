@@ -232,7 +232,7 @@ export function Documents({ doc, view, q }: { doc: string | null; view: string |
         icon={ScanText}
         crumb={[tr('Documents'), T1162.short, compare ? tr('Clause 2.4 compared') : cur.title]}
         title={tr('Tender file documents')}
-        lede={tr('{title}: six documents, {pages} pages in Arabic and English. Every field read cites its page and line.', { title: T1162.shortTitle, pages })}
+        lede={tr('Six documents of tender {id}, {pages} pages in Arabic and English. Every field read cites its page and line.', { id: T1162.short, pages })}
       >
         <Metric label={tr('Pages read')} value={pages} />
         <Metric label={tr('Fields read')} value={FIELDS.length} />

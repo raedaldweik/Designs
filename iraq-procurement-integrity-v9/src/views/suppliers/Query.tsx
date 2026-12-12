@@ -66,7 +66,7 @@ export function QueryPanel({ ringId, onClose }: { ringId: string; onClose: () =>
         <pre className="sp9-code" dir="ltr" tabIndex={0} aria-label={tr('GQL query')}>
           <Code text={q.gql} />
         </pre>
-        <div className="sp9-result">
+        <div className="sp9-result" role="region" tabIndex={0} aria-label={tr('Query results')}>
           <table>
             <caption>
               {AR ? (n === 1 ? 'صف واحد' : n === 2 ? 'صفّان' : `${n} صفوف`) : `${n} ${n === 1 ? 'row' : 'rows'}`}

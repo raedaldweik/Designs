@@ -131,9 +131,11 @@ function placeOnce(nodes: Placed[], links: Drawn[], w: number, h: number, big: b
   const PREFER: Record<Side, number> = { below: 0, right: 0.5, left: 0.5, above: 0.6, se: 0.9, sw: 0.9, ne: 1, nw: 1 };
   order.forEach((n) => {
     const name = nameOf(n);
-    const sub = subOf(n);
+    // on a short canvas (the query open on a small screen) a mark keeps its name and drops the second line
+    const short = h < 420;
+    const sub = short ? '' : subOf(n);
     const mono = n.kind === 'tender';
-    const size = (big ? 15 : 14) - (mono ? 1 : 0);
+    const size = (big ? 15 : short ? 13 : 14) - (mono ? 1 : 0);
     const subSize = big ? 13 : 12.5;
     const wide = Math.max(textWidth(name, size, 600, mono), sub ? textWidth(sub, subSize, 450, false) : 0) + 6;
     const tall = sub ? size + subSize + 9 : size + 5;
@@ -178,10 +180,12 @@ export function placeGraph(w: number, h: number, ringId: string) {
   const boxH = h - pad.t - pad.b;
   const fx = boxW / Math.max(1, x1 - x0);
   const fy = boxH / Math.max(1, y1 - y0);
-  // one scale, stretched at most a third along the longer side, and never so wide that a small group falls apart
+  // one scale, stretched at most a third along the longer side, and never so wide that a small group falls apart;
+  // a short canvas stretches further sideways, which keeps the same crossings and gives the names room
   const s = Math.min(fx, fy);
-  const sx = Math.min(fx, s * 1.35, 112);
-  const sy = Math.min(fy, s * 1.35, 92);
+  const k = h < 420 ? 2.4 : 1.35;
+  const sx = Math.min(fx, s * k, 112);
+  const sy = Math.min(fy, s * k, 92);
   const cx = pad.l + boxW / 2;
   const cy = pad.t + boxH / 2;
   const nodes: Placed[] = list.map((n) => ({

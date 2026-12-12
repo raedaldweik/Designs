@@ -205,7 +205,7 @@
 .dt9-trace,
 .dt9-lin-map {
   display: grid;
-  grid-template-columns: 1.12fr 1fr 1fr 1.12fr 1.06fr 0.94fr;
+  grid-template-columns: 1.1fr 0.95fr 0.95fr 1.1fr 1.22fr 0.88fr;
   column-gap: var(--dt9-col-gap);
   padding-inline: 20px;
 }
@@ -532,7 +532,7 @@
 }
 @media (max-width: 1560px) {
   .dt9-tables {
-    grid-template-columns: 212px minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-columns: 236px minmax(0, 1fr) 440px;
   }
   .dt9-sql .dt9-code {
     font-size: 12px;

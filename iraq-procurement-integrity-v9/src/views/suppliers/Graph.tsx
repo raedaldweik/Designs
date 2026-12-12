@@ -164,6 +164,8 @@ function Mark({
           <text x={tx} y={bx.y0 + lab.size} className={`nm ${tender ? 'mono' : ''}`} style={{ fontSize: lab.size }} direction={lab.rtl ? 'rtl' : 'ltr'} textAnchor={anchor(lab.rtl)}>
             {lab.name}
           </text>
+          {/* a space between the two lines, so the visible text reads as words to assistive technology */}
+          {lab.sub && ' '}
           {lab.sub && (
             <text x={tx} y={bx.y0 + lab.size + lab.subSize + 5} className="sb" style={{ fontSize: lab.subSize }} direction={lab.subRtl ? 'rtl' : 'ltr'} textAnchor={anchor(lab.subRtl)}>
               {lab.sub}

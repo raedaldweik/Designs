@@ -6,6 +6,9 @@ import { cite, citeText, DOC_SHORT, SHEET_LINE, SHEET_PAGE, type Cite, type Mode
 import { AR, L, tr } from '../../lib/i18n';
 import { follow, toHash, useNav } from '../../lib/route';
 
+/** the field strength is written "1.5 T" in both languages in the shared data; Arabic reads it in tesla */
+const unit = (v: string) => (AR ? v.replace(/^([\d.]+) T$/, '$1 تسلا') : v);
+
 /** A citation that opens the page with the field chosen. */
 function CiteLink({ c, children }: { c: Cite; children?: ReactNode }) {
   const { go } = useNav();
@@ -129,7 +132,7 @@ export function Compare() {
                           title={`${DOC_SHORT.sheets} · ${citeText(SHEET_PAGE[m.id as ModelId], [SHEET_LINE[r.id], SHEET_LINE[r.id]])}`}
                         >
                           {ok ? <Check size={14} strokeWidth={2.6} aria-hidden="true" /> : <X size={14} strokeWidth={2.6} aria-hidden="true" />}
-                          <span>{m.values[r.id]}</span>
+                          <bdi>{unit(m.values[r.id])}</bdi>
                           <span className="vh">{ok ? tr('meets') : tr('does not meet')}</span>
                         </a>
                       </td>

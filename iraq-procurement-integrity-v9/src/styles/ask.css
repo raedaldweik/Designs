@@ -339,19 +339,6 @@
     'strip act'
     'main side';
 }
-/*
- * The map and the ranked table, as one pair, beside the next step, the gap by ministry and the sources; the table is
- * the panel the answer is about. The column beside the pair is at least as wide as the tour's card, so the tour can
- * light the pair and set its card beside it.
- */
-.ask-ws.is-exposure {
-  grid-template-columns: minmax(0, 1fr) clamp(384px, 26vw, 500px);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'strip act'
-    'pair min'
-    'pair side';
-}
 .ask-pair {
   grid-area: pair;
   display: grid;
@@ -1114,25 +1101,6 @@ tr.on .ask-track .dot,
   height: 12px;
   margin-top: -6px;
   margin-inline-start: -6px;
-}
-
-/* the sources keep their height under the ministries, which give way and scroll; here they sit as a row of chips */
-.ask-ws.is-exposure .ask-side-in {
-  flex: 0 1 auto;
-}
-.ask-ws.is-exposure .ask-src {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.ask-ws.is-exposure .ask-src-b {
-  width: auto;
-  min-height: 28px;
-  gap: 7px;
-  padding: 3px 10px 3px 8px;
-}
-.ask-ws.is-exposure .ask-src-b small {
-  display: none;
 }
 
 /* the gap by ministry */
@@ -2120,8 +2088,7 @@ tr.on .ask-track .dot,
 
 /* below the one-screen width the page scrolls as a document, and each panel keeps a readable height */
 @media (max-width: 1180px) {
-  .ask-ws.is-std,
-  .ask-ws.is-exposure {
+  .ask-ws.is-std {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-template-areas: none;

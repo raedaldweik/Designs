@@ -10,7 +10,7 @@ import { useCurves } from './links';
 const STAGE_LABEL: Record<StageId, string> = {
   sources: tr('Sources'),
   storage: tr('Landing'),
-  reading: tr('Reading'),
+  reading: tr('Reading and extraction'),
   warehouse: tr('Warehouse'),
   serving: tr('Answering'),
   app: tr('Pages'),
@@ -114,7 +114,7 @@ export function Lineage() {
                       {c.rows.map((r) => (
                         <li key={r.id} data-node={r.id} className={lit.has(r.id) ? 'is-on' : ''}>
                           <span className={r.mono && s === 'warehouse' ? 'dt9-mono' : ''}>{r.label}</span>
-                          {r.sub && <small className={r.mono && s !== 'warehouse' ? 'dt9-mono' : ''}>{r.sub}</small>}
+                          {r.sub && <small className={r.mono && s !== 'warehouse' ? 'dt9-mono' : ''}>{r.mono ? <bdi>{r.sub}</bdi> : r.sub}</small>}
                         </li>
                       ))}
                     </ul>

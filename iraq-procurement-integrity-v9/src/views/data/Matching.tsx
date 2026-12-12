@@ -7,6 +7,7 @@ import { fmtInt } from '../../lib/format';
 import { AR, tr } from '../../lib/i18n';
 import { follow, toHash, useNav } from '../../lib/route';
 import { useCurves } from './links';
+import { Iso } from './code';
 
 const KEY_ICON: Record<MatchKey, typeof Hash> = { reg: Hash, tax: Receipt, addr: MapPin, phone: Phone };
 const PAIRS: [string, string][] = SPELLINGS.map((_, i) => [`rec-${i}`, 'hub']);
@@ -54,7 +55,9 @@ export function Matching() {
                 >
                   <span className="dt9-rec-top">
                     <span className="dt9-rec-src">{s.source}</span>
-                    <small>{s.on}</small>
+                    <small>
+                      <Iso text={s.on} />
+                    </small>
                   </span>
                   <span className="dt9-rec-name">
                     <b dir={s.dir} lang={s.dir === 'rtl' ? 'ar' : 'en'}>
@@ -100,7 +103,9 @@ export function Matching() {
                       <I size={15} aria-hidden="true" />
                       <span>
                         <small>{m.label}</small>
-                        <b dir="auto">{m.value}</b>
+                        <b>
+                          <Iso text={m.value} />
+                        </b>
                         <em className="num">{tr('In {a} of {b} records', { a: n(m.id), b: SPELLINGS.length })}</em>
                       </span>
                     </button>

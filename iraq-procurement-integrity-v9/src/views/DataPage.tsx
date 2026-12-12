@@ -46,7 +46,7 @@ export function DataPage({ view }: { view: DataView; q: Query }) {
         <Metric label={tr('Datasets')} value={DATASET_IDS.length} />
         <Metric label={tr('Tables')} value={TABLES.length} />
         <Metric
-          label={tr('Rows')}
+          label={tr('Table rows')}
           value={
             <>
               {(TOTAL_ROWS / 1e6).toFixed(1)}

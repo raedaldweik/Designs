@@ -1842,6 +1842,12 @@ button.ak9-step-b[disabled] {
     width: 18px;
     height: 18px;
   }
+  .ak9-cites li {
+    gap: 7px;
+  }
+  .ak9-cites code {
+    font-size: 11px;
+  }
   .ak9-answer-b {
     padding-inline: 16px;
   }

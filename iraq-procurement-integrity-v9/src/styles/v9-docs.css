@@ -185,15 +185,20 @@
   color: var(--text-3);
 }
 .dc9-doc-t em {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
   gap: 5px;
+  line-height: 1.45;
   font-style: normal;
   font-size: var(--fs-12);
   color: var(--gold);
 }
 .dc9-doc-t em.is-person {
   color: var(--sev-medium);
+}
+.dc9-doc-t em svg {
+  flex: none;
+  margin-top: 3px;
 }
 .dc9-docs-cmp {
   margin-top: 6px;
@@ -1291,4 +1296,11 @@ html[dir='rtl'] .dc9-f-printed[dir='ltr'] {
 }
 .dc9 a.dc9-cite:hover {
   text-decoration: none;
+}
+
+/* a short window keeps the fields in view: the rows written to BigQuery are summed up in one line */
+@media (max-height: 820px) {
+  .dc9-bq-t {
+    display: none;
+  }
 }
