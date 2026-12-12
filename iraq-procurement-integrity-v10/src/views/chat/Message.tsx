@@ -345,7 +345,7 @@ function ChartView({ chart }: { chart: ChatChart }) {
 function ChartCard({ r }: { r: Reply }) {
   const both = !!r.chart && !!r.table;
   const [view, setView] = useState<'chart' | 'table'>(r.tableFirst || !r.chart ? 'table' : 'chart');
-  const title = view === 'chart' || !r.chart ? (r.chart?.title ?? '') : r.chart.title;
+  const title = view === 'table' && r.tableTitle ? r.tableTitle : (r.chart?.title ?? '');
   const kind = r.chart?.spec.kind ?? 'table';
   return (
     <section className={`panel ch-card is-${view} is-${kind}`} aria-label={title || tr('Table')}>

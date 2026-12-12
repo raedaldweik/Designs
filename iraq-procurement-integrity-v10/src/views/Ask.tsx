@@ -80,7 +80,7 @@ export function Ask({ q }: { q: Query }) {
     <div className="view ask ch">
       <div className={`ch-wrap fit-grow ${side ? 'has-side' : ''}`}>
         {side && <History convs={convs} active={active} onClose={() => setSide(false)} />}
-        <main className="ch-main" aria-label={tr('Conversation')}>
+        <section className="ch-main" aria-label={tr('Conversation')}>
           <header className="ch-top">
             {!side && (
               <button type="button" className="ch-icon" onClick={() => setSide(true)} aria-label={tr('Show the history')} title={tr('Show the history')}>
@@ -117,7 +117,7 @@ export function Ask({ q }: { q: Query }) {
           </div>
 
           {!empty && <Composer onSend={(t) => send(t)} box={box} />}
-        </main>
+        </section>
       </div>
     </div>
   );

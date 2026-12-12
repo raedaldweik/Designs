@@ -1,7 +1,33 @@
-# National Data & AI Platform — Republic of Iraq (V9)
+# National Data & AI Platform — Republic of Iraq (V10)
 
-**Version 9.** A design demo of a public-spending and procurement-integrity platform for the Government of
-Iraq, intended to be built on Google Cloud. V1 to V8 sit in their own folders and are kept as they were.
+**Version 10.** A design demo of a public-spending and procurement-integrity platform for the Government of
+Iraq, intended to be built on Google Cloud. V1 to V9 sit in their own folders and are kept as they were.
+
+### What V10 changes
+
+V10 is V9 with one page rebuilt: **Ask is now a chat page**, in the style of a general-purpose AI assistant.
+
+- **A conversation history** on the left (Today, Yesterday, Earlier this week), with *New chat*, delete and
+  a button to hide it. The prepared T-1162 question is the first conversation; four others are seeded.
+- **One column of messages.** The question on the right; the answer on the left with its figures, a chart or
+  table (with a Chart/Table switch), a caveat, numbered sources, links into the other pages, Copy and Replay,
+  and follow-up questions under the last answer.
+- **"How this was answered"** stays collapsed under each answer once it is written: the steps, the tables
+  chosen, the SQL and the job (rows, MB, seconds). While an answer is being prepared the steps appear live.
+- **Ask anything.** A new chat opens on a large box with four example questions and a row of chart requests.
+  Typed questions, in Arabic or English, are read in the browser (`src/views/chat/engine.ts`): 18 measures
+  (budget, paid share, year-end forecast, projects delayed or stalled, tender value, single-bid share, risk
+  index and others) by ministry, governorate or month, top N, thresholds, comparisons of ministries, a
+  profile of one ministry or governorate, the tender worklist and any worklist tender by number. Each answer
+  is drawn from the demo data with a bar, line or table and the BigQuery SQL that would produce it. Questions
+  that ask whether someone is corrupt get a note that the platform flags things to review and does not decide.
+- **Honest labels.** The prepared T-1162 answer is played back from a script; typed questions are answered
+  from the demo data in the browser. Nothing calls Google Cloud.
+- Ask buttons in the tender file and the worklist start a conversation about that tender.
+- Code: `src/views/Ask.tsx`, `src/views/chat/` (`engine.ts`, `store.ts`, `Message.tsx`, `Lines.tsx`),
+  `src/styles/v10-chat.css`, Arabic in `src/i18n/ar-v10-chat.ts`. The V9 workspace files were removed.
+
+## V9 (what this version builds on)
 
 V8 put frosted glass on every page and followed a sprinkler-irrigation contract in Wasit. V9 takes a
 reviewer's critique of it: too much glass, too much on each page, and a storyline that did not show what
@@ -65,7 +91,7 @@ bar says *Demo data* and the entrance says the system is not an official one.
 | Tenders | **Procurement intelligence** on top: every worklist tender's price against comparable contracts, and the T-1162 card (before signature, +42%, bid against estimate and comparable prices). The worklist beneath on a solid panel, in larger type. The tender file for T-1162: risk overview, timeline with the clarification, the five price lines against their medians, clause 2.4 in Arabic with Models A to D, the bidder's relationships and the six spellings of its name | BigQuery, prepared; the query opens from the price chart |
 | Suppliers | A dedicated graph canvas (no photographs, no boxed labels) with four groups, medical imaging first, and a wide inspector: what links the firms, the tenders between them, entity resolution for the bidder (6 spellings, 97%), and each link's source record. The register is a second view in the same frame | BigQuery Graph, prepared; the GQL query and its rows |
 | Documents | The six documents of the T-1162 file. A facsimile of each page in Arabic or English beside the fields read from it; each field cites its document, page and lines, with its confidence, and the field and its region light each other. Four fields go to a person to confirm. *Structured output* shows the instruction, schema and JSON. *Clause 2.4 compared with Models A to D*: the clause, a matrix of requirements against the four datasheets, and three findings with citations | Document AI and Gemini, prepared |
-| Ask | The lead question, asked in Arabic: how much higher the MRI and CT prices in T-1162 are than comparable contracts. The answer assembles in six steps (question understood, tables chosen, SQL written, query run, chart drawn, answer written), each of which can be opened, into figures, a chart of each price line against its comparable range, the 9 contracts and the answer with its sources, then four next steps. Other prepared questions build a workspace the same way | Conversational Analytics API and Gemini, simulated; BigQuery, prepared |
+| Ask | A chat page. The first conversation is the lead question, asked in Arabic: how much higher the MRI and CT prices in T-1162 are than comparable contracts, answered with figures, a chart of each price line against its comparable range, sources, links and follow-ups, with “How this was answered” (steps, tables, SQL) collapsed beneath. A new chat takes any question about spending, tenders, suppliers or projects in Arabic or English and answers it with a chart or table from the demo data | Conversational Analytics API and Gemini, simulated; BigQuery, prepared |
 | Agents | Assessment `PA-1162-01`. An open canvas of the coordinator, the document, price, registry and graph agents and the writer, with the hand-offs between them; an execution trace of 26 spans with each call's input, query, output and sources; the assessment with 14 citations checked, the options for the reviewer, and *Approve* or *Return to analyst*. Opens on the finished assessment; *Replay* runs it again | Agent Development Kit and Agent Runtime, simulated |
 | Data | *Lineage* from sources to pages, with the specification and the bid followed through it; *Tables and query*: 4 datasets and 16 tables, the price query and its result and job; *Matching*: six spellings of one company and the identifiers that join them; *Access and audit*: one query as each role sees it (rows filtered, names and accounts masked, one role denied), the row-access policy, policy tags and the audit log | BigQuery and Knowledge Catalog, prepared; IAM, proposed |
 | Architecture | How it would run: five lanes from sources to use (Datastream and Cloud Storage; Document AI, Gemini and entity resolution; BigQuery, BigQuery Graph and Knowledge Catalog; the Conversational Analytics API, ADK and Agent Runtime, Cloud Run), each of five paths lit on demand, the guards across every lane (IAM, VPC Service Controls, Cloud KMS, Cloud Audit Logs), the five moments shown in the demo, who may see what, how an answer stays within access, where it runs, what the demo is, and what changes before a government service. It scrolls as a document | All proposed |
@@ -85,7 +111,7 @@ Google Cloud product at work there, with its state:
 4. The tender file: each price line against past contracts (BigQuery, prepared)
 5. Documents: clause 2.4 against four models (Gemini, prepared)
 6. Data: one query over the national record (BigQuery, prepared)
-7. Ask: asked in Arabic, answered as a workspace (Conversational Analytics API, simulated)
+7. Ask: asked in Arabic, answered in a conversation (Conversational Analytics API, simulated)
 8. Suppliers: three firms, one signatory (BigQuery Graph, prepared)
 9. Agents: five agents, one assessment (ADK, simulated)
 10. Architecture: how it would run on Google Cloud
@@ -156,7 +182,7 @@ What V9 holds to:
 - **One storyline.** Every page tells part of T-1162 with the same figures, read from `data/imaging.ts`.
 - **A centrepiece per page,** so the pages do not read as a set of identical dashboards: the map and
   briefing on the Overview, the price field on Tenders, the graph on Suppliers, the facsimile on
-  Documents, the query on Data, the assembling workspace on Ask, the canvas and trace on Agents.
+  Documents, the query on Data, the conversation on Ask, the canvas and trace on Agents.
 - **The surface follows the content:** glass for a figure or an insight, solid for anything read closely,
   no box for a canvas.
 - **Simulated and prepared, said so.** Every product chip carries its state, and confidence figures are

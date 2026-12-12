@@ -44,6 +44,8 @@ export type Reply = {
   table?: Answer['table'];
   /** show the table before the chart: the question asked for a table or a list */
   tableFirst?: boolean;
+  /** the card's title while the table is shown, where the table is not the chart's data */
+  tableTitle?: string;
   caveat?: string;
   sql: Sql[];
   /** the tables the data agent chose */
@@ -685,6 +687,7 @@ function ministryProfile(p: Parsed, lang: Lang, id: string): Reply {
       legend: series.map((s) => ({ label: s.label, color: s.color, dashed: s.dashed })),
     },
     table: { head: [L('Measure', 'المقياس'), mi.short, L('All ministries', 'كل الوزارات')], rows },
+    tableTitle: L(`${mi.short} against all ministries, 2026`, `${mi.short} مقارنة بكل الوزارات، 2026`),
     tableFirst: p.want.table,
     sql: [sql],
     tables,
@@ -739,6 +742,7 @@ function compareMinistries(p: Parsed, lang: Lang, ids: string[]): Reply {
       legend: series.map((s) => ({ label: s.label, color: s.color })),
     },
     table: { head: [L('Measure', 'المقياس'), ...ms.map((m) => m.short)], rows },
+    tableTitle: L(`${listOf(ms.map((m) => m.short))}, side by side, 2026`, `${listOf(ms.map((m) => m.short))} جنباً إلى جنب، 2026`),
     tableFirst: true,
     sql: [sql],
     tables: ['reporting.v_ministry_profile_2026'],
@@ -786,6 +790,7 @@ function govProfile(p: Parsed, lang: Lang, id: string): Reply {
       { label: L('Delayed or stalled', 'متأخرة أو متوقفة'), value: fmtInt(gp.delayed + gp.stalled) },
     ],
     chart: { title: L(`${fs.label}, by governorate`, `${fs.label}، حسب المحافظة`), spec },
+    tableTitle: L(`${g.name} in figures, 2026`, `${g.name} بالأرقام، 2026`),
     table: {
       head: [L('Measure', 'المقياس'), g.name],
       rows: [
@@ -896,6 +901,7 @@ function tenderOne(p: Parsed, lang: Lang, t: Tender): Reply {
       { label: L('Indicators', 'المؤشرات'), value: String(flags.length) },
     ],
     table: { head: [L('Indicator', 'المؤشر'), L('Stage of the process', 'مرحلة الإجراء')], rows: flags.map((f) => [f.name, PHASE_LABEL[f.phase]]) },
+    tableTitle: L(`Indicators raised on ${t.id}, strongest first`, `المؤشرات في ${t.id}، أقواها أولاً`),
     tableFirst: true,
     sql: [sql],
     tables: ['procurement.tenders', 'procurement.tender_scores', 'procurement.tender_indicators'],
