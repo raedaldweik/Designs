@@ -111,7 +111,7 @@ export default function AssistantPage() {
                         className={`chat-item ${chat.id === activeChatId ? 'active' : ''}`}
                         aria-current={chat.id === activeChatId ? 'true' : undefined}>
                         <span className="text-sm" aria-hidden="true">💬</span>
-                        <span className="truncate flex-1">{chat.title || t(AX.newTitle)}</span>
+                        <span className="chat-title truncate flex-1" dir="auto">{chat.title || t(AX.newTitle)}</span>
                       </button>
                       <button type="button" className="chat-more" aria-label={t(AX.chatOptions)} aria-expanded={menuOpen}
                         onClick={(e) => { e.stopPropagation(); setChatMenu(menuOpen ? null : chat.id); }}>
@@ -156,7 +156,7 @@ export default function AssistantPage() {
         <div className="flex items-center justify-between gap-3 px-6 py-3 border-b chat-rule relative z-[5]">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-[3px] h-4 rounded shrink-0" style={{ background: 'var(--brand-grad)' }} />
-            <span className="text-sm font-bold truncate" style={{ color: 'var(--text)' }}>{activeChat?.title || t(AX.newTitle)}</span>
+            <span className="chat-title text-sm font-bold truncate" dir="auto" style={{ color: 'var(--text)' }}>{activeChat?.title || t(AX.newTitle)}</span>
           </div>
           <span className="text-[0.68rem] px-2 py-0.5 rounded-full font-semibold shrink-0"
             style={{ background: 'rgba(var(--brand-rgb), 0.08)', color: 'var(--brand-lo)' }}>
