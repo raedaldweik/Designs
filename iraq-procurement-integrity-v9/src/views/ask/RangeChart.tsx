@@ -1,5 +1,6 @@
 import { markProps, TipRow, useChartTip } from '../../components/charts/tip';
 import type { RangeRow, RangeSpec } from '../../data/answers';
+import { arCount } from '../../lib/format';
 import { AR, tr } from '../../lib/i18n';
 
 /** the scale: percent against the comparable median, from 10% below it to 80% above */
@@ -13,6 +14,8 @@ const b1 = (v: number) => v.toFixed(1);
 /** "IQD 5.90 bn" · «5.90 مليار د.ع» */
 const bn = (v: number, d = 2) => (AR ? `${v.toFixed(d)} مليار د.ع` : `IQD ${v.toFixed(d)} bn`);
 const plus = (p: number) => `+${p}%`;
+/** "6 units" · «6 وحدات» */
+const units = (q: number) => (AR ? arCount(q, 'وحدة واحدة', 'وحدتان', 'وحدات', 'وحدة') : `${q} ${q === 1 ? 'unit' : 'units'}`);
 
 /** The key to the marks, for the panel's header. */
 export function RangeKey() {
@@ -60,14 +63,14 @@ export function RangeChart({ spec }: { spec: RangeSpec }) {
               <TipRow color="var(--cta)" label={tr('Bid, a unit')} value={bn(r.unit)} on />
               <TipRow color="var(--text)" label={tr('Median of {n} contracts', { n: r.n })} value={bn(r.median)} />
               {r.lo !== undefined && r.hi !== undefined && <TipRow color="var(--gold)" label={tr('Comparable range')} value={`${b2(r.lo)}–${b2(r.hi)}`} />}
-              <TipRow label={tr('Difference, {q} units', { q: r.qty })} value={bn(diff, 1)} />
+              <TipRow label={tr('Difference, {q}', { q: units(r.qty) })} value={bn(diff, 1)} />
             </>
           ),
           { label: name, place: 'beside' },
         )}
       >
         <span className="ak9-rc-l">
-          <b>{r.label}</b>
+          <b>{r.short ?? r.label}</b>
           <small className="num">
             {AR ? `${r.qty} × ${b2(r.unit)} مليار · الوسيط ${b2(r.median)}` : `${r.qty} × IQD ${b2(r.unit)} bn · median ${b2(r.median)}`}
           </small>
@@ -77,7 +80,9 @@ export function RangeChart({ spec }: { spec: RangeSpec }) {
           <span className="ak9-rc-link" style={{ insetInlineStart: at(0), width: `calc(${at(r.pct)} - ${at(0)})` }} />
           <span className="ak9-rc-dot" style={{ insetInlineStart: at(r.pct) }} />
         </span>
-        <b className="ak9-rc-v num">{plus(r.pct)}</b>
+        <b className="ak9-rc-v num">
+          <bdi dir="ltr">{plus(r.pct)}</bdi>
+        </b>
       </li>
     );
   };
@@ -89,7 +94,7 @@ export function RangeChart({ spec }: { spec: RangeSpec }) {
         <span className="ak9-rc-plot">
           {TICKS.map((t) => (
             <i key={t} style={{ insetInlineStart: at(t) }}>
-              {t === 0 ? tr('Median') : plus(t)}
+              {t === 0 ? tr('Median') : <bdi dir="ltr">{plus(t)}</bdi>}
             </i>
           ))}
         </span>
@@ -106,7 +111,9 @@ export function RangeChart({ spec }: { spec: RangeSpec }) {
             <span className="ak9-rc-link" style={{ insetInlineStart: at(0), width: `calc(${at(all.pct)} - ${at(0)})` }} />
             <span className="ak9-rc-dot" style={{ insetInlineStart: at(all.pct) }} />
           </span>
-          <b className="ak9-rc-v num">{plus(all.pct)}</b>
+          <b className="ak9-rc-v num">
+            <bdi dir="ltr">{plus(all.pct)}</bdi>
+          </b>
         </li>
       </ul>
       {/* grid lines run through every row */}

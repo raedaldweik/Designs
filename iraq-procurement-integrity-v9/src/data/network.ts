@@ -217,3 +217,66 @@ export const VARIANTS: { text: string; ar?: boolean; source: string; score: numb
   { text: 'زقوره للهندسة والطاقة', ar: true, source: L('Tax clearance', 'براءة الذمة الضريبية'), score: 0.91 },
   { text: 'ZAQURA POWER ENGINEERING', source: L('Customs declaration', 'التصريحة الكمركية'), score: 0.89 },
 ];
+
+/**
+ * The query behind each group, in GQL over the supplier graph in BigQuery Graph, with the rows it returns. Prepared in
+ * advance from the synthetic data: nothing is run when the page shows them. `lights` are the marks the result covers.
+ */
+export type GraphQuery = { title: string; gql: string; cols: string[]; rows: string[][]; lights: string[] };
+const GRAPH_NAME = '`iq-ndap-demo.supplier_graph.suppliers`';
+export const GRAPH_QUERIES: Record<string, GraphQuery> = {
+  imaging: {
+    title: L('Firms that share a signatory with the T-1162 bidder', 'الشركات التي تشترك في المخوَّل بالتوقيع مع مقدّم عطاء المناقصة T-1162'),
+    gql: `GRAPH ${GRAPH_NAME}
+MATCH (a:Company)-[:SIGNATORY]->(p:Person)<-[:SIGNATORY]-(b:Company)
+WHERE a.id = 'lam' AND b.id != a.id
+RETURN b.name, p.initials`,
+    cols: ['b.name', 'p.initials'],
+    rows: [
+      [L('Nimrud Scientific Supplies', 'نمرود للتجهيزات العلمية'), L('N. A. F.', 'ن. ع. ف.')],
+      [L('Ashur Diagnostics Trading', 'آشور لتجارة أجهزة التشخيص'), L('N. A. F.', 'ن. ع. ف.')],
+    ],
+    lights: ['lam', 'p4', 'nim', 'ash'],
+  },
+  south: {
+    title: L('Firms tied to the T-0417 recommended bidder by a person, an address or an account', 'الشركات المرتبطة بالشركة الموصى بالإحالة إليها في المناقصة T-0417 عبر شخص أو عنوان أو حساب'),
+    gql: `GRAPH ${GRAPH_NAME}
+MATCH (a:Company)-[:DIRECTOR|REGISTERED_AT|PAID_INTO]->(x)
+      <-[:DIRECTOR|REGISTERED_AT|PAID_INTO]-(b:Company)
+WHERE a.id = 'zaq' AND b.id != a.id
+RETURN b.name, x.label AS shared`,
+    cols: ['b.name', 'shared'],
+    rows: [
+      [L('Sawari Al-Khaleej Contracting', 'صواري الخليج للمقاولات'), L('H. J. A.', 'ح. ج. ع.')],
+      [L('Sawari Al-Khaleej Contracting', 'صواري الخليج للمقاولات'), L('Al-Ashar, Basra · Bldg 14', 'العشّار، البصرة · بناية 14')],
+      [L('Mashhoof General Trading', 'المشحوف للتجارة العامة'), L('Al-Ashar, Basra · Bldg 14', 'العشّار، البصرة · بناية 14')],
+      [L('Mashhoof General Trading', 'المشحوف للتجارة العامة'), L('Account •••• 0926', 'حساب •••• 0926')],
+    ],
+    lights: ['zaq', 'p1', 'a1', 'ac1', 'saw', 'mash'],
+  },
+  pump: {
+    title: L('Bidders on T-0388 that share an owner or an address', 'مقدّمو العطاءات في المناقصة T-0388 الذين يشتركون في مالك أو عنوان'),
+    gql: `GRAPH ${GRAPH_NAME}
+MATCH (t:Tender {id: 'MOWR-2026-T-0388'})<-[:BID]-(a:Company)
+      -[:OWNED_BY|REGISTERED_AT]->(x)<-[:OWNED_BY|REGISTERED_AT]-
+      (b:Company)-[:BID]->(t)
+WHERE a.id < b.id
+RETURN a.name, b.name, x.label AS shared`,
+    cols: ['a.name', 'b.name', 'shared'],
+    rows: [
+      [L('Gharraf Pumps and Services', 'الغرّاف للمضخات والخدمات'), L('Hor Al-Hammar Works', 'هور الحمّار للأعمال'), L('S. K. D.', 'س. ك. د.')],
+      [L('Sumer Canal Engineering', 'سومر لهندسة القنوات'), L('Tall Al-Lahm Contracting', 'تل اللحم للمقاولات'), L('Nasiriyah, Sumer Sq. · Office 3', 'الناصرية، ساحة سومر · مكتب 3')],
+    ],
+    lights: ['w0388', 'ghar', 'hor', 'p3', 'sumer', 'tall', 'a2'],
+  },
+  milling: {
+    title: L('Committee members on T-0096 tied to a bidder’s shareholder', 'أعضاء لجنة المناقصة T-0096 المرتبطون بمساهم في شركة مقدّمة للعطاء'),
+    gql: `GRAPH ${GRAPH_NAME}
+MATCH (t:Tender {id: 'MOTR-2026-T-0096'})<-[:ON_COMMITTEE]-(m:Person)
+      -[:SAME_ADDRESS]-(s:Person)<-[:OWNED_BY]-(c:Company)-[:BID]->(t)
+RETURN m.initials, s.initials, c.name`,
+    cols: ['m.initials', 's.initials', 'c.name'],
+    rows: [[L('T. H. R.', 'ط. ح. ر.'), L('A. H. R.', 'ع. ح. ر.'), L('Sanabil Babil Milling', 'سنابل بابل للمطاحن')]],
+    lights: ['r0096', 'p5', 'p6', 'san'],
+  },
+};

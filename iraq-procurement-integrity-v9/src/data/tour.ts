@@ -38,10 +38,10 @@ export const TOUR: TourStep[] = [
     to: { tab: 'tender' },
     target: 'tenders-intel',
     cap: L('Procurement intelligence', 'تحليل المناقصات'),
-    title: L('Tenders to check before signature', 'مناقصات تُفحص قبل التوقيع'),
+    title: L('Prices against comparable contracts', 'الأسعار مقارنةً بعقود مماثلة'),
     body: L(
-      'Each open tender is read for price, competition, specification and supplier signals. T-1162 comes first: one bid from 7 registered firms, IQD 64.2 billion against an estimate of 52.0, with signature in 6 days.',
-      'تُقرأ كل مناقصة مفتوحة من حيث السعر والمنافسة والمواصفات ومؤشرات المجهّزين. وتتصدّرها المناقصة T-1162: عطاء واحد من 7 شركات مسجّلة، بـ 64.2 مليار دينار مقابل كلفة تخمينية قدرها 52.0، والتوقيع بعد 6 أيام.',
+      'Every tender in the worklist is set against comparable contracts. T-1162 is the furthest above them: one bid from 7 registered firms, IQD 64.2 billion against an estimate of 52.0, with signature in 6 days.',
+      'تُقارن كل مناقصة في قائمة العمل بعقود مماثلة، والمناقصة T-1162 أبعدها عنها: عطاء واحد من 7 شركات مسجّلة، بـ 64.2 مليار دينار مقابل كلفة تخمينية قدرها 52.0، والتوقيع بعد 6 أيام.',
     ),
     tech: [{ name: 'BigQuery', state: 'prepared' }],
   },

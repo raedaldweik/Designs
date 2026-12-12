@@ -1,28 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Workflow } from 'lucide-react';
+import { Workflow } from 'lucide-react';
 import { Metric, PageHead } from '../components/ui';
-import { AGENTS, BRIEF, SOURCE_IDS, T_END, TOOLS, REQUEST } from '../data/agentrun';
-import { SECTION_PHOTO } from '../data/photos';
+import { CITES, T_END, TOOL_SPANS, citeByN, citeCheckedAt, spanById } from '../data/agentrun';
+import { ASSESSMENT, T1162 } from '../data/imaging';
 import { tr } from '../lib/i18n';
 import { useNav, type Query } from '../lib/route';
-import { Briefing } from './agents/Briefing';
-import { Canvas, srcState, type Sel } from './agents/Canvas';
-import { Inspector } from './agents/Inspector';
+import { Assessment } from './agents/Assessment';
+import { Canvas } from './agents/Canvas';
 import { Player } from './agents/Player';
-import { usePlayer, useReducedMotion, useVerdict, verdict } from './agents/run';
+import { Trace } from './agents/Trace';
+import { usePlayer, useReducedMotion, useVerdict } from './agents/run';
 
 /**
- * The agent review of one payment: a coordinator hands payment request PR-0418-06 to four agents, each calls
- * tools that read sources, the coordinator sets their findings side by side and drafts a briefing for a person
- * to approve. The run is simulated and plays on the canvas; any node opens its detail beside it.
+ * The agent run that prepares procurement assessment PA-1162-01 on tender T-1162. While it plays, the open canvas
+ * shows the coordinator handing the work to four agents and the briefing writer, and the trace beside it lists
+ * every agent, tool and model call as an ADK trace does. When the run completes the assessment opens in the
+ * canvas's place, with each citation linked to the span that supplied it. A person decides.
+ * The run is simulated; ?play=1 plays it from the start.
  */
 export function Agents({ q }: { q: Query }) {
-  const { go, tourOn } = useNav();
+  const { tourOn } = useNav();
   const reduced = useReducedMotion();
-  const p = usePlayer(q.play === '1' && !tourOn && !reduced);
+  const auto = q.play === '1' && !tourOn && !reduced;
+  const p = usePlayer(auto);
   const v = useVerdict();
-  const [sel, setSel] = useState<Sel>(null);
-  const [rev, setRev] = useState(0);
+  const [view, setView] = useState<'run' | 'doc'>(auto ? 'run' : 'doc');
+  const [sel, setSel] = useState<string | null>(null);
+  const [cite, setCite] = useState<number | null>(null);
 
   // a link that asks for the run to play starts it again; the tour and a reduced-motion setting show the end
   const first = useRef(true);
@@ -31,75 +35,95 @@ export function Agents({ q }: { q: Query }) {
       first.current = false;
       return;
     }
-    if (q.play === '1' && !tourOn && !reduced) restart();
-  }, [q.play, q.run]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (q.play === '1' && !tourOn && !reduced) replay();
+  }, [q.play]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (tourOn || reduced) {
       p.finish();
-      if (tourOn) setSel(null);
+      setView('doc');
+      if (tourOn) pick(null);
     }
   }, [tourOn, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function restart() {
-    verdict.reset();
-    setSel(null);
-    setRev((n) => n + 1);
+  // the assessment opens when the run completes while playing
+  const wasPlaying = useRef(p.playing);
+  useEffect(() => {
+    if (wasPlaying.current && !p.playing && p.t >= T_END) setView('doc');
+    wasPlaying.current = p.playing;
+  }, [p.playing, p.t]);
+
+  // a span the run has not reached yet cannot stay open
+  useEffect(() => {
+    if (sel && p.t < spanById(sel).span[0]) pick(null);
+  }, [p.t, sel]);
+
+  function pick(id: string | null) {
+    setSel(id);
+    setCite(null);
+  }
+  function onCite(n: number) {
+    setSel(citeByN(n).span);
+    setCite(n);
+  }
+  function replay() {
+    pick(null);
+    setView('run');
     p.replay();
   }
-  const player = { ...p, replay: restart, play: p.t >= T_END ? restart : p.play };
+  const player = {
+    ...p,
+    replay,
+    play: () => {
+      setView('run');
+      if (p.t >= T_END) replay();
+      else p.play();
+    },
+  };
 
-  const toolsDone = TOOLS.filter((x) => p.t >= x.span[1]).length;
-  const srcRead = SOURCE_IDS.filter((s) => srcState(p.t, s) !== 'idle').length;
+  const calls = TOOL_SPANS.filter((x) => p.t >= x.span[1]).length;
+  const checked = CITES.filter((c) => p.t >= citeCheckedAt(c.n)).length;
   const ended = p.t >= T_END;
-  const showBrief = sel === null || sel === 'brief';
+  const status = p.t < spanById('w1').span[0] ? tr('Not started') : !ended ? tr('Drafting') : v.state === 'approved' ? tr('Approved') : v.state === 'returned' ? tr('Returned') : tr('For decision');
 
   return (
-    <div className="view agents ag-page">
+    <div className="view agents ag9-page">
       <PageHead
-        photo={SECTION_PHOTO.agents}
         icon={Workflow}
-        crumb={[tr('Agents'), REQUEST.id]}
-        title={tr('Payment review, Wasit irrigation')}
-        lede={
-          <>
-            {tr('Request {id} ({amt}), checked by 5 agents before release.', { id: REQUEST.id, amt: REQUEST.amount })}
-            <span className="ag-from">
-              <button type="button" className="ag-link" onClick={() => go('ask', null, null, { q: 'exposure' })}>
-                {tr('Asked in Ask')} <ArrowUpRight size={12} className="flip" />
-              </button>
-              <button type="button" className="ag-link" onClick={() => go('projects', REQUEST.project)} title={REQUEST.title}>
-                <bdi>{REQUEST.project}</bdi> <ArrowUpRight size={12} className="flip" />
-              </button>
-            </span>
-          </>
-        }
+        crumb={[tr('Agents'), ASSESSMENT.id]}
+        title={tr('Agent review, {id}', { id: T1162.short })}
+        lede={tr('Five agents and a coordinator draft the assessment from the tender’s documents, prices and registers. A person decides.')}
       >
-        <Metric label={tr('Agents')} value={AGENTS.length + 1} />
         <Metric
           label={tr('Tool calls')}
           value={
             <>
-              {toolsDone}
-              {!ended && <small className="unit">/ {TOOLS.length}</small>}
+              {calls}
+              {calls < TOOL_SPANS.length && <small className="unit">/ {TOOL_SPANS.length}</small>}
             </>
           }
         />
-        <Metric label={tr('Sources read')} value={ended ? SOURCE_IDS.length : srcRead} />
         <Metric
-          label={tr('Briefing')}
-          value={p.t < BRIEF[0] ? tr('Not started') : !ended ? tr('Drafting') : v.state === 'approved' ? tr('Approved') : v.state === 'returned' ? tr('Returned') : tr('1 to approve')}
+          label={tr('Citations checked')}
+          value={
+            <>
+              {checked}
+              {checked < ASSESSMENT.citations && <small className="unit">/ {ASSESSMENT.citations}</small>}
+            </>
+          }
         />
+        <Metric label={tr('Assessment')} value={status} />
       </PageHead>
 
-      <div className="ag-work fit-grow">
-        <section className="panel ag-canvas-panel" data-tour="agents-canvas" aria-labelledby="ag-canvas-h">
-          <Canvas t={p.t} sel={sel} onSel={setSel} motion={!reduced && p.playing} />
+      <div className="ag9-work fit-grow">
+        <section className={`canvas ag9-main is-${view}`} data-tour="agents-canvas" aria-label={tr('Orchestration')}>
+          {view === 'run' ? (
+            <Canvas t={p.t} sel={sel} onSel={pick} motion={!reduced && p.playing} onOpen={() => setView('doc')} />
+          ) : (
+            <Assessment t={p.t} cite={cite} onCite={onCite} onShowRun={() => setView('run')} />
+          )}
           <Player p={player} />
         </section>
-
-        <section className={`panel raised ag-side ${showBrief ? 'is-brief' : 'is-ins'}`} data-tour={showBrief ? 'agents-briefing' : undefined} aria-labelledby="ag-side-h">
-          {showBrief ? <Briefing t={p.t} rev={rev} /> : <Inspector sel={sel!} t={p.t} onSel={setSel} />}
-        </section>
+        <Trace t={p.t} sel={sel} cite={cite} onSel={pick} playing={p.playing} />
       </div>
     </div>
   );

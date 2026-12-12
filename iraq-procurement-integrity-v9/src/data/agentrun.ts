@@ -1,707 +1,951 @@
 /**
- * Synthetic. The scripted agent review of payment request PR-0418-06 on the Wasit sprinkler irrigation contract.
+ * Synthetic. The scripted agent run that prepares procurement assessment PA-1162-01 on tender MOH-2026-T-1162.
  *
- * A coordinator hands four checks to four agents. Each agent calls tools, the tools read sources, and the agent
- * returns a finding. The coordinator sets the findings side by side and drafts a briefing for a person to
- * approve. Nothing here is a live run: the times are seconds of a simulated run (00:00 to 00:47), and every
- * figure comes from story.ts (WASIT), foundation.ts (the certificate reading) or the project's scene track.
- * Confidence scores are illustrative.
+ * A coordinator built with the Agent Development Kit reads the tender record, plans, and calls four specialist
+ * agents in parallel: a document agent (Gemini with Document AI), a price agent (BigQuery), a registry agent
+ * (entity resolution) and a graph agent (BigQuery Graph). Two of them wait for another's result: the price agent
+ * for the bid lines the document agent extracts, the graph agent for the company the registry agent resolves. The
+ * coordinator hands their findings to a briefing writer (Gemini), which drafts the assessment with 14 citations
+ * from 6 sources. A person decides.
  *
- * Interface strings are in the interface language (L). The briefing is shown in Arabic or English whichever
- * language the interface is in, so its text carries both (Bi).
+ * Nothing here is a live run. The times are seconds of a simulated run (00:00 to 01:18), laid out the way an ADK
+ * trace is: the coordinator, then each agent, then its tool calls. Every figure is read from imaging.ts.
+ * Interface strings are in the interface language (L); code (tool names, arguments, SQL) stays as written.
  */
-import { L, LANG } from '../lib/i18n';
+import { L } from '../lib/i18n';
 import type { Query, Tab } from '../lib/route';
-import { OFFICER } from '../lib/session';
-import { DOC_FIELDS } from './foundation';
-import { trackOf } from './projects';
-import { projectById } from './spend';
-import { WASIT } from './story';
+import { ASSESSMENT, CLARIFICATION, GCP, LINES, MATCH_CONFIDENCE, MODELS, PRICE_BASIS, PRICE_SQL, RING, SPELLINGS, T1162 } from './imaging';
 
-/* ───────── figures, all read from the story ───────── */
+/* ───────── figures, all read from imaging.ts ───────── */
 
-const P = projectById(WASIT.project)!;
-const TRACK = trackOf(P);
-const NOV = TRACK.seen.length - 2;
-const int = (n: number) => n.toLocaleString('en-US');
-const trim = (v: number, d: number) => String(parseFloat(v.toFixed(d)));
-const pct = (v: number) => `${Math.round(v * 100)}%`;
-const field = (id: string) => DOC_FIELDS.find((f) => f.id === id)!;
-const RECEIVED = field('received');
-/** 10 Nov · 7 Dec, for labels that already say the year */
-const short = (date: string) =>
-  date
-    .replace(/ 2026$/, '')
-    .replace('تشرين الأول', 'ت1')
-    .replace('تشرين الثاني', 'ت2')
-    .replace('كانون الأول', 'ك1')
-    .replace('كانون الثاني', 'ك2');
-/** the contract number (WASIT reads it from the project, where it is optional) */
-const CONTRACT = WASIT.contract ?? '';
+const bn = (v: number) => L(`IQD ${v.toFixed(1)} bn`, `${v.toFixed(1)} مليار د.ع`);
+const unit = (v: number) => L(`${v.toFixed(2)} bn`, `${v.toFixed(2)} مليار`);
+const line = (id: string) => LINES.find((x) => x.id === id)!;
+const MRI = line('mri');
+const CT = line('ct');
+const SIGN = RING.signatory;
+const [T0871, T0644] = RING.earlier;
+/** registry no. of the bidder, as the registry spells it */
+const REG_NO = '2015-B-04417';
 
-export const FIG = {
-  due: WASIT.request.amount, // IQD 900,000,000
-  dueM: trim(WASIT.request.amount / 1e6, 0), // 900
-  certBn: trim(WASIT.certificate.totalToDate / 1e9, 2), // 6.38
-  paidBn: trim(WASIT.paid * WASIT.value, 2), // 6.58
-  builtBn: trim(WASIT.seenBuilt * WASIT.value, 2), // 2.91
-  gapBn: trim(WASIT.gap, 2), // 3.67
-  gap1: trim(WASIT.gap, 1), // 3.7
-  paid: pct(WASIT.paid),
-  certified: pct(WASIT.certified),
-  built: pct(WASIT.seenBuilt),
-  builtNov: pct(TRACK.built[NOV]),
-  seenNov: TRACK.seen[NOV], // 11
-  seen: WASIT.unitsSeen, // 13
-  units: WASIT.unitsInContract, // 40
-  cert: WASIT.unitsCertified, // 33
-  readConf: RECEIVED.conf, // 0.61
-  read: RECEIVED.read, // وردنا 2/12
-};
+/* ───────── types ───────── */
 
-/* ───────── the run ───────── */
-
-/** the run lasts 47 simulated seconds */
-export const T_END = 47;
+/** the run lasts 78 simulated seconds */
+export const T_END = 78;
 export type Span = readonly [number, number];
-export type AgentId = 'doc' | 'img' | 'fin' | 'reg';
-export const AGENT_IDS: AgentId[] = ['doc', 'img', 'fin', 'reg'];
-export type SourceId = 'cert' | 'sceneNov' | 'sceneDec' | 'payments' | 'registry' | 'debar';
-/** one line of a tool call's input or output: a parameter name and its value */
-export type KV = { k: string; v: string };
+export type AgentId = 'coord' | 'doc' | 'price' | 'reg' | 'graph' | 'writer';
+export const SPECIALISTS: AgentId[] = ['doc', 'price', 'reg', 'graph'];
+/** agent: an agent run · tool: a function the agent calls · llm: a model call · wait: waiting for another agent's result */
+export type Kind = 'agent' | 'tool' | 'llm' | 'wait';
+export type SourceId = 'docs' | 'sheets' | 'contracts' | 'tender' | 'registry' | 'graph';
+/** one line of a span's input or output; code values are shown as written, in both languages */
+export type KV = { k: string; v: string; code?: boolean };
 export type Place = { tab: Tab; id?: string; sub?: string; q?: Query };
 
-export type Tool = {
+export type TraceSpan = {
   id: string;
+  parent: string | null;
+  kind: Kind;
   agent: AgentId;
-  /** the tool's name as the agent calls it */
+  /** the function, agent or model as the trace names it */
   name: string;
+  /** the arguments, short, as code */
+  args?: string;
+  /** the product that does the work in this span */
+  product?: string;
   span: Span;
-  reads: SourceId[];
+  /** what came back, short enough for its row */
+  result: string;
+  /** what the canvas says while it runs */
+  doing?: string;
   input: KV[];
   output: KV[];
-  /** what the tool returned, short enough for its chip */
-  result: string;
+  /** a query sent with the call, shown in full in the detail */
+  sql?: string;
+  /** rows that came back, where a table reads better than a list */
+  table?: { cols: string[]; rows: string[][]; note?: string };
+  /** the assessment's citations this span supplies */
+  cites: number[];
 };
 
 export type Agent = {
   id: AgentId;
+  /** the name the trace uses */
+  code: string;
   name: string;
-  /** what the agent does, in a few words */
+  /** what it does, in a few words; shown before it starts */
   role: string;
-  /** the check the coordinator gave it */
-  task: string;
-  /** shown on the node before it starts */
-  idle: string;
+  /** the products that do its work */
+  products: string[];
   span: Span;
   /** a pause while it waits for another agent's result */
-  wait?: { span: Span; note: string; long: string };
-  tools: Tool[];
-  sources: SourceId[];
-  /** the finding it returns */
-  finding: string;
-  /** the same, short enough for its node */
+  wait?: { span: Span; from: AgentId; what: string };
+  /** what it returned, short enough for its card */
   short: string;
-  /** illustrative; null where the finding is read from records, not estimated */
-  conf: number | null;
-  confNote: string;
 };
 
-export type Source = {
-  id: SourceId;
-  name: string;
-  /** a label short enough for its card */
-  short: string;
-  kind: 'doc' | 'scene' | 'records';
-  refs: KV[];
-  link: { label: string; to: Place };
-};
+export type Source = { id: SourceId; name: string; where: string; product: string; note: string; link: { label: string; to: Place } };
+export type Cite = { n: number; source: SourceId; at: string; span: string };
 
-/** the request under review */
-export const REQUEST = {
-  span: [0, 2] as Span,
-  id: WASIT.request.id,
-  amount: L(`IQD ${FIG.dueM} m`, `${FIG.dueM} مليون د.ع`),
-  project: WASIT.project,
-  contract: CONTRACT,
-  title: WASIT.title,
-  contractor: WASIT.contractor,
-  status: WASIT.request.status,
-  ask: L(
-    'Projects more than 60% paid and less than 40% seen built',
-    'المشاريع التي صُرف منها أكثر من 60% ويظهر منجزاً منها أقل من 40%',
-  ),
+/* ───────── the agents ───────── */
+
+export const AGENTS: Record<AgentId, Agent> = {
+  coord: {
+    id: 'coord',
+    code: 'coordinator',
+    name: L('Coordinator', 'المنسّق'),
+    role: L('Plans the checks and hands on the findings', 'يخطط الفحوص ويسلّم النتائج'),
+    products: ['Gemini'],
+    span: [0, T_END - 0.2],
+    short: L('Assessment ready for a person to decide', 'التقييم جاهز لقرار موظف'),
+  },
+  doc: {
+    id: 'doc',
+    code: 'document_agent',
+    name: L('Document agent', 'وكيل الوثائق'),
+    role: L('Reads clause 2.4, the minutes, the bid and the authorisation', 'يقرأ الفقرة 2.4 والمحضر والعطاء والتخويل'),
+    products: ['Gemini', 'Document AI'],
+    span: [4.6, 33.8],
+    short: L('Only Model A meets clause 2.4', 'الطراز A وحده يستوفي الفقرة 2.4'),
+  },
+  price: {
+    id: 'price',
+    code: 'price_agent',
+    name: L('Price agent', 'وكيل الأسعار'),
+    role: L('Prices the bid lines against comparable contracts', 'يقارن بنود العطاء بالعقود المماثلة'),
+    products: ['BigQuery'],
+    span: [4.7, 26],
+    wait: { span: [4.8, 18.8], from: 'doc', what: L('Waiting for the bid lines', 'بانتظار بنود العطاء') },
+    short: L(`${T1162.abovePct}% above · ${bn(T1162.above)}`, `أعلى بـ${T1162.abovePct}% · ${bn(T1162.above)}`),
+  },
+  reg: {
+    id: 'reg',
+    code: 'registry_agent',
+    name: L('Registry agent', 'وكيل سجل الشركات'),
+    role: L(`Matches the bidder across ${SPELLINGS.length} spellings`, `يطابق اسم مقدّم العطاء في ${SPELLINGS.length} صيغ`),
+    products: ['BigQuery'],
+    span: [4.8, 15.6],
+    short: L(`One company · signatory ${SIGN}`, `شركة واحدة · المخوّل ${SIGN}`),
+  },
+  graph: {
+    id: 'graph',
+    code: 'graph_agent',
+    name: L('Graph agent', 'وكيل العلاقات'),
+    role: L('Finds firms that share a signatory or a phone', 'يبحث عن شركات تشترك في المخوّل أو الهاتف'),
+    products: ['BigQuery Graph'],
+    span: [4.9, 30.6],
+    wait: { span: [5, 15.8], from: 'reg', what: L('Waiting for the matched company', 'بانتظار الشركة المطابَقة') },
+    short: L('2 linked firms · 2 earlier tenders', 'شركتان مرتبطتان · مناقصتان سابقتان'),
+  },
+  writer: {
+    id: 'writer',
+    code: 'briefing_writer',
+    name: L('Briefing writer', 'وكيل الصياغة'),
+    role: L('Drafts the Arabic assessment with citations', 'يصوغ التقييم بالعربية مع الإحالات'),
+    products: ['Gemini'],
+    span: [38.4, 74.4],
+    short: L(`5 findings · ${ASSESSMENT.citations} citations`, `5 نتائج · ${ASSESSMENT.citations} إحالة`),
+  },
 };
+export const AGENT_IDS = Object.keys(AGENTS) as AgentId[];
+
+/* ───────── the sources the assessment cites ───────── */
 
 export const SOURCES: Record<SourceId, Source> = {
-  cert: {
-    id: 'cert',
-    name: L('Certificate 6, scanned', 'شهادة الإنجاز 6، نسخة ممسوحة'),
-    short: L('Certificate 6 · scan', 'الشهادة 6 · ممسوحة'),
-    kind: 'doc',
-    refs: [
-      { k: L('Document', 'الوثيقة'), v: `${CONTRACT} · ${L('interim certificate 6', 'شهادة مرحلية 6')}` },
-      { k: L('Dated', 'التاريخ'), v: WASIT.certificate.date },
-      { k: L('Page', 'الصفحة'), v: L('1 of 1, scanned, Arabic', '1 من 1، ممسوحة، بالعربية') },
-      { k: L('Period', 'المدة'), v: WASIT.certificate.period },
-    ],
-    link: { label: L('Open the reading', 'فتح القراءة'), to: { tab: 'data', id: 'reading' } },
+  docs: {
+    id: 'docs',
+    name: L('Tender documents, T-1162', 'وثائق المناقصة T-1162'),
+    where: `gs://${GCP.project}-tenders/${T1162.id}/`,
+    product: 'Document AI',
+    note: L('Specification, clarification minutes, bid and authorisation, scanned', 'دفتر المواصفات ومحضر الاستيضاحات والعطاء والتخويل، ممسوحة ضوئياً'),
+    link: { label: L('Open the tender file', 'فتح ملف المناقصة'), to: { tab: 'tender', id: T1162.id, sub: 'doc' } },
   },
-  sceneNov: {
-    id: 'sceneNov',
-    name: `${L('Scene of', 'صورة')} ${WASIT.scenePrevious}`,
-    short: short(WASIT.scenePrevious),
-    kind: 'scene',
-    refs: [
-      { k: L('Scene date', 'تاريخ الصورة'), v: WASIT.scenePrevious },
-      { k: L('Resolution', 'الدقة'), v: WASIT.resolution },
-      { k: L('Site', 'الموقع'), v: `${WASIT.project} · ${P.place}` },
-      { k: L('Imagery', 'الصور'), v: L('Illustrative imagery', 'صورة توضيحية') },
-    ],
-    link: { label: L('Open the project', 'فتح المشروع'), to: { tab: 'projects', id: WASIT.project } },
+  sheets: {
+    id: 'sheets',
+    name: L('Datasheets, Models A to D', 'النشرات الفنية للطرز من A إلى D'),
+    where: `gs://${GCP.project}-reference/datasheets/`,
+    product: 'Document AI',
+    note: L('Public PDFs, 16 pages', 'ملفات PDF عامة، 16 صفحة'),
+    link: { label: L('Open the documents', 'فتح الوثائق'), to: { tab: 'documents' } },
   },
-  sceneDec: {
-    id: 'sceneDec',
-    name: `${L('Scene of', 'صورة')} ${WASIT.sceneLatest}`,
-    short: short(WASIT.sceneLatest),
-    kind: 'scene',
-    refs: [
-      { k: L('Scene date', 'تاريخ الصورة'), v: WASIT.sceneLatest },
-      { k: L('Resolution', 'الدقة'), v: WASIT.resolution },
-      { k: L('Site', 'الموقع'), v: `${WASIT.project} · ${P.place}` },
-      { k: L('Imagery', 'الصور'), v: L('Illustrative imagery', 'صورة توضيحية') },
-    ],
-    link: { label: L('Open the project', 'فتح المشروع'), to: { tab: 'projects', id: WASIT.project } },
+  contracts: {
+    id: 'contracts',
+    name: L('Comparable contracts', 'العقود المماثلة'),
+    where: `${GCP.project}.${GCP.datasets.procurement}.contract_lines`,
+    product: 'BigQuery',
+    note: L('9 supply contracts, 2024 to 2026, prices adjusted to Dec 2026', '9 عقود توريد من 2024 إلى 2026، بأسعار معدّلة إلى كانون الأول 2026'),
+    link: { label: L('Open the bids', 'فتح العطاءات'), to: { tab: 'tender', id: T1162.id, sub: 'bids' } },
   },
-  payments: {
-    id: 'payments',
-    name: L('Payment requests and releases', 'معاملات الصرف والإطلاقات'),
-    short: L('Payment requests', 'معاملات الصرف'),
-    kind: 'records',
-    refs: [
-      { k: L('Contract', 'العقد'), v: CONTRACT },
-      { k: L('Requests', 'المعاملات'), v: 'PR-0418-01 … PR-0418-06' },
-      { k: L('Certificates', 'الشهادات'), v: L('1 to 6', 'من 1 إلى 6') },
-      { k: L('Copied', 'آخر نسخ'), v: L('Daily, 06:00', 'يومياً، 06:00') },
-    ],
-    link: { label: L('Open the project', 'فتح المشروع'), to: { tab: 'projects', id: WASIT.project } },
+  tender: {
+    id: 'tender',
+    name: L('Tender record', 'سجل المناقصة'),
+    where: `${GCP.project}.${GCP.datasets.procurement}.tenders`,
+    product: 'BigQuery',
+    note: L('Bids, estimate and dates of MOH-2026-T-1162', 'العطاءات والكلفة التخمينية والتواريخ للمناقصة MOH-2026-T-1162'),
+    link: { label: L('Open the tender file', 'فتح ملف المناقصة'), to: { tab: 'tender', id: T1162.id } },
   },
   registry: {
     id: 'registry',
     name: L('Company registry', 'سجل الشركات'),
-    short: L('Registry', 'سجل الشركات'),
-    kind: 'records',
-    refs: [
-      { k: L('Entry', 'القيد'), v: WASIT.contractor },
-      { k: L('Holds', 'يتضمن'), v: L('Registration, owners, directors, address', 'التسجيل والمالكين والمدراء والعنوان') },
-      { k: L('Copied', 'آخر نسخ'), v: L('Weekly', 'أسبوعياً') },
-    ],
-    link: { label: L('Open the sources', 'فتح المصادر'), to: { tab: 'data' } },
+    where: `${GCP.project}.${GCP.datasets.registry}.companies`,
+    product: 'BigQuery',
+    note: L('Registry, tax and customs names, matched', 'أسماء السجل والضرائب والكمارك، مطابَقة'),
+    link: { label: L('Open the register', 'فتح السجل'), to: { tab: 'networks', id: 'register', q: { s: 'lam' } } },
   },
-  debar: {
-    id: 'debar',
-    name: L('Debarment and sanctions lists', 'قوائم الإقصاء والعقوبات'),
-    short: L('Debarment', 'الإقصاء'),
-    kind: 'records',
-    refs: [
-      { k: L('Lists', 'القوائم'), v: L('National and international', 'وطنية ودولية') },
-      { k: L('Copied', 'آخر نسخ'), v: L('Daily', 'يومياً') },
-    ],
-    link: { label: L('Open the sources', 'فتح المصادر'), to: { tab: 'data' } },
+  graph: {
+    id: 'graph',
+    name: L('Supplier graph', 'شبكة المجهّزين'),
+    where: `${GCP.project}.${GCP.datasets.graph}`,
+    product: 'BigQuery Graph',
+    note: L('Firms, people, phones, addresses and bids', 'الشركات والأشخاص والهواتف والعناوين والعطاءات'),
+    link: { label: L('Open the graph', 'فتح الشبكة'), to: { tab: 'networks' } },
   },
 };
 export const SOURCE_IDS = Object.keys(SOURCES) as SourceId[];
 
-const tool = (t: Tool) => t;
+/* ───────── the queries ───────── */
 
-export const AGENTS: Agent[] = [
-  {
+export { PRICE_SQL };
+/** the five lines together: the bid against the median of the comparable contracts */
+export const TOTALS_SQL = `-- All five lines of T-1162, as bid and at the median of comparable contracts
+WITH items AS (
+  SELECT item_code, quantity, unit_price_iqd
+  FROM \`${GCP.project}.procurement.bid_lines\`
+  WHERE tender_id = '${T1162.id}'
+),
+comparable AS (
+  SELECT item_code,
+         APPROX_QUANTILES(unit_price_iqd_adj, 2)[OFFSET(1)] AS median_price,
+         ARRAY_AGG(DISTINCT contract_id)                     AS contract_ids
+  FROM \`${GCP.project}.procurement.contract_lines\`
+  WHERE item_code IN (SELECT item_code FROM items)
+    AND award_date >= '2024-01-01'
+    AND tender_id != '${T1162.id}'
+  GROUP BY item_code
+)
+SELECT ROUND(SUM(i.quantity * i.unit_price_iqd) / 1e9, 1)  AS bid_bn,
+       ROUND(SUM(i.quantity * c.median_price) / 1e9, 1)    AS median_bn,
+       ROUND(100 * (SUM(i.quantity * i.unit_price_iqd)
+                  / SUM(i.quantity * c.median_price) - 1))  AS pct_above,
+       (SELECT COUNT(DISTINCT id)
+        FROM comparable, UNNEST(contract_ids) AS id)        AS contracts
+FROM items AS i
+JOIN comparable AS c USING (item_code);`;
+
+/** the graph query for firms linked to the bidder through a signatory, and the phone they share */
+const SHARED_GQL = `-- Firms linked to the bidder through a signatory, and what else they share
+GRAPH \`${GCP.project}.${GCP.datasets.graph}.suppliers\`
+MATCH (b:Company {registry_no: '${REG_NO}'})<-[:SIGNS_FOR]-(p:Person)-[:SIGNS_FOR]->(f:Company)
+OPTIONAL MATCH (f)-[:HAS_PHONE]->(ph:Phone)<-[:HAS_PHONE]-(g:Company)
+RETURN f.name AS firm, p.initials AS signatory, ph.display AS phone, g.name AS phone_shared_with;`;
+
+/** the graph query for the earlier tenders the linked firms bid on */
+const EARLIER_GQL = `-- Earlier imaging tenders where the linked firms bid
+GRAPH \`${GCP.project}.${GCP.datasets.graph}.suppliers\`
+MATCH (f:Company)-[bid:BID_ON]->(t:Tender {category: 'imaging'})
+WHERE f.name IN ('Lamassu', 'Nimrud', 'Ashur')
+RETURN t.short_id AS tender, f.name AS firm, bid.result AS result
+ORDER BY tender;`;
+
+/* ───────── the trace ───────── */
+
+const sp = (x: TraceSpan) => x;
+const words = (v: string[]) => v.join(L(', ', '، '));
+
+export const SPANS: TraceSpan[] = [
+  sp({
+    id: 'coord',
+    parent: null,
+    kind: 'agent',
+    agent: 'coord',
+    name: 'coordinator',
+    product: 'Gemini',
+    span: AGENTS.coord.span,
+    result: L('Assessment PA-1162-01 ready for a person to decide', 'التقييم PA-1162-01 جاهز لقرار موظف'),
+    input: [
+      { k: 'request', v: L(`Assess ${T1162.id} before signature on 15 Dec`, `تقييم المناقصة ${T1162.id} قبل التوقيع في 15 كانون الأول`) },
+      { k: 'user', v: L('R. A., Senior analyst', 'ر. ع.، محلل أول') },
+      { k: 'tools', v: 'get_tender, document_agent, price_agent, registry_agent, graph_agent, briefing_writer', code: true },
+    ],
+    output: [
+      { k: 'artifact', v: `${ASSESSMENT.id}.json`, code: true },
+      { k: 'status', v: L('For a person to decide', 'بانتظار قرار موظف') },
+    ],
+    cites: [],
+  }),
+  sp({
+    id: 'c1',
+    parent: 'coord',
+    kind: 'tool',
+    agent: 'coord',
+    name: 'get_tender',
+    args: `tender_id="${T1162.id}"`,
+    product: 'BigQuery',
+    span: [0.4, 2],
+    result: L(`${T1162.bids} bid of ${T1162.registered} registered · ${bn(T1162.bid)} recommended · signature 15 Dec`, `عطاء واحد و${T1162.registered} مسجّلين · ${bn(T1162.bid)} موصى بها · التوقيع 15 ك1`),
+    doing: L('Reading the tender record', 'يقرأ سجل المناقصة'),
+    input: [
+      { k: 'tender_id', v: T1162.id, code: true },
+      { k: 'table', v: SOURCES.tender.where, code: true },
+    ],
+    output: [
+      { k: 'bids_received', v: String(T1162.bids) },
+      { k: 'suppliers_registered', v: String(T1162.registered) },
+      { k: 'estimate', v: bn(T1162.estimate) },
+      { k: 'recommended', v: `${bn(T1162.bid)} · ${T1162.bidderName}` },
+      { k: 'recommended_on', v: T1162.dates.recommended },
+      { k: 'objection_closed', v: T1162.dates.objectionCloses },
+      { k: 'signature_planned', v: T1162.dates.signature },
+    ],
+    cites: [4, 5, 14],
+  }),
+  sp({
+    id: 'c2',
+    parent: 'coord',
+    kind: 'llm',
+    agent: 'coord',
+    name: 'call_llm',
+    args: 'model="gemini", step="plan"',
+    product: 'Gemini',
+    span: [2, 4.4],
+    result: L('Plan: 4 checks in parallel, then the briefing writer', 'الخطة: 4 فحوص متوازية، ثم وكيل الصياغة'),
+    doing: L('Planning 4 checks', 'يخطط 4 فحوص'),
+    input: [
+      { k: 'instruction', v: L('Check price, specification, bidder and connections; cite every figure; a person decides', 'افحص السعر والمواصفات ومقدّم العطاء والصلات؛ وأحِل كل رقم إلى مصدره؛ والقرار لموظف') },
+      { k: 'tools', v: 'document_agent, price_agent, registry_agent, graph_agent, briefing_writer', code: true },
+    ],
+    output: [
+      { k: 'calls', v: 'document_agent, price_agent, registry_agent, graph_agent', code: true },
+      { k: 'then', v: 'briefing_writer', code: true },
+    ],
+    cites: [],
+  }),
+
+  /* the document agent */
+  sp({
     id: 'doc',
-    name: L('Document agent', 'وكيل الوثائق'),
-    role: L('Reads scanned Arabic documents', 'يقرأ الوثائق العربية الممسوحة'),
-    task: L(
-      'Read certificate 6 and return the quantities, the amounts and anything a person should check.',
-      'قراءة شهادة الإنجاز 6 وإرجاع الكميات والمبالغ وكل ما يستوجب تدقيق موظف.',
-    ),
-    idle: L('Certificate 6', 'شهادة الإنجاز 6'),
-    span: [5.5, 20],
-    tools: [
-      tool({
-        id: 'read_document',
-        agent: 'doc',
-        name: 'read_document',
-        span: [5.5, 10],
-        reads: ['cert'],
-        input: [
-          { k: 'document', v: L('Certificate 6, scanned', 'الشهادة 6، ممسوحة') },
-          { k: 'pages', v: '1' },
-          { k: 'language', v: L('Arabic', 'العربية') },
-        ],
-        output: [
-          { k: 'pages_read', v: L('1 of 1', '1 من 1') },
-          { k: 'table_lines', v: '4' },
-          { k: 'handwriting', v: L('1 area', 'موضع واحد') },
-        ],
-        result: L('1 page', 'صفحة واحدة'),
-      }),
-      tool({
-        id: 'extract_fields',
-        agent: 'doc',
-        name: 'extract_fields',
-        span: [10, 16],
-        reads: ['cert'],
-        input: [{ k: 'fields', v: L('11, and the 4 table lines', '11 حقلاً وأسطر الجدول الأربعة') }],
-        output: [
-          { k: 'units_installed', v: L(`${FIG.cert} of ${FIG.units} pivot units`, `${FIG.cert} من ${FIG.units} منظومة محورية`) },
-          { k: 'total_to_date', v: L(`IQD ${int(WASIT.certificate.totalToDate)}`, `${int(WASIT.certificate.totalToDate)} د.ع`) },
-          { k: 'due', v: L(`IQD ${int(WASIT.certificate.due)}`, `${int(WASIT.certificate.due)} د.ع`) },
-          { k: 'received', v: `«${FIG.read}» · ${pct(FIG.readConf)} · ${L('to a person', 'إلى موظف')}` },
-        ],
-        result: L('11 fields', '11 حقلاً'),
-      }),
-      tool({
-        id: 'check_signatures',
-        agent: 'doc',
-        name: 'check_signatures',
-        span: [16, 19],
-        reads: ['cert'],
-        input: [{ k: 'page', v: '1' }],
-        output: [
-          { k: 'signature', v: `${field('signature').read} · ${field('signature').norm}` },
-          { k: 'stamp', v: `${field('stamp').read} · ${field('stamp').norm}` },
-        ],
-        result: L('2 present', 'موجودان'),
-      }),
+    parent: 'coord',
+    kind: 'agent',
+    agent: 'doc',
+    name: 'document_agent',
+    product: 'Gemini',
+    span: AGENTS.doc.span,
+    result: L('Only Model A meets clause 2.4 · bid lines handed to the price agent', 'الطراز A وحده يستوفي الفقرة 2.4 · سُلّمت بنود العطاء إلى وكيل الأسعار'),
+    input: [{ k: 'request', v: L('Read clause 2.4, the clarification minutes, the bid and the authorisation; compare Models A to D', 'اقرأ الفقرة 2.4 ومحضر الاستيضاحات والعطاء والتخويل، وقارن الطرز من A إلى D') }],
+    output: [
+      { k: 'clause_2_4', v: L('71 cm bore or more; coil connector built into the table', 'فتحة 71 سم فأكثر؛ موصل الملفات مدمج في الطاولة') },
+      { k: 'meets_2_4', v: L('Model A only', 'الطراز A وحده') },
+      { k: 'bid_lines', v: L(`5 lines, ${bn(T1162.bid)}`, `5 بنود، ${bn(T1162.bid)}`) },
+      { k: 'state', v: 'bid_lines → price_agent', code: true },
     ],
-    sources: ['cert'],
-    finding: L(
-      `Certificate 6 (${WASIT.certificate.date}) lists ${FIG.cert} of ${FIG.units} pivot units as installed and IQD ${FIG.certBn} bn certified to date, with IQD ${FIG.dueM} m due. Signature and stamp are present. The handwritten received date «${FIG.read}» was read at ${pct(FIG.readConf)} and sent to a person to confirm.`,
-      `تُدرج شهادة الإنجاز 6 (${WASIT.certificate.date}) ${FIG.cert} من ${FIG.units} منظومة محورية منصوبة، والمصدَّق لغاية تاريخه ${FIG.certBn} مليار د.ع، والمستحق بها ${FIG.dueM} مليون د.ع. التوقيع والختم موجودان. وقُرئ تاريخ الورود المكتوب بخط اليد «${FIG.read}» بثقة ${pct(FIG.readConf)} فأُحيل إلى موظف لتأكيده.`,
-    ),
-    short: L(`${FIG.cert} of ${FIG.units} units listed`, `${FIG.cert} من ${FIG.units} منظومة مدرجة`),
-    conf: field('total').conf,
-    confNote: L(
-      `Printed fields. The handwritten date was read at ${pct(FIG.readConf)}.`,
-      `للحقول المطبوعة. أمّا التاريخ المكتوب بخط اليد فقُرئ بثقة ${pct(FIG.readConf)}.`,
-    ),
-  },
-  {
-    id: 'img',
-    name: L('Imagery agent', 'وكيل الصور'),
-    role: L('Counts what can be seen from above', 'يعدّ ما يمكن رصده من الجو'),
-    task: L(
-      'Compare the two newest scenes of the site and say how much of the works can be seen.',
-      'مقارنة أحدث صورتين للموقع وبيان ما يظهر من الأعمال.',
-    ),
-    idle: L('Scenes of the site', 'صور الموقع'),
-    span: [6, 28],
-    tools: [
-      tool({
-        id: 'fetch_scenes',
-        agent: 'img',
-        name: 'fetch_scenes',
-        span: [6, 11],
-        reads: ['sceneNov', 'sceneDec'],
-        input: [
-          { k: 'site', v: WASIT.project },
-          { k: 'dates', v: `${WASIT.scenePrevious} · ${WASIT.sceneLatest}` },
-          { k: 'resolution', v: WASIT.resolution },
-        ],
-        output: [
-          { k: 'scenes', v: '2' },
-          { k: 'cloud', v: '0% · 3%' },
-        ],
-        result: L('2 scenes', 'صورتان'),
-      }),
-      tool({
-        id: 'count_pivots',
-        agent: 'img',
-        name: 'count_pivots',
-        span: [11, 21],
-        reads: ['sceneNov', 'sceneDec'],
-        input: [
-          { k: 'scenes', v: '2' },
-          { k: 'units_in_contract', v: String(FIG.units) },
-        ],
-        output: [
-          { k: short(WASIT.scenePrevious), v: L(`${FIG.seenNov} running`, `${FIG.seenNov} عاملة`) },
-          { k: short(WASIT.sceneLatest), v: L(`${FIG.seen} running`, `${FIG.seen} عاملة`) },
-        ],
-        result: L(`${FIG.seen} running`, `${FIG.seen} عاملة`),
-      }),
-      tool({
-        id: 'compare_scenes',
-        agent: 'img',
-        name: 'compare_scenes',
-        span: [21, 27],
-        reads: ['sceneNov', 'sceneDec'],
-        input: [{ k: 'from', v: `${WASIT.scenePrevious} → ${WASIT.sceneLatest}` }],
-        output: [
-          { k: 'new_circles', v: String(FIG.seen - FIG.seenNov) },
-          { k: 'seen_built', v: L(`${FIG.builtNov} → ${FIG.built}, by value`, `${FIG.builtNov} ← ${FIG.built}، بالقيمة`) },
-        ],
-        result: L(`${FIG.built} by value`, `${FIG.built} بالقيمة`),
-      }),
+    cites: [],
+  }),
+  sp({
+    id: 'd1',
+    parent: 'doc',
+    kind: 'tool',
+    agent: 'doc',
+    name: 'read_document',
+    args: 'doc="spec", pages=64, lang="ar"',
+    product: 'Document AI',
+    span: [4.8, 12.6],
+    result: L('64 pages · clause 2.4 on p. 23: 71 cm bore, connector in the table', '64 صفحة · الفقرة 2.4 في ص 23: فتحة 71 سم وموصل في الطاولة'),
+    doing: L('Specification, 64 pages', 'دفتر المواصفات، 64 صفحة'),
+    input: [
+      { k: 'document', v: L('Technical specification, volume 2', 'دفتر المواصفات الفنية، الجزء الثاني') },
+      { k: 'uri', v: `${SOURCES.docs.where}spec-vol2.pdf`, code: true },
+      { k: 'language', v: L('Arabic, scanned', 'العربية، ممسوح ضوئياً') },
     ],
-    sources: ['sceneNov', 'sceneDec'],
-    finding: L(
-      `${FIG.seen} of ${FIG.units} pivot units are running in the scene of ${WASIT.sceneLatest}. The works that can be seen are ${FIG.built} of the contract, by value. An installed unit that is not running shows no circle, and buried pipes cannot be seen.`,
-      `تظهر ${FIG.seen} من ${FIG.units} منظومة محورية عاملة في صورة ${WASIT.sceneLatest}، وما يظهر من الأعمال يعادل ${FIG.built} من العقد، بالقيمة. المنظومة المنصوبة غير العاملة لا تُظهر دائرة ري، والأنابيب المدفونة لا تُرى.`,
-    ),
-    short: L(`${FIG.seen} running · ${FIG.built} by value`, `${FIG.seen} عاملة · ${FIG.built} بالقيمة`),
-    conf: 0.9,
-    confNote: L('For the count of running units.', 'لعدد المنظومات العاملة.'),
-  },
-  {
-    id: 'fin',
-    name: L('Finance agent', 'وكيل المالية'),
-    role: L('Reads payments and certificates', 'يقرأ الصرف وشهادات الإنجاز'),
-    task: L(
-      'Set what has been paid and certified against the contract, and the request waiting for release.',
-      'بيان ما صُرف وما صُدِّق على العقد، والمعاملة التي بانتظار الإطلاق.',
-    ),
-    idle: L('Payments and certificates', 'الصرف والشهادات'),
-    span: [6.5, 32],
-    wait: { span: [13.5, 28.5], note: L('Waits for imagery', 'ينتظر نتيجة الصور'), long: L('Waiting for the imagery agent: the gap needs the share seen built.', 'بانتظار وكيل الصور: حساب الفجوة يحتاج نسبة المنجز المرئي.') },
-    tools: [
-      tool({
-        id: 'query_payments',
-        agent: 'fin',
-        name: 'query_payments',
-        span: [6.5, 10.5],
-        reads: ['payments'],
-        input: [{ k: 'contract', v: CONTRACT }],
-        output: [
-          { k: 'requests', v: '6' },
-          { k: 'paid', v: L(`IQD ${FIG.paidBn} bn · ${FIG.paid} by value`, `${FIG.paidBn} مليار د.ع · ${FIG.paid} بالقيمة`) },
-          { k: 'includes', v: L('advance not yet recovered', 'السلفة غير المستردة') },
-          { k: WASIT.request.id, v: `${L(`IQD ${FIG.dueM} m`, `${FIG.dueM} مليون د.ع`)} · ${WASIT.request.status}` },
-        ],
-        result: `${FIG.paid} ${L('paid', 'مصروف')}`,
-      }),
-      tool({
-        id: 'query_certificates',
-        agent: 'fin',
-        name: 'query_certificates',
-        span: [10.5, 13.5],
-        reads: ['payments'],
-        input: [{ k: 'contract', v: CONTRACT }],
-        output: [
-          { k: 'certificates', v: L('1 to 6', 'من 1 إلى 6') },
-          { k: 'certified', v: L(`IQD ${FIG.certBn} bn · ${FIG.certified} by value`, `${FIG.certBn} مليار د.ع · ${FIG.certified} بالقيمة`) },
-        ],
-        result: `${FIG.certified} ${L('certified', 'مصدَّق')}`,
-      }),
-      tool({
-        id: 'compute_gap',
-        agent: 'fin',
-        name: 'compute_gap',
-        span: [28.5, 31.5],
-        reads: [],
-        input: [
-          { k: 'paid', v: L(`IQD ${FIG.paidBn} bn`, `${FIG.paidBn} مليار د.ع`) },
-          { k: 'seen_built', v: L(`${FIG.built} by value, from the imagery agent`, `${FIG.built} بالقيمة، من وكيل الصور`) },
-          { k: 'contract_value', v: L(`IQD ${WASIT.value} bn`, `${WASIT.value} مليار د.ع`) },
-        ],
-        output: [
-          { k: 'seen_built', v: L(`IQD ${FIG.builtBn} bn`, `${FIG.builtBn} مليار د.ع`) },
-          { k: 'paid_less_seen', v: L(`IQD ${FIG.gapBn} bn, about ${FIG.gap1}`, `${FIG.gapBn} مليار د.ع، نحو ${FIG.gap1}`) },
-        ],
-        result: L(`IQD ${FIG.gap1} bn`, `${FIG.gap1} مليار`),
-      }),
+    output: [
+      { k: 'pages_read', v: L('64 of 64', '64 من 64') },
+      { k: 'clause', v: L('2.4, p. 23', '2.4، ص 23') },
+      { k: 'bore', v: L('71 cm or more', '71 سم فأكثر') },
+      { k: 'coil_connector', v: L('Built into the table', 'مدمج في الطاولة') },
+      { k: 'justification', v: L('Wide-bore access for larger patients and children', 'فتحة واسعة للمرضى ذوي الأوزان الكبيرة والأطفال') },
     ],
-    sources: ['payments'],
-    finding: L(
-      `${FIG.paid} of the contract has been paid, including the advance not yet recovered, and ${FIG.certified} certified, by value. Request ${WASIT.request.id} (IQD ${FIG.dueM} m) is waiting for release. Paid less what can be seen built: about IQD ${FIG.gap1} bn.`,
-      `صُرف ${FIG.paid} من قيمة العقد، شاملاً السلفة غير المستردة، وصُدِّق ${FIG.certified}، بالقيمة. والمعاملة ${WASIT.request.id} (${FIG.dueM} مليون د.ع) بانتظار الإطلاق. والفرق بين المصروف والمنجز المرئي نحو ${FIG.gap1} مليار د.ع.`,
+    cites: [6, 8],
+  }),
+  sp({
+    id: 'd2',
+    parent: 'doc',
+    kind: 'tool',
+    agent: 'doc',
+    name: 'read_document',
+    args: 'doc="bid", pages=38',
+    product: 'Document AI',
+    span: [12.6, 18.6],
+    result: L(`Price schedule p. 5: 5 lines, ${bn(T1162.bid)} · written to bid_lines`, `جدول الأسعار ص 5: 5 بنود، ${bn(T1162.bid)} · كُتبت في bid_lines`),
+    doing: L('Bid and price schedule', 'العطاء وجدول الأسعار'),
+    input: [
+      { k: 'document', v: L('Bid and price schedule, Lamassu', 'العطاء وجدول الأسعار، لاماسو') },
+      { k: 'uri', v: `${SOURCES.docs.where}bid-lamassu.pdf`, code: true },
+      { k: 'language', v: L('Arabic and English, scanned', 'العربية والإنجليزية، ممسوح ضوئياً') },
+    ],
+    output: [
+      { k: 'price_schedule', v: L('p. 5', 'ص 5') },
+      { k: 'lines', v: '5' },
+      { k: 'total', v: bn(T1162.bid) },
+      { k: 'written_to', v: `${GCP.datasets.procurement}.bid_lines · 5 rows`, code: true },
+      { k: 'hand_off', v: 'price_agent', code: true },
+    ],
+    table: {
+      cols: [L('Line', 'البند'), L('Qty', 'الكمية'), L('Unit, IQD bn', 'سعر الوحدة، مليار'), L('Total, IQD bn', 'المجموع، مليار')],
+      rows: LINES.map((x) => [x.item, String(x.qty), x.unit.toFixed(2), x.total.toFixed(1)]),
+    },
+    cites: [1],
+  }),
+  sp({
+    id: 'd3',
+    parent: 'doc',
+    kind: 'tool',
+    agent: 'doc',
+    name: 'read_document',
+    args: 'doc="minutes", pages=4',
+    product: 'Document AI',
+    span: [18.6, 21.4],
+    result: L('22 Oct: a 70 cm bore was asked for; clause 2.4 kept as written', '22 ت1: طُلب قبول فتحة 70 سم؛ وبقيت الفقرة 2.4 كما هي'),
+    doing: L('Clarification minutes', 'محضر الاستيضاحات'),
+    input: [
+      { k: 'document', v: L('Clarification minutes', 'محضر الاستيضاحات') },
+      { k: 'uri', v: `${SOURCES.docs.where}clarification-minutes.pdf`, code: true },
+      { k: 'language', v: L('Arabic, scanned and signed', 'العربية، ممسوح وموقَّع') },
+    ],
+    output: [
+      { k: 'date', v: T1162.dates.clarification },
+      { k: 'page', v: '2' },
+      { k: 'record', v: CLARIFICATION },
+    ],
+    cites: [9],
+  }),
+  sp({
+    id: 'd4',
+    parent: 'doc',
+    kind: 'tool',
+    agent: 'doc',
+    name: 'read_document',
+    args: 'doc="authorisation", pages=1',
+    product: 'Document AI',
+    span: [21.4, 23.2],
+    result: L('Lamassu: sole distributor of Model A in Iraq', 'لاماسو: الموزّع الوحيد للطراز A في العراق'),
+    doing: L('Manufacturer’s authorisation', 'تخويل الشركة المصنّعة'),
+    input: [
+      { k: 'document', v: L('Manufacturer’s authorisation, Model A', 'تخويل الشركة المصنّعة، الطراز A') },
+      { k: 'uri', v: `${SOURCES.docs.where}authorisation-model-a.pdf`, code: true },
+      { k: 'language', v: L('English, scanned and stamped', 'الإنجليزية، ممسوح ومختوم') },
+    ],
+    output: [
+      { k: 'distributor', v: 'Lamasu Medical Sys.', code: true },
+      { k: 'scope', v: L('Sole distributor in Iraq', 'الموزّع الوحيد في العراق') },
+      { k: 'model', v: L('Model A', 'الطراز A') },
+    ],
+    cites: [10],
+  }),
+  sp({
+    id: 'd5',
+    parent: 'doc',
+    kind: 'tool',
+    agent: 'doc',
+    name: 'compare_datasheets',
+    args: 'models=["A","B","C","D"], clause="2.4"',
+    product: 'Gemini',
+    span: [23.4, 33.6],
+    result: L('Only Model A meets 2.4 · Models B and C have a 70 cm bore', 'الطراز A وحده يستوفي 2.4 · فتحة الطرازين B وC بقطر 70 سم'),
+    doing: L('Comparing Models A to D', 'يقارن الطرز من A إلى D'),
+    input: [
+      { k: 'datasheets', v: L('Models A to D, 16 pages', 'الطرز من A إلى D، 16 صفحة') },
+      { k: 'requirements', v: L('Field, bore, coil, connector, cooling', 'المجال والفتحة والملف والموصل والتبريد') },
+    ],
+    output: [
+      { k: 'meets_2_4', v: L('Model A', 'الطراز A') },
+      { k: 'nearest', v: L('Models B and C, 1 cm short of the bore', 'الطرازان B وC، ينقصهما سنتيمتر واحد في الفتحة') },
+    ],
+    table: {
+      cols: [L('Model', 'الطراز'), L('Bore', 'الفتحة'), L('Connector', 'الموصل'), L('Meets 2.4', 'يستوفي 2.4')],
+      rows: MODELS.map((m) => [m.name, m.values.bore, m.values.connector, Object.values(m.meets).every(Boolean) ? L('Yes', 'نعم') : L('No', 'لا')]),
+    },
+    cites: [7],
+  }),
+
+  /* the price agent */
+  sp({
+    id: 'price',
+    parent: 'coord',
+    kind: 'agent',
+    agent: 'price',
+    name: 'price_agent',
+    product: 'Gemini',
+    span: AGENTS.price.span,
+    result: L(
+      `${T1162.abovePct}% above 9 comparable contracts · ${bn(T1162.above)}`,
+      `أعلى بـ${T1162.abovePct}% من 9 عقود مماثلة · ${bn(T1162.above)}`,
     ),
-    short: L(`${FIG.paid} paid · gap IQD ${FIG.gap1} bn`, `${FIG.paid} مصروف · فجوة ${FIG.gap1} مليار`),
-    conf: null,
-    confNote: L('Read from the payment records; nothing is estimated.', 'مقروءة من سجلات الصرف، ولا تقدير فيها.'),
-  },
-  {
+    input: [{ k: 'request', v: L('Price the bid lines against comparable contracts since 2024', 'قارن بنود العطاء بالعقود المماثلة منذ 2024') }],
+    output: [
+      { k: 'bid', v: bn(T1162.bid) },
+      { k: 'at_median', v: bn(T1162.comparable) },
+      { k: 'above', v: L(`${T1162.abovePct}%, ${bn(T1162.above)}`, `${T1162.abovePct}%، ${bn(T1162.above)}`) },
+      { k: 'above_estimate', v: `${T1162.aboveEstimatePct}%` },
+    ],
+    cites: [],
+  }),
+  sp({
+    id: 'p0',
+    parent: 'price',
+    kind: 'wait',
+    agent: 'price',
+    name: 'wait_for',
+    args: 'state["bid_lines"]',
+    span: AGENTS.price.wait!.span,
+    result: L('Bid lines received from the document agent', 'وصلت بنود العطاء من وكيل الوثائق'),
+    doing: L('Waiting for the bid lines', 'بانتظار بنود العطاء'),
+    input: [
+      { k: 'key', v: 'state["bid_lines"]', code: true },
+      { k: 'from', v: 'document_agent', code: true },
+    ],
+    output: [{ k: 'rows', v: '5' }],
+    cites: [],
+  }),
+  sp({
+    id: 'p1',
+    parent: 'price',
+    kind: 'tool',
+    agent: 'price',
+    name: 'execute_sql',
+    args: `project_id="${GCP.project}", query=PRICE_SQL`,
+    product: 'BigQuery',
+    span: [19, 22.4],
+    result: L(`MRI +${MRI.pct}% · CT +${CT.pct}% · median of ${MRI.n} contracts each`, `الرنين +${MRI.pct}% · المفراس +${CT.pct}% · وسيط ${MRI.n} عقود لكل منهما`),
+    doing: L('Unit prices, MRI and CT', 'أسعار وحدات الرنين والمفراس'),
+    input: [
+      { k: 'project_id', v: GCP.project, code: true },
+      { k: 'location', v: GCP.region, code: true },
+    ],
+    output: [{ k: 'rows', v: '2' }],
+    sql: PRICE_SQL,
+    table: {
+      cols: ['item_code', 'quantity', 'bid_price', 'median_price', 'pct_above', 'contracts'],
+      rows: [
+        ['MRI-1.5T', String(MRI.qty), unit(MRI.unit), unit(MRI.median), String(MRI.pct), String(MRI.n)],
+        ['CT-128', String(CT.qty), unit(CT.unit), unit(CT.median), String(CT.pct), String(CT.n)],
+      ],
+      note: L('Prices in IQD bn a unit', 'الأسعار بمليارات الدنانير للوحدة'),
+    },
+    cites: [3],
+  }),
+  sp({
+    id: 'p2',
+    parent: 'price',
+    kind: 'tool',
+    agent: 'price',
+    name: 'execute_sql',
+    args: `project_id="${GCP.project}", query=TOTALS_SQL`,
+    product: 'BigQuery',
+    span: [22.6, 25.8],
+    result: L(
+      `All 5 lines: ${bn(T1162.bid)} against ${bn(T1162.comparable)} at the median · 9 contracts`,
+      `البنود الخمسة: ${bn(T1162.bid)} مقابل ${bn(T1162.comparable)} بالوسيط · 9 عقود`,
+    ),
+    doing: L('All 5 lines, at the median', 'البنود الخمسة بالوسيط'),
+    input: [
+      { k: 'project_id', v: GCP.project, code: true },
+      { k: 'location', v: GCP.region, code: true },
+    ],
+    output: [{ k: 'rows', v: '1' }],
+    sql: TOTALS_SQL,
+    table: {
+      cols: ['bid_bn', 'median_bn', 'pct_above', 'contracts'],
+      rows: [[T1162.bid.toFixed(1), T1162.comparable.toFixed(1), String(T1162.abovePct), '9']],
+      note: L(`Difference: ${bn(T1162.above)}`, `الفرق: ${bn(T1162.above)}`),
+    },
+    cites: [2],
+  }),
+
+  /* the registry agent */
+  sp({
     id: 'reg',
-    name: L('Registry agent', 'وكيل سجل الشركات'),
-    role: L('Checks companies and their directors', 'يدقق الشركات ومدراءها'),
-    task: L('Check the contractor in the company registry and the debarment lists.', 'تدقيق الشركة المتعاقدة في سجل الشركات وقوائم الإقصاء.'),
-    idle: L('The contractor', 'الشركة المتعاقدة'),
-    span: [7, 16],
-    tools: [
-      tool({
-        id: 'match_company',
-        agent: 'reg',
-        name: 'match_company',
-        span: [7, 12],
-        reads: ['registry'],
-        input: [{ k: 'name', v: 'شركة وادي الساقي للري' }],
-        output: [
-          { k: 'match', v: WASIT.contractor },
-          { k: 'registered', v: L('yes', 'نعم') },
-          { k: 'shared_directors', v: L('none found with the other bidders', 'لم يُعثر على مدراء مشتركين مع بقية مقدّمي العطاءات') },
-        ],
-        result: L('registered', 'مسجّلة'),
-      }),
-      tool({
-        id: 'check_debarment',
-        agent: 'reg',
-        name: 'check_debarment',
-        span: [12, 15.5],
-        reads: ['debar'],
-        input: [{ k: 'company', v: WASIT.contractor }],
-        output: [
-          { k: 'lists_checked', v: '2' },
-          { k: 'listed', v: L('no', 'لا') },
-        ],
-        result: L('not listed', 'غير مدرجة'),
-      }),
+    parent: 'coord',
+    kind: 'agent',
+    agent: 'reg',
+    name: 'registry_agent',
+    product: 'Gemini',
+    span: AGENTS.reg.span,
+    result: L(`${SPELLINGS.length} spellings, one company · signatory ${SIGN} · handed to the graph agent`, `${SPELLINGS.length} صيغ لشركة واحدة · المخوّل ${SIGN} · سُلّمت إلى وكيل العلاقات`),
+    input: [{ k: 'request', v: L('Resolve the bidder across the registers and name its signatories', 'طابق مقدّم العطاء في السجلات وسمِّ المخوّلين بالتوقيع عنه') }],
+    output: [
+      { k: 'company', v: `${T1162.bidderName} · ${REG_NO}` },
+      { k: 'signatory', v: SIGN },
+      { k: 'state', v: 'company → graph_agent', code: true },
     ],
-    sources: ['registry', 'debar'],
-    finding: L(
-      `${WASIT.contractor} is registered and is on no debarment list. No directors shared with the other bidders were found.`,
-      `شركة ${WASIT.contractor} مسجّلة وغير مدرجة في أي من قوائم الإقصاء، ولم يُعثر على مدراء مشتركين مع بقية مقدّمي العطاءات.`,
+    cites: [],
+  }),
+  sp({
+    id: 'r1',
+    parent: 'reg',
+    kind: 'tool',
+    agent: 'reg',
+    name: 'resolve_entity',
+    args: `name="Lamassu Medical Systems", sources=${SPELLINGS.length}`,
+    product: 'BigQuery',
+    span: [5, 12.2],
+    result: L(
+      `${SPELLINGS.length} spellings → registry no. ${REG_NO} · match ${MATCH_CONFIDENCE.toFixed(2)}`,
+      `${SPELLINGS.length} صيغ ← رقم التسجيل ${REG_NO} · المطابقة ${MATCH_CONFIDENCE.toFixed(2)}`,
     ),
-    short: L('Registered · not debarred', 'مسجّلة · غير مقصاة'),
-    conf: 0.97,
-    confNote: L('For the name match against the registry.', 'لمطابقة الاسم مع سجل الشركات.'),
+    doing: L(`Matching ${SPELLINGS.length} spellings`, `يطابق ${SPELLINGS.length} صيغ`),
+    input: [
+      { k: 'name', v: 'Lamassu Medical Systems', code: true },
+      { k: 'match_on', v: L('Registry and tax numbers, phone, address', 'رقما التسجيل والضريبة والهاتف والعنوان') },
+    ],
+    output: [
+      { k: 'registry_no', v: REG_NO, code: true },
+      { k: 'confidence', v: MATCH_CONFIDENCE.toFixed(2) },
+      { k: 'spellings', v: String(SPELLINGS.length) },
+    ],
+    table: {
+      cols: [L('Source', 'المصدر'), L('As written', 'كما ورد')],
+      rows: SPELLINGS.map((x) => [x.source, x.text]),
+    },
+    cites: [],
+  }),
+  sp({
+    id: 'r2',
+    parent: 'reg',
+    kind: 'tool',
+    agent: 'reg',
+    name: 'get_signatories',
+    args: `registry_no="${REG_NO}"`,
+    product: 'BigQuery',
+    span: [12.4, 15.4],
+    result: L(`Authorised signatory: ${SIGN}`, `المخوّل بالتوقيع: ${SIGN}`),
+    doing: L('Reading the signatories', 'يقرأ المخوّلين بالتوقيع'),
+    input: [
+      { k: 'registry_no', v: REG_NO, code: true },
+      { k: 'table', v: SOURCES.registry.where, code: true },
+    ],
+    output: [
+      { k: 'signatories', v: SIGN },
+      { k: 'hand_off', v: 'graph_agent', code: true },
+    ],
+    cites: [11],
+  }),
+
+  /* the graph agent */
+  sp({
+    id: 'graph',
+    parent: 'coord',
+    kind: 'agent',
+    agent: 'graph',
+    name: 'graph_agent',
+    product: 'Gemini',
+    span: AGENTS.graph.span,
+    result: L('Nimrud and Ashur share the signatory and a phone · 2 earlier tenders', 'نمرود وآشور تشتركان في المخوّل وفي هاتف · مناقصتان سابقتان'),
+    input: [{ k: 'request', v: L('Find firms that share a signatory or a phone with the bidder, and their earlier imaging tenders', 'ابحث عن الشركات التي تشترك مع مقدّم العطاء في المخوّل أو الهاتف، وعن مناقصات التصوير السابقة') }],
+    output: RING.facts.map((v, i) => ({ k: `fact_${i + 1}`, v })),
+    cites: [],
+  }),
+  sp({
+    id: 'g0',
+    parent: 'graph',
+    kind: 'wait',
+    agent: 'graph',
+    name: 'wait_for',
+    args: 'state["company"]',
+    span: AGENTS.graph.wait!.span,
+    result: L('Company received from the registry agent', 'وصلت الشركة من وكيل سجل الشركات'),
+    doing: L('Waiting for the matched company', 'بانتظار الشركة المطابَقة'),
+    input: [
+      { k: 'key', v: 'state["company"]', code: true },
+      { k: 'from', v: 'registry_agent', code: true },
+    ],
+    output: [{ k: 'company', v: REG_NO, code: true }],
+    cites: [],
+  }),
+  sp({
+    id: 'g1',
+    parent: 'graph',
+    kind: 'tool',
+    agent: 'graph',
+    name: 'graph_query',
+    args: `start="${REG_NO}", hops=2`,
+    product: 'BigQuery Graph',
+    span: [16, 22.6],
+    result: L(`${SIGN} also signs for Nimrud and Ashur · both list one phone`, `${SIGN} مخوّل أيضاً عن نمرود وآشور · وتسجّلان هاتفاً واحداً`),
+    doing: L('Shared signatories and phones', 'المخوّلون والهواتف المشتركة'),
+    input: [
+      { k: 'graph', v: `${GCP.datasets.graph}.suppliers`, code: true },
+      { k: 'start', v: REG_NO, code: true },
+    ],
+    output: [{ k: 'rows', v: '2' }],
+    sql: SHARED_GQL,
+    table: {
+      cols: ['firm', 'signatory', 'phone', 'phone_shared_with'],
+      rows: [
+        [L('Nimrud', 'نمرود'), SIGN, RING.phone, L('Ashur', 'آشور')],
+        [L('Ashur', 'آشور'), SIGN, RING.phone, L('Nimrud', 'نمرود')],
+      ],
+    },
+    cites: [12],
+  }),
+  sp({
+    id: 'g2',
+    parent: 'graph',
+    kind: 'tool',
+    agent: 'graph',
+    name: 'graph_query',
+    args: 'firms=3, category="imaging"',
+    product: 'BigQuery Graph',
+    span: [22.8, 30.4],
+    result: L(`${T0871.id} and ${T0644.id}: the three bid against each other · none of the two bid on T-1162`, `${T0871.id} و${T0644.id}: تنافست الشركات الثلاث · ولم تتقدّم الاثنتان للمناقصة T-1162`),
+    doing: L('Earlier imaging tenders', 'مناقصات التصوير السابقة'),
+    input: [
+      { k: 'graph', v: `${GCP.datasets.graph}.suppliers`, code: true },
+      { k: 'firms', v: words([L('Lamassu', 'لاماسو'), L('Nimrud', 'نمرود'), L('Ashur', 'آشور')]) },
+    ],
+    output: [{ k: 'tenders', v: '2' }],
+    sql: EARLIER_GQL,
+    table: {
+      cols: ['tender', L('Won', 'فاز'), L('Also bid', 'تقدّم أيضاً')],
+      rows: [
+        [T0871.id, L('Nimrud', 'نمرود'), words([L('Lamassu', 'لاماسو'), L('Ashur', 'آشور')])],
+        [T0644.id, L('Lamassu', 'لاماسو'), words([L('Ashur', 'آشور'), L('Nimrud', 'نمرود')])],
+        ['T-1162', L('Lamassu, recommended', 'لاماسو، موصى بها'), L('no other bid', 'لا عطاء آخر')],
+      ],
+    },
+    cites: [13],
+  }),
+
+  /* the coordinator again, then the writer */
+  sp({
+    id: 'c3',
+    parent: 'coord',
+    kind: 'llm',
+    agent: 'coord',
+    name: 'call_llm',
+    args: 'model="gemini", step="review"',
+    product: 'Gemini',
+    span: [34, 38.2],
+    result: L('4 findings in, none in conflict · handed to the briefing writer', '4 نتائج دون تعارض · سُلّمت إلى وكيل الصياغة'),
+    doing: L('Reviewing 4 findings', 'يراجع 4 نتائج'),
+    input: [{ k: 'findings', v: 'state["document"], state["price"], state["registry"], state["graph"]', code: true }],
+    output: [
+      { k: 'conflicts', v: '0' },
+      { k: 'next', v: 'briefing_writer', code: true },
+    ],
+    cites: [],
+  }),
+  sp({
+    id: 'writer',
+    parent: 'coord',
+    kind: 'agent',
+    agent: 'writer',
+    name: 'briefing_writer',
+    product: 'Gemini',
+    span: AGENTS.writer.span,
+    result: L(`5 findings, ${ASSESSMENT.citations} citations from ${ASSESSMENT.sources} sources, 3 options`, `5 نتائج و${ASSESSMENT.citations} إحالة من ${ASSESSMENT.sources} مصادر و3 خيارات`),
+    input: [{ k: 'request', v: L('Draft the assessment in Arabic with an English reading; cite every figure; offer options, not a decision', 'صُغ التقييم بالعربية مع قراءة إنجليزية؛ وأحِل كل رقم إلى مصدره؛ واعرض خيارات لا قراراً') }],
+    output: [
+      { k: 'artifact', v: `${ASSESSMENT.id}.json`, code: true },
+      { k: 'findings', v: '5' },
+      { k: 'citations', v: String(ASSESSMENT.citations) },
+      { k: 'options', v: String(ASSESSMENT.options.length) },
+    ],
+    cites: [],
+  }),
+  sp({
+    id: 'w1',
+    parent: 'writer',
+    kind: 'llm',
+    agent: 'writer',
+    name: 'call_llm',
+    args: 'model="gemini", lang=["ar","en"]',
+    product: 'Gemini',
+    span: [38.6, 64.8],
+    result: L(`Draft: 5 findings, ${ASSESSMENT.citations} citations, 3 options`, `المسودة: 5 نتائج و${ASSESSMENT.citations} إحالة و3 خيارات`),
+    doing: L('Drafting in Arabic', 'يصوغ بالعربية'),
+    input: [
+      { k: 'findings', v: '4', code: true },
+      { k: 'sources', v: String(ASSESSMENT.sources) },
+      { k: 'language', v: L('Arabic, with an English reading', 'العربية، مع قراءة إنجليزية') },
+    ],
+    output: [
+      { k: 'findings', v: '5' },
+      { k: 'citations', v: String(ASSESSMENT.citations) },
+      { k: 'options', v: String(ASSESSMENT.options.length) },
+    ],
+    cites: [],
+  }),
+  sp({
+    id: 'w2',
+    parent: 'writer',
+    kind: 'tool',
+    agent: 'writer',
+    name: 'check_citations',
+    args: `citations=${ASSESSMENT.citations}`,
+    span: [65, 71.2],
+    result: L(`${ASSESSMENT.citations} of ${ASSESSMENT.citations} resolve to a page or a row`, `${ASSESSMENT.citations} من ${ASSESSMENT.citations} تحيل إلى صفحة أو صف`),
+    doing: L(`Checking ${ASSESSMENT.citations} citations`, `يتحقق من ${ASSESSMENT.citations} إحالة`),
+    input: [{ k: 'citations', v: String(ASSESSMENT.citations) }],
+    output: [
+      { k: 'resolved', v: `${ASSESSMENT.citations} / ${ASSESSMENT.citations}` },
+      { k: 'sources', v: String(ASSESSMENT.sources) },
+    ],
+    cites: [],
+  }),
+  sp({
+    id: 'w3',
+    parent: 'writer',
+    kind: 'tool',
+    agent: 'writer',
+    name: 'save_artifact',
+    args: `filename="${ASSESSMENT.id}.json"`,
+    product: 'Agent Runtime',
+    span: [71.4, 74.2],
+    result: L('Saved, version 1', 'حُفظ، الإصدار 1'),
+    doing: L('Saving the assessment', 'يحفظ التقييم'),
+    input: [{ k: 'filename', v: `${ASSESSMENT.id}.json`, code: true }],
+    output: [{ k: 'version', v: '1' }],
+    cites: [],
+  }),
+  sp({
+    id: 'c4',
+    parent: 'coord',
+    kind: 'llm',
+    agent: 'coord',
+    name: 'call_llm',
+    args: 'model="gemini", step="close"',
+    product: 'Gemini',
+    span: [74.6, 77.6],
+    result: L('Assessment ready for a person to decide', 'التقييم جاهز لقرار موظف'),
+    doing: L('Closing the run', 'يختم التشغيل'),
+    input: [{ k: 'artifact', v: `${ASSESSMENT.id}.json`, code: true }],
+    output: [{ k: 'status', v: L('For a person to decide', 'بانتظار قرار موظف') }],
+    cites: [],
+  }),
+];
+
+export const spanById = (id: string) => SPANS.find((s) => s.id === id)!;
+export const childrenOf = (id: string) => SPANS.filter((s) => s.parent === id);
+export const depthOf = (s: TraceSpan): number => (s.parent ? 1 + depthOf(spanById(s.parent)) : 0);
+/** the spans in trace order: each parent before its children, children by start */
+export const ORDER: TraceSpan[] = (() => {
+  const out: TraceSpan[] = [];
+  const walk = (s: TraceSpan) => {
+    out.push(s);
+    childrenOf(s.id)
+      .sort((a, b) => a.span[0] - b.span[0])
+      .forEach(walk);
+  };
+  SPANS.filter((s) => !s.parent).forEach(walk);
+  return out;
+})();
+export const TOOL_SPANS = SPANS.filter((s) => s.kind === 'tool');
+/** the tools an agent calls, by name, in the order it first calls them */
+export function toolsOf(a: AgentId) {
+  const names: string[] = [];
+  SPANS.filter((s) => s.agent === a && s.kind === 'tool').forEach((s) => !names.includes(s.name) && names.push(s.name));
+  return names.map((name) => ({ name, spans: SPANS.filter((s) => s.agent === a && s.kind === 'tool' && s.name === name) }));
+}
+
+/** when the findings flow to the writer: the coordinator hands them on after its review */
+export const HAND_TO_WRITER: Span = [38.2, 39.2];
+/** the hand-offs between specialists */
+export const HANDOFFS: { from: AgentId; to: AgentId; at: Span; label: string }[] = [
+  { from: 'doc', to: 'price', at: [18.2, 19], label: L('bid lines · 5 rows', 'بنود العطاء · 5 صفوف') },
+  { from: 'reg', to: 'graph', at: [15.4, 16], label: L(`Lamassu · ${SIGN}`, `لاماسو · ${SIGN}`) },
+];
+
+/* ───────── the citations ───────── */
+
+export const CITES: Cite[] = [
+  { n: 1, source: 'docs', at: L('Bid, price schedule, p. 5', 'العطاء، جدول الأسعار، ص 5'), span: 'd2' },
+  { n: 2, source: 'contracts', at: L('All 5 lines against 9 contracts', 'البنود الخمسة مقابل 9 عقود'), span: 'p2' },
+  { n: 3, source: 'contracts', at: L('MRI and CT unit prices, 7 contracts each', 'أسعار وحدات الرنين والمفراس، 7 عقود لكل منهما'), span: 'p1' },
+  { n: 4, source: 'tender', at: L(`Ministry estimate, ${bn(T1162.estimate)}`, `الكلفة التخمينية للوزارة، ${bn(T1162.estimate)}`), span: 'c1' },
+  { n: 5, source: 'tender', at: L('Bids received 1, suppliers registered 7', 'العطاءات الواردة 1، المجهّزون المسجّلون 7'), span: 'c1' },
+  { n: 6, source: 'docs', at: L('Specification, clause 2.4, p. 23', 'دفتر المواصفات، الفقرة 2.4، ص 23'), span: 'd1' },
+  { n: 7, source: 'sheets', at: L('Models A to D: bore and coil connector', 'الطرز من A إلى D: الفتحة وموصل الملفات'), span: 'd5' },
+  { n: 8, source: 'docs', at: L('Specification, justification of clause 2.4, p. 23', 'دفتر المواصفات، مسوّغ الفقرة 2.4، ص 23'), span: 'd1' },
+  { n: 9, source: 'docs', at: L('Clarification minutes, 22 Oct, p. 2', 'محضر الاستيضاحات، 22 ت1، ص 2'), span: 'd3' },
+  { n: 10, source: 'docs', at: L('Manufacturer’s authorisation, p. 1', 'تخويل الشركة المصنّعة، ص 1'), span: 'd4' },
+  { n: 11, source: 'registry', at: L(`Entry ${REG_NO}: ${SPELLINGS.length} spellings, signatory ${SIGN}`, `القيد ${REG_NO}: ${SPELLINGS.length} صيغ، المخوّل ${SIGN}`), span: 'r2' },
+  { n: 12, source: 'graph', at: L('Shared signatory and phone', 'المخوّل والهاتف المشتركان'), span: 'g1' },
+  { n: 13, source: 'graph', at: L(`Bids on ${T0871.id} and ${T0644.id}`, `العطاءات في ${T0871.id} و${T0644.id}`), span: 'g2' },
+  { n: 14, source: 'tender', at: L('Recommended 3 Dec, signature planned 15 Dec', 'التوصية 3 ك1، والتوقيع مقرر 15 ك1'), span: 'c1' },
+];
+export const citeByN = (n: number) => CITES.find((c) => c.n === n)!;
+/** when check_citations confirms each citation */
+export const citeCheckedAt = (n: number) => spanById('w2').span[0] + ((n - 0.5) * (spanById('w2').span[1] - spanById('w2').span[0])) / CITES.length;
+
+/* ───────── the assessment ───────── */
+
+/** a finding: its text carries citations as [n], drawn as chips */
+export type Finding = { id: string; title: string; text: string; at: number };
+
+export const FINDINGS: Finding[] = [
+  {
+    id: 'price',
+    title: L('Price', 'السعر'),
+    text: L(
+      `The one bid, ${bn(T1162.bid)} [1], is ${T1162.abovePct}% above the median unit prices of 9 comparable contracts: ${bn(T1162.above)} more [2]. MRI is ${MRI.pct}% above and CT ${CT.pct}% [3]. The ministry’s estimate was ${bn(T1162.estimate)} [4].`,
+      `يزيد العطاء الوحيد البالغ ${bn(T1162.bid)} [1] بنسبة ${T1162.abovePct}% على وسيط أسعار الوحدة في 9 عقود مماثلة، أي بفارق ${bn(T1162.above)} [2]. والزيادة ${MRI.pct}% في أجهزة الرنين و${CT.pct}% في أجهزة المفراس [3]. وكانت الكلفة التخمينية للوزارة ${bn(T1162.estimate)} [4].`,
+    ),
+    at: 41.5,
+  },
+  {
+    id: 'bids',
+    title: L('One bid', 'عطاء واحد'),
+    text: L(
+      `Only ${T1162.bidderName} bid; ${T1162.registered} suppliers are registered [5].`,
+      `لم يتقدّم إلا ${T1162.bidderName}، مع أن عدد المجهّزين المسجّلين ${T1162.registered} [5].`,
+    ),
+    at: 46,
+  },
+  {
+    id: 'spec',
+    title: L('Clause 2.4', 'الفقرة 2.4'),
+    text: L(
+      'It asks for a 71 cm bore and a coil connector in the table [6]. Of Models A to D only Model A meets it; B and C have a 70 cm bore [7], which also gives the wide-bore access the specification asks for [8]. A request to accept 70 cm was declined on 22 Oct [9]. Lamassu is Model A’s sole distributor in Iraq [10].',
+      'تشترط فتحة بقطر 71 سم وموصل ملفات مدمجاً في الطاولة [6]. ولا يستوفيها من الطرز A إلى D إلا الطراز A، وفتحة الطرازين B وC بقطر 70 سم [7]، وهي توفر أيضاً الفتحة الواسعة التي يسوّغ بها الدفتر هذا الشرط [8]. ورُفض في 22 تشرين الأول طلبُ قبول فتحة 70 سم [9]. ولاماسو هي الموزّع الوحيد للطراز A في العراق [10].',
+    ),
+    at: 50.5,
+  },
+  {
+    id: 'links',
+    title: L('Shared signatory and phone', 'مخوّل وهاتف مشتركان'),
+    text: L(
+      `${SIGN} signs for Lamassu [11] and for Nimrud and Ashur, which list the same phone [12]. The three bid against each other on the two earlier imaging tenders; Nimrud and Ashur did not bid on T-1162 [13]. ${RING.note}`,
+      `${SIGN} مخوّل بالتوقيع عن لاماسو [11] وعن نمرود وآشور اللتين تسجّلان رقم الهاتف نفسه [12]. وتنافست الشركات الثلاث في مناقصتي التصوير السابقتين، ولم تتقدّم نمرود وآشور بعطاء في المناقصة T-1162 [13]. ${RING.note}`,
+    ),
+    at: 56,
+  },
+  {
+    id: 'timing',
+    title: L('Signature on 15 Dec', 'التوقيع في 15 كانون الأول'),
+    text: L(
+      `Award was recommended on 3 Dec and the objection period closed on 10 Dec. Signature is planned in ${T1162.daysToSignature} days [14].`,
+      `صدرت التوصية بالإحالة في 3 كانون الأول وانتهت مدة الاعتراض في 10 كانون الأول، والتوقيع مقرر بعد ${T1162.daysToSignature} أيام [14].`,
+    ),
+    at: 60.5,
   },
 ];
-export const agentById = (id: AgentId) => AGENTS.find((a) => a.id === id)!;
-export const TOOLS: Tool[] = AGENTS.flatMap((a) => a.tools);
-export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
+/** when the head, the caveat and the options of the draft appear */
+export const DRAFT_AT = { head: 39, caveat: 62.5, options: 63.8 };
+export const CAVEAT = L('Indicators are for review; a person decides.', 'المؤشرات للمراجعة، والقرار لموظف مختص.');
+export { PRICE_BASIS };
+export const OPTIONS = ASSESSMENT.options;
 
-/** the coordinator: plans, delegates, waits, reconciles and drafts */
-export const COORD = {
-  name: L('Coordinator', 'المنسّق'),
-  role: L('Plans the review and reconciles the findings', 'يخطط المراجعة ويطابق النتائج'),
-  task: L(
-    `Check payment request ${WASIT.request.id} (IQD ${FIG.dueM} m) on the Wasit sprinkler irrigation contract before release.`,
-    `تدقيق معاملة الصرف ${WASIT.request.id} (${FIG.dueM} مليون د.ع) على عقد منظومات الري بالرش في واسط قبل إطلاقها.`,
-  ),
-  acts: [
-    { span: [0, 2] as Span, label: L('Reading the request', 'قراءة المعاملة') },
-    { span: [2, 5.5] as Span, label: L('Planning 4 checks', 'تخطيط 4 فحوص') },
-    { span: [5.5, 33] as Span, label: L('Waiting for the agents', 'بانتظار الوكلاء') },
-    { span: [33, 40] as Span, label: L('Reconciling the findings', 'مطابقة النتائج') },
-    { span: [40, T_END] as Span, label: L('Drafting the briefing', 'صياغة الموجز') },
-  ],
-  done: L('Briefing ready for approval', 'الموجز جاهز للموافقة'),
-  then: L(
-    'Set the findings side by side, mark where they agree and where they differ, and draft a briefing. A person approves it before anything is sent.',
-    'وضع النتائج جنباً إلى جنب، وبيان مواضع الاتفاق والاختلاف، وصياغة موجز. ولا يُرسل شيء قبل موافقة موظف.',
-  ),
-};
-/** when the coordinator hands each agent its check */
-export const DELEGATE: Span = [4, 6];
-export const RECON: Span = [33, 40];
-export const BRIEF: Span = [40, T_END];
-/** the imagery result handed to the finance agent */
-export const HANDOFF: Span = [28, 28.5];
+/* ───────── the moments a step forward or back lands on ───────── */
 
-/* ───────── reconciliation ───────── */
-
-export type Mark = 'gap' | 'agree' | 'person' | 'clear';
-export type Side = { by: AgentId; text: string; long: string };
-export type Claim = {
-  id: string;
-  label: string;
-  /** the label on the canvas, where the row is narrow */
-  short?: string;
-  a: Side;
-  b?: Side;
-  mark: Mark;
-  /** what the mark means here */
-  result: string;
-  note: string;
-  /** when both sides are in */
-  ready: number;
-  /** when the coordinator marks it */
-  at: number;
-  /** the four claims the canvas shows; the inspector shows all six */
-  canvas: boolean;
-};
-
-export const CLAIMS: Claim[] = [
-  {
-    id: 'units',
-    label: L(`Pivot units, of ${FIG.units}`, `المنظومات المحورية، من ${FIG.units}`),
-    a: { by: 'doc', text: L(`${FIG.cert} installed`, `${FIG.cert} منصوبة`), long: L(`Certificate 6: ${FIG.cert} of ${FIG.units} installed`, `الشهادة 6: ${FIG.cert} من ${FIG.units} منصوبة`) },
-    b: { by: 'img', text: L(`${FIG.seen} running`, `${FIG.seen} عاملة`), long: L(`Imagery of ${short(WASIT.sceneLatest)}: ${FIG.seen} of ${FIG.units} running`, `صورة ${short(WASIT.sceneLatest)}: ${FIG.seen} من ${FIG.units} عاملة`) },
-    mark: 'gap',
-    result: L(`${FIG.cert - FIG.seen} units listed and not seen running`, `${FIG.cert - FIG.seen} منظومة مدرجة لا تظهر عاملة`),
-    note: L('An installed unit that is not running shows no irrigated circle.', 'المنظومة المنصوبة غير العاملة لا تُظهر دائرة ري.'),
-    ready: 28,
-    at: 34.5,
-    canvas: true,
-  },
-  {
-    id: 'value',
-    label: L('Share of the contract, by value', 'نسبة العقد، بالقيمة'),
-    short: L('Share, by value', 'النسبة، بالقيمة'),
-    a: { by: 'fin', text: L(`${FIG.paid} paid`, `${FIG.paid} مصروف`), long: L(`Payments: ${FIG.paid} paid, ${FIG.certified} certified`, `الصرف: ${FIG.paid} مصروف، ${FIG.certified} مصدَّق`) },
-    b: { by: 'img', text: L(`${FIG.built} seen built`, `${FIG.built} منجز مرئي`), long: L(`Imagery: ${FIG.built} seen built`, `الصور: ${FIG.built} منجز مرئي`) },
-    mark: 'gap',
-    result: L(`About IQD ${FIG.gap1} bn to verify`, `نحو ${FIG.gap1} مليار د.ع للتحقق`),
-    note: L('Buried pipework cannot be seen from above, so part of the gap may be built.', 'الأنابيب المدفونة لا تُرى من الجو، فقد يكون جزء من الفجوة منجزاً.'),
-    ready: 32,
-    at: 36,
-    canvas: true,
-  },
-  {
-    id: 'paidcert',
-    label: L('Paid and certified', 'المصروف والمصدَّق'),
-    a: { by: 'fin', text: L(`${FIG.paid} paid`, `${FIG.paid} مصروف`), long: L(`Payments: ${FIG.paid} paid`, `الصرف: ${FIG.paid} مصروف`) },
-    b: { by: 'fin', text: L(`${FIG.certified} certified`, `${FIG.certified} مصدَّق`), long: L(`Certificates 1 to 6: ${FIG.certified} certified`, `الشهادات 1 إلى 6: ${FIG.certified} مصدَّق`) },
-    mark: 'agree',
-    result: L('Consistent', 'متّسق'),
-    note: L('Paid includes the advance not yet recovered.', 'يشمل المصروف السلفة غير المستردة.'),
-    ready: 13.5,
-    at: 37,
-    canvas: false,
-  },
-  {
-    id: 'checks',
-    label: L('Certificate checks', 'تدقيق الشهادة'),
-    a: { by: 'doc', text: L('Signed and stamped', 'موقّعة ومختومة'), long: L('Signature and stamp present', 'التوقيع والختم موجودان') },
-    b: { by: 'reg', text: L('Contractor found', 'المتعاقد موجود'), long: L('Contract and contractor found in the registers', 'العقد والمتعاقد موجودان في السجلات') },
-    mark: 'agree',
-    result: L('Consistent', 'متّسق'),
-    note: L('The contract number and the contractor on the certificate match the registers.', 'رقم العقد والمتعاقد في الشهادة مطابقان للسجلات.'),
-    ready: 20,
-    at: 37.5,
-    canvas: false,
-  },
-  {
-    id: 'date',
-    label: L('Received date', 'تاريخ الورود'),
-    a: { by: 'doc', text: L(`Handwritten, read at ${pct(FIG.readConf)}`, `بخط اليد، قُرئ بثقة ${pct(FIG.readConf)}`), long: L(`Handwritten «${FIG.read}», read at ${pct(FIG.readConf)}`, `بخط اليد «${FIG.read}»، قُرئ بثقة ${pct(FIG.readConf)}`) },
-    mark: 'person',
-    result: L('Sent to a person', 'أُحيل إلى موظف'),
-    note: L('2 Dec or 7 Dec. A person confirms it from the page.', '2 أو 7 كانون الأول، ويؤكده موظف من الصفحة.'),
-    ready: 20,
-    at: 38.5,
-    canvas: true,
-  },
-  {
-    id: 'reg',
-    label: L('Contractor', 'المتعاقد'),
-    a: { by: 'reg', text: L('Registered, not debarred', 'مسجّلة وغير مقصاة'), long: L('Registered and on no debarment list', 'مسجّلة وغير مدرجة في قوائم الإقصاء') },
-    b: { by: 'reg', text: L('No shared directors', 'لا مدراء مشتركين'), long: L('No directors shared with the other bidders found', 'لم يُعثر على مدراء مشتركين مع بقية مقدّمي العطاءات') },
-    mark: 'clear',
-    result: L('Nothing adverse found', 'لم يُعثر على ما يستوجب الملاحظة'),
-    note: L('The registry check finds nothing for review.', 'لم يُظهر تدقيق السجل ما يستوجب المراجعة.'),
-    ready: 16,
-    at: 39,
-    canvas: true,
-  },
-];
-
-/** the moments a step forward or back lands on */
 export const STEPS: { t: number; label: string }[] = [
-  { t: 0, label: L('Request received', 'استلام المعاملة') },
+  { t: 0, label: L('Coordinator reads the tender record', 'المنسّق يقرأ سجل المناقصة') },
   { t: 2, label: L('Coordinator plans 4 checks', 'المنسّق يخطط 4 فحوص') },
-  { t: 5.5, label: L('4 agents at work', '4 وكلاء يعملون') },
-  { t: 16, label: L('Registry agent returns', 'وكيل سجل الشركات يعيد نتيجته') },
-  { t: 20, label: L('Document agent returns', 'وكيل الوثائق يعيد نتيجته') },
-  { t: 28, label: L('Imagery agent returns', 'وكيل الصور يعيد نتيجته') },
-  { t: 32, label: L('Finance agent returns', 'وكيل المالية يعيد نتيجته') },
-  { t: 33, label: L('Coordinator reconciles', 'المنسّق يطابق النتائج') },
-  { t: 40, label: L('Coordinator drafts the briefing', 'المنسّق يصوغ الموجز') },
-  { t: T_END, label: L('Briefing ready for approval', 'الموجز جاهز للموافقة') },
+  { t: 4.6, label: L('4 agents at work', '4 وكلاء يعملون') },
+  { t: 15.6, label: L('Registry agent hands on the company', 'وكيل سجل الشركات يسلّم الشركة') },
+  { t: 18.6, label: L('Document agent hands on the bid lines', 'وكيل الوثائق يسلّم بنود العطاء') },
+  { t: 26, label: L('Price agent returns', 'وكيل الأسعار يعيد نتيجته') },
+  { t: 30.6, label: L('Graph agent returns', 'وكيل العلاقات يعيد نتيجته') },
+  { t: 34, label: L('Coordinator reviews 4 findings', 'المنسّق يراجع 4 نتائج') },
+  { t: 38.4, label: L('Briefing writer drafts the assessment', 'وكيل الصياغة يصوغ التقييم') },
+  { t: 65, label: L('Briefing writer checks the citations', 'وكيل الصياغة يتحقق من الإحالات') },
+  { t: T_END, label: L('Assessment ready for a person to decide', 'التقييم جاهز لقرار موظف') },
 ];
-
-/* ───────── the briefing, in both languages ───────── */
-
-export type MemoLang = 'ar' | 'en';
-export type Bi = Record<MemoLang, string>;
-/** a story string comes in the interface language; its other language is written here to match it */
-const story = (ui: string, en: string, ar: string): Bi => (LANG === 'ar' ? { en, ar: ui } : { en: ui, ar });
-
-const NEXT: Bi[] = [
-  story(WASIT.next[0], 'Visit the site before request PR-0418-06 is released', 'زيارة الموقع قبل إطلاق المعاملة PR-0418-06'),
-  story(WASIT.next[1], 'Order a 50 cm scene to count units installed but not yet running', 'طلب صورة بدقة 50 سم لعدّ المنظومات المنصوبة غير العاملة'),
-  story(WASIT.next[2], 'Ask the resident engineer for the commissioning record of the 33 units', 'طلب سجل تشغيل المنظومات الـ33 من المهندس المقيم'),
-];
-const CAVEAT = story(
-  WASIT.caveat,
-  'A pivot that is installed but not yet running shows no irrigated circle, and buried pipework cannot be seen from above. The gap is a question for a site visit, not a finding.',
-  'المنظومة المنصوبة غير العاملة لا تُظهر دائرة ري، والأنابيب المدفونة لا تُرى من الجو. لذا فالفجوة سؤال تجيب عنه زيارة الموقع، وليست استنتاجاً.',
-);
-const WHO = story(`${OFFICER.name}, ${OFFICER.role}`, 'R. A., Senior analyst', 'ر. ع.، محلل أول');
-const CERT_DATE = story(WASIT.certificate.date, '1 Dec 2026', '1 كانون الأول 2026');
-const SCENE_DATE = story(WASIT.sceneLatest, '7 Dec 2026', '7 كانون الأول 2026');
-const CONTRACTOR = story(WASIT.contractor, 'Wadi Al-Saqi Irrigation', 'وادي الساقي للري');
-const id = WASIT.request.id;
-
-export type MemoLine = { at: number; text: Bi };
-export const MEMO = {
-  head: {
-    at: 40.4,
-    to: { en: 'The Director General', ar: 'السيد المدير العام المحترم' } as Bi,
-    from: WHO,
-    date: { en: '9 Dec 2026', ar: '9 كانون الأول 2026' } as Bi,
-    subject: {
-      en: `Payment request ${id}, Wasit sprinkler irrigation project`,
-      ar: `المعاملة ${id} – مشروع منظومات الري بالرش في محافظة واسط`,
-    } as Bi,
-  },
-  greeting: { at: 41, text: { en: '', ar: 'تحية طيبة...' } } as MemoLine,
-  intro: {
-    at: 41.3,
-    text: {
-      en: `Payment request ${id} for IQD ${FIG.dueM} m, raised on interim certificate 6 of ${CERT_DATE.en}, is waiting for release. We checked it against the imagery, the payment records and the company registry:`,
-      ar: `وردت المعاملة ${id} بمبلغ (${FIG.dueM}) مليون دينار، المستندة إلى شهادة الإنجاز المرحلية رقم (6) المؤرخة في ${CERT_DATE.ar}، وهي بانتظار الإطلاق. وبعد تدقيقها مقابل الصور الفضائية وسجلات الصرف وسجل الشركات، نبيّن ما يأتي:`,
-    },
-  } as MemoLine,
-  facts: [
-    {
-      at: 42,
-      text: {
-        en: `The certificate lists ${FIG.cert} of ${FIG.units} pivot units as installed. Imagery of ${SCENE_DATE.en} shows ${FIG.seen} running.`,
-        ar: `تذكر الشهادة نصب (${FIG.cert}) منظومة ري محوري من أصل (${FIG.units})، في حين تُظهر صورة ${SCENE_DATE.ar} تشغيل (${FIG.seen}) منظومة.`,
-      },
-    },
-    {
-      at: 42.8,
-      text: {
-        en: `${FIG.paid} of the contract value has been paid, including the advance not yet recovered, and ${FIG.certified} certified. ${FIG.built} of the works can be seen built, by value: about IQD ${FIG.gap1} bn less than paid.`,
-        ar: `بلغ المصروف ${FIG.paid} من قيمة العقد (شاملاً السلفة غير المستردة) والمصدَّق ${FIG.certified}، في حين يظهر في الصور ${FIG.built} من الأعمال، بالقيمة، أي بفارق يقارب ${FIG.gap1} مليار دينار عن المصروف.`,
-      },
-    },
-    {
-      at: 43.5,
-      text: {
-        en: `The contractor, ${CONTRACTOR.en}, is registered and on no debarment list. No directors shared with the other bidders were found.`,
-        ar: `الشركة المتعاقدة (${CONTRACTOR.ar}) مسجّلة وغير مدرجة في قوائم الإقصاء، ولم يُعثر على مدراء مشتركين مع بقية مقدّمي العطاءات.`,
-      },
-    },
-    {
-      at: 44.1,
-      text: {
-        en: 'The handwritten received date could not be read with confidence and has gone to a person to confirm.',
-        ar: 'لم يُقرأ تاريخ الورود المدوّن بخط اليد بثقة كافية، وأُحيل إلى موظف لتأكيده.',
-      },
-    },
-  ] as MemoLine[],
-  caveat: { at: 44.8, text: CAVEAT } as MemoLine,
-  rec: {
-    at: 45.5,
-    text: {
-      en: `We recommend holding request ${id} until a site visit, and:`,
-      ar: `نوصي بتأجيل إطلاق المعاملة ${id} لحين إجراء زيارة ميدانية، واتخاذ ما يأتي:`,
-    },
-  } as MemoLine,
-  next: NEXT.map((text, i) => ({ at: 46 + i * 0.25, text })) as MemoLine[],
-  close: {
-    at: 46.8,
-    text: { en: 'For your review and direction.', ar: 'للتفضل بالاطلاع والإيعاز بما ترونه مناسباً... مع التقدير.' },
-  } as MemoLine,
-  labels: {
-    to: { en: 'To', ar: 'إلى' } as Bi,
-    from: { en: 'From', ar: 'من' } as Bi,
-    date: { en: 'Date', ar: 'التاريخ' } as Bi,
-    subject: { en: 'Subject', ar: 'الموضوع' } as Bi,
-    gap: { en: 'To verify, not a finding', ar: 'فجوة تستوجب التحقق، وليست استنتاجاً' } as Bi,
-    rec: { en: 'Recommendation', ar: 'التوصية' } as Bi,
-    draft: { en: 'Draft prepared by the coordinator agent from the findings of 4 agents', ar: 'مسودة أعدّها المنسّق من نتائج 4 وكلاء' } as Bi,
-  },
-};

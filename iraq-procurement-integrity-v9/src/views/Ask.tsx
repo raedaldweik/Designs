@@ -1,347 +1,303 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { Check, ChevronDown, CornerDownLeft, FileSearch, History, LayoutGrid, LoaderCircle, MessagesSquare, Satellite, Search, Send, Sparkles, Wallet, Waypoints } from 'lucide-react';
-import { Metric, PageHead, SimTag } from '../components/ui';
-import { SECTION_PHOTO } from '../data/photos';
-import { SOURCES } from '../data/spend';
-import { MINISTRIES } from '../data/ministries';
-import { ALL_ACCESS_STEP, ANSWERS, answerById, askedIn, GROUPS, isArabic, matchQuestion, type AnswerId, type GroupId, type Lang } from '../data/answers';
-import { AR, tr } from '../lib/i18n';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowRight, CornerDownLeft, FastForward, LayoutGrid, MessagesSquare, RotateCcw, Search, Send, Undo2 } from 'lucide-react';
+import { BuiltWithButton } from '../components/BuiltWith';
+import { TechBar } from '../components/tech';
+import { answerById, askedIn, isArabic, matchQuestion, type Answer, type AnswerId, type Lang } from '../data/answers';
+import { tr } from '../lib/i18n';
 import { useNav, type Query } from '../lib/route';
-import { askedTag, langName, reducedMotion, UI } from './ask/parts';
-import { NoMatch, Workspace } from './ask/Workspace';
+import { OFFICER } from '../lib/session';
+import { ENTITIES, FOLLOW, Q_PARTS, STEP_MS } from './ask/imagingRun';
+import { ImagingWorkspace } from './ask/Imaging';
+import { askedTag, GoLink, UI } from './ask/parts';
+import { usePlayback, type Playback } from './ask/usePlayback';
+import { Library, NoMatch, STEP_MS_STD, stepsOf, Workspace } from './ask/Workspace';
 
-const GROUP_ICON: Record<GroupId, typeof Wallet> = { spending: Wallet, projects: Satellite, tenders: FileSearch, suppliers: Waypoints };
-/** what the address asks for: a question id, or text typed elsewhere (the Overview's ask box) */
-const sigOf = (q: Query) => (q.t ? `t:${q.t}` : q.q && answerById(q.q) ? `q:${q.q}` : '');
-/** the question the start page offers first: the one the tour asks, in Arabic */
-const FEATURED: AnswerId = 'exposure';
+/** the question the page opens on, and every link to Ask without a question */
+const LEAD: AnswerId = 'imaging';
 
 type Entry = { key: string; text: string; lang: Lang; id: AnswerId | null };
-type State = { list: Entry[]; cur: string | null; build: string | null };
-
-/** How long an answer takes to assemble: a short reading, then the panels one after another. */
-const panelsOf = (id: AnswerId | null) => (id === 'exposure' ? 6 : id ? 5 : 1);
-const buildMs = (id: AnswerId | null) => 260 + (panelsOf(id) - 1) * 85 + 340;
+/** what the address asks for: a question id, or text typed elsewhere (the Overview's ask box) */
+const sigOf = (q: Query) => (q.t ? `t:${q.t}` : `q:${answerById(q.q)?.id ?? LEAD}`);
 
 /**
- * Questions in Arabic or English. The question stays at the top as a query bar; its answer assembles below it as a
- * workspace of panels (figures, a chart or map, a table, the sources), and earlier questions stay a click away.
+ * Conversational analytics. A question in Arabic or English at the top; under it the answer assembles as an
+ * analytical workspace, step by step: the question read, the tables chosen, the SQL written and run, the chart and
+ * the answer with its citations. Under that, what to ask next. The playback is simulated and every answer is
+ * prepared in advance from the synthetic data.
  */
 export function Ask({ q }: { q: Query }) {
-  const { stay, tourOn } = useNav();
+  const { stay } = useNav();
   const seq = useRef(0);
   const make = (text: string, lang: Lang, id: AnswerId | null): Entry => ({ key: `e${++seq.current}`, text, lang, id });
-  const fromQuery = (query: Query): Entry | null => {
+  const fromQuery = (query: Query): Entry => {
     if (query.t) return make(query.t, isArabic(query.t) ? 'ar' : 'en', matchQuestion(query.t));
-    const a = answerById(query.q);
-    if (!a) return null;
+    const a = answerById(query.q) ?? answerById(LEAD)!;
     const lang = askedIn(a.id);
     return make(a.q[lang], lang, a.id);
   };
-  const [st, setSt] = useState<State>(() => {
-    const e = fromQuery(q);
-    return e ? { list: [e], cur: e.key, build: e.key } : { list: [], cur: null, build: null };
-  });
-  const current = st.list.find((e) => e.key === st.cur) ?? null;
-  const a = current ? answerById(current.id) : null;
+  const [cur, setCur] = useState<Entry>(() => fromQuery(q));
+  const [lib, setLib] = useState(false);
   const handled = useRef(sigOf(q));
-  const [text, setText] = useState(current?.text ?? '');
-  const [said, setSaid] = useState('');
-  const [how, setHow] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const howRef = useRef<HTMLDivElement>(null);
 
-  /** a question asked now: it becomes the newest in the history, and its workspace is built */
-  const push = useCallback((e: Entry) => {
-    setSt((s) => ({ list: [...s.list.filter((x) => (e.id ? x.id !== e.id : x.text !== e.text)), e].slice(-8), cur: e.key, build: e.key }));
-  }, []);
   /** the address follows the question on screen, so it can be shared or reopened */
   const mark = useCallback(
-    (id: AnswerId | null) => {
-      handled.current = id ? `q:${id}` : '';
-      stay('ask', null, null, id ? { q: id } : {});
+    (id: AnswerId | null, text: string) => {
+      // a question with no answer keeps its words in the address, so reopening it shows the same reply
+      const next: Query = id ? { q: id } : { t: text };
+      handled.current = sigOf(next);
+      stay('ask', null, null, next);
     },
     [stay],
   );
 
-  // a question typed elsewhere is answered here, and the address then names the question it was read as
+  // a question typed elsewhere that matches, or a question this build no longer has, is answered here and the address names it
   useEffect(() => {
-    if (q.t) mark(current?.id ?? null);
+    if ((q.t && cur.id) || (q.q && !answerById(q.q))) mark(cur.id, cur.text);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // a link or the tour can ask a question while the page is open
   useEffect(() => {
     const sig = sigOf(q);
-    if (!sig || sig === handled.current) return;
+    if (sig === handled.current) return;
     handled.current = sig;
-    if (!q.t && current?.id === q.q) return;
     const e = fromQuery(q);
-    if (!e) return;
-    push(e);
-    if (q.t) mark(e.id);
+    setLib(false);
+    if (!q.t && e.id === cur.id) return;
+    setCur(e);
+    if (q.t && e.id) mark(e.id, e.text);
   }, [q.q, q.t]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // the question box is ready on arrival, unless the tour or a question already has the page
-  useEffect(() => {
-    if (!tourOn && !current) input.current?.focus({ preventScroll: true });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // the query bar holds the question on screen
-  useEffect(() => {
-    setText(current?.text ?? '');
-    setHow(false);
-  }, [st.cur]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const steps = useMemo(
-    () => (a && current ? [tr('Understood the question, asked {lang}, as: {q}.', { lang: langName(current.lang), q: a.intent }), ...a.steps, a.access ?? ALL_ACCESS_STEP] : []),
-    [a, current],
-  );
-
-  // while the workspace assembles, the bar says what is being done; once it is complete the answer is read out once
-  const [step, setStep] = useState<{ key: string | null; n: number }>({ key: null, n: 0 });
-  const building = !!current && st.build === current.key && step.key !== current.key;
-  useEffect(() => {
-    const key = st.build;
-    if (!key || !current || current.key !== key) return;
-    const plain = a ? `${tr('Answer')}: ${a.text.replace(/\*\*/g, '')}` : tr('No match');
-    const total = buildMs(current.id);
-    if (reducedMotion()) {
-      setStep({ key, n: steps.length });
-      setSaid(plain);
-      return;
-    }
-    const t0 = performance.now();
-    setStep({ key: null, n: 0 });
-    const id = window.setInterval(() => {
-      const e = performance.now() - t0;
-      if (e >= total) {
-        window.clearInterval(id);
-        setStep({ key, n: steps.length });
-        setSaid(plain);
-      } else setStep({ key: null, n: Math.min(steps.length - 1, Math.floor((e / total) * Math.max(1, steps.length))) });
-    }, 50);
-    return () => window.clearInterval(id);
-  }, [st.build]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // the steps close on Escape or a click elsewhere
-  useEffect(() => {
-    if (!how) return;
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setHow(false);
-    const click = (e: MouseEvent) => !howRef.current?.contains(e.target as Node) && setHow(false);
-    window.addEventListener('keydown', key);
-    window.addEventListener('mousedown', click);
-    return () => {
-      window.removeEventListener('keydown', key);
-      window.removeEventListener('mousedown', click);
-    };
-  }, [how]);
 
   const ask = (raw: string) => {
     const clean = raw.trim();
     if (!clean) return;
     const id = matchQuestion(clean);
-    push(make(clean, isArabic(clean) ? 'ar' : 'en', id));
-    mark(id);
+    setCur(make(clean, isArabic(clean) ? 'ar' : 'en', id));
+    setLib(false);
+    mark(id, clean);
   };
   const askId = (id: AnswerId, lang: Lang = askedIn(id)) => {
-    push(make(answerById(id)!.q[lang], lang, id));
-    mark(id);
-    if (!tourOn) input.current?.focus({ preventScroll: true });
+    setCur(make(answerById(id)!.q[lang], lang, id));
+    setLib(false);
+    mark(id, '');
   };
-  const send = (e: FormEvent) => {
-    e.preventDefault();
-    ask(text);
-  };
-  const reopen = (e: Entry) => {
-    setSt((s) => ({ ...s, cur: e.key, build: null }));
-    setStep({ key: e.key, n: 0 });
-    mark(e.id);
-  };
-  const toStart = () => {
-    setSt((s) => ({ ...s, cur: null, build: null }));
-    setSaid('');
-    mark(null);
-    if (!tourOn) input.current?.focus({ preventScroll: true });
-  };
-
-  const earlier = st.list.filter((e) => e.key !== st.cur).reverse().slice(0, 3);
-  const other = !!current && current.lang !== UI;
-  const readAs = !!a && !!current && (other || current.text.trim() !== a.q[UI]);
-  const shown = !!current && text === current.text;
 
   return (
-    <div className="view ask">
-      <PageHead
-        photo={SECTION_PHOTO.ask}
-        icon={MessagesSquare}
-        crumb={[tr('Ask')]}
-        title={tr('Ask the data')}
-        lede={tr('Each answer assembles a workspace from the same governed data as every page: its figures, a chart or map, a table and the sources used.')}
-      >
-        <Metric label={tr('Sources')} value={<span className="num">{SOURCES.length}</span>} />
-        <Metric label={tr('Ministries you can see')} value={<span className="num">{tr('{a} of {b}', { a: MINISTRIES.length, b: MINISTRIES.length })}</span>} />
-        <Metric label={tr('Data as of')} value={<span className="num">{tr('Today 06:00')}</span>} />
-      </PageHead>
+    <div className="view ask ak9">
+      <header className="ak9-head">
+        <div className="ak9-crumb">
+          <span className="crumb-ic" aria-hidden="true">
+            <MessagesSquare size={14} />
+          </span>
+          <span className="ak9-crumb-s">{tr('Ask')}</span>
+          <i aria-hidden="true" />
+          <h1>{tr('Conversational analytics')}</h1>
+          <BuiltWithButton />
+        </div>
+        <TechBar
+          className="ak9-tech"
+          items={[
+            { name: 'Conversational Analytics API', state: 'simulated' },
+            { name: 'BigQuery', state: 'prepared' },
+            { name: 'Gemini', state: 'simulated' },
+          ]}
+        >
+          {tr('Answers are prepared in advance from the synthetic data.')}
+        </TechBar>
+      </header>
+      <Session key={cur.key} entry={cur} lib={lib} setLib={setLib} onAsk={askId} onText={ask} />
+    </div>
+  );
+}
 
-      {/* ── the question ── */}
-      <form className={`panel ask-query ${building ? 'is-busy' : ''}`} onSubmit={send} role="search" aria-label={tr('Question')}>
-        <div className="ask-q1">
-          <div className="ask-field">
-            <Search size={16} aria-hidden="true" />
-            <input
-              ref={input}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onFocus={(e) => shown && e.currentTarget.select()}
-              placeholder={tr('Ask in Arabic or English, then press Enter')}
-              aria-label={tr('Question')}
-              lang={isArabic(text) ? 'ar' : UI}
-              dir="auto"
-              autoComplete="off"
-            />
-            {shown && other && <span className="ak-tag">{askedTag(current!.lang)}</span>}
-            <button className={`btn ${current ? '' : 'primary'} ask-go`} type="submit" disabled={!text.trim()}>
-              <Send size={14} className="flip" />
-              {tr('Ask')}
+/** One question and its answer: the playback belongs to it, so a new question starts a new one. */
+function Session({ entry, lib, setLib, onAsk, onText }: { entry: Entry; lib: boolean; setLib: (v: boolean) => void; onAsk: (id: AnswerId, lang?: Lang) => void; onText: (t: string) => void }) {
+  const a = answerById(entry.id);
+  const lead = a?.id === LEAD;
+  const durs = a ? (lead ? STEP_MS : stepsOf(a, entry.lang).map(() => STEP_MS_STD)) : [1];
+  const pb = usePlayback(durs, !!a);
+  const [said, setSaid] = useState('');
+
+  // once the workspace is complete the answer is read out once
+  useEffect(() => {
+    if (!pb.done || !a) return;
+    setSaid(`${tr('Answer')}: ${(a.say?.[entry.lang] ?? a.text).replace(/\*\*|\[\d\]/g, '')}`);
+  }, [pb.done]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <>
+      {lib ? (
+        <section className="ak9-q is-lib">
+          <div className="ak9-q-main">
+            <h2 className="ak9-q-title">{tr('All questions')}</h2>
+            <p className="ak9-q-read">{tr('Every question this build can answer, in Arabic or English. Each one assembles its own workspace.')}</p>
+          </div>
+          <div className="ak9-q-act">
+            <button type="button" className="btn sm" onClick={() => setLib(false)}>
+              <Undo2 size={14} className="flip" aria-hidden="true" />
+              {tr('Back to the answer')}
             </button>
           </div>
-          {earlier.length > 0 && (
-            <nav className="ask-hist" aria-label={tr('Earlier questions')}>
-              <span className="ask-hist-k">
-                <History size={13} />
-                {tr('Earlier')}
-              </span>
-              {earlier.map((e) => {
-                const ea = answerById(e.id);
-                const label = ea ? ea.short : e.text;
-                return (
-                  <button key={e.key} type="button" className="ask-chip" title={e.text} aria-label={`${label}: ${e.text}`} onClick={() => reopen(e)}>
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-          )}
-          {current && (
-            <button type="button" className="btn ghost sm ask-all" onClick={toStart}>
-              <LayoutGrid size={14} />
-              {tr('All questions')}
-            </button>
-          )}
-        </div>
-        <div className="ask-q2">
-          {current && a && (
-            <div className="ask-status" ref={howRef}>
-              {building ? (
-                <span className="ask-working" role="status">
-                  <LoaderCircle size={13} className="ak-spin" />
-                  <span key={step.n}>{steps[Math.min(step.n, steps.length - 1)]}</span>
-                  <small className="num">{tr('{n} of {t}', { n: Math.min(step.n + 1, steps.length), t: steps.length })}</small>
-                </span>
-              ) : (
-                <>
-                  <span className="ask-done">
-                    <Check size={13} />
-                    {AR ? `أُجيب من ${a.sources.length === 1 ? 'مصدر واحد' : a.sources.length === 2 ? 'مصدرين' : `${a.sources.length} مصادر`}` : `Answered from ${a.sources.length} ${a.sources.length === 1 ? 'source' : 'sources'}`}
-                  </span>
-                  <button type="button" className="ask-how-b" aria-expanded={how} aria-controls="ask-how" onClick={() => setHow((o) => !o)}>
-                    {tr('How this was answered')}
-                    <small className="num">{AR ? `${steps.length} خطوات` : `${steps.length} steps`}</small>
-                    <ChevronDown size={13} />
-                  </button>
-                  <div id="ask-how" className="panel ask-how-pop" hidden={!how}>
-                    <ol>
-                      {steps.map((s, k) => (
-                        <li key={k}>{s}</li>
-                      ))}
-                    </ol>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-          {current && !a && !building && <span className="ask-done is-none">{tr('No question in the data matches this')}</span>}
-          {readAs && (
-            <p className="ask-readas" title={a!.q[UI]}>
-              <em>{tr('Read as')}</em> {a!.q[UI]}
-            </p>
-          )}
-          {!current && <p className="ask-readas">{tr('Type in Arabic or English, or start with one of these questions.')}</p>}
-          <span className="sp" />
-          <SimTag label={tr('Answers in this demo are prepared in advance from the sample data')} />
-        </div>
-      </form>
+        </section>
+      ) : (
+        <Question entry={entry} a={a} pb={pb} onLib={() => setLib(true)} />
+      )}
 
-      {/* ── the answer, or where to start ── */}
-      <div className="ask-stage fit-grow">
-        {!current ? <Start onAsk={askId} /> : a ? <Workspace key={current.key} a={a} build={st.build === current.key} onAsk={askId} /> : <NoMatch key={current.key} build={st.build === current.key} onAsk={askId} />}
+      <div className="ak9-stage fit-grow">
+        {lib ? (
+          <Library onAsk={onAsk} />
+        ) : !a ? (
+          <NoMatch onAsk={onAsk} />
+        ) : lead ? (
+          <ImagingWorkspace a={a} pb={pb} lang={entry.lang} />
+        ) : (
+          <Workspace a={a} pb={pb} lang={entry.lang} />
+        )}
       </div>
+
+      <Composer a={lib ? null : a} pb={pb} onAsk={onAsk} onText={onText} />
       <p className="vh" aria-live="polite">
         {said}
       </p>
-    </div>
+    </>
   );
 }
 
-/** Where to start: the question the tour asks, and every question by topic. */
-function Start({ onAsk }: { onAsk: (id: AnswerId, lang?: Lang) => void }) {
-  const f = answerById(FEATURED)!;
-  const fl = askedIn(FEATURED);
+/** The question as asked. In the lead question the phrases the agent recognised are marked as it reads them. */
+function Question({ entry, a, pb, onLib }: { entry: Entry; a: Answer | null; pb: Playback; onLib: () => void }) {
+  const lead = a?.id === LEAD;
+  const marked = lead && entry.text === a!.q.ar;
+  const lit = (id: string) => {
+    const i = ENTITIES.findIndex((e) => e.id === id);
+    return pb.has(0) || (pb.step === 0 && pb.local > (i + 0.4) / ENTITIES.length);
+  };
+  // what the question was read as: its English reading when it is the lead question asked in Arabic, otherwise the
+  // question in the interface language when it was asked in another language or in other words
+  const reading: { k: string; t: string; lang: Lang } | null = !a
+    ? null
+    : lead && entry.lang === 'ar'
+      ? { k: tr('English reading'), t: a.q.en, lang: 'en' }
+      : entry.lang !== UI || entry.text.trim() !== a.q[UI]
+        ? { k: tr('Read as'), t: a.q[UI], lang: UI }
+        : null;
+  let text: ReactNode = entry.text;
+  if (marked)
+    text = Q_PARTS.map((p, i) =>
+      p.e ? (
+        <mark key={i} className={`ak9-ent ${lit(p.e) ? 'is-lit' : ''}`}>
+          {p.t}
+        </mark>
+      ) : (
+        <span key={i}>{p.t}</span>
+      ),
+    );
   return (
-    <div className="ask-start">
-      <section className="panel ask-p ask-intro" style={{ '--i': 0 } as CSSProperties}>
-        <span className="ask-intro-ic" aria-hidden="true">
-          <MessagesSquare size={18} />
-        </span>
-        <h2>{tr('Ask about the 2026 investment budget')}</h2>
-        <p>{tr('Each answer assembles a workspace: the headline figures, a chart or map, a table and the sources it used. It keeps to what your role may see.')}</p>
-        <button className="ask-feature" onClick={() => onAsk(FEATURED, fl)}>
-          <span className="ask-feature-k">
-            <Sparkles size={13} />
-            {tr('Start with this question')}
-            {fl !== UI && <span className="ak-tag">{askedTag(fl)}</span>}
-          </span>
-          <span className="ask-feature-q" lang={fl} dir={fl === 'ar' ? 'rtl' : 'ltr'}>
-            {f.q[fl]}
-          </span>
-          {fl !== UI && <span className="ask-feature-t">{f.q[UI]}</span>}
+    <section className="ak9-q" aria-label={tr('Question')}>
+      <span className="ak9-q-who" aria-hidden="true">
+        {OFFICER.initials}
+      </span>
+      <div className="ak9-q-main">
+        <p className="ak9-q-text" lang={entry.lang} dir={entry.lang === 'ar' ? 'rtl' : 'ltr'}>
+          {text}
+        </p>
+        {(reading || entry.lang !== UI) && (
+          <p className="ak9-q-read">
+            {entry.lang !== UI && <span className="ak9-tag">{askedTag(entry.lang)}</span>}
+            {reading && (
+              <>
+                <em>{reading.k}</em>{' '}
+                <span lang={reading.lang} dir={reading.lang === 'ar' ? 'rtl' : 'ltr'}>
+                  {reading.t}
+                </span>
+              </>
+            )}
+          </p>
+        )}
+        {!a && <p className="ak9-q-read">{tr('No question in the data matches this')}</p>}
+      </div>
+      <div className="ak9-q-act">
+        {a &&
+          (pb.done ? (
+            <button type="button" className="btn sm" onClick={pb.replay}>
+              <RotateCcw size={14} aria-hidden="true" />
+              {tr('Replay')}
+            </button>
+          ) : (
+            <button type="button" className="btn sm" onClick={pb.skip}>
+              <FastForward size={14} className="flip" aria-hidden="true" />
+              {tr('Show the answer')}
+            </button>
+          ))}
+        <button type="button" className="btn sm ghost" onClick={onLib}>
+          <LayoutGrid size={14} aria-hidden="true" />
+          {tr('All questions')}
         </button>
-        <div className="ask-sketch" aria-hidden="true">
-          <i className="f" />
-          <i className="m" />
-          <i className="t" />
-          <i className="s" />
-        </div>
-      </section>
-      {GROUPS.map((g, k) => {
-        const I = GROUP_ICON[g.id];
-        return (
-          <section key={g.id} className="panel ask-p ask-group" style={{ '--i': k + 1 } as CSSProperties}>
-            <h2>
-              <I size={14} />
-              {g.label}
-            </h2>
-            <ul className="fit-scroll">
-              {ANSWERS.filter((x) => x.group === g.id).map((x) => {
-                const lang = askedIn(x.id);
-                return (
-                  <li key={x.id}>
-                    <button className={`ask-sugg ${x.id === FEATURED ? 'is-key' : ''}`} onClick={() => onAsk(x.id, lang)}>
-                      <CornerDownLeft size={12} className="flip" />
-                      <span>
-                        <span className="ask-sugg-q" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-                          {x.q[lang]}
-                        </span>
-                        {lang !== UI && <span className="ak-tag">{askedTag(lang)}</span>}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
+      </div>
+    </section>
   );
 }
+
+/** What to ask next, and the box to ask it in, in Arabic or English. */
+function Composer({ a, pb, onAsk, onText }: { a: Answer | null; pb: Playback; onAsk: (id: AnswerId, lang?: Lang) => void; onText: (t: string) => void }) {
+  const [text, setText] = useState('');
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    onText(text);
+    setText('');
+  };
+  const chips: { lang: Lang; text: string; id?: AnswerId; to?: (typeof FOLLOW)[number]['to']; where?: string }[] = !a
+    ? []
+    : a.id === LEAD
+      ? FOLLOW
+      : a.next.map((id) => {
+          const l = askedIn(id);
+          return { lang: l, text: answerById(id)!.q[l], id };
+        });
+  const show = !!a && pb.done;
+  return (
+    <form className="panel ak9-composer" onSubmit={send} role="search" aria-label={tr('Ask a question')}>
+      <div className={`ak9-next ${show ? 'is-in' : ''}`} aria-label={tr('Ask next')} role="group">
+        {show && chips.length > 0 && (
+          <>
+            <span className="ak9-next-k">{tr('Ask next')}</span>
+            {chips.map((c, k) => {
+              const body = (
+                <>
+                  {c.to ? <ArrowRight size={13} className="flip" aria-hidden="true" /> : <CornerDownLeft size={13} className="flip" aria-hidden="true" />}
+                  <span lang={c.lang} dir={c.lang === 'ar' ? 'rtl' : 'ltr'}>
+                    {c.text}
+                  </span>
+                </>
+              );
+              return c.to ? (
+                <GoLink key={c.text} to={c.to} className={`ak9-chip is-go k${k}`} label={`${c.text} ${c.where ?? ''}`}>
+                  {body}
+                </GoLink>
+              ) : (
+                <button key={c.text} type="button" className={`ak9-chip k${k}`} title={c.text} onClick={() => onAsk(c.id!, c.lang)}>
+                  {body}
+                </button>
+              );
+            })}
+          </>
+        )}
+      </div>
+      <div className="ak9-field">
+        <Search size={16} aria-hidden="true" />
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={tr('Ask in Arabic or English')}
+          aria-label={tr('Question')}
+          lang={isArabic(text) ? 'ar' : UI}
+          dir="auto"
+          autoComplete="off"
+        />
+        <button className="btn sm gold" type="submit" disabled={!text.trim()}>
+          <Send size={14} className="flip" aria-hidden="true" />
+          {tr('Ask')}
+        </button>
+      </div>
+    </form>
+  );
+}
+

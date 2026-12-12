@@ -10,6 +10,7 @@ import type { Place } from '../../data/tour';
 import { fmtInt, fmtPct, iqd } from '../../lib/format';
 import { AR, tr } from '../../lib/i18n';
 import { useNav, type Go } from '../../lib/route';
+import { RangeChart } from './RangeChart';
 
 export const goTo = (go: Go, p: Place) => go(p.tab, p.id ?? null, p.sub ?? null, p.q);
 const pct = (v: number) => fmtPct(v, 0);
@@ -648,7 +649,6 @@ export function AnswerChart({ a }: { a: Answer }): ReactNode {
   if (s.kind === 'cash') return <Cash spec={s} label={a.chart.title} />;
   if (s.kind === 'gap') return <Gap spec={s} />;
   if (s.kind === 'map') return <SchoolMap spec={s} />;
-  // paid and seen built for the ranked projects are drawn in the rows of the Exposure workspace's table
-  if (s.kind === 'dumbbell') return null;
+  if (s.kind === 'range') return <RangeChart spec={s} />;
   return <Graphs spec={s} />;
 }

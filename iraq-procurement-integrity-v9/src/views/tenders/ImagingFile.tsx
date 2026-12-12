@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, CircleCheck, CircleDashed, Gauge, Hourglass, MessagesSquare, Tags, Workflow } from 'lucide-react';
-import { AiTag, Money, Score, tabKeys } from '../../components/ui';
+import { AiTag, Score, tabKeys } from '../../components/ui';
 import { markProps, TipRow, useChartTip } from '../../components/charts/tip';
 import { indicatorById } from '../../data/indicators';
 import { ASSESSMENT, COMPARABLES, DOCS, LINES, MODELS, PRICE_BASIS, RING, T1162 } from '../../data/imaging';
@@ -8,24 +8,12 @@ import { tenderRecord } from '../../data/tenderRecords';
 import { daysShort, fmtPct, iqd } from '../../lib/format';
 import { AR, tr } from '../../lib/i18n';
 import { useNav } from '../../lib/route';
-import { bn1 } from './data';
+import { bn1, iqd1 } from './data';
 import { Parties, Prices, Process, Spec } from './ImagingSections';
+import { SEC_LABEL, SEC_SHORT, SECS, type Sec } from './parts';
 
-/** The evidence sections, in the order of the procurement. */
-export const SECS = ['process', 'bids', 'doc', 'parties'] as const;
-export type Sec = (typeof SECS)[number];
-export const SEC_LABEL: Record<Sec, string> = { process: tr('Procurement timeline'), bids: tr('Bids and prices'), doc: tr('Document analysis'), parties: tr('Bidder relationships') };
-const SEC_SHORT: Record<Sec, string> = { process: tr('Timeline'), bids: tr('Prices'), doc: tr('Document'), parties: tr('Bidders') };
 /** the section each risk driver opens */
 const EVIDENCE_FOR: Record<string, Sec> = { price: 'bids', single: 'bids', spec: 'doc' };
-
-/** A numbered section title. */
-export const Ev = ({ id, children }: { id: Sec; children: ReactNode }) => (
-  <>
-    <span className="ev-n num">{SECS.indexOf(id) + 1}</span>
-    {children}
-  </>
-);
 
 const REC = tenderRecord(T1162.id)!;
 const SCORE = REC.base + REC.drivers.reduce((a, d) => a + d.pts, 0);
@@ -106,7 +94,7 @@ export function ImagingFile({ tab: address, onTab, onOpenData }: { tab: string |
           </span>
           <span className="pin-fig">
             <span>{tr('Above comparable contracts')}</span>
-            <b className="num bad">{iqd(T1162.above)}</b>
+            <b className="num bad">{iqd1(T1162.above)}</b>
           </span>
           <span className="pin-fig wider">
             <span>{tr('Signature planned')}</span>
@@ -210,7 +198,18 @@ function Overview({ onEvidence, onOpenData, onPrices }: { onEvidence: (driver: s
           <AiTag kind="sql" label={tr('Price check')} />
         </header>
         <div className="as-big">
-          <Money bn={T1162.above} />
+          {AR ? (
+            <>
+              {bn1(T1162.above)}
+              <small className="unit">مليار د.ع</small>
+            </>
+          ) : (
+            <>
+              <small>IQD</small>
+              {bn1(T1162.above)}
+              <small className="unit">bn</small>
+            </>
+          )}
         </div>
         <p className="as-lead">{tr('Above {n} comparable contracts, at the recommended bid', { n: COMPARABLES.length })}</p>
         <ul className="as-prices">

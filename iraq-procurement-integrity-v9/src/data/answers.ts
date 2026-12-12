@@ -59,12 +59,12 @@ export type MiniNode = { id: string; kind: 'company' | 'person' | 'address' | 'p
 export type MiniGroup = { id: string; name: string; where: string; nodes: MiniNode[]; links: { s: string; t: string; kind: LinkKind }[]; tenders: number; awarded: number };
 export type GraphSpec = { kind: 'graph'; groups: MiniGroup[] };
 /** a price line: the bid's unit price against the comparable median, and the comparable range where known */
-export type RangeRow = { key: string; label: string; qty: number; unit: number; median: number; lo?: number; hi?: number; pct: number; n: number; total: number; totalMedian: number };
+export type RangeRow = { key: string; label: string; /** a few words, for the chart's label column */ short?: string; qty: number; unit: number; median: number; lo?: number; hi?: number; pct: number; n: number; total: number; totalMedian: number };
 export type RangeSpec = { kind: 'range'; rows: RangeRow[]; all: { total: number; totalMedian: number; pct: number } };
 export type ChartSpec = BarsSpec | TrendSpec | CashSpec | GapSpec | MapSpec | GraphSpec | RangeSpec;
 
 /** a headline figure in the strip at the top of an answer: a count or text, or an amount in IQD bn */
-export type Figure = { label: string; value: string | { bn: number }; note?: string };
+export type Figure = { label: string; value: string | { bn: number; /** decimals to keep, as in IQD 19.0 bn */ d?: number }; note?: string };
 
 export type Answer = {
   id: AnswerId;
@@ -77,8 +77,10 @@ export type Answer = {
   intent: string;
   /** keywords in both languages and their weight; matched after letter variants are folded */
   keys: [string, number][];
-  /** 2–3 sentences; key figures in **bold** */
+  /** 2–3 sentences; key figures in **bold**, [n] for a citation */
   text: string;
+  /** the same in both languages, where the answer is given in the language the question was asked in */
+  say?: Record<Lang, string>;
   /** where the figures already say most of the text: the sentence the strip leads with instead, and a caution under it */
   lead?: string;
   caveat?: string;
@@ -125,6 +127,19 @@ const maintL = LINES.find((l) => l.id === 'maint')!;
 /** the difference by line, IQD bn: MRI 11.1, CT 4.8, site 0.9, installation 0.3, maintenance 1.9 = 19.0 */
 const diff = (l: (typeof LINES)[number]) => Math.round((l.total - l.totalMedian) * 10) / 10;
 export const IMAGING_DIFF = { mri: diff(mriL), ct: diff(ctL), maint: diff(maintL) };
+const SHORT_ITEM: Record<string, string> = {
+  mri: L('MRI system, 1.5 T', 'رنين مغناطيسي 1.5 تسلا'),
+  ct: L('CT scanner, 128-slice', 'مفراس 128 مقطعاً'),
+  site: L('Site preparation', 'تهيئة الموقع'),
+  install: L('Installation, training', 'النصب والتدريب'),
+  maint: L('Maintenance, 5 years', 'الصيانة لخمس سنوات'),
+};
+
+/** the answer in both languages: it is given in the language the question was asked in */
+const IMAGING_SAY: Record<Lang, string> = {
+  en: `The one bid in tender T-1162 is **${T1162.abovePct}% above** what the same systems cost at the median prices of **${COMPARABLES.length} comparable supply contracts**: **IQD ${b1(T1162.bid)} bn** against IQD ${b1(T1162.comparable)} bn, a difference of **IQD ${b1(T1162.above)} bn** [1][2]. By value, most of the difference is in the six MRI systems: IQD ${b1(IMAGING_DIFF.mri)} bn (+${mriL.pct}%), then the six CT scanners: IQD ${b1(IMAGING_DIFF.ct)} bn (+${ctL.pct}%) [2]. By percentage, five-year maintenance is furthest above, at +${maintL.pct}%. A difference is a question for the committee, not a finding.`,
+  ar: `يزيد سعر العطاء الوحيد في المناقصة T-1162 **بنسبة ${T1162.abovePct}%** على كلفة الأجهزة نفسها بالأسعار الوسيطة لـ**${COMPARABLES.length} عقود توريد مماثلة**: **${b1(T1162.bid)} مليار د.ع** مقابل ${b1(T1162.comparable)} مليار، أي بفارق **${b1(T1162.above)} مليار د.ع** [1][2]. ومعظم الفرق بالقيمة في أجهزة الرنين المغناطيسي الستة: ${b1(IMAGING_DIFF.mri)} مليار د.ع (+${mriL.pct}%)، تليها أجهزة المفراس الستة: ${b1(IMAGING_DIFF.ct)} مليار د.ع (+${ctL.pct}%) [2]. أما بالنسبة المئوية فالصيانة لخمس سنوات هي الأبعد عن السعر الوسيط (+${maintL.pct}%). والفرق سؤال يُوجَّه إلى اللجنة وليس مخالفة.`,
+};
 
 const imaging: Answer = {
   id: 'imaging',
@@ -143,22 +158,20 @@ const imaging: Answer = {
     ['mri', 4], ['magnetic', 4], ['ct scan', 3], ['ct system', 3], ['and ct', 3], ['imaging', 3], ['scanner', 2], ['comparable', 2],
     ['رنين', 4], ['مفراس', 4], ['المفراس', 4], ['التصوير الطبي', 3], ['المماثله', 2], ['العقود المماثله', 3],
   ],
-  text: L(
-    `The one bid in tender T-1162 is **${T1162.abovePct}% above** what the same systems cost at the median prices of **${COMPARABLES.length} comparable supply contracts**: **IQD ${b1(T1162.bid)} bn** against IQD ${b1(T1162.comparable)} bn, a difference of **IQD ${b1(T1162.above)} bn** [1][2]. By value, most of the difference is in the six MRI systems: IQD ${b1(IMAGING_DIFF.mri)} bn (+${mriL.pct}%), then the six CT scanners: IQD ${b1(IMAGING_DIFF.ct)} bn (+${ctL.pct}%) [2]. By percentage, five-year maintenance is furthest above, at +${maintL.pct}%. A difference is a question for the committee, not a finding.`,
-    `يزيد سعر العطاء الوحيد في المناقصة T-1162 **بنسبة ${T1162.abovePct}%** على كلفة الأجهزة نفسها بالأسعار الوسيطة لـ**${COMPARABLES.length} عقود توريد مماثلة**: **${b1(T1162.bid)} مليار د.ع** مقابل ${b1(T1162.comparable)} مليار، أي بفارق **${b1(T1162.above)} مليار د.ع** [1][2]. ومعظم الفرق بالقيمة في أجهزة الرنين المغناطيسي الستة: ${b1(IMAGING_DIFF.mri)} مليار د.ع (+${mriL.pct}%)، تليها أجهزة المفراس الستة: ${b1(IMAGING_DIFF.ct)} مليار د.ع (+${ctL.pct}%) [2]. أما بالنسبة المئوية فالصيانة لخمس سنوات هي الأبعد عن السعر الوسيط (+${maintL.pct}%). والفرق سؤال يُوجَّه إلى اللجنة وليس مخالفة.`,
-  ),
+  text: L(IMAGING_SAY.en, IMAGING_SAY.ar),
+  say: IMAGING_SAY,
   caveat: PRICE_BASIS,
   figures: [
     { label: L('Above comparable prices', 'فوق الأسعار المماثلة'), value: `${T1162.abovePct}%`, note: L(`IQD ${b1(T1162.bid)} bn against IQD ${b1(T1162.comparable)} bn`, `${b1(T1162.bid)} مليار د.ع مقابل ${b1(T1162.comparable)} مليار`) },
-    { label: L('Above comparable contracts', 'زيادة على العقود المماثلة'), value: { bn: T1162.above }, note: L('the bid less the cost at median prices', 'العطاء مطروحاً منه الكلفة بالأسعار الوسيطة') },
-    { label: L('Comparable contracts', 'عقود مماثلة'), value: n(COMPARABLES.length), note: L('2024 to 2026, adjusted to Dec 2026', 'من 2024 إلى 2026، معدّلة إلى كانون الأول 2026') },
-    { label: L('Bid received', 'عطاء مستلَم'), value: n(T1162.bids), note: L(`${T1162.registered} suppliers registered for this equipment`, `${T1162.registered} مجهّزين مسجّلين لهذه الأجهزة`) },
+    { label: L('Above comparable contracts', 'زيادة على العقود المماثلة'), value: { bn: T1162.above, d: 1 }, note: L('the bid less the cost at the median', 'العطاء ناقص كلفته بالسعر الوسيط') },
+    { label: L('Comparable contracts', 'عقود مماثلة'), value: n(COMPARABLES.length), note: L('prices adjusted to Dec 2026', 'أسعارها معدّلة إلى كانون الأول 2026') },
+    { label: L('Bid received', 'عطاء مستلَم'), value: n(T1162.bids), note: L(`from ${T1162.registered} registered suppliers`, `من ${T1162.registered} مجهّزين مسجّلين`) },
   ],
   chart: {
     title: L('Bid against comparable prices, by line', 'العطاء مقارنة بالأسعار المماثلة، حسب الفقرة'),
     spec: {
       kind: 'range',
-      rows: LINES.map((l) => ({ key: l.id, label: l.item, qty: l.qty, unit: l.unit, median: l.median, lo: l.lo, hi: l.hi, pct: l.pct, n: l.n, total: l.total, totalMedian: l.totalMedian })),
+      rows: LINES.map((l) => ({ key: l.id, label: l.item, short: SHORT_ITEM[l.id], qty: l.qty, unit: l.unit, median: l.median, lo: l.lo, hi: l.hi, pct: l.pct, n: l.n, total: l.total, totalMedian: l.totalMedian })),
       all: { total: T1162.bid, totalMedian: T1162.comparable, pct: T1162.abovePct },
     },
   },

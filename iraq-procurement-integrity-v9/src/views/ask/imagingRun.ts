@@ -61,7 +61,8 @@ export const AGENT = {
     { name: 'procurement.contract_lines', holds: L('Unit prices in awarded contracts, adjusted', 'أسعار الوحدات في العقود المُحالة، معدّلة'), used: L('comparable unit prices', 'أسعار الوحدات المماثلة') },
     { name: 'procurement.awards', holds: L('Awards and signed contracts', 'الإحالات والعقود الموقّعة') },
   ],
-  access: L('Row-level security: your access as senior analyst, all 12 ministries. Nothing was withheld from this answer.', 'أمان على مستوى الصفوف: بصلاحيتك محللاً أول، الوزارات الـ12 كلها. لم يُحجب شيء من هذه الإجابة.'),
+  access: L('Row-level security: your access as senior analyst, all 12 ministries.', 'أمان على مستوى الصفوف: بصلاحيتك محللاً أول، الوزارات الـ12 كلها.'),
+  withheld: L('Row-level security applied your access: nothing was withheld from this answer.', 'طُبّق أمان الصفوف على صلاحيتك، فلم يُحجب شيء من هذه الإجابة.'),
 };
 
 /* ───────────────────────── 3. the SQL ───────────────────────── */
@@ -87,8 +88,8 @@ ORDER BY tender_id;`;
 
 /** three queries, one BigQuery job each; MB processed and seconds are from the prepared run */
 export const QUERIES = [
-  { id: 'q1', title: L('MRI and CT', 'الرنين والمفراس'), sql: PRICE_SQL, rows: 2, mb: 138, s: 1.2 },
-  { id: 'q2', title: L('Other lines', 'الفقرات الأخرى'), sql: OTHER_SQL, rows: 3, mb: 138, s: 1.1 },
+  { id: 'q1', title: L('MRI, CT', 'الرنين والمفراس'), sql: PRICE_SQL, rows: 2, mb: 138, s: 1.2 },
+  { id: 'q2', title: L('Other lines', 'بقية الفقرات'), sql: OTHER_SQL, rows: 3, mb: 138, s: 1.1 },
   { id: 'q3', title: L('Contracts', 'العقود'), sql: CONTRACTS_SQL, rows: COMPARABLES.length, mb: 136, s: 0.9 },
 ];
 export const JOB = {

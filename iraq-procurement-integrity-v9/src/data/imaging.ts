@@ -8,7 +8,7 @@
  * the same configuration): 42% more, IQD 19.0 bn. Clause 2.4 of the specification asks for a 71 cm magnet bore
  * and a coil connector built into the table; of the four 1.5 T models on the market (fictional Models A–D) only
  * Model A meets it, and the one bidder is Model A's sole distributor in Iraq. Two firms that bid on the two
- * earlier imaging tenders share a signatory and a phone with it, and did not bid this time.
+ * earlier imaging tenders share its signatory and list one phone between them; they did not bid this time.
  *
  * Indicators are for review. None of this establishes wrongdoing; the signature is planned for 15 Dec and a
  * person decides what happens before it. Model names are fictional; no real manufacturer is meant.

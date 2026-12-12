@@ -1492,10 +1492,10 @@ function SummaryFile({ t, rec, onOpenStory, onOpenHero, onOpenData, onOpenNetwor
           <b>{tr('Prices line by line, document analysis and bidder relationships')}</b>
           <span>{tr('These evidence sections are built out for two files in this demonstration.')}</span>
         </div>
-        <button className="btn" onClick={onOpenStory}>
+        <button className="btn" onClick={onOpenStory} aria-label={tr('Open {id}', { id: T1162.id })}>
           <span className="mono">{T1162.short}</span> <ArrowRight size={14} className="flip" />
         </button>
-        <button className="btn" onClick={onOpenHero}>
+        <button className="btn" onClick={onOpenHero} aria-label={tr('Open {id}', { id: HERO_ID })}>
           <span className="mono">T-0417</span> <ArrowRight size={14} className="flip" />
         </button>
       </div>

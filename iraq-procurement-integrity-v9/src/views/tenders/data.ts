@@ -11,7 +11,7 @@ import { SUPPLIERS } from '../../data/suppliers';
 export const SHORT_NAME: Record<string, string> = {
   [HERO_ID]: L('GIS substations, Basra North', 'محطات GIS، شمال البصرة'),
   [T1162.id]: T1162.shortTitle,
-  'MOC-2025-C-0342': L('Fibre backbone, western corridor', 'الكابل الضوئي، المحور الغربي'),
+  'MOC-2025-C-0342': L('Fibre backbone', 'الكابل الضوئي'),
   'MOCH-2026-T-0592': L('Water treatment units, Maysan', 'وحدات تصفية المياه، ميسان'),
 };
 
@@ -33,3 +33,5 @@ export const iso = (s: string) => (AR ? `⁦${s}⁩` : s);
 export const signedIdx = (v: number) => iso(`${v >= 100 ? '+' : '−'}${Math.abs(Math.round(v - 100))}%`);
 /** IQD bn with one decimal, as the storyline writes it: 64.2, 45.2, 19.0 */
 export const bn1 = (v: number) => v.toFixed(1);
+/** "IQD 19.0 bn" · "19.0 مليار د.ع", keeping the storyline's decimal */
+export const iqd1 = (v: number) => (AR ? `${bn1(v)} مليار د.ع` : `IQD ${bn1(v)} bn`);

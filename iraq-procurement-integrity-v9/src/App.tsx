@@ -324,8 +324,9 @@ export default function App() {
   const fit = !(tab === 'tender' && id) && tab !== 'architecture';
 
   useEffect(() => {
-    document.body.dataset.bg = BACKGROUND[tab] ?? 'head';
-  }, [tab]);
+    // a tender file is a document: the landscape steps back behind it
+    document.body.dataset.bg = tab === 'tender' && id ? 'dim' : (BACKGROUND[tab] ?? 'head');
+  }, [tab, id]);
 
   // each section names the browser tab
   useEffect(() => {

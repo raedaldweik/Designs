@@ -59,3 +59,17 @@ export function usePlayback(durations: number[], animate: boolean): Playback {
   const done = step >= durations.length;
   return { step, local, done, has: (k: number) => step > k, replay, skip };
 }
+
+/** a short window: the workspace puts the chart and the table behind one switch instead of stacking them */
+const SHORT = '(max-height: 860px)';
+export function useShort(): boolean {
+  const [on, setOn] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia(SHORT).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const m = window.matchMedia(SHORT);
+    const f = () => setOn(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return on;
+}

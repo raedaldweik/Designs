@@ -8,7 +8,7 @@
  * the dates of the tender. Lines on a page are numbered as the layout reader numbers them: the printed lines of the
  * body, from the top, without the letterhead.
  */
-import { L } from '../lib/i18n';
+import { AR, L } from '../lib/i18n';
 import { LINES, MODELS, T1162, type DocId, type ReqId } from './imaging';
 
 export type ModelId = 'A' | 'B' | 'C' | 'D';
@@ -210,7 +210,7 @@ const EVAL: ReadField[] = [
   { id: 'eval.amount', doc: 'eval', page: 9, lines: [5, 5], label: L('Recommended amount', 'المبلغ الموصى به'), printed: '(64,200,000,000)', reading: L('IQD 64.2 bn', '64.2 مليار د.ع'), conf: 0.99, key: 'amount_iqd', value: Math.round(T1162.bid * 1e9) },
   { id: 'eval.estimate', doc: 'eval', page: 9, lines: [6, 7], label: L('Estimate', 'الكلفة التخمينية'), printed: '(52,000,000,000)', reading: L('IQD 52.0 bn; the bid is 23% above it', '52.0 مليار د.ع، والعطاء يزيد عليها بنسبة 23%'), conf: 0.98, key: 'estimate_iqd', value: Math.round(T1162.estimate * 1e9) },
   {
-    id: 'eval.date', doc: 'eval', page: 9, lines: [10, 11], label: L('Date beside the chair’s signature, handwritten', 'التاريخ بجانب توقيع رئيس اللجنة، بخط اليد'), printed: '٢٣/١١', reading: L('23 Nov 2026, or 22 Nov', '23 تشرين الثاني 2026، أو 22 تشرين الثاني'), conf: 0.64, key: 'chair_signed_on', value: '2026-11-23',
+    id: 'eval.date', doc: 'eval', page: 9, lines: [11, 11], label: L('Date beside the chair’s signature, handwritten', 'التاريخ بجانب توقيع رئيس اللجنة، بخط اليد'), printed: '٢٣/١١', reading: L('23 Nov 2026, or 22 Nov', '23 تشرين الثاني 2026، أو 22 تشرين الثاني'), conf: 0.64, key: 'chair_signed_on', value: '2026-11-23',
     person: { options: [L('23 Nov 2026', '23 تشرين الثاني 2026'), L('22 Nov 2026', '22 تشرين الثاني 2026')], why: L('The second digit could be a 3 or a 2. Page 1 of the report is dated 23 Nov.', 'قد يكون الرقم الثاني 3 أو 2. والصفحة الأولى من التقرير مؤرخة في 23 تشرين الثاني.') },
   },
   {
@@ -269,6 +269,22 @@ const SHEETS: ReadField[] = MODEL_IDS.flatMap((m) => {
 export const FIELDS: ReadField[] = [...SPEC, ...CLAR, ...BID, ...AUTH, ...EVAL, ...SHEETS];
 export const fieldById = (id: string) => FIELDS.find((f) => f.id === id);
 export const fieldsOf = (doc: DocId, model?: ModelId) => FIELDS.filter((f) => f.doc === doc && (doc !== 'sheets' || f.model === (model ?? 'A')));
+
+/** a document's name where a citation has little room */
+export const DOC_SHORT: Record<DocId, string> = {
+  spec: L('Specification', 'دفتر المواصفات'),
+  clar: L('Clarification minutes', 'محضر الاستيضاحات'),
+  bid: L('Bid', 'العطاء'),
+  auth: L('Authorisation', 'التخويل'),
+  eval: L('Evaluation report', 'تقرير التقييم'),
+  sheets: L('Datasheets', 'النشرات الفنية'),
+};
+/** "p. 23 · lines 9–12" · "ص 23 · الأسطر 9–12" */
+export function citeText(page: number, lines: [number, number]): string {
+  const [a, b] = lines;
+  if (AR) return a === b ? `ص ${page} · السطر ${a}` : `ص ${page} · الأسطر ${a}–${b}`;
+  return a === b ? `p. ${page} · line ${a}` : `p. ${page} · lines ${a}–${b}`;
+}
 
 /** the threshold under which a reading goes to a person */
 export const PERSON_BELOW = 0.8;

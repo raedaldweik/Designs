@@ -13,7 +13,7 @@ export type Route = { tab: Tab; id: string | null; sub: string | null; q: Query 
 /** the views of the pages that have several; the first is the default and does not appear in the address */
 export const SPENDING_VIEWS = ['budget', 'forecast', 'whatif'] as const;
 export type SpendingView = (typeof SPENDING_VIEWS)[number];
-export const DATA_VIEWS = ['sources', 'reading', 'matching', 'uses'] as const;
+export const DATA_VIEWS = ['lineage', 'tables', 'matching', 'governance'] as const;
 export type DataView = (typeof DATA_VIEWS)[number];
 /** the evidence tabs of a tender file */
 export const FILE_TABS = ['process', 'bids', 'doc', 'parties'];

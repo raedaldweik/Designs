@@ -14,7 +14,7 @@ import { tenderRecord } from '../data/tenderRecords';
 import { T1162 } from '../data/imaging';
 import { HERO, HERO_ID, HIGH_SCORE, nextStep, PRICE_BAND_LABEL, PRICE_LINES_PAST, PRICE_RANGE, priceBand, STAGE_SPLIT, stageGroup, TENDERS, type PriceBand, type StageGroup, type Tender } from '../data/tenders';
 import { fmtInt, fmtPct, iqd, SEV_LABEL, usd, type Severity } from '../lib/format';
-import { AR, tr } from '../lib/i18n';
+import { AR, L, tr } from '../lib/i18n';
 import { firmName, iso, signedIdx as idx } from './tenders/data';
 import { BAND_TONE, PriceField } from './tenders/PriceField';
 import { Featured } from './tenders/Featured';
@@ -178,7 +178,7 @@ export function Tenders({ scope, onScope, onOpen }: { scope: Query; onScope: (q:
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const text = (t: Tender) => `${t.title} ${t.id} ${ministryById(t.ministry).name} ${t.place} ${govById(t.gov)?.name ?? ''} ${partyOf(t) ?? ''} ${t.flags.map((f) => indicatorById(f).name).join(' ')}`.toLowerCase();
+    const text = (t: Tender) => `${t.title} ${t.id} ${ministryById(t.ministry).name} ${t.place} ${govById(t.gov)?.name ?? ''} ${partyOf(t) ?? ''} ${t.flags.map((f) => indicatorById(f).name).join(' ')} ${t.id === T1162.id ? `imaging ${L('medical', 'تصوير طبي أشعة')}` : ''}`.toLowerCase();
     return TENDERS.filter((t) => group === 'all' || stageGroup(t) === group)
       .filter((t) => family === 'all' || t.flags.some((f) => familyOf(f) === family))
       .filter((t) => sev === 'all' || t.sev === sev)
@@ -201,9 +201,9 @@ export function Tenders({ scope, onScope, onOpen }: { scope: Query; onScope: (q:
   const award = STAGE_SPLIT.find((s) => s.id === 'award')!;
   const tiles = [
     { k: 'flagged', label: tr('Tenders with indicators'), v: fmtInt(TOTALS.flagged), note: tr('{v} in 2026', { v: iqd(TOTALS.flaggedValue) }) },
-    { k: 'award', label: tr('Value awaiting signature'), v: <Money bn={award.value} />, note: tr('{n} awards with indicators', { n: award.n }) },
-    { k: 'price', label: tr('Price outliers'), v: fmtInt(indicatorById('price').count), note: tr('tenders priced above comparable contracts') },
-    { k: 'single', label: tr('Single-bid tenders'), v: fmtInt(indicatorById('single').count), note: tr('one bid where several suppliers are active') },
+    { k: 'award', label: tr('Awaiting signature'), v: <Money bn={award.value} />, note: tr('{n} awards with indicators', { n: award.n }) },
+    { k: 'price', label: tr('Price outliers'), v: fmtInt(indicatorById('price').count), note: tr('above comparable prices') },
+    { k: 'single', label: tr('Single-bid tenders'), v: fmtInt(indicatorById('single').count), note: tr('several suppliers active') },
   ];
   const sortBtn = (key: 'score' | 'value' | 'price', label: string, title: string) => (
     <button className={`tn9-sort ${sort === key ? 'on' : ''}`} onClick={() => set('sort', key === 'score' ? '' : key)} title={title}>
@@ -235,20 +235,17 @@ export function Tenders({ scope, onScope, onOpen }: { scope: Query; onScope: (q:
       </PageHead>
 
       {/* ── procurement intelligence: prices against the usual range, and the tender to look at first ── */}
-      <section className="tn9-band" aria-label={tr('Procurement intelligence')}>
+      <section className="tn9-band" aria-label={tr('Procurement intelligence')} data-tour="tenders-intel">
         <div className="panel tn9-prices">
           <header className="tn9-ph">
-            <h2>
-              {tr('Prices against comparable contracts')}
-              <span className="sub">{tr('{a} tenders in the worklist · {b} outside the usual range, {c} far above it', { a: TENDERS.length, b: outside, c: far })}</span>
-            </h2>
-            <span className="sp" />
+            <h2>{tr('Prices against comparable contracts')}</h2>
             <ul className="tn9-legend" aria-label={tr('Key')}>
-              <li className="far">{tr('Far above the range')}</li>
+              <li className="range">{tr('Usual range')}</li>
               <li className="out">{tr('Outside the range')}</li>
-              <li className="in">{tr('Within the range')}</li>
+              <li className="far">{tr('Far above the range')}</li>
               <li className="size">{tr('Size: value')}</li>
             </ul>
+            <p className="tn9-ph-sub">{tr('{a} tenders in the worklist · {b} outside the usual range, {c} far above it', { a: TENDERS.length, b: outside, c: far })}</p>
           </header>
           <PriceField tenders={TENDERS} active={peek} onPick={toPeek} />
           <SqlPeek text={tr('Each unit price is checked against {l} past price lines, adjusted for region and date.', { l: PRICE_LINES_PAST })} />

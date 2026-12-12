@@ -1,37 +1,74 @@
-/** The state of the simulated run at a moment, the player that moves through it, and the briefing decision. */
+/** The state of the simulated run at a moment, the player that moves through it, and the decision on the assessment. */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { BRIEF, COORD, RECON, REQUEST, STEPS, T_END, type Agent, type Span, type Tool } from '../../data/agentrun';
+import { AGENTS, FINDINGS, HAND_TO_WRITER, SPANS, SPECIALISTS, STEPS, T_END, toolsOf, type AgentId, type Span, type TraceSpan } from '../../data/agentrun';
+import { tr } from '../../lib/i18n';
 
 /** idle: not started · run: working · wait: paused for another agent · done */
 export type St = 'idle' | 'run' | 'wait' | 'done';
 export const stOf = (t: number, [a, b]: Span): St => (t < a ? 'idle' : t < b ? 'run' : 'done');
-export const toolSt = (t: number, x: Tool): St => stOf(t, x.span);
-export function agentSt(t: number, a: Agent): St {
+export const spanSt = (t: number, s: TraceSpan): St => {
+  const st = stOf(t, s.span);
+  return st === 'run' && s.kind === 'wait' ? 'wait' : st;
+};
+
+export function agentSt(t: number, id: AgentId): St {
+  const a = AGENTS[id];
   if (t < a.span[0]) return 'idle';
   if (t >= a.span[1]) return 'done';
   if (a.wait && t >= a.wait.span[0] && t < a.wait.span[1]) return 'wait';
+  // the coordinator waits while its agents work, and while the writer drafts
+  if (id === 'coord' && t >= 2 && !activeSpan(t, 'coord')) return 'wait';
   return 'run';
 }
-export function coordSt(t: number): St {
-  if (t >= T_END) return 'done';
-  if (t >= COORD.acts[2].span[0] && t < COORD.acts[2].span[1]) return 'wait';
-  return 'run';
+
+/** the span an agent is in at a moment: its running tool or model call, or its wait */
+export const activeSpan = (t: number, id: AgentId) =>
+  SPANS.find((s) => s.agent === id && s.kind !== 'agent' && t >= s.span[0] && t < s.span[1]);
+
+/** what an agent's card says: its role before it starts, what it is doing, or what it returned */
+export function agentLine(t: number, id: AgentId): string {
+  const a = AGENTS[id];
+  const st = agentSt(t, id);
+  if (st === 'idle') return a.role;
+  if (st === 'done') return a.short;
+  const now = activeSpan(t, id);
+  if (now?.doing) return now.doing;
+  if (id === 'coord') {
+    if (t >= AGENTS.writer.span[0]) return tr('Waiting for the briefing writer');
+    const back = SPECIALISTS.filter((x) => t >= AGENTS[x].span[1]).length;
+    return tr('Waiting for 4 agents · {n} back', { n: back });
+  }
+  return a.role;
 }
-export const requestSt = (t: number) => stOf(t, REQUEST.span);
-export const reconSt = (t: number) => stOf(t, RECON);
-export const briefSt = (t: number) => stOf(t, BRIEF);
-export const coordAct = (t: number) => (t >= T_END ? COORD.done : (COORD.acts.find((a) => t >= a.span[0] && t < a.span[1]) ?? COORD.acts[0]).label);
+
+/** a tool on an agent's card: running while any call runs; done once every call has returned */
+export function toolSt(t: number, spans: TraceSpan[]): { st: St; done: number } {
+  const done = spans.filter((s) => t >= s.span[1]).length;
+  if (spans.some((s) => stOf(t, s.span) === 'run')) return { st: 'run', done };
+  return { st: done === spans.length ? 'done' : done > 0 ? 'run' : 'idle', done };
+}
+export { toolsOf };
+
+/** the findings drafted by a moment, and whether the draft is complete */
+export const draftedAt = (t: number) => FINDINGS.filter((f) => t >= f.at).length;
+export const handToWriterSt = (t: number) => stOf(t, HAND_TO_WRITER);
+
+/** the spans that have started by a moment */
+export const startedAt = (t: number) => SPANS.filter((s) => t >= s.span[0]);
+
 /** the step the run is at */
 export const stepAt = (t: number) => [...STEPS].reverse().find((s) => t >= s.t - 1e-6) ?? STEPS[0];
 
-/** 00:31 */
+/** 01:18 */
 export const clock = (t: number) => {
   const s = Math.floor(t + 1e-6);
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
+/** 7.8 s · 7.8 ث */
+export const secs = (v: number, ar: boolean) => `${v.toFixed(1)} ${ar ? 'ث' : 's'}`;
 
-/** simulated seconds per real second: the 47 s run plays in about 31 s */
-const RATE = 1.5;
+/** simulated seconds per real second: the 78 s run plays in 30 s */
+const RATE = T_END / 30;
 
 /** The visitor's motion setting, followed live. */
 export function useReducedMotion() {
@@ -104,10 +141,11 @@ export function usePlayer(autoplay: boolean) {
 }
 export type Player = ReturnType<typeof usePlayer>;
 
-/* ───────── the decision on the briefing, kept for the sitting ───────── */
+/* ───────── the decision on the assessment, kept for the sitting ───────── */
 
-export type Decision = { state: 'pending' | 'approved' | 'returned'; at: number | null; editedAt: number | null };
-let decision: Decision = { state: 'pending', at: null, editedAt: null };
+/** state and at are read by the inbox in App; option is the course the reviewer chose */
+export type Decision = { state: 'pending' | 'approved' | 'returned'; at: number | null; option: string | null };
+let decision: Decision = { state: 'pending', at: null, option: null };
 const subs = new Set<() => void>();
 export const verdict = {
   get: () => decision,
@@ -116,7 +154,7 @@ export const verdict = {
     subs.forEach((f) => f());
   },
   reset() {
-    this.set({ state: 'pending', at: null, editedAt: null });
+    this.set({ state: 'pending', at: null, option: null });
   },
 };
 export const useVerdict = () =>

@@ -53,7 +53,7 @@ export const MAX_SHARE = Math.max(...GOVERNORATES.map((g) => g.share));
 
 /** Where each sample contract with a payment request is delivered, so a governorate scope can tell its own requests from the rest. */
 export const CONTRACT_GOV: Record<string, string> = {
-  'MOA-2026-C-0418': 'IQ.WA',
+  'MOCH-2026-T-0592': 'IQ.MA',
   'MOCH-2025-C-0731': 'IQ.NI',
   'MOWR-2026-C-1127': 'IQ.MA',
   'MOE-2025-C-0655': 'IQ.MA',
