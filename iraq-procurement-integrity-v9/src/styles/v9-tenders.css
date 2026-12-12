@@ -1,0 +1,827 @@
+/* V9: tenders. The register puts procurement intelligence first (national figures, prices against the usual range,
+   the tender to look at first) and the worklist underneath on a solid panel. The tender file reads as a document
+   on solid surfaces. Class prefix: tn9-. */
+
+/* ───────────────────────── the register: head and national figures ───────────────────────── */
+.tn9 > .pagehead {
+  align-items: flex-end;
+  padding-block: 0 2px;
+}
+.tn9-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+  width: min(900px, 58vw);
+}
+.tn9-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 16px 11px;
+}
+.tn9-kpi > span {
+  overflow: hidden;
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tn9-kpi > b {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--text);
+}
+.tn9-kpi > b small {
+  font-size: var(--fs-14);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-2);
+  margin-inline: 0 5px;
+}
+.tn9-kpi > b small.unit {
+  margin-inline: 5px 0;
+}
+.tn9-kpi > small {
+  overflow: hidden;
+  font-size: var(--fs-13);
+  color: var(--text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tn9-kpi.price > b {
+  color: var(--sev-critical);
+}
+
+/* ───────────────────────── the band: prices, and the tender to look at first ───────────────────────── */
+.tn9-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(470px, 1fr);
+  gap: var(--gap);
+  flex: none;
+  height: clamp(240px, 31vh, 340px);
+}
+.tn9-prices {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 20px 12px;
+}
+.tn9-ph {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+}
+.tn9-ph h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-width: 0;
+  font-size: var(--fs-18);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tn9-ph h2 .sub {
+  font-size: var(--fs-13);
+  font-weight: 450;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.tn9-legend {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 14px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.tn9-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tn9-legend li::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--n-2);
+}
+.tn9-legend li.far::before {
+  background: var(--sev-critical);
+}
+.tn9-legend li.out::before {
+  background: var(--sev-medium);
+}
+.tn9-legend li.size::before {
+  width: 14px;
+  height: 14px;
+  background: none;
+  border: 1.5px solid var(--n-2);
+  box-shadow: inset 0 0 0 3px rgb(var(--smoke)), inset 0 0 0 6px var(--n-1);
+}
+
+/* the number line */
+.tn9-field {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-block: 6px 4px;
+}
+.tn9-field svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  direction: ltr;
+}
+.tn9-f-band {
+  fill: rgb(var(--gold-c) / 0.075);
+  stroke: rgb(var(--gold-c) / 0.22);
+  stroke-width: 1;
+}
+.tn9-f-bandlabel {
+  font-size: var(--fs-12);
+  font-weight: 550;
+  fill: var(--gold-hi);
+}
+.tn9-f-mid {
+  stroke: rgb(var(--gold-c) / 0.55);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+}
+.tn9-f-axis {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+.tn9-f-tick {
+  font-size: var(--fs-12);
+  fill: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.tn9-f-tick.mid {
+  fill: var(--text-2);
+  font-weight: 550;
+}
+.tn9-f-dot {
+  cursor: pointer;
+  outline: none;
+}
+.tn9-f-dot circle:last-child {
+  fill: var(--n-2);
+  fill-opacity: 0.78;
+  stroke: rgb(var(--smoke));
+  stroke-width: 2;
+  transition:
+    fill-opacity 0.15s,
+    stroke 0.15s;
+}
+.tn9-f-dot.out circle:last-child {
+  fill: var(--sev-medium);
+  fill-opacity: 0.9;
+}
+.tn9-f-dot.far circle:last-child {
+  fill: var(--sev-critical);
+  fill-opacity: 0.92;
+}
+.tn9-f-hit {
+  fill: transparent;
+}
+.tn9-f-dot:hover circle:last-child,
+.tn9-f-dot:focus-visible circle:last-child {
+  fill-opacity: 1;
+  stroke: var(--text);
+}
+.tn9-f-dot.on circle:last-child {
+  stroke: var(--gold-hi);
+  stroke-width: 3;
+}
+.tn9-f-label {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  fill: var(--text-2);
+  pointer-events: none;
+}
+.tn9-f-label .pct {
+  font-weight: 650;
+  fill: var(--sev-medium);
+}
+.tn9-f-label.far .pct {
+  fill: var(--crit-hi);
+}
+
+/* the price check: BigQuery, and the query on request */
+.tn9-sql {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.tn9-sql .tech {
+  flex: none;
+}
+.tn9-sql-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tn9-sql-btn {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 7px;
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--gold-hi);
+  background: rgb(var(--gold-c) / 0.1);
+  border: 1px solid rgb(var(--gold-c) / 0.26);
+  transition: background 0.15s;
+}
+.tn9-sql-btn:hover,
+.tn9-sql-btn[aria-expanded='true'] {
+  background: rgb(var(--gold-c) / 0.2);
+}
+.tn9-sql-pop {
+  position: absolute;
+  z-index: 60;
+  inset-inline-start: 0;
+  width: min(720px, 86vw);
+  padding: 14px 16px 12px;
+  background: rgb(var(--smoke) / 0.98);
+  box-shadow:
+    0 30px 70px -20px rgb(0 0 0 / 0.85),
+    inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+.tn9-sql-pop.up {
+  bottom: calc(100% + 8px);
+}
+.tn9-sql-pop.down {
+  top: calc(100% + 8px);
+}
+.tn9-sql-pop header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.tn9-sql-pop header b {
+  font-size: var(--fs-14);
+  color: var(--text);
+}
+.tn9-sql-pop header .mono {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.tn9-sql-pop pre {
+  max-height: min(360px, 46vh);
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  background: rgb(var(--deep) / 0.7);
+  border: 1px solid var(--line);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-2);
+  text-align: left;
+  white-space: pre;
+}
+.tn9-sql-pop footer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+  font-size: var(--fs-13);
+  color: var(--text-3);
+}
+.tn9-sql-pop footer .btn {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+/* the tender to look at first */
+.tn9-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 20px 16px;
+  overflow: hidden;
+}
+.tn9-ft-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.tn9-ft-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  padding-inline: 10px;
+  border-radius: var(--r-xs);
+  font-weight: 600;
+  color: var(--cta-hi);
+  background: rgb(var(--cta-c) / 0.14);
+  border: 1px solid rgb(var(--cta-c) / 0.3);
+}
+.tn9-ft-name h2 {
+  overflow: hidden;
+  font-size: clamp(18px, 1.3vw, 23px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tn9-ft-name p {
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: var(--fs-13);
+  color: var(--text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tn9-ft-name .mono {
+  color: var(--text-2);
+}
+.tn9-ft-figs {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.tn9-ft-big {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 230px;
+}
+.tn9-ft-big b {
+  font-size: clamp(42px, 3.5vw, 62px);
+  font-weight: 620;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  color: var(--sev-critical);
+}
+.tn9-ft-big span {
+  font-size: var(--fs-14);
+  color: var(--text);
+}
+.tn9-ft-big .tn9-ft-diff {
+  font-size: var(--fs-13);
+  color: var(--text-3);
+  line-height: 1.4;
+}
+.tn9-ft-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.tn9-ft-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.tn9-ft-bars li > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tn9-ft-bars li b {
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--text);
+}
+.tn9-ft-bars li i {
+  grid-column: 1 / -1;
+  height: 7px;
+  border-radius: 4px;
+  background: rgb(var(--tint) / 0.07);
+}
+.tn9-ft-bars li u {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--n-2);
+}
+.tn9-ft-bars li.bid u {
+  background: var(--sev-critical);
+}
+.tn9-ft-bars li.cmp u {
+  background: var(--gold);
+}
+.tn9-ft-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tn9-ft-go .btn {
+  height: 36px;
+  padding-inline: 13px;
+  text-decoration: none;
+}
+.tn9-ft-go .btn.primary {
+  padding-inline: 16px;
+}
+
+/* ───────────────────────── the worklist ───────────────────────── */
+.tn9-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.tn9-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+[dir='rtl'] .tn9-tools {
+  padding: 12px 20px 12px 16px;
+}
+.tn9-tools h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex: none;
+  margin-inline-end: 8px;
+  font-size: var(--fs-18);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.tn9-tools h2 .sub {
+  font-size: var(--fs-13);
+  font-weight: 450;
+  letter-spacing: 0;
+  color: var(--text-3);
+}
+.tn9-tools .seg button {
+  height: 30px;
+  font-size: var(--fs-13);
+}
+.tn9-n {
+  margin-inline-start: 3px;
+  font-weight: 600;
+  opacity: 0.62;
+}
+.tn9-tools .tn-search {
+  width: 250px;
+}
+.tn9-tools .tn-pick select {
+  max-width: 150px;
+}
+.tn9-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 20px 0;
+}
+.tn9-chips .tn-applied {
+  height: 30px;
+}
+.tn9-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  outline-offset: -2px;
+}
+.tn9-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+.tn9-table col.c-score {
+  width: 76px;
+}
+.tn9-table col.c-value {
+  width: 112px;
+}
+.tn9-table col.c-price {
+  width: 176px;
+}
+.tn9-table col.c-why {
+  width: 33%;
+}
+.tn9-table col.c-next {
+  width: 232px;
+}
+.tn9-table col.c-go {
+  width: 56px;
+}
+.tn9-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 40px;
+  padding: 0 12px;
+  font-size: var(--fs-13);
+  font-weight: 550;
+  color: var(--text-3);
+  text-align: start;
+  white-space: nowrap;
+  background: var(--solid-2);
+  border-bottom: 1px solid var(--line-2);
+}
+.tn9-table th:first-child,
+.tn9-table td:first-child {
+  padding-inline-start: 20px;
+}
+.tn9-table .r {
+  text-align: end;
+}
+.tn9-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tn9-sort svg {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.tn9-sort:hover,
+.tn9-sort.on {
+  color: var(--text);
+}
+.tn9-sort.on svg,
+.tn9-sort:hover svg {
+  opacity: 1;
+}
+.tn9-table td {
+  padding: 13px 12px;
+  font-size: var(--fs-14);
+  color: var(--text-2);
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+.tn9-table tbody tr {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.tn9-table tbody tr:hover {
+  background: rgb(var(--tint) / 0.035);
+}
+.tn9-table tbody tr:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: -2px;
+}
+.tn9-table tbody tr.on {
+  background: rgb(var(--gold-c) / 0.08);
+}
+.tn9-table tbody tr.on td:first-child {
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+[dir='rtl'] .tn9-table tbody tr.on td:first-child {
+  box-shadow: inset -3px 0 0 var(--gold);
+}
+.tn9-name b,
+.tn9-name > span,
+.tn9-why > span,
+.tn9-next > span,
+.tn9-next > b {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tn9-name b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.tn9-name > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  font-size: var(--fs-13);
+  color: var(--text-3);
+}
+.tn9-name > span img,
+.tn9-name > span svg {
+  flex: none;
+}
+.tn9-name .mono {
+  font-size: var(--fs-12);
+}
+.tn9-value {
+  font-size: 15px !important;
+  font-weight: 600;
+  color: var(--text) !important;
+}
+.tn9-value small.unit {
+  margin-inline-start: 4px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-3);
+}
+.tn9-pc {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.tn9-pc > b {
+  min-width: 46px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.tn9-pc.far > b {
+  color: var(--crit-hi);
+}
+.tn9-pc.out > b {
+  color: var(--sev-medium);
+}
+.tn9-strip {
+  display: inline-flex;
+  direction: ltr;
+  border-radius: 4px;
+}
+.tn9-strip:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.tn9-strip .s-track {
+  stroke: rgb(var(--tint) / 0.16);
+}
+.tn9-strip .s-band {
+  fill: rgb(var(--gold-c) / 0.16);
+}
+.tn9-strip .s-mid {
+  stroke: rgb(var(--gold-c) / 0.6);
+  stroke-width: 1.2;
+}
+.tn9-strip .s-dot {
+  fill: var(--n-3);
+  stroke: rgb(var(--smoke));
+  stroke-width: 1.5;
+}
+.tn9-pc.far .s-dot {
+  fill: var(--sev-critical);
+}
+.tn9-pc.out .s-dot {
+  fill: var(--sev-medium);
+}
+.tn9-ind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  margin-bottom: 4px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--gold-hi);
+}
+.tn9-ind em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.tn9-why > span:last-child {
+  font-size: var(--fs-14);
+  color: var(--text-2);
+}
+.tn9-next > b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
+}
+.tn9-next > b.award {
+  color: var(--cta-hi);
+}
+.tn9-next > b.open {
+  color: var(--gold-hi);
+}
+.tn9-next > b svg {
+  flex: none;
+}
+.tn9-next > span {
+  margin-top: 4px;
+  font-size: var(--fs-13);
+  color: var(--text-3);
+}
+.tn9-go button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+.tn9-go button:hover {
+  color: var(--text);
+  border-color: var(--line-gold);
+  background: rgb(var(--gold-c) / 0.1);
+}
+.tn9-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-13);
+  color: var(--text-3);
+}
+.tn9-foot-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* a short window: the head and the band give their height to the list */
+@media (min-width: 1181px) and (max-height: 820px) {
+  .tn9 > .pagehead .crumb {
+    height: 24px;
+    margin-bottom: 2px;
+  }
+  .tn9 > .pagehead h1 {
+    font-size: 28px;
+  }
+  .tn9 > .pagehead p {
+    margin-top: 4px;
+    font-size: var(--fs-13);
+  }
+  .tn9-kpi {
+    padding: 9px 14px 8px;
+  }
+  .tn9-kpi > b {
+    font-size: 24px;
+  }
+  .tn9-band {
+    height: 236px;
+  }
+  .tn9-prices {
+    padding: 12px 18px 10px;
+  }
+  .tn9-feature {
+    gap: 9px;
+    padding: 13px 18px 14px;
+  }
+  .tn9-ft-big b {
+    font-size: 42px;
+  }
+  .tn9-ft-bars {
+    gap: 6px;
+  }
+  .tn9-table td {
+    padding-block: 10px;
+  }
+  .tn9-tools {
+    padding-block: 9px;
+  }
+}
+@media (max-width: 1500px) {
+  .tn9-legend li.size {
+    display: none;
+  }
+  .tn9-table col.c-next {
+    width: 208px;
+  }
+  .tn9-table col.c-price {
+    width: 160px;
+  }
+  .tn9-strip svg {
+    width: 80px;
+  }
+}
