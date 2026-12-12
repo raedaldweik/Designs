@@ -7,8 +7,10 @@ Iraq, intended to be built on Google Cloud. V1 to V9 sit in their own folders an
 
 V10 is V9 with one page rebuilt: **Ask is now a chat page**, in the style of a general-purpose AI assistant.
 
-- **A conversation history** on the left (Today, Yesterday, Earlier this week), with *New chat*, delete and
-  a button to hide it. The prepared T-1162 question is the first conversation; four others are seeded.
+- **One glass surface, no history.** The page's name sits on the landscape (gold eyebrow, title, one line);
+  under it a single frosted panel with a champagne hairline holds the conversation. *New chat* in the header
+  starts again. A new chat opens on a greeting, a large box, four suggested questions as cards with an icon
+  tile, and six chart requests as chips with an icon each.
 - **One column of messages.** The question on the right; the answer on the left with its figures, a chart or
   table (with a Chart/Table switch), a caveat, numbered sources, links into the other pages, Copy and Replay,
   and follow-up questions under the last answer.

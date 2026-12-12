@@ -13,6 +13,9 @@ export const DICT_V10_CHAT: Record<string, string> = {
     'تأتي الإجابات من الجداول الخاضعة للحوكمة في BigQuery، ضمن صلاحياتك: محلل أول، الوزارات الـ12 كلها.',
 
   // first screen and the box
+  'AI assistant': 'المساعد الذكي',
+  'Questions in Arabic or English, answered with a chart, the SQL behind it and its sources.': 'أسئلة بالعربية أو الإنجليزية، يُجاب عنها برسم بياني واستعلام SQL الذي يقف وراءه ومصادره.',
+  'Suggested questions': 'أسئلة مقترحة',
   'Good morning. What would you like to know?': 'صباح الخير. ماذا تريد أن تعرف؟',
   'Ask about the budget, tenders, suppliers or projects, in Arabic or English. Every answer shows its chart, its SQL and its sources.':
     'اسأل عن الموازنة أو المناقصات أو الموردين أو المشاريع، بالعربية أو الإنجليزية. تعرض كل إجابة رسمها البياني واستعلام SQL الخاص بها ومصادرها.',

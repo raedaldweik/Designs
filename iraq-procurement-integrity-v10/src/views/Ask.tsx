@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type RefObject } from 'react';
-import { ArrowUp, Banknote, Building2, Languages, MessagesSquare, Network, PanelLeftClose, PanelLeftOpen, SquarePen, Trash2, type LucideIcon } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Banknote, BarChart3, GitCompareArrows, HardHat, Languages, LineChart, ListOrdered, MapPin, Network, ScanSearch, SquarePen, Sparkles, type LucideIcon } from 'lucide-react';
 import { BuiltWithButton } from '../components/BuiltWith';
 import { Tech } from '../components/tech';
 import { answerById, askedIn, isArabic, type AnswerId, type Lang } from '../data/answers';
@@ -9,33 +9,30 @@ import { OFFICER } from '../lib/session';
 import { UI } from './ask/parts';
 import { STARTERS, type Follow } from './chat/engine';
 import { BotMessage, UserMessage } from './chat/Message';
-import { ask, deleteChat, newChat, openChat, openFromLink, useChats, type Conversation, type When } from './chat/store';
+import { ask, newChat, openFromLink, useChats } from './chat/store';
+import { Flag } from './overview/parts';
 
 /** the four questions a new chat suggests, one from each part of the platform */
 const CARDS: { id: AnswerId; group: string; icon: LucideIcon }[] = [
-  { id: 'imaging', group: tr('Tenders'), icon: Building2 },
+  { id: 'imaging', group: tr('Tenders'), icon: ScanSearch },
   { id: 'yearend', group: tr('Spending'), icon: Banknote },
   { id: 'suppliers', group: tr('Suppliers'), icon: Network },
-  { id: 'paidahead', group: tr('Projects'), icon: MessagesSquare },
+  { id: 'paidahead', group: tr('Projects'), icon: HardHat },
 ];
-
-const WHEN: { id: When; label: string }[] = [
-  { id: 'today', label: tr('Today') },
-  { id: 'yesterday', label: tr('Yesterday') },
-  { id: 'week', label: tr('Earlier this week') },
-];
+/** an icon for each chart a new chat offers, in the order of STARTERS */
+const STARTER_ICON: LucideIcon[] = [BarChart3, MapPin, LineChart, GitCompareArrows, ListOrdered, MapPin];
 
 /**
- * Ask: a conversation with the data. The history on the start side; the conversation in a single column; the box
- * to ask in at the foot. A question in Arabic or English is answered with the steps taken, the SQL, a chart, a
- * table and the sources, and what to ask next. A new chat opens on a greeting, four questions and the box in the
- * middle. Answers are prepared or computed in this page from the synthetic data; no service is called.
+ * Ask: a conversation with the data, on one glass surface under the page's name. A new chat opens on a greeting,
+ * the box, four questions and six chart requests; once asked, the conversation runs in a single column with the box
+ * at the foot. A question in Arabic or English is answered with the steps taken, the SQL, a chart or a table, the
+ * sources and what to ask next. Answers are prepared or computed in this page from the synthetic data; no service
+ * is called.
  */
 export function Ask({ q }: { q: Query }) {
   const { stay } = useNav();
   const { convs, active } = useChats();
   const conv = convs.find((c) => c.id === active) ?? null;
-  const [side, setSide] = useState(true);
   const scroller = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -54,10 +51,10 @@ export function Ask({ q }: { q: Query }) {
     if (!el) return;
     const qs = el.querySelectorAll<HTMLElement>('.ch-msg.is-user');
     const last = qs[qs.length - 1];
-    el.scrollTop = last ? Math.max(0, last.offsetTop - 12) : 0;
+    el.scrollTop = last ? Math.max(0, last.offsetTop - 16) : 0;
   }, [active, turns]);
 
-  // ⌘K or Ctrl+K lands in the box
+  // the box takes the focus whenever the conversation changes
   useEffect(() => {
     box.current?.focus({ preventScroll: true });
   }, [active]);
@@ -78,98 +75,48 @@ export function Ask({ q }: { q: Query }) {
   const empty = !conv || conv.turns.length === 0;
   return (
     <div className="view ask ch">
-      <div className={`ch-wrap fit-grow ${side ? 'has-side' : ''}`}>
-        {side && <History convs={convs} active={active} onClose={() => setSide(false)} />}
-        <section className="ch-main" aria-label={tr('Conversation')}>
-          <header className="ch-top">
-            {!side && (
-              <button type="button" className="ch-icon" onClick={() => setSide(true)} aria-label={tr('Show the history')} title={tr('Show the history')}>
-                <PanelLeftOpen size={17} className="flip" />
-              </button>
-            )}
-            {!side && (
-              <button type="button" className="ch-icon" onClick={newChat} aria-label={tr('New chat')} title={tr('New chat')}>
-                <SquarePen size={16} />
-              </button>
-            )}
-            <h1 className="ch-title">{empty ? tr('Ask the data') : conv!.title}</h1>
-            <span className="ch-top-end">
-              <Tech name="Conversational Analytics API" state="simulated" compact />
-              <BuiltWithButton />
-            </span>
-          </header>
-
-          <div className="ch-scroll" ref={scroller}>
-            {empty ? (
-              <Hello onAsk={send} box={box} />
-            ) : (
-              <div className="ch-col">
-                {conv!.turns.map((t, i) =>
-                  t.role === 'user' ? (
-                    <UserMessage key={t.k} turn={t} initials={OFFICER.initials} />
-                  ) : (
-                    <BotMessage key={t.k} turn={t} last={i === conv!.turns.length - 1} onAsk={follow} />
-                  ),
-                )}
-                <div className="ch-tail" aria-hidden="true" />
-              </div>
-            )}
-          </div>
-
-          {!empty && <Composer onSend={(t) => send(t)} box={box} />}
-        </section>
-      </div>
-    </div>
-  );
-}
-
-/* ───────────────────────── the history ───────────────────────── */
-
-function History({ convs, active, onClose }: { convs: Conversation[]; active: string | null; onClose: () => void }) {
-  const live = convs.filter((c) => c.turns.length);
-  return (
-    <aside className="panel ch-side" aria-label={tr('Conversations')}>
-      <div className="ch-side-head">
-        <button type="button" className="ch-new" onClick={newChat} aria-current={active === null ? 'page' : undefined}>
-          <SquarePen size={15} aria-hidden="true" />
-          {tr('New chat')}
-        </button>
-        <button type="button" className="ch-icon" onClick={onClose} aria-label={tr('Hide the history')} title={tr('Hide the history')}>
-          <PanelLeftClose size={17} className="flip" />
-        </button>
-      </div>
-      <nav className="ch-hist">
-        {WHEN.map((w) => {
-          const list = live.filter((c) => c.when === w.id);
-          if (!list.length) return null;
-          return (
-            <section key={w.id}>
-              <h2>{w.label}</h2>
-              <ul>
-                {list.map((c) => (
-                  <li key={c.id} className={c.id === active ? 'is-on' : ''}>
-                    <button type="button" onClick={() => openChat(c.id)} aria-current={c.id === active ? 'page' : undefined} title={c.title}>
-                      {c.title}
-                    </button>
-                    <button type="button" className="ch-del" onClick={() => deleteChat(c.id)} aria-label={tr('Delete “{t}”', { t: c.title })} title={tr('Delete')}>
-                      <Trash2 size={13} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </nav>
-      <footer className="ch-side-foot">
-        <p>{tr('Answers come from the governed tables in BigQuery, under your access: senior analyst, all 12 ministries.')}</p>
-        <div className="ch-side-tech">
+      <header className="ch-head">
+        <div className="ch-head-t">
+          <p className="ch-eyebrow">
+            <Flag />
+            {tr('AI assistant')}
+          </p>
+          <h1>{tr('Ask the data')}</h1>
+          <p className="ch-lede">{tr('Questions in Arabic or English, answered with a chart, the SQL behind it and its sources.')}</p>
+        </div>
+        <div className="ch-head-end">
           <Tech name="Conversational Analytics API" state="simulated" />
           <Tech name="BigQuery" state="prepared" />
-          <Tech name="Gemini" state="simulated" />
+          <BuiltWithButton />
+          {!empty && (
+            <button type="button" className="ch-newchat" onClick={newChat}>
+              <SquarePen size={15} aria-hidden="true" />
+              {tr('New chat')}
+            </button>
+          )}
         </div>
-      </footer>
-    </aside>
+      </header>
+
+      <section className={`ch-main fit-grow ${empty ? 'is-empty' : 'is-chat'}`} aria-label={tr('Conversation')}>
+        <div className="ch-scroll" ref={scroller}>
+          {empty ? (
+            <Hello onAsk={send} box={box} />
+          ) : (
+            <div className="ch-col">
+              {conv!.turns.map((t, i) =>
+                t.role === 'user' ? (
+                  <UserMessage key={t.k} turn={t} initials={OFFICER.initials} />
+                ) : (
+                  <BotMessage key={t.k} turn={t} last={i === conv!.turns.length - 1} onAsk={follow} />
+                ),
+              )}
+              <div className="ch-tail" aria-hidden="true" />
+            </div>
+          )}
+        </div>
+        {!empty && <Composer onSend={(t) => send(t)} box={box} />}
+      </section>
+    </div>
   );
 }
 
@@ -178,10 +125,12 @@ function History({ convs, active, onClose }: { convs: Conversation[]; active: st
 function Hello({ onAsk, box }: { onAsk: (t: string, id?: AnswerId, lang?: Lang) => void; box: RefObject<HTMLTextAreaElement | null> }) {
   return (
     <div className="ch-hello">
+      <span className="ch-orb" aria-hidden="true">
+        <Sparkles size={22} />
+      </span>
       <h2 className="ch-hello-t">{tr('Good morning. What would you like to know?')}</h2>
-      <p className="ch-hello-s">{tr('Ask about the budget, tenders, suppliers or projects, in Arabic or English. Every answer shows its chart, its SQL and its sources.')}</p>
       <Composer onSend={(t) => onAsk(t)} box={box} big />
-      <ul className="ch-cards">
+      <ul className="ch-cards" aria-label={tr('Suggested questions')}>
         {CARDS.map((c) => {
           const a = answerById(c.id)!;
           const lang = askedIn(c.id);
@@ -189,26 +138,35 @@ function Hello({ onAsk, box }: { onAsk: (t: string, id?: AnswerId, lang?: Lang) 
           return (
             <li key={c.id}>
               <button type="button" className="ch-card-q" onClick={() => onAsk(a.q[lang], c.id, lang)}>
-                <span className="ch-card-g">
-                  <I size={14} aria-hidden="true" />
-                  {c.group}
-                  {lang !== UI && <em>{lang === 'ar' ? 'العربية' : 'English'}</em>}
+                <span className="ch-card-ic" aria-hidden="true">
+                  <I size={19} />
                 </span>
-                <span className="ch-card-t" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
-                  {a.q[lang]}
+                <span className="ch-card-txt">
+                  <span className="ch-card-g">
+                    {c.group}
+                    {lang !== UI && <em>{lang === 'ar' ? 'العربية' : 'English'}</em>}
+                  </span>
+                  <span className="ch-card-t" lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+                    {a.q[lang]}
+                  </span>
                 </span>
+                <ArrowUpRight size={17} className="ch-card-go flip" aria-hidden="true" />
               </button>
             </li>
           );
         })}
       </ul>
-      <div className="ch-try">
-        <span>{tr('Or ask for any chart')}</span>
-        {STARTERS.map((s) => (
-          <button key={s.text} type="button" className="ch-chip" onClick={() => onAsk(s.text)}>
-            {s.text}
-          </button>
-        ))}
+      <div className="ch-try" role="group" aria-label={tr('Or ask for any chart')}>
+        <span className="ch-try-k">{tr('Or ask for any chart')}</span>
+        {STARTERS.map((s, i) => {
+          const I = STARTER_ICON[i] ?? BarChart3;
+          return (
+            <button key={s.text} type="button" className="ch-chip is-start" onClick={() => onAsk(s.text)}>
+              <I size={14} aria-hidden="true" />
+              {s.text}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

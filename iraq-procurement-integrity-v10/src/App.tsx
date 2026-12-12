@@ -47,7 +47,7 @@ export const SECTIONS: { id: Section; label: string; title: string; icon: typeof
  * picture behind the page head, fading to deep teal where the work is. dim: a trace of it at the top, for
  * the canvases (graph, agents) and the documents, where nothing may compete with the content.
  */
-const BACKGROUND: Partial<Record<Tab, 'full' | 'head' | 'dim'>> = { home: 'full', overview: 'full', networks: 'dim', agents: 'dim', documents: 'dim' };
+const BACKGROUND: Partial<Record<Tab, 'full' | 'head' | 'dim'>> = { home: 'full', overview: 'full', ask: 'full', networks: 'dim', agents: 'dim', documents: 'dim' };
 
 function readHash(): Route {
   const [path, query = ''] = window.location.hash.replace(/^#\/?/, '').split('?');
