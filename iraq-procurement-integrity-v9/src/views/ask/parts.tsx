@@ -123,7 +123,7 @@ export function Tile({ f, i, lead }: { f: Figure; i: number; lead?: boolean }) {
 
 export type TraceStep = {
   title: string;
-  /** a few words once the step is done: "14 rows · 412 MB · 3.2 s" */
+  /** a few words once the step is done: "14 rows · 41.4 MB · 2.3 s" */
   summary?: ReactNode;
   /** what the step did, opened from its row */
   detail?: (local: number, active: boolean) => ReactNode;

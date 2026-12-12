@@ -94,7 +94,7 @@ function RunDetail({ local, active }: { local: number; active: boolean }) {
         <div>
           <dt>{tr('Bytes processed')}</dt>
           <dd className="num">
-            {Math.round(JOB.mb * k)}
+            {k < 1 ? Math.round(JOB.mb * k) : JOB.mb}
             <small>{MB_U}</small>
           </dd>
         </div>

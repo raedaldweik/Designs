@@ -86,15 +86,15 @@ WHERE item_code IN ('MRI-1.5T', 'CT-128')
 GROUP BY tender_id
 ORDER BY tender_id;`;
 
-/** three queries, one BigQuery job each; MB processed and seconds are from the prepared run */
+/** three queries, one BigQuery job each; the first is the price query on the Data page, with the same job figures */
 export const QUERIES = [
-  { id: 'q1', title: L('MRI, CT', 'الرنين والمفراس'), sql: PRICE_SQL, rows: 2, mb: 138, s: 1.2 },
-  { id: 'q2', title: L('Other lines', 'بقية الفقرات'), sql: OTHER_SQL, rows: 3, mb: 138, s: 1.1 },
-  { id: 'q3', title: L('Contracts', 'العقود'), sql: CONTRACTS_SQL, rows: COMPARABLES.length, mb: 136, s: 0.9 },
+  { id: 'q1', title: L('MRI, CT', 'الرنين والمفراس'), sql: PRICE_SQL, rows: 2, mb: 18.6, s: 0.9 },
+  { id: 'q2', title: L('Other lines', 'بقية الفقرات'), sql: OTHER_SQL, rows: 3, mb: 18.6, s: 0.8 },
+  { id: 'q3', title: L('Contracts', 'العقود'), sql: CONTRACTS_SQL, rows: COMPARABLES.length, mb: 4.2, s: 0.6 },
 ];
 export const JOB = {
   rows: QUERIES.reduce((a, q) => a + q.rows, 0),
-  mb: QUERIES.reduce((a, q) => a + q.mb, 0),
+  mb: Math.round(QUERIES.reduce((a, q) => a + q.mb, 0) * 10) / 10,
   s: Math.round(QUERIES.reduce((a, q) => a + q.s, 0) * 10) / 10,
   where: `${GCP.region}, ${GCP.regionName}`,
   project: GCP.project,

@@ -407,8 +407,8 @@ export const ROLES: Role[] = [
 
 /** award parties, as BigQuery returns them before any policy: the preview masks and filters them per role */
 export const PARTIES: { tender: string; ministry: 'moh' | 'moe' | 'mohe'; ministryName: string; supplier: string; signatory: string; phone: string; account: string }[] = [
-  { tender: T1162.short, ministry: 'moh', ministryName: L('Health', 'الصحة'), supplier: T1162.bidderName, signatory: RING.signatory, phone: '1180', account: '3307' },
-  { tender: 'T-0644', ministry: 'moh', ministryName: L('Health', 'الصحة'), supplier: T1162.bidderName, signatory: RING.signatory, phone: '1180', account: '3307' },
+  { tender: T1162.short, ministry: 'moh', ministryName: L('Health', 'الصحة'), supplier: T1162.bidderName, signatory: RING.signatory, phone: '2638', account: '3307' },
+  { tender: 'T-0644', ministry: 'moh', ministryName: L('Health', 'الصحة'), supplier: T1162.bidderName, signatory: RING.signatory, phone: '2638', account: '3307' },
   { tender: 'T-0871', ministry: 'moh', ministryName: L('Health', 'الصحة'), supplier: L('Nimrud Scientific Supplies', 'نمرود للتجهيزات العلمية'), signatory: RING.signatory, phone: '1180', account: '5521' },
   { tender: 'T-0417', ministry: 'moe', ministryName: L('Electricity', 'الكهرباء'), supplier: L('Zaqurah Power Engineering', 'زقورة لهندسة الطاقة'), signatory: L('H. J. A.', 'ح. ج. ع.'), phone: '2093', account: '7710' },
   { tender: 'T-0127', ministry: 'mohe', ministryName: L('Higher Education', 'التعليم العالي'), supplier: L('Dar Al-Kufa Construction', 'دار الكوفة للمقاولات'), signatory: L('A. K. M.', 'ع. ك. م.'), phone: '6408', account: '1942' },
