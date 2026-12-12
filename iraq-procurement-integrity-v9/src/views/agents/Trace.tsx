@@ -63,7 +63,7 @@ function Detail({ s, t, cite, onClose }: { s: TraceSpan; t: number; cite: number
         </button>
       </div>
       <section>
-        <h4>{tr('Input')}</h4>
+        <h3>{tr('Input')}</h3>
         <Kv rows={s.input} />
         {s.sql && (
           <pre className="ag9-sql" dir="ltr" tabIndex={0} aria-label={tr('Query sent')}>
@@ -72,7 +72,7 @@ function Detail({ s, t, cite, onClose }: { s: TraceSpan; t: number; cite: number
         )}
       </section>
       <section>
-        <h4>{tr('Output')}</h4>
+        <h3>{tr('Output')}</h3>
         {back ? (
           <>
             <Kv rows={s.output} />
@@ -110,7 +110,7 @@ function Detail({ s, t, cite, onClose }: { s: TraceSpan; t: number; cite: number
       </section>
       {s.cites.length > 0 && (
         <section>
-          <h4>{tr('Sources cited in the assessment')}</h4>
+          <h3>{tr('Sources cited in the assessment')}</h3>
           <ul className="ag9-srcs">
             {s.cites.map((n) => {
               const c = citeByN(n);

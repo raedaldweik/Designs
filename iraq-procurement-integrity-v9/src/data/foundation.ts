@@ -279,11 +279,11 @@ export const LINEAGE: LineageCard[] = [
   {
     stage: 'sources',
     rows: [
-      { id: 'src-tenders', label: L('Tender announcements and awards', 'إعلانات المناقصات والإحالات'), sub: L('18,420 tenders · hourly', '18,420 مناقصة · كل ساعة') },
-      { id: 'src-docs', label: L('Tender and contract documents', 'وثائق المناقصات والعقود'), sub: L('1.24 M pages · as filed', '1.24 مليون صفحة · عند الإيداع') },
+      { id: 'src-tenders', label: L('Tenders and awards', 'المناقصات والإحالات'), sub: L('18,420 tenders · hourly', '18,420 مناقصة · كل ساعة') },
+      { id: 'src-docs', label: L('Tender documents', 'وثائق المناقصات'), sub: L('1.24 M pages · as filed', '1.24 مليون صفحة · عند الإيداع') },
       { id: 'src-registry', label: L('Company registry', 'سجل الشركات'), sub: L('88,400 registrations · weekly', '88,400 تسجيل · أسبوعياً') },
       { id: 'src-prices', label: L('Contract price lines', 'فقرات أسعار العقود'), sub: L('2.1 M lines · as filed', '2.1 مليون فقرة · عند الإيداع') },
-      { id: 'src-more', label: L('6 more systems', '6 أنظمة أخرى'), sub: L('Budget, projects, payments and more', 'الموازنة والمشاريع والصرف وغيرها') },
+      { id: 'src-more', label: L('6 more systems', '6 أنظمة أخرى'), sub: L('Budget, projects, payments', 'الموازنة والمشاريع والصرف') },
     ],
   },
   {
@@ -307,7 +307,7 @@ export const LINEAGE: LineageCard[] = [
   },
   {
     stage: 'serving', product: 'Conversational Analytics API', state: 'prepared',
-    rows: [{ id: 'caapi', label: L('Questions in Arabic and English', 'أسئلة بالعربية والإنجليزية') }],
+    rows: [{ id: 'caapi', label: L('Questions in Arabic or English', 'أسئلة بالعربية أو الإنجليزية') }],
   },
   {
     stage: 'serving', product: 'ADK', state: 'simulated',
@@ -315,7 +315,7 @@ export const LINEAGE: LineageCard[] = [
   },
   {
     stage: 'serving', product: 'BigQuery', state: 'prepared',
-    rows: [{ id: 'views', label: L('Authorised views for the pages', 'عروض مخوَّلة للصفحات') }],
+    rows: [{ id: 'views', label: L('Authorised views', 'العروض المخوَّلة'), sub: L('What each page reads', 'ما تقرؤه كل صفحة') }],
   },
   {
     stage: 'app', product: 'Cloud Run', state: 'proposed',
@@ -347,9 +347,9 @@ export const TRACES: Record<TraceId, { label: string; path: [NodeId, NodeId][]; 
     label: L('Follow the specification', 'تتبّع دفتر المواصفات'),
     path: [['src-docs', 'gcs-scans'], ['gcs-scans', 'docai'], ['docai', 'gemini'], ['gemini', 'bq-documents'], ['bq-documents', 'views'], ['views', 'app-documents'], ['bq-documents', 'adk'], ['adk', 'app-agents'], ['bq-documents', 'caapi'], ['caapi', 'app-ask']],
     steps: [
-      { stage: 'sources', text: L('Specification, volume 2: scanned, 64 pages, filed 12 Oct', 'دفتر المواصفات، الجزء الثاني: ممسوح، 64 صفحة، أُودع في 12 تشرين الأول') },
+      { stage: 'sources', text: L('Specification vol. 2: 64 scanned pages, filed 12 Oct', 'دفتر المواصفات ج2: 64 صفحة ممسوحة، أُودع في 12 تشرين الأول') },
       { stage: 'storage', text: L('Kept as filed', 'محفوظ كما أُودع'), code: 'spec-vol2.pdf' },
-      { stage: 'reading', text: L('Clause 2.4 on page 23 read into 7 fields, each with its lines', 'قراءة الفقرة 2.4 في الصفحة 23 إلى 7 حقول، لكل منها أسطره'), link: { label: L('See the page', 'عرض الصفحة'), tab: 'documents', id: 'spec' } },
+      { stage: 'reading', text: L('Page 23, clause 2.4, read into 7 cited fields', 'الصفحة 23، الفقرة 2.4: سبعة حقول بمواضعها'), link: { label: L('See the page', 'عرض الصفحة'), tab: 'documents', id: 'spec' } },
       { stage: 'warehouse', text: L('7 rows, with page and line', '7 صفوف، مع الصفحة والسطر'), code: 'documents.fields' },
       { stage: 'serving', text: L('Set against the four datasheets; cited in PA-1162-01', 'مقارنتها بالنشرات الفنية الأربع؛ ويُستشهد بها في PA-1162-01') },
       { stage: 'app', text: L('Only Model A meets clause 2.4', 'لا يستوفي الفقرة 2.4 إلا الطراز A'), link: { label: L('Open the comparison', 'فتح المقارنة'), tab: 'documents', id: 'compare' } },
@@ -361,10 +361,10 @@ export const TRACES: Record<TraceId, { label: string; path: [NodeId, NodeId][]; 
     steps: [
       { stage: 'sources', text: L('Bid, Lamassu: scanned, 38 pages, opened 2 Nov', 'عطاء لاماسو: ممسوح، 38 صفحة، فُتح في 2 تشرين الثاني') },
       { stage: 'storage', text: L('Kept as filed', 'محفوظ كما أُودع'), code: 'bid-lamassu.pdf' },
-      { stage: 'reading', text: L('The price table on page 31 read into 5 lines; the total checked', 'قراءة جدول الأسعار في الصفحة 31 إلى 5 فقرات، مع تدقيق المجموع'), link: { label: L('See the page', 'عرض الصفحة'), tab: 'documents', id: 'bid' } },
-      { stage: 'warehouse', text: L('5 rows, joined to 2.1 M contract lines', '5 صفوف تُربط بـ2.1 مليون فقرة عقود'), code: 'procurement.bid_lines', link: { label: L('See the query', 'عرض الاستعلام'), tab: 'data', id: 'tables' } },
-      { stage: 'serving', text: L('Ask and the price agent read the same rows and the same query', 'يقرأ «اسأل» ووكيل الأسعار الصفوف نفسها والاستعلام نفسه') },
-      { stage: 'app', text: L('MRI +46%, CT +39%; the bid 42% above comparable contracts', 'الرنين +46% والمفراس +39%؛ والعطاء أعلى من العقود المماثلة بنسبة 42%'), link: { label: L('Open the tender file', 'فتح ملف المناقصة'), tab: 'tender', id: T1162.id } },
+      { stage: 'reading', text: L('Price table, page 31, read into 5 lines; total checked', 'جدول الأسعار، الصفحة 31: خمس فقرات، والمجموع مدقَّق'), link: { label: L('See the page', 'عرض الصفحة'), tab: 'documents', id: 'bid' } },
+      { stage: 'warehouse', text: L('5 rows, joined to 2.1 M contract lines', '5 صفوف تُربط بـ2.1 مليون فقرة عقود'), code: 'procurement.bid_lines' },
+      { stage: 'serving', text: L('Ask and the price agent run the same query', 'يشغّل «اسأل» ووكيل الأسعار الاستعلام نفسه'), link: { label: L('See the query', 'عرض الاستعلام'), tab: 'data', id: 'tables' } },
+      { stage: 'app', text: L('MRI +46%, CT +39%; the bid 42% above comparables', 'الرنين +46% والمفراس +39%؛ والعطاء أعلى من المماثل بـ42%'), link: { label: L('Open the tender file', 'فتح ملف المناقصة'), tab: 'tender', id: T1162.id } },
     ],
   },
 };

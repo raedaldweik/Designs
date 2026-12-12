@@ -3,7 +3,7 @@ import { ArrowUpRight, CircleCheck, FileText, Layers, Scale, ScanText, TriangleA
 import { Metric, PageHead } from '../components/ui';
 import { Tech } from '../components/tech';
 import { DOCS, T1162, type DocId, type FileDoc } from '../data/imaging';
-import { DOC_READ, FIELDS, fieldsOf, MODEL_IDS, SHEET_PAGE, type ModelId } from '../data/documents';
+import { DOC_READ, FIELDS, fieldsOf, fieldsText, MODEL_IDS, SHEET_PAGE, type ModelId } from '../data/documents';
 import { AR, tr } from '../lib/i18n';
 import { follow, toHash, useNav, type Query } from '../lib/route';
 import { AuthPage, BidPage, ClarPage, EvalPage, RegionContext, SheetPage, SpecPage } from './documents/Facsimile';
@@ -50,7 +50,7 @@ function DocList({ cur, waiting, onPick }: { cur: DocId | 'compare'; waiting: (d
                   ) : (
                     <em>
                       <CircleCheck size={12} aria-hidden="true" />
-                      {DOC_READ[d.id].read} · {tr('{n} fields', { n: fields })}
+                      {DOC_READ[d.id].read} · {fieldsText(fields)}
                     </em>
                   )}
                 </span>

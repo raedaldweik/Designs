@@ -104,8 +104,11 @@
 [dir='ltr'] .ak9-q-text[dir='rtl'] {
   text-align: left;
 }
-[dir='rtl'] .ak9-q-text[dir='ltr'] {
+[dir='rtl'] :is(.ak9-q-text, .ak9-lib-g span, .ak9-lib-q span)[dir='ltr'] {
   text-align: right;
+}
+[dir='ltr'] :is(.ak9-lib-g span, .ak9-lib-q span)[dir='rtl'] {
+  text-align: left;
 }
 /* a phrase the agent recognised: lit while it is read, then left underlined */
 .ak9-ent {
@@ -704,12 +707,25 @@ button.ak9-step-b[disabled] {
 }
 .ak9-run-stats dt {
   font-size: var(--fs-12);
+  line-height: 1.3;
   color: var(--text-3);
+}
+.ak9-run-stats > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 .ak9-run-stats dd {
   font-size: var(--fs-18);
   font-weight: 560;
   color: var(--text);
+  white-space: nowrap;
+}
+.ak9-run-stats dd small {
+  margin-inline-start: 3px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--text-3);
 }
 .ak9-jobs {
   width: 100%;
@@ -724,7 +740,13 @@ button.ak9-step-b[disabled] {
   white-space: nowrap;
   transition: opacity 0.3s;
 }
+.ak9-jobs small {
+  margin-inline-start: 3px;
+  font-size: 11px;
+  color: var(--text-3);
+}
 .ak9-jobs th {
+  white-space: normal;
   text-align: start;
   font-weight: 500;
   color: var(--text);
@@ -1467,6 +1489,10 @@ button.ak9-step-b[disabled] {
 }
 .ak9-key-std {
   margin: 0;
+}
+/* the rows of the paid-against-built chart take the height the workspace gives them */
+.ak9-chart-in .ak-gap ul {
+  grid-auto-rows: minmax(16px, 54px);
 }
 .ak9-chart .ak-table,
 .ak9-table .ak-table {

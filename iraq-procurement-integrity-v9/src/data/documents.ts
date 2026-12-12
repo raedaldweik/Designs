@@ -9,6 +9,7 @@
  * body, from the top, without the letterhead.
  */
 import { AR, L } from '../lib/i18n';
+import { arCount } from '../lib/format';
 import { LINES, MODELS, T1162, type DocId, type ReqId } from './imaging';
 
 export type ModelId = 'A' | 'B' | 'C' | 'D';
@@ -297,3 +298,8 @@ export const cite = (fieldId: string): Cite => {
   const f = fieldById(fieldId)!;
   return { doc: f.doc, page: f.page, lines: f.lines, field: f.id, model: f.model };
 };
+
+/** "7 fields" · "7 حقول" */
+export const fieldsText = (n: number) => (AR ? arCount(n, 'حقل واحد', 'حقلان', 'حقول', 'حقلاً') : `${n} ${n === 1 ? 'field' : 'fields'}`);
+/** "5 rows" · "5 صفوف" */
+export const rowsText = (n: number) => (AR ? arCount(n, 'صف واحد', 'صفّان', 'صفوف', 'صفاً') : `${n} ${n === 1 ? 'row' : 'rows'}`);

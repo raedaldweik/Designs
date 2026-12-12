@@ -4,7 +4,7 @@ import { Money, Score } from '../../components/ui';
 import { Tech } from '../../components/tech';
 import { GRAPH_QUERIES, LINKS, NODES, ROTATION, EVIDENCE, ringTally, ringValues, type GNode, type Ring } from '../../data/network';
 import { MATCH_CONFIDENCE, RING, SPELLINGS, T1162 } from '../../data/imaging';
-import { decidedBids, SCREEN_EVIDENCE, SCREENING_LABEL, type SupplierRow } from '../../data/suppliers';
+import { decidedBids, SCREEN_EVIDENCE, SCREENING_LABEL, tendersOf, type SupplierRow } from '../../data/suppliers';
 import { arCount, fmtPct, iqd, iqdBare } from '../../lib/format';
 import { AR, tr } from '../../lib/i18n';
 import { useNav } from '../../lib/route';
@@ -13,6 +13,9 @@ import {
   firmsOf, KIND_ICON, KIND_LABEL, leadTender, lineClass, linkName, MATCH_KEY_LABEL, nodeById, OUTCOME, ringHubs, ringOf, ringTenders, rowOfNode,
   sourceOf, SPELLING_KEYS, stageOf, tendersFor, tiesOf, type MatchKey, type TenderLine,
 } from './model';
+
+/** A phone number reads left to right in both languages; its label has no letters to set the direction. */
+const numDir = (n: GNode) => (n.kind === 'phone' ? 'ltr' : undefined);
 
 export type Picked = { kind: 'ring' } | { kind: 'node'; node: GNode } | { kind: 'row'; row: SupplierRow } | { kind: 'link'; i: number };
 
@@ -178,7 +181,7 @@ function RingView({ ring, onNode, onOpenFile, onQuery, queryOpen }: { ring: Ring
               <li key={h.id}>
                 <span>
                   <button className="sp9-inline" onClick={() => onNode(h.id)}>
-                    <bdi>{h.label}</bdi>
+                    <bdi dir={numDir(h)}>{h.label}</bdi>
                   </button>
                   {' · '}
                   {ties.map((t) => t.name).filter((v, i, a) => a.indexOf(v) === i).join(AR ? '، ' : ', ')}
@@ -298,7 +301,7 @@ function EntityView({ node, row, ring, onNode, onLink, onBack, onOpenFile }: { n
   const kind = node?.kind ?? 'company';
   const I = KIND_ICON[kind];
   const ties = node ? tiesOf(node) : [];
-  const tenders: TenderLine[] = node ? tendersFor(node) : [];
+  const tenders: TenderLine[] = node ? tendersFor(node) : row ? tendersOf(row) : [];
   const own = ringOf(row?.ring ?? node?.ring);
   const isT1162 = node?.id === 'h1162';
   // the file to open: the tender itself, the one this firm is recommended for or bidding on, else the group's
@@ -329,7 +332,7 @@ function EntityView({ node, row, ring, onNode, onLink, onBack, onOpenFile }: { n
             {kind === 'tender' && node && <> · {stageOf(node)}</>}
           </span>
           <h2 className={kind === 'tender' || kind === 'phone' ? 'mono-ish' : ''}>
-            <bdi>{kind === 'tender' && node?.tid ? node.tid : name}</bdi>
+            <bdi dir={node ? numDir(node) : undefined}>{kind === 'tender' && node?.tid ? node.tid : name}</bdi>
           </h2>
           {sub && <span className="sp9-i-sub">{sub}</span>}
           {row && (
@@ -416,7 +419,13 @@ function EntityView({ node, row, ring, onNode, onLink, onBack, onOpenFile }: { n
             </div>
             <div>
               <dt>{tr('Basis of the match')}</dt>
-              <dd>{screen.basis.join(AR ? '؛ ' : '; ')}</dd>
+              <dd>
+                <ul className="sp9-basis">
+                  {screen.basis.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </dd>
             </div>
           </dl>
           <p className="sp9-caveat">
@@ -434,12 +443,12 @@ function EntityView({ node, row, ring, onNode, onLink, onBack, onOpenFile }: { n
               const i = LINKS.indexOf(t.link);
               return (
                 <li key={i}>
-                  <button className="sp9-tie" onClick={() => onNode(t.other.id)} aria-label={`${t.other.label}, ${t.name}. ${tr('Select to inspect')}`}>
+                  <button className="sp9-tie" onClick={() => onNode(t.other.id)}>
                     <i className={`sp9-tie-l ${lineClass(t.link.kind)}`} aria-hidden />
                     <span className="sp9-tie-main">
                       <b>
                         <O size={14} aria-hidden />
-                        <bdi>{t.other.kind === 'company' ? (t.other.short ?? t.other.label) : t.other.label}</bdi>
+                        <bdi dir={numDir(t.other)}>{t.other.kind === 'company' ? (t.other.short ?? t.other.label) : t.other.label}</bdi>
                         <em>{t.name}</em>
                       </b>
                       <span>
@@ -513,7 +522,7 @@ function TenderFacts({ node }: { node: GNode }) {
           <div>
             <dt>{tr('Above comparable contracts')}</dt>
             <dd>
-              <bdi>+{T1162.abovePct}%</bdi> · {iqd(T1162.above)}
+              <bdi>+{T1162.abovePct}%</bdi> · {AR ? `${T1162.above.toFixed(1)} مليار د.ع` : `IQD ${T1162.above.toFixed(1)} bn`}
             </dd>
           </div>
           <div>
@@ -626,7 +635,7 @@ function LinkView({ i, ring, onNode, onBack, onOpenFile }: { i: number; ring: Ri
                   <span className="sp9-tie-main">
                     <b>
                       <O size={14} aria-hidden />
-                      <bdi>{n.label}</bdi>
+                      <bdi dir={numDir(n)}>{n.label}</bdi>
                     </b>
                     <span>{KIND_LABEL[n.kind]}</span>
                   </span>

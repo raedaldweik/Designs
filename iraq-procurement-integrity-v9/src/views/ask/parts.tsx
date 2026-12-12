@@ -147,7 +147,7 @@ export function Trace({ steps, pb, start, head, foot, fill }: { steps: TraceStep
   return (
     <section className={`panel ak9-trace ak9-at-trace ${fill ? 'is-fill' : ''}`} aria-label={tr('How this was answered')}>
       <Head title={tr('How this was answered')} end={head} />
-      <ol className={`ak9-steps ${fill ? '' : 'fit-scroll'}`}>
+      <ol className={`ak9-steps ${fill ? '' : 'fit-scroll'}`} tabIndex={fill ? undefined : 0}>
         {steps.map((s, k) => {
           const state = pb.has(k) ? 'done' : pb.step === k ? 'active' : 'wait';
           const isOpen = open === k && !!s.detail && state !== 'wait';
@@ -178,7 +178,8 @@ export function Trace({ steps, pb, start, head, foot, fill }: { steps: TraceStep
                 <div className="ak9-step-b">{label}</div>
               )}
               {s.detail && (
-                <div id={`ak9-step-${k}`} className="ak9-step-d" hidden={!isOpen}>
+                // the open step can scroll on a short window, so it takes focus for the keyboard
+                <div id={`ak9-step-${k}`} className="ak9-step-d" hidden={!isOpen} role="region" aria-label={s.title} tabIndex={isOpen ? 0 : undefined}>
                   {isOpen && s.detail(state === 'active' ? pb.local : 1, state === 'active')}
                 </div>
               )}

@@ -6,6 +6,7 @@ import { COMPARABLES, GCP, PRICE_BASIS, PRICE_SQL } from '../../data/imaging';
 import { DATASET_IDS, DATASET_NOTE, PRICE_JOB, PRICE_RESULT, QUERY_TABLES, TABLES, tableById, type DatasetId } from '../../data/foundation';
 import { fmtInt } from '../../lib/format';
 import { AR, L, tr } from '../../lib/i18n';
+import { rowsText } from '../../data/documents';
 import { Code } from './code';
 
 const rowsShort = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : n >= 1e4 ? `${Math.round(n / 1e3)} K` : fmtInt(n));
@@ -253,7 +254,7 @@ export function Tables() {
         <header className="dt9-ph">
           <h2>
             {tr('Query results')}
-            <span className="sub">{tr('{n} rows', { n: PRICE_RESULT.length })}</span>
+            <span className="sub">{rowsText(PRICE_RESULT.length)}</span>
           </h2>
           <span className="sp" />
           <Tech name="BigQuery" state="prepared" />
@@ -262,11 +263,23 @@ export function Tables() {
           <table className="dt9-grid dt9-res" dir="ltr">
             <thead>
               <tr>
-                <th>item_code</th>
+                <th>
+                  item_<wbr />
+                  code
+                </th>
                 <th className="n">quantity</th>
-                <th className="n">bid_price</th>
-                <th className="n">median_price</th>
-                <th className="n">pct_above</th>
+                <th className="n">
+                  bid_<wbr />
+                  price
+                </th>
+                <th className="n">
+                  median_<wbr />
+                  price
+                </th>
+                <th className="n">
+                  pct_<wbr />
+                  above
+                </th>
                 <th className="n">contracts</th>
               </tr>
             </thead>

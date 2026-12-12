@@ -14,7 +14,9 @@ export function useCurves(box: RefObject<HTMLElement | null>, pairs: [string, st
     const el = box.current;
     if (!el) return;
     const measure = () => {
-      const o = el.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      /* measured against the content, so the curves stay put when the box scrolls */
+      const o = { left: b.left - el.scrollLeft, top: b.top - el.scrollTop, width: el.scrollWidth, height: el.scrollHeight };
       const at = (id: string) => el.querySelector<HTMLElement>(`[data-node="${id}"]`)?.getBoundingClientRect();
       const out: Curve[] = [];
       for (const [a, b] of pairs) {

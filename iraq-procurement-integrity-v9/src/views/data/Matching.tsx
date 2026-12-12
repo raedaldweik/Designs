@@ -10,6 +10,8 @@ import { useCurves } from './links';
 
 const KEY_ICON: Record<MatchKey, typeof Hash> = { reg: Hash, tax: Receipt, addr: MapPin, phone: Phone };
 const PAIRS: [string, string][] = SPELLINGS.map((_, i) => [`rec-${i}`, 'hub']);
+/** how names are normalised before they are compared: what is written, and what it becomes */
+const RULES: [string, string][] = [['شركة، المحدودة', ''], ['LLC, Co.', ''], ['أ إ آ', 'ا'], ['ة', 'ه'], ['Sys.', 'Systems']];
 
 /** One company as six sources spell it, resolved into one record, with what joined them. */
 export function Matching() {
@@ -17,7 +19,7 @@ export function Matching() {
   const box = useRef<HTMLDivElement>(null);
   const [rec, setRec] = useState<number | null>(null);
   const [key, setKey] = useState<MatchKey | null>(null);
-  const { curves, size } = useCurves(box, PAIRS);
+  const { curves } = useCurves(box, PAIRS);
   const recOn = (i: number) => (rec !== null ? rec === i : key !== null ? SPELL_MATCH[i].keys.includes(key) : false);
   const keyOn = (k: MatchKey) => (key !== null ? key === k : rec !== null ? SPELL_MATCH[rec].keys.includes(k) : false);
   const n = (k: MatchKey) => SPELL_MATCH.filter((s) => s.keys.includes(k)).length;
@@ -35,7 +37,7 @@ export function Matching() {
           <Tech name="BigQuery" state="prepared" />
         </header>
         <div className={`dt9-mt-in fit-scroll ${quiet ? 'is-quiet' : ''}`} ref={box} onMouseLeave={() => (setRec(null), setKey(null))}>
-          <svg className="dt9-mt-svg" width={size.w} height={size.h} aria-hidden="true">
+          <svg className="dt9-mt-svg" aria-hidden="true">
             {curves.map((c, i) => (
               <path key={c.a} d={c.d} className={recOn(i) ? 'is-on' : ''} />
             ))}
@@ -50,18 +52,20 @@ export function Matching() {
                   onFocus={() => (setKey(null), setRec(i))}
                   onBlur={() => setRec(null)}
                 >
-                  <span className="dt9-rec-src">{s.source}</span>
-                  <b dir={s.dir} lang={s.dir === 'rtl' ? 'ar' : 'en'}>
-                    {s.text}
-                  </b>
-                  <span className="dt9-rec-on">
+                  <span className="dt9-rec-top">
+                    <span className="dt9-rec-src">{s.source}</span>
+                    <small>{s.on}</small>
+                  </span>
+                  <span className="dt9-rec-name">
+                    <b dir={s.dir} lang={s.dir === 'rtl' ? 'ar' : 'en'}>
+                      {s.text}
+                    </b>
                     <span className="dt9-rec-keys" aria-label={SPELL_MATCH[i].keys.map((k) => MATCH_KEYS.find((m) => m.id === k)!.label).join(', ')}>
                       {MATCH_KEYS.map((m) => {
                         const I = KEY_ICON[m.id];
                         return <I key={m.id} size={13} className={SPELL_MATCH[i].keys.includes(m.id) ? 'has' : ''} aria-hidden="true" />;
                       })}
                     </span>
-                    <small>{s.on}</small>
                   </span>
                 </button>
               </li>
@@ -97,8 +101,8 @@ export function Matching() {
                       <span>
                         <small>{m.label}</small>
                         <b dir="auto">{m.value}</b>
+                        <em className="num">{tr('In {a} of {b} records', { a: n(m.id), b: SPELLINGS.length })}</em>
                       </span>
-                      <em className="num">{tr('{a} of {b}', { a: n(m.id), b: SPELLINGS.length })}</em>
                     </button>
                   </li>
                 );
@@ -116,7 +120,16 @@ export function Matching() {
           <ol className="dt9-steps">
             <li>
               <b>{tr('Normalise the names')}</b>
-              <p>{tr('Company forms are dropped (شركة، المحدودة، LLC, Co.), letter forms unified (أ إ آ to ا, ة to ه) and abbreviations expanded (Sys. to Systems).')}</p>
+              <p>{tr('Company forms are dropped, letter forms unified and abbreviations expanded.')}</p>
+              <div className="dt9-rules">
+                {RULES.map(([a, b]) => (
+                  <span key={a}>
+                    <bdi>{a}</bdi>
+                    <ArrowRight size={12} className="flip" aria-label={tr('becomes')} />
+                    <bdi>{b || '—'}</bdi>
+                  </span>
+                ))}
+              </div>
               <div className="dt9-norm">
                 {[...new Set(SPELL_MATCH.map((s) => s.norm))].map((x) => (
                   <code key={x} dir="auto">

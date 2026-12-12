@@ -94,13 +94,13 @@ export const ARCH: Partial<Record<Section, Arch>> = {
     },
   },
   agents: {
-    demo: L('The run is scripted: the steps, tool calls and briefing are written in advance on synthetic data.', 'التشغيل محاكاة: الخطوات واستدعاءات الأدوات والموجز معدّة مسبقاً على بيانات تجريبية.'),
+    demo: L('The run is scripted: the steps, tool calls and assessment are written in advance on synthetic data.', 'التشغيل محاكاة: الخطوات واستدعاءات الأدوات والتقييم معدّة مسبقاً على بيانات تجريبية.'),
     layers: {
-      sources: [{ name: L('Document AI · Earth Engine · BigQuery', 'Document AI · Earth Engine · BigQuery'), job: L('The tools the agents call: documents, scenes, payments, the registry', 'الأدوات التي يستدعيها الوكلاء: الوثائق والصور والصرف والسجل') }],
+      sources: [{ name: 'Document AI · BigQuery · BigQuery Graph', job: L('The tools the agents call: the tender documents, past prices, the registry and the supplier graph', 'الأدوات التي يستدعيها الوكلاء: وثائق المناقصة والأسعار السابقة والسجل وشبكة المجهّزين') }],
       ai: [
-        { name: 'Agent Development Kit', job: L('The coordinator and the 4 specialist agents', 'المنسّق والوكلاء المختصون الأربعة') },
-        { name: 'Agent Runtime', job: L('Runs the agents and keeps the trace shown on the canvas', 'يشغّل الوكلاء ويحفظ مسار التشغيل المعروض') },
-        { name: 'Gemini', job: L('Reads, compares and drafts the briefing in Arabic', 'يقرأ ويقارن ويعدّ الموجز بالعربية') },
+        { name: 'Agent Development Kit', job: L('The coordinator and the five agents', 'المنسّق والوكلاء الخمسة') },
+        { name: 'Agent Runtime', job: L('Runs the agents and keeps the execution trace', 'يشغّل الوكلاء ويحفظ مسار التنفيذ') },
+        { name: 'Gemini', job: L('Plans the checks and drafts the assessment with its citations', 'يخطط للفحوص ويعدّ التقييم مع استشهاداته') },
       ],
       app: [{ name: L('Tool confirmation', 'تأكيد الأداة'), job: L('Sending waits for a person to approve', 'لا يُرسل شيء قبل موافقة موظف') }, AUDIT, IAP],
     },

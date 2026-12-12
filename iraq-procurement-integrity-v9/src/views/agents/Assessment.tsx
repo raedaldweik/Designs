@@ -91,7 +91,7 @@ export function Assessment({ t, cite, onCite, onShowRun }: { t: number; cite: nu
             ),
           )}
           {drafted.length < FINDINGS.length ? (
-            <li className="ag9-drafting" role="status">
+            <li className="ag9-drafting">
               {t < DRAFT_AT.head ? tr('The briefing writer starts once the 4 agents have returned.') : tr('The briefing writer is drafting: {n} of 5 findings.', { n: drafted.length })}
             </li>
           ) : (

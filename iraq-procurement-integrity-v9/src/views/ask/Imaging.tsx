@@ -17,6 +17,8 @@ const b1 = (v: number) => v.toFixed(1);
 const rowsOf = (n: number) => (AR ? arCount(n, 'صف واحد', 'صفّان', 'صفوف', 'صفاً') : `${n} ${n === 1 ? 'row' : 'rows'}`);
 const mbOf = (n: number) => (AR ? `${n} ميغابايت` : `${n} MB`);
 const secOf = (n: number) => (AR ? `${n.toFixed(1)} ثانية` : `${n.toFixed(1)} s`);
+const MB_U = AR ? 'ميغابايت' : 'MB';
+const S_U = AR ? 'ثانية' : 's';
 const HAND_ICON = [Bot, ScrollText, FileText, Network];
 
 /** the step names, also used by the slots that wait for them */
@@ -91,11 +93,17 @@ function RunDetail({ local, active }: { local: number; active: boolean }) {
         </div>
         <div>
           <dt>{tr('Bytes processed')}</dt>
-          <dd className="num">{mbOf(Math.round(JOB.mb * k))}</dd>
+          <dd className="num">
+            {Math.round(JOB.mb * k)}
+            <small>{MB_U}</small>
+          </dd>
         </div>
         <div>
           <dt>{tr('Duration')}</dt>
-          <dd className="num">{secOf(JOB.s * k)}</dd>
+          <dd className="num">
+            {(JOB.s * k).toFixed(1)}
+            <small>{S_U}</small>
+          </dd>
         </div>
       </dl>
       <table className="ak9-jobs">
@@ -107,8 +115,14 @@ function RunDetail({ local, active }: { local: number; active: boolean }) {
                 <span className="num">{i + 1}</span> {x.title}
               </th>
               <td className="num">{rowsOf(x.rows)}</td>
-              <td className="num">{mbOf(x.mb)}</td>
-              <td className="num">{secOf(x.s)}</td>
+              <td className="num">
+                {x.mb}
+                <small>{MB_U}</small>
+              </td>
+              <td className="num">
+                {x.s.toFixed(1)}
+                <small>{S_U}</small>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -150,7 +164,7 @@ function RunDetail({ local, active }: { local: number; active: boolean }) {
 /** The comparable contracts, as the third query returned them, with the median and the bid under them. */
 function Contracts({ a }: { a: Answer }) {
   return (
-    <div className="ak9-tbl fit-scroll" tabIndex={0} role="region" aria-label={tr('Comparable contracts')}>
+    <div className="ak9-tbl fit-scroll" tabIndex={0} role="region" aria-label={tr('Table')}>
       <table>
         <thead>
           <tr>
@@ -269,7 +283,8 @@ export function ImagingWorkspace({ a, pb, lang }: { a: Answer; pb: Playback; lan
     },
     {
       title: names[3],
-      summary: <span className="num">{`${rowsOf(JOB.rows)} · ${mbOf(JOB.mb)} · ${secOf(JOB.s)}`}</span>,
+      // the Arabic units are longer, so the summary there leaves the bytes to the detail
+      summary: <span className="num">{AR ? `${rowsOf(JOB.rows)} · ${JOB.s.toFixed(1)} ث` : `${rowsOf(JOB.rows)} · ${mbOf(JOB.mb)} · ${secOf(JOB.s)}`}</span>,
       detail: (local, active) => <RunDetail local={local} active={active} />,
     },
     {

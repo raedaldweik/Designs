@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSize } from '../../components/ui';
 import { LINK_LABEL, LINKS } from '../../data/network';
-import { tr } from '../../lib/i18n';
+import { AR, tr } from '../../lib/i18n';
 import { placeGraph, ringNodes, type Label, type Placed } from './layout';
 import { KIND_ICON, KIND_LABEL, leadTender, lineClass, linkName, stageOf } from './model';
 
@@ -46,9 +46,13 @@ export function Graph({
   const lit = (id: string) => !near || near.has(id);
   const litLink = (s: string, t: string, i: number) => (at ? s === at || t === at : link !== null ? i === link : !near || (near.has(s) && near.has(t)));
 
+  // the name starts with the words on screen, so speech input can say what it sees; then the full name and the stage
   const say = (n: Placed) => {
-    const what = `${KIND_LABEL[n.kind]}: ${n.label}${n.sub ? `, ${n.sub}` : ''}${n.kind === 'tender' ? `, ${stageOf(n)}` : ''}`;
-    return `${what}. ${tr('Select to inspect')}`;
+    const c = AR ? '، ' : ', ';
+    const lab = g?.labels.get(n.id);
+    const shown = lab ? `${lab.name}${lab.sub ? ` ${lab.sub}` : ''}` : n.label;
+    const more = n.kind === 'tender' ? stageOf(n) : n.label !== lab?.name ? n.label : '';
+    return `${shown}. ${KIND_LABEL[n.kind]}${more ? c + more : ''}. ${tr('Select to inspect')}`;
   };
 
   return (

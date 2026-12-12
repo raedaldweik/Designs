@@ -39,8 +39,9 @@
 .dt9-ph {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   min-height: 56px;
   padding: 10px 14px 10px 18px;
   border-bottom: 1px solid var(--line);
@@ -50,6 +51,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  white-space: nowrap;
   font-size: var(--fs-16);
   font-weight: 600;
 }
@@ -198,47 +200,120 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 0 20px;
 }
-.dt9-lin-cols,
-.dt9-lin-map,
-.dt9-trace {
+/* the stages share one column template: the trace above names each stage and says what happened there */
+.dt9-trace,
+.dt9-lin-map {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: 1.12fr 1fr 1fr 1.12fr 1.06fr 0.94fr;
   column-gap: var(--dt9-col-gap);
+  padding-inline: 20px;
 }
-.dt9-lin-cols {
+.dt9-trace {
   flex: none;
-  padding: 12px 0 8px;
-  font-size: var(--fs-13);
-  color: var(--text-3);
+  list-style: none;
+  margin: 0;
+  padding-block: 12px 12px;
+  border-bottom: 1px solid var(--line);
 }
-.dt9-lin-cols span {
+.dt9-trace li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.dt9-stage {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-bottom: 1px;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--text);
 }
-.dt9-lin-cols .num {
+.dt9-stage .num {
   display: inline-grid;
   place-items: center;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1px solid var(--line-2);
+  background: rgb(var(--cta-c) / 0.16);
+  color: var(--cta-hi);
   font-size: var(--fs-12);
-  font-weight: 500;
+  font-weight: 600;
+}
+.dt9-trace p {
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.42;
   color: var(--text-2);
 }
+.dt9-trace .dt9-ident {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dt9-trace a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-13);
+  font-weight: 500;
+  color: var(--cta-hi);
+}
+.dt9-trace a:hover {
+  color: var(--text);
+}
+
 .dt9-lin-map {
   position: relative;
   flex: 1;
-  min-height: 0;
   align-items: center;
-  padding: 4px 0 12px;
+  padding-block: var(--dt9-map-pad, 12px);
 }
-.dt9-lin-svg {
+.dt9-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-inline-end: 10px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.dt9-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.dt9-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--n-3);
+}
+.dt9-legend i.is-prepared {
+  background: transparent;
+  border: 1.5px solid var(--n-3);
+}
+.dt9-legend i.is-proposed {
+  background: transparent;
+  border: 1.5px dashed var(--n-2);
+}
+.dt9-legend i.is-path {
+  width: 20px;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border-top: 2px dashed var(--dt9-on);
+}
+.dt9-lin-svg,
+.dt9-mt-svg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   overflow: visible;
 }
@@ -269,20 +344,30 @@
 }
 .dt9-col {
   position: relative;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 10px;
+  gap: var(--dt9-card-gap, 10px);
   min-width: 0;
+}
+/* each stage is a faint lane under its heading, so the step above reads down into its boxes */
+.dt9-col::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--dt9-map-pad, 12px)) -8px;
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  background: linear-gradient(180deg, rgb(var(--tint) / 0.03), rgb(var(--tint) / 0.008));
+  pointer-events: none;
 }
 .dt9-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px 9px 9px;
+  gap: 5px;
+  padding: 8px;
   border-radius: var(--r-sm);
   border: 1px solid var(--line-2);
-  background: rgb(var(--smoke) / 0.96);
+  background: rgb(var(--smoke) / 0.97);
   transition: border-color 0.25s;
 }
 .dt9-card.is-on {
@@ -290,15 +375,15 @@
 }
 .dt9-card.is-bq {
   border-color: rgb(var(--gold-c) / 0.42);
-  background: linear-gradient(180deg, rgb(var(--gold-c) / 0.1), rgb(var(--smoke) / 0.96) 60%), rgb(var(--smoke));
+  background: linear-gradient(180deg, rgb(var(--gold-c) / 0.1), rgb(var(--smoke) / 0.97) 60%), rgb(var(--smoke));
 }
 .dt9-card .tech {
   align-self: flex-start;
-  margin-inline-start: 3px;
 }
 .dt9-card-n {
-  padding-inline-start: 4px;
+  padding-inline: 3px;
   font-size: var(--fs-12);
+  line-height: 1.4;
   color: var(--text-3);
 }
 .dt9-card ul {
@@ -313,76 +398,129 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 6px 8px;
+  padding: var(--dt9-row-pad, 5px 8px);
   border-radius: var(--r-xs);
   background: rgb(var(--tint) / 0.035);
   border: 1px solid transparent;
-  font-size: var(--fs-13);
+  font-size: var(--dt9-row-fs, var(--fs-13));
   line-height: 1.35;
   color: var(--text);
   transition:
     background 0.25s,
     border-color 0.25s;
 }
-.dt9-card li small {
+.dt9-card li small,
+.dt9-card.is-one small {
   font-size: var(--fs-12);
+  line-height: 1.35;
   color: var(--text-3);
 }
 .dt9-card li.is-on {
   background: rgb(var(--cta-c) / 0.12);
   border-color: rgb(var(--cta-c) / 0.55);
 }
-.dt9-card li.is-on small {
+.dt9-card li.is-on small,
+.dt9-card.is-one.is-on small {
   color: var(--cta-hi);
+}
+.dt9-card.is-one {
+  gap: 4px;
+  padding: 8px 10px 9px;
+}
+.dt9-card.is-one .tech {
+  margin-inline-start: -2px;
+  margin-bottom: 1px;
+}
+.dt9-card-l {
+  font-size: var(--dt9-row-fs, var(--fs-13));
+  line-height: 1.35;
+  color: var(--text);
+}
+.dt9-card.is-one.is-on {
+  border-color: rgb(var(--cta-c) / 0.7);
+  background: linear-gradient(rgb(var(--cta-c) / 0.1), rgb(var(--cta-c) / 0.1)), rgb(var(--smoke));
 }
 
-.dt9-trace {
-  flex: none;
-  list-style: none;
-  margin: 0;
-  padding: 12px 0 14px;
-  border-top: 1px solid var(--line);
+/* a tall window gives the map more room: larger rows, wider gaps */
+@media (min-height: 940px) {
+  .dt9 {
+    --dt9-col-gap: 52px;
+    --dt9-card-gap: 14px;
+    --dt9-row-pad: 8px 11px;
+    --dt9-row-fs: var(--fs-14);
+  }
+  .dt9-trace {
+    padding-block: 16px;
+  }
+  .dt9-trace p,
+  .dt9-stage {
+    font-size: var(--fs-14);
+  }
+  .dt9-card {
+    padding: 10px;
+    gap: 7px;
+  }
+  .dt9-card.is-one {
+    padding: 11px 12px 12px;
+  }
 }
-.dt9-trace li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  min-width: 0;
+@media (min-height: 1000px) {
+  .dt9 {
+    --dt9-card-gap: 18px;
+    --dt9-row-pad: 10px 13px;
+    --dt9-row-fs: 15px;
+  }
+  .dt9-card li small,
+  .dt9-card.is-one small,
+  .dt9-card-n {
+    font-size: var(--fs-13);
+  }
+  .dt9-trace p,
+  .dt9-stage {
+    font-size: 15px;
+  }
 }
-.dt9-trace .num {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: rgb(var(--cta-c) / 0.16);
-  color: var(--cta-hi);
-  font-size: var(--fs-12);
-  font-weight: 600;
+@media (max-width: 1560px) {
+  .dt9 {
+    --dt9-col-gap: 28px;
+  }
 }
-.dt9-trace p {
-  margin: 0;
-  font-size: var(--fs-13);
-  line-height: 1.45;
-  color: var(--text-2);
-}
-.dt9-trace .dt9-ident {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dt9-trace a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--fs-13);
-  font-weight: 500;
-  color: var(--cta-hi);
-}
-.dt9-trace a:hover {
-  color: var(--text);
+@media (max-height: 800px) {
+  .dt9 {
+    --dt9-row-pad: 4px 8px;
+    --dt9-card-gap: 8px;
+  }
+  .dt9-mt-in {
+    padding-block: 10px;
+  }
+  .dt9-recs {
+    gap: 5px;
+  }
+  .dt9-rec {
+    padding-block: 4px 5px;
+  }
+  .dt9-rec-top {
+    line-height: 16px;
+  }
+  .dt9-rec b,
+  .dt9-rec b[dir='rtl'] {
+    line-height: 23px;
+  }
+  .dt9-rec b[dir='rtl'] {
+    font-size: 18px;
+  }
+  .dt9-entity {
+    padding: 12px 14px;
+  }
+  .dt9-entity h3 {
+    font-size: 22px;
+  }
+  .dt9-trace {
+    padding-block: 10px;
+  }
+  .dt9 {
+    --dt9-map-pad: 8px;
+  }
 }
 
 /* ───────────────────────── tables and query ───────────────────────── */
@@ -394,7 +532,17 @@
 }
 @media (max-width: 1560px) {
   .dt9-tables {
-    grid-template-columns: 228px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: 212px minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .dt9-sql .dt9-code {
+    font-size: 12px;
+  }
+  .dt9-ds ul {
+    padding-inline-start: 12px;
+  }
+  .dt9-res th,
+  .dt9-res td {
+    padding-inline: 6px;
   }
 }
 
@@ -470,6 +618,13 @@ button.dt9-tb:hover {
   margin-inline-start: auto;
   font-size: var(--fs-12);
   color: var(--text-3);
+  white-space: nowrap;
+}
+.dt9-tb > .dt9-mono {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dt9-tb.is-graph {
   color: var(--text-3);
@@ -597,6 +752,11 @@ button.dt9-tb:hover {
 .dt9-res th {
   font-family: var(--mono);
   font-size: var(--fs-12);
+  white-space: normal;
+  vertical-align: bottom;
+}
+.dt9-res td {
+  white-space: nowrap;
 }
 .dt9-res td {
   font-size: var(--fs-14);
@@ -841,9 +1001,24 @@ button.dt9-tb:hover {
     background 0.2s,
     opacity 0.2s;
 }
+.dt9-rec-top,
+.dt9-rec-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.dt9-rec-top small {
+  font-size: var(--fs-12);
+  color: var(--text-3);
+  text-align: end;
+}
 .dt9-rec-src {
   font-size: var(--fs-12);
   color: var(--text-3);
+}
+.dt9-rec-name b {
+  min-width: 0;
 }
 .dt9-rec b {
   font-size: var(--fs-16);
@@ -856,24 +1031,8 @@ button.dt9-tb:hover {
   font-weight: 400;
   line-height: 1.45;
 }
-html[dir='ltr'] .dt9-rec b[dir='rtl'] {
-  text-align: left;
-}
-html[dir='rtl'] .dt9-rec b[dir='ltr'] {
-  text-align: right;
-}
-.dt9-rec-on {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 2px;
-}
-.dt9-rec-on small {
-  font-size: var(--fs-12);
-  color: var(--text-3);
-}
 .dt9-rec-keys {
+  flex: none;
   display: inline-flex;
   gap: 6px;
 }
@@ -952,9 +1111,9 @@ html[dir='rtl'] .dt9-rec b[dir='ltr'] {
   list-style: none;
   margin: 4px 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 .dt9-key-b {
   display: flex;
@@ -988,11 +1147,16 @@ html[dir='rtl'] .dt9-rec b[dir='ltr'] {
   color: var(--text);
 }
 .dt9-key-b em {
-  margin-inline-start: auto;
   font-style: normal;
   font-size: var(--fs-12);
   color: var(--text-3);
-  white-space: nowrap;
+}
+.dt9-key-b {
+  height: 100%;
+  align-items: flex-start;
+}
+.dt9-key-b > svg {
+  margin-top: 3px;
 }
 .dt9-key-b:hover,
 .dt9-key-b.is-on {
@@ -1037,7 +1201,7 @@ html[dir='rtl'] .dt9-rec b[dir='ltr'] {
   font-weight: 500;
   color: var(--text-2);
 }
-.dt9-steps b {
+.dt9-steps > li > b {
   font-size: var(--fs-14);
   font-weight: 600;
   color: var(--text);
@@ -1048,10 +1212,24 @@ html[dir='rtl'] .dt9-rec b[dir='ltr'] {
   line-height: 1.55;
   color: var(--text-2);
 }
-.dt9-norm {
+.dt9-norm,
+.dt9-rules {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+}
+.dt9-rules span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border-radius: var(--r-xs);
+  background: rgb(var(--tint) / 0.06);
+  font-size: var(--fs-13);
+  color: var(--text-2);
+}
+.dt9-rules svg {
+  color: var(--text-3);
 }
 .dt9-norm code {
   padding: 1px 8px;
@@ -1223,6 +1401,7 @@ html[dir='rtl'] .dt9-rec b[dir='ltr'] {
   margin-top: 4px;
 }
 .dt9-role-iam code {
+  max-width: 100%;
   padding: 1px 6px;
   border-radius: var(--r-xs);
   background: rgb(var(--tint) / 0.07);
@@ -1248,7 +1427,8 @@ html[dir='rtl'] .dt9-rec b[dir='ltr'] {
   font-weight: 400;
   color: rgb(var(--med-c) / 0.85);
 }
-.dt9-parties td {
+.dt9-parties td:first-child,
+.dt9-parties td.dt9-masked {
   white-space: nowrap;
 }
 .dt9-parties td.dt9-masked {
@@ -1383,7 +1563,6 @@ html[dir='rtl'] .dt9-parties td[dir='ltr'] {
 .dt9-log code {
   font-size: var(--fs-12);
   color: var(--text-3);
-  overflow-wrap: anywhere;
   text-align: start;
 }
 .dt9-log span {

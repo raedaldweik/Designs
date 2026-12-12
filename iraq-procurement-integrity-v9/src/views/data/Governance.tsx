@@ -1,9 +1,22 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Ban, Filter, KeyRound, ShieldCheck, UserRound } from 'lucide-react';
 import { Tech } from '../../components/tech';
 import { AUDIT, PARTIES, PARTIES_SQL, POLICY_TAGS, ROLES, ROW_POLICY_SQL, type RoleId } from '../../data/foundation';
 import { tr } from '../../lib/i18n';
 import { Code } from './code';
+
+/** a dotted name that may break after its dots, not inside its words */
+const brk = (s: string) =>
+  s.split('.').map((p, i, all) => (
+    <Fragment key={i}>
+      {p}
+      {i < all.length - 1 && (
+        <>
+          .<wbr />
+        </>
+      )}
+    </Fragment>
+  ));
 
 /** What a role gets back from the same query: rows its ministry may see, personal columns masked by policy tag. */
 function asRole(role: RoleId) {
@@ -53,7 +66,7 @@ export function Governance() {
                 {r.id === role && (
                   <span className="dt9-role-iam" dir="ltr">
                     {r.iam.map((x) => (
-                      <code key={x}>{x}</code>
+                      <code key={x}>{brk(x)}</code>
                     ))}
                   </span>
                 )}
@@ -177,7 +190,7 @@ export function Governance() {
                   {a.whoNote && <em> · {a.whoNote}</em>}
                 </b>
                 <code className="dt9-mono" dir="ltr">
-                  {a.method} · {a.resource}
+                  {a.method} · {brk(a.resource)}
                 </code>
                 <span>{a.note}</span>
               </div>

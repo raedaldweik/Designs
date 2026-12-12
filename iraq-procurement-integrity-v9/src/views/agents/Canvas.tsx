@@ -180,6 +180,7 @@ function Card({ id, box, t, sel, onSel, wide }: { id: AgentId; box: Box; t: numb
           const s = toolSt(t, x.spans);
           const last = [...x.spans].reverse().find((y) => t >= y.span[0]);
           const chipOn = !!selSpan && x.spans.some((y) => y.id === selSpan.id);
+          const count = x.spans.length > 1 ? (s.st === 'idle' ? `×${x.spans.length}` : `${s.done}/${x.spans.length}`) : '';
           return (
             <button
               key={x.name}
@@ -188,10 +189,10 @@ function Card({ id, box, t, sel, onSel, wide }: { id: AgentId; box: Box; t: numb
               disabled={!last}
               onClick={() => last && onSel(last.id)}
               title={x.spans[0].product ? `${x.name} · ${x.spans[0].product}` : x.name}
-              aria-label={`${x.name}, ${ST_LABEL[s.st]}${x.spans.length > 1 ? `, ${s.done} / ${x.spans.length}` : ''}`}
             >
               <code dir="ltr">{x.name}</code>
-              {x.spans.length > 1 && <small className="num">{s.st === 'idle' ? `×${x.spans.length}` : `${s.done}/${x.spans.length}`}</small>}
+              {count && <small className="num">{count}</small>}
+              <span className="vh">, {ST_LABEL[s.st]}</span>
             </button>
           );
         })}
@@ -254,7 +255,7 @@ export function Canvas({ t, sel, onSel, motion, onOpen }: CanvasProps) {
             );
           })}
 
-          <button type="button" className={`ag9-output is-${outSt}`} style={pos(L.output)} disabled={t < w1[0]} onClick={onOpen} aria-label={`${tr('Open the assessment')} ${ASSESSMENT.id}, ${outLine}`}>
+          <button type="button" className={`ag9-output is-${outSt}`} style={pos(L.output)} disabled={t < w1[0]} onClick={onOpen} title={tr('Open the assessment')}>
             <FileCheck2 size={18} aria-hidden="true" />
             <span>
               <b dir="ltr">{ASSESSMENT.id}</b>

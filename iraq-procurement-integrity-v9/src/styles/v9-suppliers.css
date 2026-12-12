@@ -470,6 +470,15 @@
 .sp9-code .q-line {
   display: block;
 }
+/* long lines wrap with a hanging indent, so the whole query reads without scrolling sideways */
+.sp9-code:not(.is-mini) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sp9-code:not(.is-mini) .q-line {
+  padding-left: 4ch;
+  text-indent: -4ch;
+}
 .sp9-code .q-kw {
   color: var(--gold-hi);
   font-weight: 600;
@@ -856,6 +865,27 @@
   margin: 0;
   font-size: var(--fs-14);
   color: var(--text);
+}
+.sp9-basis {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp9-basis li {
+  position: relative;
+  padding-inline-start: 12px;
+}
+.sp9-basis li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-3);
 }
 .sp9-pending {
   display: flex;

@@ -104,10 +104,10 @@ export const TOUR: TourStep[] = [
     to: { tab: 'agents' },
     target: 'agents-canvas',
     cap: L('Agents', 'الوكلاء'),
-    title: L('Agents compile one assessment', 'وكلاء يُعدّون تقييماً واحداً'),
+    title: L('Five agents, one assessment', 'خمسة وكلاء وتقييم واحد'),
     body: L(
-      'A coordinator hands T-1162 to agents for prices, documents, suppliers and process. Each step shows the tool it called and the sources it read. The draft recommends asking the committee to justify prices and clause 2.4 before signature. A person decides.',
-      'يوزّع المنسّق المناقصة T-1162 على وكلاء للأسعار والوثائق والمجهّزين والإجراءات، وتُظهر كل خطوة الأداة التي استُدعيت والمصادر التي قُرئت. وتوصي المسوّدة بالطلب من اللجنة تبرير الأسعار والفقرة 2.4 قبل التوقيع. والقرار لموظف.',
+      'A coordinator hands T-1162 to four agents, for the documents, prices, registry and graph, and a fifth drafts the assessment. Every tool call and source is in the execution trace. The draft recommends asking the committee to justify prices and clause 2.4 before signature. A person decides.',
+      'يوزّع المنسّق المناقصة T-1162 على أربعة وكلاء للوثائق والأسعار والسجل والشبكة، ويُعدّ خامسٌ التقييم. وكل استدعاء أداة وكل مصدر مسجّل في مسار التنفيذ. وتوصي المسوّدة بالطلب من اللجنة تبرير الأسعار والفقرة 2.4 قبل التوقيع. والقرار لموظف.',
     ),
     tech: [{ name: 'Agent Development Kit', state: 'simulated' }],
   },

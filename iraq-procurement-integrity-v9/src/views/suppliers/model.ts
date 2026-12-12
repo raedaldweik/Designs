@@ -39,7 +39,11 @@ export type Source = SourceRecord & { text?: string };
 export function sourceOf(l: GLink): Source {
   const rec = recordFor(l);
   const ev = EVIDENCE.find((e) => e.kind === l.kind && e.link.includes(l.s) && e.link.includes(l.t));
-  if (ev) return { ...rec, title: ev.title ?? rec.title, source: ev.source, ref: ev.ref ?? rec.ref, conf: ev.conf, text: ev.text };
+  if (ev) {
+    // in the imaging group the registry records the person as the firms' authorised signatory
+    const rows = ev.ring === 'imaging' && l.kind === 'director' ? rec.rows.map((r): [string, string] => (r[1] === L('Authorised director', 'مدير مفوّض') ? [r[0], tr('Authorised signatory')] : r)) : rec.rows;
+    return { ...rec, rows, title: ev.title ?? rec.title, source: ev.source, ref: ev.ref ?? rec.ref, conf: ev.conf, text: ev.text };
+  }
   const t = nodeById(l.t);
   if (!t || t.kind !== 'tender' || !t.state || (l.kind !== 'rec' && l.kind !== 'bid')) return rec;
   const outcome = l.kind === 'rec' ? tr('Recommended for award; contract not signed') : t.state === 'recommended' ? tr('Bid; not recommended') : tr('Bid; evaluation under way');

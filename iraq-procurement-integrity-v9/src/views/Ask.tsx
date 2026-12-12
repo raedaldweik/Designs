@@ -58,10 +58,16 @@ export function Ask({ q }: { q: Query }) {
   // a link or the tour can ask a question while the page is open
   useEffect(() => {
     const sig = sigOf(q);
-    if (sig === handled.current) return;
+    // a link to a question this build no longer has opens the lead question, and the address says so
+    const stale = !q.t && !!q.q && !answerById(q.q);
+    if (sig === handled.current) {
+      if (stale) mark(LEAD, '');
+      return;
+    }
     handled.current = sig;
     const e = fromQuery(q);
     setLib(false);
+    if (stale) mark(e.id, e.text);
     if (!q.t && e.id === cur.id) return;
     setCur(e);
     if (q.t && e.id) mark(e.id, e.text);

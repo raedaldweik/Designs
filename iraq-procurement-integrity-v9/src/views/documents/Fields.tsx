@@ -3,7 +3,7 @@ import { ArrowRight, CircleCheck, LocateFixed, UserCheck } from 'lucide-react';
 import { Tech } from '../../components/tech';
 import { Seg } from '../../components/ui';
 import { T1162, type DocId } from '../../data/imaging';
-import { BID_ROWS, citeText, DOC_READ, PERSON_BELOW, type JsonValue, type ModelId, type ReadField } from '../../data/documents';
+import { BID_ROWS, citeText, DOC_READ, fieldsText, PERSON_BELOW, rowsText, type JsonValue, type ModelId, type ReadField } from '../../data/documents';
 import { tr } from '../../lib/i18n';
 import { follow, toHash, useNav } from '../../lib/route';
 import { OFFICER } from '../../lib/session';
@@ -81,7 +81,7 @@ export function Fields({
         <h2>
           {tr('Fields read')}
           <span className="sub">
-            {fields.length} · {waiting ? tr('{n} for a person to confirm', { n: waiting }) : tr('none for a person')}
+            {fieldsText(fields.length)} · {waiting ? tr('{n} for a person to confirm', { n: waiting }) : tr('none for a person')}
           </span>
         </h2>
         <Tech name="Gemini" state="prepared" />
@@ -184,7 +184,7 @@ export function Fields({
           <div className="dc9-bq-head">
             <Tech name="BigQuery" state="prepared" />
             <span>
-              {tr('{n} rows written to', { n: BID_ROWS.length })} <code dir="ltr">procurement.bid_lines</code>
+              {tr('{rows} written to', { rows: rowsText(BID_ROWS.length) })} <code dir="ltr">procurement.bid_lines</code>
             </span>
           </div>
           <table className="dc9-bq-t" dir="ltr">
