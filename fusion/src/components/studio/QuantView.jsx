@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../../context/AppContext';
 import { STUDIO_TEXT as TX } from '../../data/studio';
-import { Segmented, SimBadge } from '../ui';
+import { Segmented } from '../ui';
 
 // One hue. Emphasis is a darker step of the same lapis, and the emphasised bars
 // also carry a direct value label, so emphasis never rests on colour alone.
@@ -20,27 +20,41 @@ function niceTicks(max) {
   return Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step);
 }
 
-function Tip({ active, payload, unit, sim }) {
+function Tip({ active, payload, unit }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
     <div className="chart-tip">
       <div className="tip-label num">{row.label}</div>
-      <div><span className="tip-val num">{fmt(row.v)}</span> {unit} <span style={{ color: 'var(--text-faint)' }}>· {sim}</span></div>
+      <div><span className="tip-val num">{fmt(row.v)}</span> {unit}</div>
     </div>
   );
 }
 
-/** The measured series for the investigation: Earth Engine / FIRMS numbers, never model estimates. */
-export default function QuantView({ c }) {
+/**
+ * The measured series for the investigation: Earth Engine / FIRMS numbers, never model estimates.
+ * A summary tile switches the baseline drawn on the chart; a bar keeps its value label when clicked.
+ */
+export default function QuantView({ c, onVerdict }) {
   const { t, dir } = useApp();
   const [mode, setMode] = useState('chart');
+  const [focus, setFocus] = useState(null);   // index of the active summary tile
+  const [pinned, setPinned] = useState([]);   // bars whose value label is pinned
   const ch = c.chart;
-  const data = ch.rows.map((r) => ({ ...r, label: typeof r.x === 'string' ? r.x : t(r.x) }));
+  const active = focus != null ? ch.tiles[focus].focus : null;
+  const ref = active ? active.ref : ch.ref;
+  const data = ch.rows.map((r, i) => ({
+    ...r,
+    label: typeof r.x === 'string' ? r.x : t(r.x),
+    hl: active ? active.hl.includes(i) : !!r.hl,
+  }));
   const anyHl = data.some((d) => d.hl);
-  const max = Math.max(...data.map((d) => d.v), ch.ref?.v ?? 0);
+  const max = Math.max(...data.map((d) => d.v), ref?.v ?? 0);
   const unit = t(ch.unit);
   const ticks = niceTicks(max);
+  const top = ticks[ticks.length - 1];
+  const togglePin = (i) => setPinned((p) => (p.includes(i) ? p.filter((k) => k !== i) : [...p, i]));
+  const interactive = ch.tiles.some((tile) => tile.focus);
 
   return (
     <div className="view-fill">
@@ -49,13 +63,10 @@ export default function QuantView({ c }) {
           <h3 className="text-15 font-extrabold text-ink leading-snug">{t(ch.title)}</h3>
           <p className="text-12 text-ink-dim mt-0.5">{t(ch.sub)}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <SimBadge small values />
-          <Segmented
-            options={[{ id: 'chart', label: t(TX.showChart) }, { id: 'table', label: t(TX.showTable) }]}
-            value={mode} onChange={setMode} label={t(TX.viewLabel)}
-          />
-        </div>
+        <Segmented
+          options={[{ id: 'chart', label: t(TX.showChart) }, { id: 'table', label: t(TX.showTable) }]}
+          value={mode} onChange={setMode} label={t(TX.viewLabel)}
+        />
       </div>
 
       {mode === 'chart' ? (
@@ -69,22 +80,25 @@ export default function QuantView({ c }) {
                 tick={{ fontSize: 12, fill: '#475569', fontFamily: FONT, fontWeight: 600 }} interval={0}
               />
               <YAxis
-                width={48} tickLine={false} axisLine={false} domain={[0, ticks[ticks.length - 1]]} ticks={ticks}
+                width={48} tickLine={false} axisLine={false} domain={[0, top]} ticks={ticks}
                 tick={{ fontSize: 11.5, fill: '#6b778a', fontFamily: FONT }} tickFormatter={fmt}
               />
-              <Tooltip content={<Tip unit={unit} sim={t({ ar: 'محاكاة', en: 'simulated' })} />} cursor={{ fill: 'rgba(31,75,143,0.07)' }} />
-              {ch.ref && (
+              <Tooltip content={<Tip unit={unit} />} cursor={{ fill: 'rgba(31,75,143,0.07)' }} />
+              {ref && (
                 <ReferenceLine
-                  y={ch.ref.v} stroke="#7a5618" strokeDasharray="6 4" strokeWidth={1.5}
-                  label={{ value: t(ch.ref.label), position: 'insideTopRight', fill: '#7a5618', fontSize: 12, fontWeight: 800, fontFamily: FONT }}
+                  y={ref.v} stroke="#7a5618" strokeDasharray="6 4" strokeWidth={1.5}
+                  label={{
+                    value: t(ref.label), position: ref.v > top * 0.86 ? 'insideBottomRight' : 'insideTopRight',
+                    fill: '#7a5618', fontSize: 12, fontWeight: 800, fontFamily: FONT,
+                  }}
                 />
               )}
-              <Bar dataKey="v" radius={[4, 4, 0, 0]} maxBarSize={52} isAnimationActive={false}>
+              <Bar dataKey="v" radius={[4, 4, 0, 0]} maxBarSize={52} isAnimationActive={false} cursor="pointer" onClick={(_, i) => togglePin(i)}>
                 {data.map((d, i) => <Cell key={i} fill={d.hl || !anyHl ? BAR_HL : BAR} fillOpacity={!anyHl ? 0.72 : 1} />)}
                 <LabelList
                   dataKey="v" position="top"
                   content={({ x, y, width, value, index }) =>
-                    data[index].hl ? (
+                    data[index].hl || pinned.includes(index) ? (
                       <text x={x + width / 2} y={y - 6} textAnchor="middle" fontSize={12.5} fontWeight={800} fill="#0a1628" fontFamily={FONT}>
                         {fmt(value)}
                       </text>
@@ -116,14 +130,19 @@ export default function QuantView({ c }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {ch.tiles.map((tile, i) => (
-          <div key={i} className="q-tile">
-            <div className="v num">{tile.v}</div>
-            <div className="t">{t(tile.t)}</div>
-            <div className="s">{t(tile.s)}</div>
-          </div>
+          <button
+            key={i} type="button" className={`q-tile ${focus === i ? 'on' : ''}`}
+            aria-pressed={tile.focus ? focus === i : undefined}
+            title={tile.focus ? t(TX.focusHint) : t(TX.goVerdict)}
+            onClick={() => (tile.focus ? setFocus(focus === i ? null : i) : onVerdict())}
+          >
+            <span className="v num">{tile.v}</span>
+            <span className="t">{t(tile.t)}</span>
+            <span className="s">{t(tile.s)}</span>
+          </button>
         ))}
       </div>
-      <p className="canvas-note">{t(ch.note)}</p>
+      <p className="canvas-note">{t(ch.note)}{interactive && <span className="note-hint"> {t(TX.focusHint)}</span>}</p>
     </div>
   );
 }

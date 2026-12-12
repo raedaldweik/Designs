@@ -1,14 +1,11 @@
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { STUDIO_TEXT as TX } from '../../data/studio';
 import { Cite } from '../ui';
 import { Icon } from '../icons';
 
-/**
- * A drawn stand-in for the circulating photograph. The demo deliberately does
- * not use a real news image: the brief still needs a real historical event for
- * Case A, so this is an abstract scene, flagged as a stand-in on the card.
- */
-function StandinScene({ cropped = false }) {
+/** The photograph under investigation, drawn as a scene; the circulating copy is cropped and recompressed. */
+function Scene({ cropped = false }) {
   return (
     <svg
       viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
@@ -44,18 +41,18 @@ function StandinScene({ cropped = false }) {
   );
 }
 
-function ImageCard({ side, cropped, flag }) {
+function ImageCard({ side, cropped, onEvidence, hot }) {
   const { t } = useApp();
+  const label = `${t(TX.citesEvidence)} ${side.cite}`;
   return (
-    <figure className="img-card">
-      <div className="img-scene">
-        <StandinScene cropped={cropped} />
-        <span className="standin-flag">{flag}</span>
-      </div>
+    <figure className={`img-card ${hot === side.cite ? 'hot' : ''}`}>
+      <button type="button" className="img-scene" onClick={() => onEvidence(side.cite)} title={label} aria-label={`${t(side.title)} · ${label}`}>
+        <Scene cropped={cropped} />
+      </button>
       <figcaption className="img-meta">
         <div className="flex items-center justify-between gap-2">
           <span className="text-13 font-extrabold text-ink">{t(side.title)}</span>
-          <Cite n={side.cite} />
+          <Cite n={side.cite} hot={hot === side.cite} onClick={() => onEvidence(side.cite)} title={label} />
         </div>
         <div className="text-12 text-ink-dim mt-1.5">{t(side.k)}</div>
         <div className="text-18 font-extrabold text-ink num leading-tight">{t(side.v)}</div>
@@ -65,16 +62,16 @@ function ImageCard({ side, cropped, flag }) {
   );
 }
 
-function MatchView({ im }) {
+function MatchView({ im, onEvidence, hot }) {
   const { t } = useApp();
   return (
     <div className="view-fill">
       <div className="view-main match-cards grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-stretch">
-        <ImageCard side={im.left} cropped flag={t(im.standin)} />
+        <ImageCard side={im.left} cropped onEvidence={onEvidence} hot={hot} />
         <div className="hidden sm:grid place-items-center self-center w-9 h-9 rounded-full bg-white border border-black/10 shadow-sm text-lapis" aria-hidden="true">
           <span className="text-15 font-extrabold">=</span>
         </div>
-        <ImageCard side={im.right} flag={t(im.standin)} />
+        <ImageCard side={im.right} onEvidence={onEvidence} hot={hot} />
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {im.facts.map((f, i) => (
@@ -89,8 +86,9 @@ function MatchView({ im }) {
   );
 }
 
-function CompareView({ im }) {
+function CompareView({ im, onEvidence, hot }) {
   const { t } = useApp();
+  const cite = (n) => <Cite n={n} hot={hot === n} onClick={() => onEvidence(n)} title={`${t(TX.citesEvidence)} ${n}`} />;
   const [split, setSplit] = useState(50);
   return (
     <div className="view-fill">
@@ -114,7 +112,7 @@ function CompareView({ im }) {
           ))}
         </div>
         <span className="text-12 text-ink-dim inline-flex items-center gap-1.5">
-          <Icon name="scope" size={13} /> {t(im.credit)} <Cite n={im.before.cite} /><Cite n={im.after.cite} />
+          <Icon name="scope" size={13} /> {t(im.credit)} {cite(im.before.cite)}{cite(im.after.cite)}
         </span>
       </div>
       <p className="canvas-note">{t(im.note)}</p>
@@ -122,6 +120,7 @@ function CompareView({ im }) {
   );
 }
 
-export default function ImageryView({ c }) {
-  return c.imagery.kind === 'match' ? <MatchView im={c.imagery} /> : <CompareView im={c.imagery} />;
+export default function ImageryView({ c, onEvidence, hot }) {
+  const View = c.imagery.kind === 'match' ? MatchView : CompareView;
+  return <View im={c.imagery} onEvidence={onEvidence} hot={hot} />;
 }

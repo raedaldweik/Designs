@@ -1,9 +1,8 @@
 import { L } from './common';
 
 // Global Watch: the seven-day window and the consolidated developments.
-// Places are real; counts, times and verdicts are simulated.
 
-/** Seven days ending today. `vol` = report volume in the GDELT clusters (simulated). */
+/** Seven days ending today. `vol` = report volume in the GDELT clusters. */
 export const DAYS = [
   { short: L('الأحد 6', 'Sun 6'),     vol: 310 },
   { short: L('الإثنين 7', 'Mon 7'),   vol: 284 },
@@ -20,10 +19,11 @@ export const TODAY = 6;
  * e: evidence present per discipline [OSINT, GEOINT, DATA].
  * seen: day index the topic joined the watchlist. settled: day index its verdict landed
  * (before that day it shows as unverified). caseId: opens an investigation in the Studio.
+ * ask: the assistant topic for this development. brief: the daily brief that carries it.
  */
 export const DEVELOPMENTS = [
   {
-    id: 'fire', verdict: 'pending', seen: 6, caseId: 'a',
+    id: 'fire', verdict: 'pending', seen: 6, caseId: 'a', ask: 'fire', brief: 'today',
     lngLat: [47.78, 30.51], e: [1, 1, 0], sources: 23,
     title: L('صورة حريق متداولة قرب البصرة', 'Fire image circulating near Basra'),
     place: L('البصرة', 'Basra'), time: L('07:40', '07:40'),
@@ -33,7 +33,7 @@ export const DEVELOPMENTS = [
     ),
   },
   {
-    id: 'marsh', verdict: 'pending', seen: 6, caseId: 'b',
+    id: 'marsh', verdict: 'pending', seen: 6, caseId: 'b', ask: 'seventyFive', brief: 'today',
     lngLat: [46.95, 30.78], e: [1, 1, 1], sources: 11,
     title: L('تراجع المياه السطحية في هور الحمّار', 'Surface-water decline in Al-Hammar Marshes'),
     place: L('ذي قار', 'Dhi Qar'), time: L('06:15', '06:15'),
@@ -43,7 +43,7 @@ export const DEVELOPMENTS = [
     ),
   },
   {
-    id: 'oil', verdict: 'supported', seen: 5, settled: 5,
+    id: 'oil', verdict: 'supported', seen: 5, settled: 5, ask: 'oil', brief: 'today',
     lngLat: [48.47, 29.98], e: [1, 0, 1], sources: 8,
     title: L('صادرات النفط عبر الموانئ الجنوبية', 'Oil exports through the southern ports'),
     place: L('الفاو، البصرة', 'Al-Faw, Basra'), time: L('أمس', 'yesterday'),
@@ -53,7 +53,7 @@ export const DEVELOPMENTS = [
     ),
   },
   {
-    id: 'dust', verdict: 'supported', seen: 5, settled: 5,
+    id: 'dust', verdict: 'supported', seen: 5, settled: 5, ask: 'dust', brief: 'today',
     lngLat: [40.28, 33.04], e: [1, 1, 0], sources: 17,
     title: L('عاصفة ترابية غربي الأنبار', 'Dust storm over western Anbar'),
     place: L('الرطبة، الأنبار', 'Ar-Rutbah, Anbar'), time: L('05:30', '05:30'),
@@ -63,7 +63,7 @@ export const DEVELOPMENTS = [
     ),
   },
   {
-    id: 'wheat', verdict: 'inconclusive', seen: 4, settled: 5,
+    id: 'wheat', verdict: 'inconclusive', seen: 4, settled: 5, ask: 'wheat', brief: 'today',
     lngLat: [43.13, 36.34], e: [1, 0, 1], sources: 6,
     title: L('ارتفاع أسعار القمح في أسواق نينوى', 'Wheat prices rising in Nineveh markets'),
     place: L('الموصل، نينوى', 'Mosul, Nineveh'), time: L('أمس', 'yesterday'),
@@ -73,7 +73,7 @@ export const DEVELOPMENTS = [
     ),
   },
   {
-    id: 'tharthar', verdict: 'contradicted', seen: 4, settled: 5,
+    id: 'tharthar', verdict: 'contradicted', seen: 4, settled: 5, ask: 'tharthar', brief: 'fri',
     lngLat: [43.3, 33.98], e: [1, 1, 0], sources: 9,
     title: L('ادعاء بانخفاض بحيرة الثرثار «إلى النصف»', 'Claim that Lake Tharthar has “halved”'),
     place: L('صلاح الدين', 'Salah ad-Din'), time: L('قبل يومين', '2 days ago'),
@@ -84,7 +84,7 @@ export const DEVELOPMENTS = [
   },
 ];
 
-/** Recurring thermal hotspots: gas flaring at real southern and northern fields (NASA FIRMS, simulated). */
+/** Recurring thermal hotspots: gas flaring at the southern and northern fields (NASA FIRMS). */
 export const HOTSPOTS = [
   { name: L('حقل الرميلة', 'Rumaila field'),        lngLat: [47.32, 30.42] },
   { name: L('حقل غرب القرنة', 'West Qurna field'),  lngLat: [47.3, 30.98] },
@@ -117,7 +117,13 @@ export const FALLBACK_LABELS = [
 export const WATCH_TEXT = {
   watchlist: L('قائمة المتابعة', 'Watchlist'),
   watchlistSub: L('مواضيع موحَّدة، لا مقالات', 'Consolidated topics, not articles'),
-  none: L('لا تطورات تطابق مرشّح الأدلة الحالي.', 'No developments match the current evidence filter.'),
+  none: L('لا تطورات تطابق المرشّح الحالي.', 'No developments match the current filter.'),
+  noneThatDay: L('لا تطورات قيد المتابعة في ذلك اليوم.', 'No developments were on watch that day.'),
+  clearFilters: L('إزالة المرشّحات', 'Clear filters'),
+  backToday: L('العودة إلى اليوم', 'Back to today'),
+  filterBy: L('تصفية حسب', 'Filter by'),
+  showAll: L('عرض الكل', 'Show all'),
+  newOnly: L('الجديدة فقط', 'New only'),
   periodSummary: L('ملخّص الفترة', 'Period summary'),
   last24: L('آخر 24 ساعة', 'Last 24 hours'),
   asOf: L('حتى نهاية', 'As of the end of'),
@@ -150,7 +156,9 @@ export const WATCH_TEXT = {
   investigate: L('حقِّق في استوديو الدمج', 'Investigate in Fusion Studio'),
   continueStudio: L('تابِع التحقيق في الاستوديو', 'Continue in Fusion Studio'),
   inBrief: L('مُدرج في إحاطة اليوم', 'In today’s brief'),
+  inFriBrief: L('في إحاطة الجمعة 11 كانون الأول', 'In the Friday 11 December brief'),
   openBrief: L('افتح الإحاطة', 'Open the brief'),
+  askAbout: L('اسأل المساعد عن هذا التطور', 'Ask the assistant about this'),
   hotspotTip: L('بؤرة حرارية متكررة (مشاعل غاز)', 'Recurring thermal hotspot (gas flares)'),
   aoiTip: L('نطاق صور MODIS المستخدمة في التحقيق', 'Footprint of the MODIS scenes used in the investigation'),
   recenter: L('إعادة تمركز الخريطة', 'Recenter the map'),

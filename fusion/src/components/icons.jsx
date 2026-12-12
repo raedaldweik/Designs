@@ -27,6 +27,8 @@ const PATHS = {
   globe: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM4 12h16M12 4c2.5 2.6 2.5 13.4 0 16M12 4c-2.5 2.6-2.5 13.4 0 16',
   file: 'M7 3.5h7l4 4V20.5H7zM14 3.5v4h4',
   undo: 'M8 8H4V4M4 8a8 8 0 1 1-1 6',
+  chevron: 'M6 9l6 6 6-6',
+  pin: 'M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21zM12 8.5a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
 };
 
 export function Icon({ name, size = 16, stroke = 2, className, style }) {

@@ -3,12 +3,14 @@ import { AppProvider, useApp } from './context/AppContext';
 import { UI } from './data/common';
 import GlobalWatch from './pages/GlobalWatch';
 import Assistant from './components/Assistant';
-import { Segmented, SimBadge } from './components/ui';
+import { Segmented } from './components/ui';
 import { Spark } from './components/icons';
 
-// The Studio (charts) and the brief load on first visit; the watch map is the landing page.
+// The Studio (charts), the brief and the assistant page load on first visit;
+// the watch map is the landing page.
 const FusionStudio = lazy(() => import('./pages/FusionStudio'));
 const Briefings = lazy(() => import('./pages/Briefings'));
+const AssistantPage = lazy(() => import('./pages/AssistantPage'));
 
 function Bokeh() {
   return (
@@ -26,18 +28,17 @@ function Header() {
     { id: 'watch', label: t(UI.nav.watch) },
     { id: 'studio', label: t(UI.nav.studio) },
     { id: 'briefs', label: t(UI.nav.briefs) },
+    { id: 'assistant', label: t(UI.nav.assistant) },
   ];
   return (
     <header className="app-header">
-      <img src={`${import.meta.env.BASE_URL}iraq-emblem.svg`} alt={t(UI.republic)} className="brand-logo" />
+      <button type="button" className="brand-home" onClick={() => setPage('watch')} aria-label={t(UI.home)} title={t(UI.home)}>
+        <img src={`${import.meta.env.BASE_URL}iraq-emblem.svg`} alt={t(UI.republic)} className="brand-logo" />
+      </button>
       <div className="title-block">
-        <div className="header-eyebrow">{t(UI.republic)} · {t(UI.eyebrow)}</div>
+        <div className="header-eyebrow">{t(UI.republic)}</div>
         <div className="title-row">
-          <h1 className="app-title">
-            <img src={`${import.meta.env.BASE_URL}fusion-mark.svg`} alt="" className="brand-mark" />
-            <b>{UI.product}</b>
-            <span className="title-sub">{t(UI.center)}</span>
-          </h1>
+          <h1 className="app-title">{UI.product} {t(UI.center)}</h1>
           <div className="accent-line" />
         </div>
         <nav className="nav-row" aria-label={t(UI.center)}>
@@ -47,19 +48,20 @@ function Header() {
         </nav>
       </div>
       <div className="header-actions">
-        <SimBadge />
         <Segmented
           options={[{ id: 'ar', label: 'العربية' }, { id: 'en', label: 'English' }]}
           value={lang} onChange={setLang} label="Language / اللغة"
         />
-        <button
-          type="button" className="gemini-btn"
-          onClick={() => setAssistant(assistant === 'closed' ? 'docked' : 'closed')}
-          aria-expanded={assistant !== 'closed'}
-        >
-          <span style={{ color: 'var(--brand)' }}><Spark size={15} /></span>
-          {t(UI.askGemini)}
-        </button>
+        {page !== 'assistant' && (
+          <button
+            type="button" className="gemini-btn"
+            onClick={() => setAssistant(assistant === 'closed' ? 'docked' : 'closed')}
+            aria-expanded={assistant !== 'closed'}
+          >
+            <span style={{ color: 'var(--brand)' }}><Spark size={15} /></span>
+            {t(UI.ask)}
+          </button>
+        )}
       </div>
     </header>
   );
@@ -76,6 +78,7 @@ function Layout() {
           {page === 'watch' && <GlobalWatch />}
           {page === 'studio' && <FusionStudio />}
           {page === 'briefs' && <Briefings />}
+          {page === 'assistant' && <AssistantPage />}
         </Suspense>
       </main>
       <Assistant />

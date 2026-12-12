@@ -1,24 +1,33 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { DISCIPLINES, UI, VERDICTS } from '../data/common';
 import { DAYS, DEVELOPMENTS, TODAY, WATCH_TEXT as TX } from '../data/watch';
 import { CASES } from '../data/studio';
 import WatchMap from '../components/WatchMap';
-import { DirArrow, DisciplineSlots, Panel, SimBadge, VerdictChip } from '../components/ui';
-import { Icon } from '../components/icons';
+import { DirArrow, DisciplineSlots, Panel, VerdictChip } from '../components/ui';
+import { Icon, Spark } from '../components/icons';
 
 const LEGEND = ['pending', 'supported', 'inconclusive', 'contradicted'];
 const MAX_VOL = Math.max(...DAYS.map((d) => d.vol));
 
 export default function GlobalWatch() {
-  const { t, lang, dir, cases, investigate, setPage } = useApp();
+  const { t, lang, dir, cases, investigate, openBrief, askFrom, watchFocus, setWatchFocus } = useApp();
   const mapRef = useRef(null);
-  const [selectedId, setSelectedId] = useState(null);
+  // Arriving from a "show on the map" link selects that development.
+  const [selectedId, setSelectedId] = useState(watchFocus);
   const [filter, setFilter] = useState({ osint: true, geoint: true, data: true });
+  // Narrow the watchlist to one verification status, or to what is new: null | tone | 'new'
+  const [only, setOnly] = useState(null);
   const [layers, setLayers] = useState({ firms: true, water: true, govs: true, names: true });
   const [layersOpen, setLayersOpen] = useState(() => typeof window === 'undefined' || window.innerWidth >= 720);
   const [day, setDay] = useState(TODAY);
   const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    if (!watchFocus) return;
+    setDay(TODAY); setOnly(null); setFilter({ osint: true, geoint: true, data: true });
+    setSelectedId(watchFocus);
+    setWatchFocus(null);
+  }, [watchFocus, setWatchFocus]);
 
   // What the watchlist looked like on the chosen day, with the status it had then.
   // Today, a case confirmed in the Studio shows its confirmed verdict.
@@ -33,9 +42,15 @@ export default function GlobalWatch() {
   );
 
   const visible = useMemo(
-    () => onWatch.filter((d) => d.e.some((on, i) => on && filter[DISCIPLINES[i].id])),
-    [onWatch, filter],
+    () =>
+      onWatch
+        .filter((d) => d.e.some((on, i) => on && filter[DISCIPLINES[i].id]))
+        .filter((d) => !only || (only === 'new' ? d.isNew : VERDICTS[d.verdictNow].tone === only)),
+    [onWatch, filter, only],
   );
+  const filtered = only !== null || !Object.values(filter).every(Boolean);
+  const clearFilters = () => { setOnly(null); setFilter({ osint: true, geoint: true, data: true }); };
+  const toggleOnly = (k) => { setOnly((o) => (o === k ? null : k)); setSelectedId(null); };
   const mapItems = useMemo(() => visible.map((d) => ({ ...d, title: t(d.title) })), [visible, t]);
   const selected = visible.find((d) => d.id === selectedId) || null;
 
@@ -44,9 +59,9 @@ export default function GlobalWatch() {
     n: onWatch.filter((d) => VERDICTS[d.verdictNow].tone === VERDICTS[k].tone).length,
   }));
   const stats = [
-    { v: onWatch.length, l: TX.statDevs },
-    { v: onWatch.filter((d) => d.isNew).length, l: day === TODAY ? TX.statNew : TX.statNewPast },
-    { v: onWatch.filter((d) => d.verdictNow === 'pending').length, l: TX.statPending },
+    { v: onWatch.length, l: TX.statDevs, on: false, go: clearFilters, tip: TX.showAll },
+    { v: onWatch.filter((d) => d.isNew).length, l: day === TODAY ? TX.statNew : TX.statNewPast, on: only === 'new', go: () => toggleOnly('new'), tip: TX.newOnly },
+    { v: onWatch.filter((d) => d.verdictNow === 'pending').length, l: TX.statPending, on: only === 'pending', go: () => toggleOnly('pending'), tip: TX.statPending },
   ];
   const dayLabel = `${t(DAYS[day].short)} ${t(TX.december)}${day === TODAY ? ` · ${t(TX.upTo)}` : ''}`;
   const meta = (d) => `${t(d.place)} · ${t(d.time)} · ${d.sources} ${t(TX.sourcesN)}`;
@@ -73,22 +88,19 @@ export default function GlobalWatch() {
           </span>
         ))}
       </div>
-      <div className="mt-3">
-        {selected.caseId ? (
-          cases[selected.caseId].inBrief ? (
-            <button type="button" className="btn btn-secondary w-full" onClick={() => setPage('briefs')}>
-              {t(TX.inBrief)} · {t(TX.openBrief)} <DirArrow />
-            </button>
-          ) : (
-            <button type="button" className="btn btn-primary w-full" onClick={() => investigate(selected.caseId)}>
-              {t(cases[selected.caseId].status === 'open' ? TX.investigate : TX.continueStudio)} <DirArrow />
-            </button>
-          )
+      <div className="mt-3 flex flex-col gap-1.5">
+        {selected.caseId && !cases[selected.caseId].inBrief ? (
+          <button type="button" className="btn btn-primary w-full" onClick={() => investigate(selected.caseId)}>
+            {t(cases[selected.caseId].status === 'open' ? TX.investigate : TX.continueStudio)} <DirArrow />
+          </button>
         ) : (
-          <button type="button" className="btn btn-secondary w-full" onClick={() => setPage('briefs')}>
-            {t(TX.inBrief)} · {t(TX.openBrief)} <DirArrow />
+          <button type="button" className="btn btn-secondary w-full" onClick={() => openBrief(selected.brief)}>
+            {t(selected.brief === 'fri' ? TX.inFriBrief : TX.inBrief)} · {t(TX.openBrief)} <DirArrow />
           </button>
         )}
+        <button type="button" className="btn btn-ghost w-full" onClick={() => askFrom(selected.ask)}>
+          <span style={{ color: 'var(--brand)' }}><Spark size={13} /></span> {t(TX.askAbout)}
+        </button>
       </div>
     </div>
   );
@@ -105,7 +117,7 @@ export default function GlobalWatch() {
           layers={layers}
           lang={lang}
           popup={popup}
-          hotspotTip={`${t(TX.hotspotTip)} · ${t(UI.simulated)}`}
+          hotspotTip={t(TX.hotspotTip)}
           label={t(TX.mapLabel)}
           onOffline={setOffline}
         />
@@ -164,12 +176,12 @@ export default function GlobalWatch() {
         {/* Verification legend + timeline scrubber */}
         <div className="map-float absolute z-[3] bottom-3 inset-x-3 px-3.5 pt-2.5 pb-1.5">
           <div className="flex items-end gap-x-5 gap-y-2 flex-wrap">
-            <div className="shrink-0 pb-1.5">
+            <div className="shrink-0 max-w-full pb-1.5">
               <div className="float-label upper mb-1.5">{t(TX.verification)}</div>
               <div className="flex items-center gap-1.5 flex-wrap max-w-[21rem]">
                 {counts.map(({ k, n }) => (
                   <span key={k} className="inline-flex items-center gap-1">
-                    <VerdictChip v={k} />
+                    <VerdictChip v={k} pressed={only === k} onClick={() => toggleOnly(k)} title={`${t(TX.filterBy)}: ${t(VERDICTS[k].label)}`} />
                     <span className="text-12 font-extrabold text-ink num me-1">{n}</span>
                   </span>
                 ))}
@@ -178,17 +190,14 @@ export default function GlobalWatch() {
             <div className="flex-1 min-w-[280px]">
               <div className="flex items-center justify-between gap-2 mb-0.5 flex-wrap">
                 <span className="float-label upper">{t(TX.timeline)}</span>
-                <span className="flex items-center gap-2">
-                  <span className="text-12 font-bold text-ink num">{dayLabel}</span>
-                  <SimBadge small />
-                </span>
+                <span className="text-12 font-bold text-ink num">{dayLabel}</span>
               </div>
               <div className="tl-days" dir="ltr" role="group" aria-label={t(TX.pickDay)}>
                 {DAYS.map((d, i) => (
                   <button
                     key={i} type="button" className={`tl-day num ${day === i ? 'on' : ''}`} aria-pressed={day === i}
                     onClick={() => { setDay(i); setSelectedId(null); }}
-                    title={`${t(d.short)}: ${d.vol} ${t(TX.reports)}${d.partial ? ` · ${t(TX.upTo)}` : ''} (${t(UI.simulated)})`}
+                    title={`${t(d.short)}: ${d.vol} ${t(TX.reports)}${d.partial ? ` · ${t(TX.upTo)}` : ''}`}
                   >
                     <span className="tl-track"><span className="tl-bar" style={{ height: `${Math.round((d.vol / MAX_VOL) * 26) + 3}px` }} /></span>
                     <span dir={dir}>{t(d.short)}</span>
@@ -210,16 +219,24 @@ export default function GlobalWatch() {
       <div className="col">
         <Panel
           title={t(TX.periodSummary)}
-          right={<span className="status-pill num">{day === TODAY ? t(TX.last24) : dayLabel}</span>}
+          right={
+            day === TODAY
+              ? <span className="status-pill num">{t(TX.last24)}</span>
+              : (
+                <button type="button" className="status-pill pill-btn num" onClick={() => { setDay(TODAY); setSelectedId(null); }}>
+                  <Icon name="undo" size={12} /> {t(TX.backToday)}
+                </button>
+              )
+          }
           className="shrink-0"
         >
           <p className="text-13 leading-relaxed text-ink-md">{t(day === TODAY ? TX.summaryToday : TX.summaryPast)}</p>
           <div className="stat-trio mt-3 pt-3 border-t border-black/[0.07]">
             {stats.map((s, i) => (
-              <div key={i}>
-                <div className="stat-val num">{s.v}</div>
-                <div className="stat-lbl">{t(s.l)}</div>
-              </div>
+              <button key={i} type="button" className={`stat-btn ${s.on ? 'on' : ''}`} aria-pressed={s.on} onClick={s.go} title={t(s.tip)}>
+                <span className="stat-val num">{s.v}</span>
+                <span className="stat-lbl">{t(s.l)}</span>
+              </button>
             ))}
           </div>
         </Panel>
@@ -230,7 +247,14 @@ export default function GlobalWatch() {
           className="flex-1" scroll
         >
           <div className="flex flex-col gap-1.5">
-            {visible.length === 0 && <p className="ev-empty">{t(TX.none)}</p>}
+            {visible.length === 0 && (
+              <p className="ev-empty">
+                {t(filtered ? TX.none : TX.noneThatDay)}
+                {filtered && (
+                  <button type="button" className="link-btn ms-1.5" onClick={clearFilters}>{t(TX.clearFilters)}</button>
+                )}
+              </p>
+            )}
             {visible.map((d) => (
               <button
                 key={d.id} type="button" className={`wl-row ${selectedId === d.id ? 'on' : ''}`}

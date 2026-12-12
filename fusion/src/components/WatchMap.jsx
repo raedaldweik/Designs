@@ -180,16 +180,12 @@ const WatchMap = forwardRef(function WatchMap(
       setReady((r) => r + 1);
     });
     map.once('load', () => { settled = true; clearTimeout(timer); fit(false); });
-    map.on('click', () => latest.current.onSelect(null));
-
-    // Hotspot hover tip
+    // Hotspot tip: on hover, and pinned on click or tap
     const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'fx-popup' });
     tipRef.current = tip;
-    map.on('mouseenter', 'fx-hot-core', (ev) => {
-      map.getCanvas().style.cursor = 'help';
-      const f = ev.features?.[0];
-      if (!f) return;
-      const h = HOTSPOTS[f.properties.i];
+    let pinned = false;
+    const showTip = (i) => {
+      const h = HOTSPOTS[i];
       const { lang: lg, hotspotTip: txt } = latest.current;
       const node = document.createElement('div');
       node.dir = lg === 'ar' ? 'rtl' : 'ltr';
@@ -198,8 +194,19 @@ const WatchMap = forwardRef(function WatchMap(
       const p = document.createElement('div'); p.textContent = txt; p.style.color = '#475569';
       node.append(b, p);
       tip.setLngLat(h.lngLat).setDOMContent(node).addTo(map);
+    };
+    map.on('click', (ev) => {
+      const hit = map.getLayer('fx-hot-core') ? map.queryRenderedFeatures(ev.point, { layers: ['fx-hot-core'] }) : [];
+      if (hit.length) { pinned = true; showTip(hit[0].properties.i); return; }
+      pinned = false; tip.remove();
+      latest.current.onSelect(null);
     });
-    map.on('mouseleave', 'fx-hot-core', () => { map.getCanvas().style.cursor = ''; tip.remove(); });
+    map.on('mouseenter', 'fx-hot-core', (ev) => {
+      map.getCanvas().style.cursor = 'pointer';
+      const f = ev.features?.[0];
+      if (f) { pinned = false; showTip(f.properties.i); }
+    });
+    map.on('mouseleave', 'fx-hot-core', () => { map.getCanvas().style.cursor = ''; if (!pinned) tip.remove(); });
 
     const ro = new ResizeObserver(() => map.resize());
     ro.observe(elRef.current);

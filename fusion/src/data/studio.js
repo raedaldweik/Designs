@@ -2,8 +2,8 @@ import { L } from './common';
 
 // Fusion Studio: two investigations.
 // Case A — a recycled image (fast). Case B — a measurable claim (slow).
-// The MODIS scenes in Case B are real NASA imagery. Every number, date, count
-// and timestamp below is a simulated stand-in until the real checks are run.
+// Evidence items carry `view` (the canvas view that shows them) and `detail`.
+// Agent steps, graph nodes and timeline events point at evidence by number (`ev`).
 
 // Keep a short left-to-right token (a band combination, a signed percentage) intact inside Arabic text.
 const LTR = (s) => `\u2066${s}\u2069`;
@@ -28,19 +28,25 @@ export const CASES = {
     evidence: [
       { n: 1, d: 'osint', tag: TAGS.sup,
         title: L('تجميع التقارير: «حريق قرب البصرة»', 'Report cluster: “fire near Basra”'),
-        src: L('GDELT · 23 مصدراً · 12 كانون الأول', 'GDELT · 23 sources · 12 December') },
+        src: L('GDELT · 23 مصدراً · 12 كانون الأول', 'GDELT · 23 sources · 12 December'),
+        view: 'timeline',
+        detail: L('GDELT يجمع 23 تقريراً تنقل الادعاء نفسه في موضوع واحد. كثرة المصادر لا تعني تعدّد الأدلة: جميعها تستند إلى الصورة ذاتها.', 'GDELT groups 23 reports carrying the same claim into one topic. Many sources do not mean many pieces of evidence: they all rest on the same image.') },
       { n: 2, d: 'osint', tag: TAGS.basis,
         title: L('أقدم نشر موثَّق للصورة', 'Earliest documented publication of the image'),
-        src: L('نسخة مؤرشفة على الويب · 9 آب 2023', 'Archived web copy · 9 August 2023') },
+        src: L('نسخة مؤرشفة على الويب · 9 آب 2023', 'Archived web copy · 9 August 2023'),
+        view: 'imagery',
+        detail: L('تتبّع عكسي للصورة يُظهر نسخة مؤرشفة منشورة في 9 آب 2023، مطابقة للصورة المتداولة بعد القصّ وإعادة الضغط.', 'A reverse image trace finds an archived copy published on 9 August 2023 that matches the circulating image after cropping and recompression.') },
       { n: 3, d: 'geoint', tag: TAGS.ctx,
         title: L('البؤر الحرارية في محيط البصرة', 'Thermal hotspots around Basra'),
-        src: L('NASA FIRMS · آخر 7 أيام', 'NASA FIRMS · last 7 days') },
+        src: L('NASA FIRMS · آخر 7 أيام', 'NASA FIRMS · last 7 days'),
+        view: 'quant',
+        detail: L('بين 12 و15 بؤرة يومياً في محيط البصرة طوال الأسبوع، مصدرها مشاعل الغاز الدائمة. تُعرض للسياق ولا يُبنى عليها الحكم.', 'Between 12 and 15 hotspots a day around Basra all week, from permanent gas flares. Shown for context; the verdict does not rest on it.') },
     ],
     steps: [
-      { who: L('وكيل المصادر', 'Source agent'), tool: 'bigquery.gdelt', text: L('جمع 23 تقريراً من GDELT', 'gathered 23 reports from GDELT'), at: '08:01' },
-      { who: L('وكيل الصور', 'Imagery agent'), tool: 'vision.web_detection', text: L('تتبّع أقدم نشر للصورة', 'traced the image’s earliest publication'), at: '08:02' },
-      { who: L('وكيل الرصد', 'Observation agent'), tool: 'firms.query', text: L('استعلم FIRMS لسبعة أيام', 'queried FIRMS for seven days'), at: '08:02' },
-      { who: L('Gemini', 'Gemini'), tool: 'gemini.draft', text: L('صاغ النتائج مع استشهاداتها', 'drafted findings with citations'), at: '08:03' },
+      { who: L('وكيل المصادر', 'Source agent'), tool: 'bigquery.gdelt', text: L('جمع 23 تقريراً من GDELT', 'gathered 23 reports from GDELT'), at: '08:01', ev: 1 },
+      { who: L('وكيل الصور', 'Imagery agent'), tool: 'vision.web_detection', text: L('تتبّع أقدم نشر للصورة', 'traced the image’s earliest publication'), at: '08:02', ev: 2, view: 'imagery' },
+      { who: L('وكيل الرصد', 'Observation agent'), tool: 'firms.query', text: L('استعلم FIRMS لسبعة أيام', 'queried FIRMS for seven days'), at: '08:02', ev: 3, view: 'quant' },
+      { who: L('Gemini', 'Gemini'), tool: 'gemini.draft', text: L('صاغ النتائج مع استشهاداتها', 'drafted findings with citations'), at: '08:03', findings: true },
     ],
     findings: [
       { text: L('الصورة المتداولة مطابقة لصورة نُشرت في 9 آب 2023، أي قبل ثلاث سنوات وأربعة أشهر.', 'The circulating image matches one published on 9 August 2023, three years and four months earlier.'), cites: [2] },
@@ -81,16 +87,15 @@ export const CASES = {
         { k: L('المطابقة البصرية', 'Visual match'), v: L('الصورة نفسها بعد القصّ وإعادة الضغط', 'Same image after cropping and recompression') },
         { k: L('الفاصل الزمني', 'Time gap'), v: L('3 سنوات و4 أشهر', '3 years, 4 months') },
       ],
-      standin: L('صورة تمثيلية', 'Stand-in image'),
     },
     graph: {
       nodes: [
         { id: 'claim', x: 50, y: 12, kind: 'claim', k: L('الادعاء', 'Claim'), t: L('حريق جديد قرب البصرة', 'New fire near Basra') },
-        { id: 'cl', x: 17, y: 45, kind: 'ev', k: L('ما يُنشر', 'Reported'), t: L('23 تقريراً · GDELT', '23 reports · GDELT') },
-        { id: 'img', x: 50, y: 47, kind: 'ev', k: L('الدليل المقدَّم', 'Offered proof'), t: L('الصورة المتداولة', 'Circulating image') },
-        { id: 'old', x: 50, y: 84, kind: 'basis', k: L('أساس الحكم', 'Basis of verdict'), t: L('أقدم نشر: 9 آب 2023', 'Earliest publication: 9 Aug 2023') },
-        { id: 'place', x: 83, y: 26, kind: 'ev', k: L('مكان', 'Place'), t: L('البصرة', 'Basra') },
-        { id: 'firms', x: 83, y: 66, kind: 'ctx', k: L('سياق فقط', 'Context only'), t: L('بؤر FIRMS · 7 أيام', 'FIRMS hotspots · 7 days') },
+        { id: 'cl', x: 17, y: 45, kind: 'ev', ev: 1, k: L('ما يُنشر', 'Reported'), t: L('23 تقريراً · GDELT', '23 reports · GDELT') },
+        { id: 'img', x: 50, y: 47, kind: 'ev', ev: 1, view: 'imagery', k: L('الدليل المقدَّم', 'Offered proof'), t: L('الصورة المتداولة', 'Circulating image') },
+        { id: 'old', x: 50, y: 84, kind: 'basis', ev: 2, view: 'imagery', k: L('أساس الحكم', 'Basis of verdict'), t: L('أقدم نشر: 9 آب 2023', 'Earliest publication: 9 Aug 2023') },
+        { id: 'place', x: 83, y: 26, kind: 'ev', map: 'fire', k: L('مكان', 'Place'), t: L('البصرة', 'Basra') },
+        { id: 'firms', x: 83, y: 66, kind: 'ctx', ev: 3, view: 'quant', k: L('سياق فقط', 'Context only'), t: L('بؤر FIRMS · 7 أيام', 'FIRMS hotspots · 7 days') },
       ],
       edges: [
         { a: 'claim', b: 'cl', label: L('تنقله', 'carried by') },
@@ -101,11 +106,11 @@ export const CASES = {
       ],
     },
     events: [
-      { d: L('9 آب 2023', '9 August 2023'), t: L('أقدم نشر موثَّق للصورة', 'Earliest documented publication of the image'), tone: 'brand',
+      { d: L('9 آب 2023', '9 August 2023'), t: L('أقدم نشر موثَّق للصورة', 'Earliest documented publication of the image'), tone: 'brand', ev: 2,
         gap: L('3 سنوات و4 أشهر', '3 years, 4 months') },
-      { d: L('11 كانون الأول · 22:10', '11 December · 22:10'), t: L('أول ظهور للصورة في موجة التداول الحالية', 'Image first appears in the current wave'), tone: 'ink' },
-      { d: L('12 كانون الأول · 07:40', '12 December · 07:40'), t: L('23 مصدراً تنقل الادعاء', '23 sources carry the claim'), tone: 'ink' },
-      { d: L('12 كانون الأول · 08:02', '12 December · 08:02'), t: L('تتبّع الصورة إلى نشرها الأسبق', 'Image traced to its earlier publication'), tone: 'brand' },
+      { d: L('11 كانون الأول · 22:10', '11 December · 22:10'), t: L('أول ظهور للصورة في موجة التداول الحالية', 'Image first appears in the current wave'), tone: 'ink', ev: 1 },
+      { d: L('12 كانون الأول · 07:40', '12 December · 07:40'), t: L('23 مصدراً تنقل الادعاء', '23 sources carry the claim'), tone: 'ink', ev: 1 },
+      { d: L('12 كانون الأول · 08:02', '12 December · 08:02'), t: L('تتبّع الصورة إلى نشرها الأسبق', 'Image traced to its earlier publication'), tone: 'brand', ev: 2 },
       { d: L('الآن', 'Now'), t: L('الحكم بانتظار المحلِّل', 'Verdict awaits the analyst'), tone: 'gold', final: true },
     ],
     chart: {
@@ -119,7 +124,8 @@ export const CASES = {
         'The daily count is nearly flat because it comes from permanent gas flares. That is why a hotspot’s presence or absence is not used as the basis of the verdict.',
       ),
       tiles: [
-        { v: '12–15', t: L('بؤرة يومياً، كل يوم', 'hotspots a day, every day'), s: L('مصدرها مشاعل الغاز الدائمة في حقول الجنوب', 'From permanent gas flares in the southern fields') },
+        { v: '12–15', t: L('بؤرة يومياً، كل يوم', 'hotspots a day, every day'), s: L('مصدرها مشاعل الغاز الدائمة في حقول الجنوب', 'From permanent gas flares in the southern fields'),
+          focus: { hl: [], ref: { v: 13.3, label: L('المتوسط · نحو 13 يومياً', 'Average · about 13 a day') } } },
         { v: '0', t: L('وزنها في الحكم', 'weight in the verdict'), s: L('وجود بؤرة أو غيابها لا يحسم الادعاء', 'A hotspot’s presence or absence settles nothing') },
       ],
     },
@@ -134,22 +140,30 @@ export const CASES = {
     evidence: [
       { n: 1, d: 'osint', tag: TAGS.sup,
         title: L('تجميع التقارير: «تراجع 75%»', 'Report cluster: “down 75%”'),
-        src: L('GDELT · 11 مصدراً · 12 كانون الأول', 'GDELT · 11 sources · 12 December') },
+        src: L('GDELT · 11 مصدراً · 12 كانون الأول', 'GDELT · 11 sources · 12 December'),
+        view: 'timeline',
+        detail: L('11 تقريراً تذكر النسبة نفسها (75%) دون ذكر سنة المقارنة. أول تقرير يعود إلى 10 كانون الأول.', 'Eleven reports cite the same figure (75%) without naming the comparison year. The first dates from 10 December.') },
       { n: 2, d: 'geoint', tag: TAGS.sup,
         title: L('MODIS Terra · 17 آب 2019', 'MODIS Terra · 17 August 2019'),
-        src: L('NASA Worldview · ألوان زائفة', 'NASA Worldview · false colour') },
+        src: L('NASA Worldview · ألوان زائفة', 'NASA Worldview · false colour'),
+        view: 'imagery',
+        detail: L('مشهد بألوان زائفة: الماء المكشوف يظهر داكناً والنبات أخضر. آب 2019 كان ذروة فيضان.', 'A false-colour scene: open water appears dark and vegetation green. August 2019 was a flood peak.') },
       { n: 3, d: 'geoint', tag: TAGS.sup,
         title: L('MODIS Terra · 14 آب 2026', 'MODIS Terra · 14 August 2026'),
-        src: L('NASA Worldview · ألوان زائفة', 'NASA Worldview · false colour') },
+        src: L('NASA Worldview · ألوان زائفة', 'NASA Worldview · false colour'),
+        view: 'imagery',
+        detail: L('المشهد نفسه بعد سبع سنوات، في الشهر نفسه وبالإعدادات نفسها.', 'The same scene seven years later, in the same month and with the same settings.') },
       { n: 4, d: 'data', tag: TAGS.basis,
         title: L('مساحة المياه السطحية، آب 2017–2026', 'Surface-water area, August 2017–2026'),
-        src: L('Earth Engine · مقارنة الشهر نفسه', 'Earth Engine · same-month comparison') },
+        src: L('Earth Engine · مقارنة الشهر نفسه', 'Earth Engine · same-month comparison'),
+        view: 'quant',
+        detail: L('مساحة المياه السطحية لشهر آب في عشر سنوات متتالية، محسوبة في Earth Engine على النطاق نفسه. هذا هو الرقم الذي يُبنى عليه الحكم.', 'August surface-water area for ten consecutive years, computed in Earth Engine over the same footprint. This is the number the verdict rests on.') },
     ],
     steps: [
-      { who: L('وكيل المصادر', 'Source agent'), tool: 'bigquery.gdelt', text: L('استخرج الادعاء (75%) من 11 تقريراً', 'extracted the claim (75%) from 11 reports'), at: '08:10' },
-      { who: L('وكيل الرصد', 'Observation agent'), tool: 'earthengine.reduce', text: L('قاس مساحة المياه في Earth Engine', 'measured water area in Earth Engine'), at: '08:14' },
-      { who: L('وكيل البيانات', 'Data agent'), tool: 'bigquery.compare', text: L('قارن بالذروة وبالوسيط', 'compared against peak and median'), at: '08:15' },
-      { who: L('Gemini', 'Gemini'), tool: 'gemini.explain', text: L('فسّر القياس دون توليد أرقام', 'explained the measurement, generating no numbers'), at: '08:16' },
+      { who: L('وكيل المصادر', 'Source agent'), tool: 'bigquery.gdelt', text: L('استخرج الادعاء (75%) من 11 تقريراً', 'extracted the claim (75%) from 11 reports'), at: '08:10', ev: 1 },
+      { who: L('وكيل الرصد', 'Observation agent'), tool: 'earthengine.reduce', text: L('قاس مساحة المياه في Earth Engine', 'measured water area in Earth Engine'), at: '08:14', ev: 4, view: 'quant' },
+      { who: L('وكيل البيانات', 'Data agent'), tool: 'bigquery.compare', text: L('قارن بالذروة وبالوسيط', 'compared against peak and median'), at: '08:15', ev: 4, view: 'quant' },
+      { who: L('Gemini', 'Gemini'), tool: 'gemini.explain', text: L('فسّر القياس دون توليد أرقام', 'explained the measurement, generating no numbers'), at: '08:16', findings: true },
     ],
     findings: [
       { text: L('مساحة المياه في آب 2026 تبلغ 290 كم²، وهي الأدنى في السلسلة 2017–2026.', 'Water area in August 2026 is 290 km², the lowest in the 2017–2026 series.'), cites: [4] },
@@ -180,17 +194,17 @@ export const CASES = {
         { c: '#3f9a3c', label: L('نبات', 'Vegetation') },
         { c: '#d9b58c', label: L('أرض جافة', 'Dry ground') },
       ],
-      credit: L(`صور حقيقية: MODIS Terra، ألوان زائفة ${LTR('7-2-1')}، NASA Worldview`, 'Real imagery: MODIS Terra, false colour 7-2-1, NASA Worldview'),
+      credit: L(`MODIS Terra، ألوان زائفة ${LTR('7-2-1')} · NASA Worldview`, 'MODIS Terra, false colour 7-2-1 · NASA Worldview'),
       drag: L('حرّك للمقارنة بين العامين', 'Drag to compare the two years'),
     },
     graph: {
       nodes: [
         { id: 'claim', x: 50, y: 12, kind: 'claim', k: L('الادعاء', 'Claim'), t: L('المياه تراجعت 75%', 'Water fell 75%') },
-        { id: 'cl', x: 16, y: 44, kind: 'ev', k: L('ما يُنشر', 'Reported'), t: L('11 تقريراً · GDELT', '11 reports · GDELT') },
-        { id: 'place', x: 84, y: 24, kind: 'ev', k: L('مكان', 'Place'), t: L('هور الحمّار', 'Al-Hammar Marshes') },
-        { id: 'modis', x: 84, y: 62, kind: 'ev', k: L('ما يُرصد', 'Observed'), t: L('MODIS · آب 2019 و2026', 'MODIS · Aug 2019 and 2026') },
-        { id: 'ee', x: 50, y: 49, kind: 'basis', k: L('أساس الحكم', 'Basis of verdict'), t: L('قياس Earth Engine', 'Earth Engine measurement') },
-        { id: 'res', x: 50, y: 85, kind: 'out', k: L('النتيجة', 'Result'), t: L(`${LTR('−55%')} عن الوسيط · ${LTR('−75%')} عن ذروة 2019`, '−55% vs median · −75% vs 2019 peak') },
+        { id: 'cl', x: 16, y: 44, kind: 'ev', ev: 1, k: L('ما يُنشر', 'Reported'), t: L('11 تقريراً · GDELT', '11 reports · GDELT') },
+        { id: 'place', x: 84, y: 24, kind: 'ev', map: 'marsh', k: L('مكان', 'Place'), t: L('هور الحمّار', 'Al-Hammar Marshes') },
+        { id: 'modis', x: 84, y: 62, kind: 'ev', ev: 2, view: 'imagery', k: L('ما يُرصد', 'Observed'), t: L('MODIS · آب 2019 و2026', 'MODIS · Aug 2019 and 2026') },
+        { id: 'ee', x: 50, y: 49, kind: 'basis', ev: 4, view: 'quant', k: L('أساس الحكم', 'Basis of verdict'), t: L('قياس Earth Engine', 'Earth Engine measurement') },
+        { id: 'res', x: 50, y: 85, kind: 'out', view: 'quant', k: L('النتيجة', 'Result'), t: L(`${LTR('−55%')} عن الوسيط · ${LTR('−75%')} عن ذروة 2019`, '−55% vs median · −75% vs 2019 peak') },
       ],
       edges: [
         { a: 'claim', b: 'cl', label: L('تنقله', 'carried by') },
@@ -202,11 +216,11 @@ export const CASES = {
       ],
     },
     events: [
-      { d: L('آب 2019', 'August 2019'), t: L('ذروة الفيضان: أعلى مساحة مياه في السلسلة', 'Flood peak: largest water area in the series'), tone: 'brand' },
-      { d: L('2021–2023', '2021–2023'), t: L('تراجع متواصل عاماً بعد عام', 'Year-on-year decline'), tone: 'ink' },
-      { d: L('10 كانون الأول 2026', '10 December 2026'), t: L('أول تقرير يذكر نسبة 75%', 'First report to cite 75%'), tone: 'ink' },
-      { d: L('12 كانون الأول · 06:15', '12 December · 06:15'), t: L('11 مصدراً تنقل الادعاء', '11 sources carry the claim'), tone: 'ink' },
-      { d: L('12 كانون الأول · 08:14', '12 December · 08:14'), t: L('قياس Earth Engine لشهر آب عبر عشر سنوات', 'Earth Engine measures August across ten years'), tone: 'brand' },
+      { d: L('آب 2019', 'August 2019'), t: L('ذروة الفيضان: أعلى مساحة مياه في السلسلة', 'Flood peak: largest water area in the series'), tone: 'brand', ev: 2 },
+      { d: L('2021–2023', '2021–2023'), t: L('تراجع متواصل عاماً بعد عام', 'Year-on-year decline'), tone: 'ink', ev: 4 },
+      { d: L('10 كانون الأول 2026', '10 December 2026'), t: L('أول تقرير يذكر نسبة 75%', 'First report to cite 75%'), tone: 'ink', ev: 1 },
+      { d: L('12 كانون الأول · 06:15', '12 December · 06:15'), t: L('11 مصدراً تنقل الادعاء', '11 sources carry the claim'), tone: 'ink', ev: 1 },
+      { d: L('12 كانون الأول · 08:14', '12 December · 08:14'), t: L('قياس Earth Engine لشهر آب عبر عشر سنوات', 'Earth Engine measures August across ten years'), tone: 'brand', ev: 4 },
     ],
     chart: {
       title: L('مساحة المياه السطحية في هور الحمّار، شهر آب', 'Surface-water area in Al-Hammar Marshes, August'),
@@ -220,8 +234,10 @@ export const CASES = {
         'Earth Engine measures; Gemini explains. The model never produces a number from two pictures.',
       ),
       tiles: [
-        { v: '−75%', t: L('قياساً بذروة 2019', 'against the 2019 peak'), s: L('الأساس الذي يستخدمه الادعاء: سنة فيضان استثنائية', 'The baseline the claim uses: an exceptional flood year') },
-        { v: '−55%', t: L('قياساً بوسيط آب 2017–2021', 'against the August 2017–2021 median'), s: L('أساس أعدل: الاتجاه مدعوم، والمقدار مبالَغ فيه', 'A fairer baseline: direction supported, magnitude overstated') },
+        { v: '−75%', t: L('قياساً بذروة 2019', 'against the 2019 peak'), s: L('الأساس الذي يستخدمه الادعاء: سنة فيضان استثنائية', 'The baseline the claim uses: an exceptional flood year'),
+          focus: { hl: [2, 9], ref: { v: 1160, label: L('ذروة 2019 · 1,160 كم²', '2019 peak · 1,160 km²') } } },
+        { v: '−55%', t: L('قياساً بوسيط آب 2017–2021', 'against the August 2017–2021 median'), s: L('أساس أعدل: الاتجاه مدعوم، والمقدار مبالَغ فيه', 'A fairer baseline: direction supported, magnitude overstated'),
+          focus: { hl: [0, 1, 2, 3, 4, 9], ref: { v: 650, label: L('وسيط آب 2017–2021 · 650 كم²', 'August median 2017–2021 · 650 km²') } } },
       ],
     },
     briefLine: L('مياه هور الحمّار', 'Al-Hammar Marshes water'),
@@ -269,6 +285,13 @@ export const STUDIO_TEXT = {
   showTable: L('جدول', 'Table'),
   showChart: L('رسم', 'Chart'),
   citesEvidence: L('الدليل رقم', 'Evidence item'),
+  showInCanvas: L('اعرضه في اللوحة', 'Show in the canvas'),
+  showOnMap: L('اعرضه على الخريطة', 'Show on the map'),
+  graphHint: L('اختر عنصراً لترى روابطه.', 'Select a node to see its links.'),
+  links: L('الروابط', 'Links'),
+  focusHint: L('اختر بطاقة لتغيير أساس المقارنة في الرسم.', 'Select a tile to change the baseline shown in the chart.'),
+  goVerdict: L('انتقل إلى الحكم', 'Go to the verdict'),
+  goFindings: L('انتقل إلى النتائج', 'Go to the findings'),
   earlier: L('الأقدم', 'Earliest'),
   later: L('الأحدث', 'Latest'),
 };

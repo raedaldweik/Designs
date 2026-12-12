@@ -1,5 +1,4 @@
 // Shared vocabulary. Every user-facing string is an { ar, en } pair.
-// ALL figures, dates and source counts in src/data are simulated for the demo.
 
 const L = (ar, en) => ({ ar, en });
 
@@ -27,20 +26,20 @@ export const UI = {
   product: 'FUSION',
   republic: L('جمهورية العراق', 'Republic of Iraq'),
   center: L('مركز الرصد الوطني', 'National Watch Center'),
-  eyebrow: L('غير مصنّف · مصادر مفتوحة', 'Unclassified · open source'),
-  simulated: L('بيانات محاكاة', 'Simulated data'),
-  simulatedValues: L('قيم محاكاة', 'Simulated values'),
   nav: {
     watch: L('الرصد العام', 'Global Watch'),
     studio: L('استوديو الدمج', 'Fusion Studio'),
     briefs: L('الإحاطات', 'Briefings'),
+    assistant: L('المساعد الرقمي', 'Digital Assistant'),
   },
   clock: {
     watch: L('السبت 12 كانون الأول 2026 · 08:00 بغداد', 'Saturday 12 December 2026 · 08:00 Baghdad'),
     studio: L('السبت 12 كانون الأول 2026 · 08:20 بغداد', 'Saturday 12 December 2026 · 08:20 Baghdad'),
     briefs: L('السبت 12 كانون الأول 2026 · 08:35 بغداد', 'Saturday 12 December 2026 · 08:35 Baghdad'),
+    assistant: L('السبت 12 كانون الأول 2026 · 08:45 بغداد', 'Saturday 12 December 2026 · 08:45 Baghdad'),
   },
-  askGemini: L('اسأل Gemini', 'Ask Gemini'),
+  ask: L('اسأل المساعد', 'Ask the assistant'),
+  home: L('العودة إلى الرصد العام', 'Back to Global Watch'),
   sources: L('المصادر', 'Sources'),
   close: L('إغلاق', 'Close'),
   newTag: L('جديد', 'New'),
