@@ -1,0 +1,376 @@
+/* ═════════════════════════ V17 · header in two rows, a picture behind the glass ═════════════════════════
+   Row one: the state mark, the open page's question and its rule, then Gemini, language and account.
+   Row two: the sections as plain words (the open one is lit and underlined), then the page's context line. */
+
+:root {
+  --bar: 106px;
+}
+@media (min-width: 1181px) and (max-height: 740px) {
+  :root {
+    --bar: 94px;
+  }
+}
+.bar .bar-in.b17 {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0;
+  height: 100%;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.b17-top {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.b17-top .brand {
+  flex: none;
+}
+.b17-sep {
+  flex: none;
+  width: 1px;
+  height: 30px;
+  background: linear-gradient(180deg, transparent, rgb(215 235 250 / 0.5), transparent);
+}
+.b17-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.b17-title:empty::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgb(226 194 117 / 0.9), rgb(226 194 117 / 0.25) 60%, transparent);
+  opacity: 0.6;
+}
+[dir='rtl'] .b17-title:empty::after {
+  background: linear-gradient(270deg, rgb(226 194 117 / 0.9), rgb(226 194 117 / 0.25) 60%, transparent);
+}
+.b17-title h1,
+.b17-title .b17-h {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[dir='rtl'] .b17-title h1,
+[dir='rtl'] .b17-title .b17-h {
+  letter-spacing: 0;
+}
+.b17-title .h14-rule {
+  flex: 1;
+  min-width: 40px;
+}
+.b17-top .bar-end {
+  flex: none;
+}
+.b17-low {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 40px;
+  border-bottom: 1px solid rgb(215 235 250 / 0.13);
+}
+.b17-sub {
+  margin-inline-start: auto;
+  min-width: 0;
+}
+.b17-sub .h14-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the sections: no bubble; the open one changes colour and carries a line */
+.b17 .nav {
+  align-self: stretch;
+  gap: 0;
+  margin-inline-start: -14px;
+}
+.b17 .nav a {
+  height: 100%;
+  padding: 0 14px;
+  border-radius: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: rgb(226 238 248 / 0.72);
+}
+.b17 .nav a:hover {
+  color: #fff;
+}
+.b17 .nav a[aria-current='page'] {
+  color: #ecd292;
+  font-weight: 600;
+}
+.b17 .nav a[aria-current='page'] svg {
+  color: #ecd292;
+}
+.b17 .nav-thumb {
+  top: auto;
+  bottom: -1px;
+  height: 2px;
+  border: 0;
+  border-radius: 2px;
+  background: #e2c275;
+  box-shadow: 0 0 12px rgb(226 194 117 / 0.75);
+}
+.b17 .bar-back {
+  margin-inline-start: 6px;
+}
+.h14 h1 {
+  white-space: nowrap;
+}
+@media (max-width: 1500px) {
+  .b17-title h1,
+.b17-title .b17-h {
+    font-size: 22px;
+  }
+  .b17 .nav a {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .b17 .nav {
+    margin-inline-start: -12px;
+  }
+}
+
+
+/* ───────────────────────── everything answers the pointer ───────────────────────── */
+.ht17.is-below {
+  transform: translate(-50%, 12px);
+}
+.tip .tip-act {
+  color: #ecd292;
+}
+.tip .tip-p {
+  margin: 2px 0 4px;
+  max-width: 260px;
+}
+.tip b + .tip-row,
+.tip b + .tip-p {
+  margin-top: 4px;
+}
+
+/* the strip of figures: each one lifts under the pointer */
+.ks14 > * {
+  border-radius: 12px;
+  transition: background 0.18s, transform 0.18s;
+}
+.ks14 > [data-tip]:hover,
+.ks14 > button:hover {
+  background: rgb(215 235 250 / 0.08);
+}
+.ks14 > [data-tip]:hover .ks14-ic svg,
+.ks14 > button:hover .ks14-ic svg {
+  transform: scale(1.12);
+}
+.ks14-ic svg {
+  transition: transform 0.2s var(--ease);
+}
+.ks14 > button {
+  cursor: pointer;
+}
+
+/* rows that act */
+.is-act {
+  cursor: pointer;
+  border-radius: 8px;
+  transition: background 0.15s, opacity 0.2s, box-shadow 0.2s;
+}
+.is-act:hover,
+.is-act:focus-visible {
+  background: rgb(215 235 250 / 0.08);
+}
+.is-act:focus-visible {
+  outline: 2px solid rgb(226 194 117 / 0.8);
+  outline-offset: -2px;
+}
+.tp13-why li.is-act,
+.ck14 li.is-act,
+.dc13-docs li.is-act,
+.su13-tenders li.is-act,
+.dc13-facts > div.is-act {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+.ck14 li.is-act:not([data-tip-act]),
+.tp13-why li.is-act:not([data-tip-act*=' ']) {
+  cursor: default;
+}
+.su13-tenders li.is-here {
+  color: #ecd292;
+}
+.md14-k > div[data-tip] {
+  border-radius: 8px;
+  padding: 3px 8px;
+  margin: -3px -8px;
+  transition: background 0.15s;
+}
+.md14-k > div[data-tip]:hover {
+  background: rgb(215 235 250 / 0.08);
+}
+[data-tip] {
+  -webkit-tap-highlight-color: transparent;
+}
+.b13 .bt[data-tip]:hover i,
+.b14 > button:hover .bt i {
+  filter: brightness(1.25);
+}
+.md14-stake[data-tip] {
+  transition: box-shadow 0.2s;
+}
+.md14-stake[data-tip]:hover {
+  box-shadow: 0 0 0 1px rgb(255 93 120 / 0.6), 0 0 22px -6px rgb(255 93 120 / 0.7);
+}
+
+/* a document and what was read from it light each other */
+.dc13-docs li.is-on,
+.dc13-facts > div.is-on {
+  background: rgb(87 199 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(226 194 117 / 0.55);
+}
+.dc13-docs li.is-on svg {
+  color: #ecd292;
+}
+.dc13-facts > div.is-dim,
+.c13.is-dim {
+  opacity: 0.38;
+}
+.c13 {
+  transition: opacity 0.2s, box-shadow 0.25s;
+}
+.c13.is-hot {
+  box-shadow: 0 0 0 1px rgb(226 194 117 / 0.6), 0 0 36px -8px rgb(87 199 255 / 0.5);
+}
+.m13 tbody tr:hover > * {
+  background-color: rgb(215 235 250 / 0.07);
+}
+.m13 td[data-tip]:hover {
+  box-shadow: inset 0 0 0 1px rgb(226 194 117 / 0.55);
+}
+
+/* Overview: the dial, its key and the legend total */
+.ovx-dial-fig {
+  cursor: pointer;
+  border-radius: 12px;
+  transition: filter 0.2s;
+}
+.ovx-dial-fig:hover {
+  filter: brightness(1.18);
+}
+.ovx-dial-key > div[data-tip],
+.ovx-legend li.total[data-tip] {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.ovx-dial-key > div[data-tip]:hover,
+.ovx-legend li.total[data-tip]:hover {
+  background: rgb(215 235 250 / 0.08);
+}
+.su14-t .mk[data-tip] {
+  transition: transform 0.15s;
+}
+.su14-t .mk[data-tip]:hover {
+  transform: scale(1.35);
+}
+.su14-key li[data-tip] {
+  cursor: help;
+}
+
+/* Suppliers: the key picks one kind of mark out of the graph */
+.su13-legend li > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 8px;
+  margin: -3px -8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.su13-legend li > button:hover {
+  background: rgb(215 235 250 / 0.1);
+}
+.su13-legend li > button.is-on {
+  background: rgb(87 199 255 / 0.2);
+  color: #fff;
+}
+.su13-graph .sp9-mark,
+.su13-graph .sp9-link {
+  transition: opacity 0.25s;
+}
+.su13-graph[data-k='co'] .sp9-mark:not(.k-company),
+.su13-graph[data-k='pe'] .sp9-mark:not(.k-person),
+.su13-graph[data-k='de'] .sp9-mark:is(.k-company, .k-person, .k-tender),
+.su13-graph[data-k] .sp9-link {
+  opacity: 0.16;
+}
+.tip.ht17 {
+  z-index: 400;
+}
+.su13-graph .sp14-tags {
+  transition: opacity 0.25s;
+}
+.su13-graph[data-k] .sp14-tags {
+  opacity: 0.22;
+}
+
+/* Projects: the keys act too */
+button.pj-pin-key {
+  padding: 3px 8px;
+  margin: -3px -4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+button.pj-pin-key:hover {
+  background: rgb(215 235 250 / 0.1);
+}
+button.pj-pin-key.is-on {
+  background: rgb(87 199 255 / 0.2);
+  color: #fff;
+}
+.pj-key-bar[data-tip],
+.pj-ramp > span[data-tip] {
+  cursor: help;
+}
+.pj-ramp > span[data-tip]:hover i {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+
+/* the land behind the pages: V15's backdrop with the photograph let through a little more at the top */
+body[data-bg='head'] .backdrop {
+  background:
+    radial-gradient(42% 46% at 4% 2%, rgb(40 170 230 / 0.3), transparent 70%),
+    radial-gradient(38% 40% at 96% -2%, rgb(240 180 90 / 0.2), transparent 70%),
+    radial-gradient(46% 50% at 62% 108%, rgb(50 120 255 / 0.22), transparent 70%),
+    radial-gradient(36% 44% at 0% 100%, rgb(40 210 190 / 0.16), transparent 70%),
+    linear-gradient(180deg, rgb(5 17 28 / 0.6), rgb(5 17 28 / 0.8) 30%, rgb(5 17 28 / 0.9) 70%, rgb(5 17 28 / 0.95)),
+    url('../assets/photos/terrain.webp') center top / cover no-repeat,
+    var(--page14);
+}

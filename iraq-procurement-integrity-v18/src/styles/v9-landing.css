@@ -1,0 +1,36 @@
+/* V9 entrance: the landscape is the one picture. A shade on the reading side keeps the type clear. */
+.ln9 {
+  min-height: 100vh;
+}
+.ln9-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgb(var(--deep) / 0.72) 0%, rgb(var(--deep) / 0.42) 34%, rgb(var(--deep) / 0) 62%),
+    linear-gradient(180deg, rgb(var(--deep) / 0.35) 0%, rgb(var(--deep) / 0) 18%, rgb(var(--deep) / 0) 70%, rgb(var(--deep) / 0.6) 100%);
+}
+[dir='rtl'] .ln9-shade {
+  background:
+    linear-gradient(270deg, rgb(var(--deep) / 0.72) 0%, rgb(var(--deep) / 0.42) 34%, rgb(var(--deep) / 0) 62%),
+    linear-gradient(180deg, rgb(var(--deep) / 0.35) 0%, rgb(var(--deep) / 0) 18%, rgb(var(--deep) / 0) 70%, rgb(var(--deep) / 0.6) 100%);
+}
+.ln9-hero {
+  justify-content: center;
+  padding-bottom: 6vh;
+}
+.ln9-hero h1 {
+  margin-top: 0;
+  font-size: clamp(56px, 6.2vw, 112px);
+}
+[dir='rtl'] .ln9-hero h1 {
+  font-size: clamp(46px, 5vw, 88px);
+}
+.ln9-sub {
+  max-width: 46ch;
+  color: var(--text);
+  opacity: 0.88;
+}
+.ln9 .l-foot {
+  gap: 24px;
+}

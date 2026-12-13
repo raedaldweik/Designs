@@ -1,0 +1,77 @@
+/* The palette. Everything else in the interface reads these tokens, so the base colour is changed
+   here and nowhere else. A token holding three numbers is a colour used at several opacities:
+   rgb(var(--tint) / 0.07). */
+
+/* V8: deep teal over the terrain at dusk. Glass panels, ivory type, sage green for data and the
+   current place, champagne for the one main action. The tokens keep their V7 names (--gold is the
+   accent) so no page had to change: here the accent is sage. */
+:root {
+  color-scheme: dark;
+  --bg-0: #061112;
+  --bg-1: #0a1819;
+  --bg-2: #122223;
+  --bg-3: #1c2e2f;
+  --surface: #132425;
+  --deep: 5 14 15;
+  --page: 12 27 28;
+  --frost: 34 52 51; /* the body of a glass pane */
+  --pane: 15 31 32;
+  --pane-hi: 22 40 41;
+  --float: 28 47 47;
+  --float-hi: 42 62 62;
+  --tint: 232 243 238;
+  --shade: 1 7 7;
+  --text: #f3f6f4;
+  --text-2: #c6cfcb;
+  --text-3: #a5b0ac;
+  --ink: #0c1512;
+  /* the accent: sage */
+  --gold: #8fc489;
+  --gold-hi: #bfe2b5;
+  --gold-lo: #4c7a4c;
+  /* champagne, for the main action and the figure that matters most */
+  --cta: #d6bc88;
+  --cta-hi: #ecdcb4;
+  --cta-c: 214 188 136;
+  --chosen: linear-gradient(180deg, #eef4ea, #d8e5d1);
+  --key-a: 34 70 48;
+  --key-b: 20 40 34;
+  --sev-critical: #f66f6c;
+  --sev-high: #f0915a;
+  --sev-medium: #f3c96f;
+  --sev-low: #6fc0b2;
+  --crit-hi: #ff9c99;
+  --high-hi: #ffba90;
+  --med-hi: #f8dc98;
+  --low-hi: #a3ddd2;
+  --s1: #5b8ed6;
+  --s2: #d9773f;
+  --s3: #2aa58f;
+  --s4: #a97fd4;
+  /* one pair for a change or a comparison: moved the wrong way, moved the right way */
+  --worse: #f0915a;
+  --better: #8fc489;
+  --s-muted: #3e4f4d;
+  --o1: #35523f;
+  --o2: #4f7553;
+  --o3: #73a46d;
+  --o4: #bfe2b5;
+  --n-1: #7b8985;
+  --n-2: #97a39f;
+  --n-3: #b6bfbb;
+  --node: #172a2a;
+  --node-hi: #223737;
+  --node-lo: #0f1f1f;
+  --map-gold: #86bd7f;
+  --river: #cfe6dc;
+  --water: #6fb6c8; /* rivers on the daytime relief */
+  --relief: 113 97 67; /* the average colour of that relief, under its shade: legend swatches are drawn on it */
+  --glow: 210 236 222;
+  --map-gold-c: 134 189 127;
+  --gold-c: 143 196 137;
+  --gold-hi-c: 191 226 181;
+  --crit-c: 246 111 108;
+  --high-c: 240 145 90;
+  --med-c: 243 201 111;
+  --low-c: 111 192 178;
+}

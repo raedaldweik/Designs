@@ -1,0 +1,1442 @@
+/* ───────────────────────── V8 Overview ─────────────────────────
+   One composition, laid out from the reference at 1671 × 941 and scaled with the window: --u is one
+   pixel of the reference, so 1366 × 768 and 1920 × 1080 keep its proportions. Type never drops below
+   12 px. Surfaces are frosted glass over the landscape; sage is for what was paid or is on course,
+   champagne and sandstone for what to act on and for the marks that name things. */
+
+.main:has(> .ovx) {
+  /* below about 735 px of height the proportions hold and the page scrolls, rather than squeezing the panels */
+  --u: min(calc(100vw / 1671), max(calc(100vh / 941), 0.78px));
+  padding: calc(var(--bar) + 14 * var(--u)) calc(40 * var(--u)) calc(14 * var(--u));
+}
+.ovx {
+  --ovx-paid: #a9d28f;
+  --ovx-ok: #86bd7e;
+  --ovx-warn: #f2c46d;
+  --ovx-bad: #f26a66;
+  --ovx-ahead: #ef9459;
+  --ovx-sand: #cdb891;
+  --ovx-s1: #5f9b5f;
+  --ovx-s2: #a8cf95;
+  --ovx-s3: #e6cd93;
+  --ovx-s4: #bfa77f;
+  --ovx-s5: #87918d;
+  --ovx-champ: #dcc28f;
+  --ovx-ink: #f3f6f4;
+  --ovx-ink-2: #c3cbc7;
+  --ovx-ink-3: #9aa6a2;
+  position: relative;
+  gap: 0 !important;
+  color: var(--ovx-ink);
+}
+/* the landscape stays as supplied; only where text sits is it shaded, locally */
+.ovx::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 34% at var(--ovx-head-x, 16%) 12%, rgb(4 14 15 / 0.42), transparent 70%),
+    linear-gradient(0deg, rgb(4 14 15 / 0.5), transparent 9%);
+}
+
+[dir='rtl'] .ovx::before {
+  --ovx-head-x: 84%;
+}
+[dir='rtl'] .ovx-title {
+  text-shadow: 0 1px 14px rgb(4 14 15 / 0.55);
+}
+
+/* ── glass ── */
+.ovx-glass {
+  position: relative;
+  border-radius: 10px;
+  background: linear-gradient(160deg, rgba(190, 205, 195, 0.13) 0%, rgba(15, 34, 38, 0.72) 100%);
+  border: 1px solid rgba(214, 230, 222, 0.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.015),
+    0 18px 44px -18px rgba(2, 10, 12, 0.62);
+  -webkit-backdrop-filter: blur(24px) saturate(115%);
+  backdrop-filter: blur(24px) saturate(115%);
+}
+.ovx-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.ovx-ph {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  padding: calc(20 * var(--u)) calc(22 * var(--u)) 0;
+}
+.ovx-ph h2 {
+  margin: 0;
+  font-size: max(15px, calc(20.5 * var(--u)));
+  font-weight: 580;
+  letter-spacing: -0.01em;
+  color: var(--ovx-ink);
+  white-space: nowrap;
+}
+.ovx-ph > :last-child:not(h2) {
+  margin-inline-start: auto;
+}
+.ovx-unit {
+  font-size: max(12px, calc(15 * var(--u)));
+  color: var(--ovx-ink-2);
+  white-space: nowrap;
+}
+.ovx-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: max(12.5px, calc(16 * var(--u)));
+  font-weight: 550;
+  color: var(--ovx-champ);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ovx-link:hover {
+  color: #f0dcae;
+}
+.ovx-link:focus-visible,
+.ovx button:focus-visible,
+.ovx [tabindex]:focus-visible {
+  outline: 2px solid var(--ovx-champ);
+  outline-offset: 2px;
+}
+
+/* ── heading and figures ── */
+.ovx-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(40 * var(--u));
+  align-items: center;
+  flex: none;
+}
+.ovx-title {
+  min-width: calc(420 * var(--u));
+  max-width: calc(500 * var(--u));
+}
+.ovx-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  margin: 0 0 calc(7 * var(--u));
+  font-size: max(12.5px, calc(15 * var(--u)));
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ovx-champ);
+}
+.ovx-flag {
+  width: calc(26 * var(--u));
+  height: calc(17 * var(--u));
+  min-width: 20px;
+  min-height: 13px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.ovx-title h1 {
+  margin: 0;
+  font-size: max(24px, calc(35 * var(--u)));
+  font-weight: 560;
+  letter-spacing: -0.024em;
+  white-space: nowrap;
+  line-height: 1.1;
+  color: #fff;
+}
+.ovx-lede {
+  contain: inline-size;
+  margin: calc(8 * var(--u)) 0 0;
+  font-size: max(13px, calc(16 * var(--u)));
+  line-height: 1.42;
+  color: var(--ovx-ink-2);
+}
+.ovx-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1.16fr 0.94fr 0.94fr;
+  gap: calc(17 * var(--u));
+}
+.ovx-kpi {
+  display: flex;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  height: calc(87 * var(--u));
+  min-height: 62px;
+  padding: 0 calc(20 * var(--u));
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    transform 0.2s var(--ease);
+}
+.ovx-kpi.k-stalled {
+  background:
+    linear-gradient(160deg, rgba(190, 205, 195, 0.13) 0%, rgba(15, 34, 38, 0.72) 100%),
+    rgba(14, 26, 27, 0.42);
+}
+.ovx-kpi:hover {
+  border-color: rgba(220, 194, 143, 0.4);
+}
+.ovx-kpi-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: calc(50 * var(--u));
+  height: calc(50 * var(--u));
+  min-width: 36px;
+  min-height: 36px;
+  color: var(--ovx-champ);
+}
+.ovx-ic-svg {
+  width: 100%;
+  height: 100%;
+}
+.k-active .ovx-kpi-ic {
+  color: var(--ovx-sand);
+}
+.ovx-ring .track {
+  fill: none;
+  stroke: rgba(214, 200, 160, 0.28);
+  stroke-width: 6;
+}
+.ovx-ring .fill {
+  fill: none;
+  stroke: var(--ovx-paid);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.ovx-warn-ic {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  color: var(--ovx-bad);
+  background: rgba(242, 106, 102, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(242, 106, 102, 0.22);
+}
+.ovx-warn-ic svg {
+  width: 62%;
+  height: 62%;
+}
+.ovx-kpi-t {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--u));
+  min-width: 0;
+}
+.ovx-kpi-v {
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  font-size: max(20px, calc(29 * var(--u)));
+  font-weight: 570;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.ovx-kpi-v .cur,
+.ovx-kpi-v small {
+  font-weight: 500;
+  color: var(--ovx-champ);
+}
+.ovx-kpi-v small.unit {
+  color: var(--ovx-ink);
+  font-size: 0.8em;
+  margin-inline-start: 4px;
+}
+.ovx-kpi-v .gold {
+  color: var(--ovx-champ);
+}
+.ovx-kpi-v .bad {
+  color: #ff7d74;
+}
+.ovx-kpi-l {
+  font-size: max(12.5px, calc(15.5 * var(--u)));
+  color: var(--ovx-ink-2);
+  white-space: nowrap;
+}
+.ovx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: calc(28 * var(--u));
+  min-height: 22px;
+  padding: 0 calc(10 * var(--u));
+  border-radius: 7px;
+  font-size: max(12px, calc(15 * var(--u)));
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.ovx-chip.up {
+  color: #bfe6b0;
+  background: rgba(64, 140, 72, 0.42);
+  box-shadow: inset 0 0 0 1px rgba(150, 210, 140, 0.25);
+}
+
+/* ── the middle row ── */
+.ovx-mid {
+  display: grid;
+  grid-template-columns: calc(443 * var(--u)) minmax(0, 1fr) calc(471 * var(--u));
+  column-gap: calc(22 * var(--u));
+  flex: 1 1 0;
+  min-height: 272px;
+  margin-top: calc(26 * var(--u));
+}
+
+/* spending by ministry */
+.ovx-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ovx-champ);
+  cursor: pointer;
+}
+.ovx-pick select,
+.ovx-layer select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  color-scheme: dark;
+}
+.ovx-pick select {
+  field-sizing: content;
+  padding-inline-end: 20px;
+  font-size: max(12.5px, calc(16 * var(--u)));
+  font-weight: 550;
+}
+.ovx-pick svg,
+.ovx-layer > svg:last-child {
+  position: absolute;
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+.ovx select option {
+  color: var(--text);
+  background: #142526;
+}
+.ovx-bars {
+  display: grid;
+  grid-template-columns: auto max-content minmax(48px, 1fr) auto;
+  align-content: space-evenly;
+  column-gap: calc(14 * var(--u));
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: calc(6 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u));
+  list-style: none;
+}
+.ovx-bars li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.ovx-bars button {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: calc(5 * var(--u)) calc(8 * var(--u));
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ovx-bars button:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.ovx-min-ic {
+  width: max(16px, calc(22 * var(--u)));
+  height: max(16px, calc(22 * var(--u)));
+  color: var(--ovx-champ);
+}
+.ovx-min-n {
+  font-size: max(12.5px, calc(15.5 * var(--u)));
+  white-space: nowrap;
+  color: var(--ovx-ink);
+  line-height: 1.2;
+}
+.ovx-track {
+  height: calc(11 * var(--u));
+  min-height: 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.ovx-track i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #c9c79a, #b4d098);
+  box-shadow: 0 0 10px rgba(180, 208, 152, 0.25);
+  transition: width 0.5s var(--ease);
+}
+.ovx-bars b {
+  min-width: 3ch;
+  font-size: max(12.5px, calc(16 * var(--u)));
+  font-weight: 650;
+  text-align: end;
+}
+/* the map */
+.ovx-map {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.ovx-map-box {
+  position: absolute;
+  inset: calc(-34 * var(--u)) calc(-12 * var(--u)) calc(-26 * var(--u));
+}
+.ovx-map-side {
+  position: absolute;
+  top: calc(8 * var(--u));
+  bottom: 0;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(14 * var(--u));
+  width: max(184px, calc(200 * var(--u)));
+}
+.ovx-layer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: calc(42 * var(--u));
+  min-height: 34px;
+  padding: 0 calc(14 * var(--u));
+  color: var(--ovx-ink);
+  cursor: pointer;
+}
+.ovx-layer > svg:first-child {
+  flex: none;
+  color: var(--ovx-ink-2);
+}
+.ovx-layer select {
+  flex: 1;
+  min-width: 0;
+  padding-inline-end: 18px;
+  font-size: max(12.5px, calc(14.5 * var(--u)));
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.ovx-layer > svg:last-child {
+  inset-inline-end: calc(14 * var(--u));
+  color: var(--ovx-ink-2);
+}
+.ovx-legend {
+  padding: calc(13 * var(--u)) calc(16 * var(--u)) calc(11 * var(--u));
+}
+.ovx-status {
+  display: flex;
+  flex-direction: column;
+  gap: calc(7 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ovx-status li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(11 * var(--u));
+  margin: -2px -6px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: max(12.5px, calc(15 * var(--u)));
+  color: var(--ovx-ink);
+  cursor: default;
+}
+.ovx-status li[tabindex]:hover,
+.ovx-status li.on {
+  background: rgba(255, 255, 255, 0.07);
+}
+.ovx-status li i {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+.ovx-status li.low {
+  --c: var(--ovx-ok);
+}
+.ovx-status li.medium {
+  --c: var(--ovx-warn);
+}
+.ovx-status li.critical {
+  --c: var(--ovx-bad);
+}
+.ovx-status li.high {
+  --c: var(--ovx-ahead);
+}
+.ovx-status b {
+  font-weight: 600;
+}
+.ovx-status li.total {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: calc(4 * var(--u));
+  padding-top: calc(10 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0;
+  font-size: max(13px, calc(16 * var(--u)));
+  font-weight: 600;
+}
+.ovx-status li.also {
+  font-size: max(12px, calc(13.5 * var(--u)));
+  color: var(--ovx-ink-2);
+  line-height: 1.25;
+}
+.ovx-status li.also i {
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  min-width: 8px;
+  min-height: 8px;
+}
+.ovx-dots-note {
+  margin: 0;
+  font-size: max(12px, calc(13.5 * var(--u)));
+  color: var(--ovx-ink-2);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+}
+.ovx-ramp {
+  display: grid;
+  gap: 5px;
+  margin-bottom: calc(12 * var(--u));
+  padding-bottom: calc(12 * var(--u));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: max(12px, calc(13.5 * var(--u)));
+  color: var(--ovx-ink-2);
+}
+.ovx-ramp .steps {
+  display: flex;
+  gap: 2px;
+  direction: ltr;
+}
+.ovx-ramp .steps i {
+  flex: 1;
+  height: 10px;
+  border-radius: 2px;
+  background: linear-gradient(rgb(var(--ramp-c) / var(--o)), rgb(var(--ramp-c) / var(--o))), rgb(var(--relief));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.ovx-ramp.tone-gold {
+  --ramp-c: var(--map-gold-c);
+}
+.ovx-ramp.tone-grey {
+  --ramp-c: var(--map-grey-c, 201 204 211);
+}
+.ovx-ramp .ends {
+  display: flex;
+  justify-content: space-between;
+  direction: ltr;
+  color: var(--ovx-ink);
+}
+.ovx-corner {
+  position: absolute;
+  left: calc(6 * var(--u));
+  bottom: calc(2 * var(--u));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  pointer-events: none;
+}
+.ovx-scale {
+  direction: ltr;
+}
+/* in Arabic the legend stands on the west, so the note and the scale sit under it */
+[dir='rtl'] .ovx-corner {
+  left: calc(10 * var(--u));
+}
+
+.ovx-scale-l,
+.ovx-scale-bar {
+  position: relative;
+}
+.ovx-scale-l {
+  height: 18px;
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--ovx-ink);
+}
+.ovx-scale-l span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.ovx-scale-l span:last-child {
+  transform: translateX(-1.5ch);
+}
+.ovx-scale-bar {
+  height: 7px;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.8);
+}
+.ovx-scale-bar i {
+  position: absolute;
+  bottom: -1.5px;
+  width: 1.5px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.8);
+  transform: translateX(-50%);
+}
+
+/* the map's own marks, on this page */
+.ovx .iraq .land .lift {
+  fill: rgb(2 8 9 / 0.4);
+  transform: translateY(2px);
+}
+.ovx .iraq .land .day {
+  filter: saturate(1.14) contrast(1.05);
+}
+.ovx .iraq .land .shade {
+  fill: rgb(var(--deep) / 0.04);
+}
+.ovx .iraq .govs path {
+  stroke: rgba(255, 252, 240, 0.32);
+  stroke-width: 0.75;
+}
+.ovx .iraq .govs path.on {
+  stroke: rgba(255, 252, 240, 0.95);
+  stroke-width: 1.3;
+  filter: none;
+}
+.ovx .iraq .outline {
+  stroke: rgba(255, 250, 238, 0.92);
+  stroke-width: 1.4;
+}
+.ovx .iraq .outline-glow {
+  stroke: rgba(255, 245, 220, 0.5);
+  stroke-width: 3;
+  opacity: 0.35;
+}
+.ovx .iraq .river {
+  stroke: #6cb7cc;
+  opacity: 0.75;
+}
+.ovx .iraq .river-glow {
+  opacity: 0.18;
+}
+.ovx .iraq .pin.low {
+  --c: var(--ovx-ok);
+}
+.ovx .iraq .pin.medium {
+  --c: var(--ovx-warn);
+}
+.ovx .iraq .pin.high {
+  --c: var(--ovx-ahead);
+}
+.ovx .iraq .pin.critical {
+  --c: var(--ovx-bad);
+}
+.iraq .pin.dot .halo {
+  fill: var(--c);
+  opacity: 0.6;
+}
+.iraq .pin.dot .core {
+  fill: var(--c);
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1.1;
+  transition: r 0.2s var(--ease);
+}
+.iraq .pin.dot:hover .core,
+.iraq .pin.dot:focus-visible .core {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.iraq .pin.dot.dim {
+  opacity: 0.18;
+}
+.iraq .capital .halo {
+  fill: #fff6df;
+  opacity: 0.75;
+}
+.iraq .capital .core {
+  fill: #fff;
+  stroke: #f3dfb0;
+  stroke-width: 2;
+}
+.cap-chip {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(4 * var(--u)) calc(10 * var(--u));
+  border-radius: 7px;
+  font-size: max(12px, calc(14.5 * var(--u)));
+  font-weight: 550;
+  color: #f2e4c2;
+  background: rgba(10, 22, 22, 0.8);
+  border: 1px solid rgba(220, 194, 143, 0.5);
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
+  transform: translateY(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.cap-chip svg {
+  color: var(--ovx-champ);
+}
+
+/* the briefing */
+.ovx-spark {
+  flex: none;
+  color: var(--ovx-champ);
+}
+.ovx-brief .ovx-ph h2 {
+  font-size: max(15px, calc(21 * var(--u)));
+}
+.ovx-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: calc(6 * var(--u)) calc(12 * var(--u));
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  font-size: max(12px, calc(15 * var(--u)));
+  color: var(--ovx-ink);
+  white-space: nowrap;
+}
+.ovx-time.sent {
+  color: #bfe6b0;
+  border-color: rgba(150, 210, 140, 0.4);
+}
+.ovx-ins {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: calc(6 * var(--u)) 0 0;
+  padding: 0 calc(18 * var(--u));
+  list-style: none;
+}
+.ovx-ins li + li {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.ovx-ins button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(16 * var(--u));
+  width: 100%;
+  padding: calc(9 * var(--u)) calc(4 * var(--u));
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ovx-ins button:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.ovx-ins-ic {
+  display: grid;
+  place-items: center;
+  width: calc(46 * var(--u));
+  height: calc(46 * var(--u));
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+  color: var(--ovx-champ);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.ovx-ins-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ovx-ins-t b {
+  font-size: max(13px, calc(16.5 * var(--u)));
+  font-weight: 600;
+  line-height: 1.25;
+  color: #fff;
+}
+.ovx-ins-t span {
+  font-size: max(12px, calc(14.5 * var(--u)));
+  line-height: 1.34;
+  color: var(--ovx-ink-2);
+}
+.ovx-ins-ic svg {
+  width: 52%;
+  height: 52%;
+}
+.ovx-ins-go {
+  color: var(--ovx-ink-2);
+}
+.ovx-cta {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin: calc(6 * var(--u)) calc(18 * var(--u)) calc(18 * var(--u));
+  height: calc(48 * var(--u));
+  min-height: 38px;
+  padding: 0 calc(22 * var(--u));
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #efdcae 0%, #d8bc84 55%, #c9a970 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(120, 90, 40, 0.3),
+    0 10px 26px -12px rgba(220, 190, 130, 0.65);
+  font: inherit;
+  font-size: max(14px, calc(17.5 * var(--u)));
+  font-weight: 600;
+  color: #1f1a10;
+  cursor: pointer;
+  transition:
+    filter 0.2s,
+    transform 0.2s var(--ease);
+}
+.ovx-cta span {
+  text-align: center;
+}
+.ovx-cta:hover {
+  filter: brightness(1.05);
+}
+.ovx-cta:active {
+  transform: scale(0.99);
+}
+.ovx-cta:focus-visible {
+  outline-color: #fff !important;
+}
+
+/* ── the lower row ── */
+.ovx-low {
+  display: grid;
+  grid-template-columns: 1.14fr 1.12fr 1.02fr 1fr;
+  gap: calc(17 * var(--u));
+  flex: none;
+  height: calc(240 * var(--u));
+  min-height: 176px;
+  margin-top: calc(32 * var(--u));
+}
+
+/* budget execution */
+.ovx-exec {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: calc(8 * var(--u)) calc(16 * var(--u)) 0;
+}
+.ovx-exec svg {
+  display: block;
+  overflow: visible;
+}
+.ovx-exec .grid {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+.ovx-exec .ylab,
+.ovx-exec .xlab {
+  fill: var(--ovx-ink-2);
+  font-size: max(12px, calc(14 * var(--u)));
+}
+.ovx-exec .today {
+  stroke: rgba(255, 255, 255, 0.28);
+  stroke-dasharray: 3 4;
+}
+.ovx-exec .band {
+  fill: rgba(220, 194, 143, 0.17);
+}
+.ovx-exec .fc {
+  fill: none;
+  stroke: var(--ovx-champ);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.ovx-exec .plan {
+  fill: none;
+  stroke: rgba(235, 240, 237, 0.55);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+.ovx-exec .paid {
+  fill: none;
+  stroke: var(--ovx-paid);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ovx-exec .pt {
+  fill: var(--ovx-paid);
+  stroke: rgb(16 34 36);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+.ovx-exec .pt.now {
+  fill: rgb(16 34 36);
+  stroke: var(--ovx-champ);
+  stroke-width: 2.4;
+}
+.ovx-exec .end {
+  cursor: pointer;
+}
+.ovx-exec .end .ring {
+  fill: rgb(220 194 143 / 0.15);
+  stroke: var(--ovx-champ);
+  stroke-width: 2;
+}
+.ovx-exec .end .dot {
+  fill: var(--ovx-champ);
+}
+.ovx-exec .vlab {
+  fill: #fff;
+  font-size: max(13px, calc(17 * var(--u)));
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: rgb(12 26 28 / 0.75);
+  stroke-width: 3px;
+}
+.ovx-exec .fc-lab {
+  fill: var(--ovx-champ);
+}
+.ovx-ckey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px calc(16 * var(--u));
+  margin: 0;
+  padding: calc(4 * var(--u)) calc(22 * var(--u)) calc(14 * var(--u));
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--ovx-ink-2);
+}
+.ovx-ckey span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.ovx-ckey i {
+  width: 22px;
+  height: 0;
+  border-top: 3px solid var(--ovx-paid);
+  border-radius: 2px;
+}
+.ovx-ckey i.plan {
+  border-top: 1.5px dashed rgba(235, 240, 237, 0.7);
+}
+.ovx-ckey i.range {
+  width: 16px;
+  height: 11px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(220, 194, 143, 0.35);
+}
+
+/* allocation by sector */
+.ovx-donut {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(20 * var(--u));
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: calc(6 * var(--u)) calc(20 * var(--u)) calc(14 * var(--u));
+}
+.ovx-donut-svg {
+  width: calc(150 * var(--u));
+  max-height: 100%;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+.ovx-donut-svg path {
+  stroke: rgb(16 34 36 / 0.6);
+  stroke-width: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.ovx-donut-svg path.dim {
+  opacity: 0.4;
+}
+.ovx-donut-svg .tot {
+  fill: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ovx-donut-svg .tot-k {
+  fill: var(--ovx-ink-2);
+  font-size: 9.5px;
+}
+.ovx-key {
+  display: flex;
+  flex-direction: column;
+  gap: calc(9 * var(--u));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ovx-key li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  font-size: max(12px, calc(14.5 * var(--u)));
+  white-space: nowrap;
+  color: var(--ovx-ink-2);
+}
+.ovx-key li.on {
+  color: #fff;
+}
+.ovx-key i {
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+  min-width: 10px;
+  min-height: 10px;
+  border-radius: 3px;
+}
+.ovx-key b {
+  font-weight: 600;
+  color: var(--ovx-ink);
+}
+
+/* project portfolio */
+.ovx-port {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(22 * var(--u));
+  flex: 1 1 auto;
+  padding: calc(8 * var(--u)) calc(22 * var(--u)) calc(16 * var(--u));
+}
+.ovx-stack {
+  display: flex;
+  gap: 2px;
+  height: calc(22 * var(--u));
+  min-height: 14px;
+  border-radius: 99px;
+  overflow: hidden;
+  box-shadow: 0 0 18px -4px rgba(170, 210, 150, 0.35);
+}
+.ovx-stack i {
+  flex-basis: 0;
+}
+.ovx-stack i:first-child {
+  background: linear-gradient(90deg, #8fc488, #a9d28f) !important;
+}
+.ovx-cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ovx-cols li + li {
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.12);
+}
+.ovx-cols li.also {
+  border-inline-start-style: dashed;
+}
+.ovx-cols button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3 * var(--u));
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.ovx-cols button:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.ovx-cols b {
+  font-size: max(17px, calc(26 * var(--u)));
+  font-weight: 650;
+  color: var(--c);
+  letter-spacing: -0.02em;
+}
+.ovx-cols span {
+  font-size: max(12px, calc(14.5 * var(--u)));
+  white-space: nowrap;
+  color: var(--ovx-ink-2);
+  line-height: 1.2;
+}
+.ovx-cols small {
+  font-size: max(12px, calc(15 * var(--u)));
+  color: var(--ovx-ink);
+}
+
+/* the largest gap */
+.ovx-gap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: calc(6 * var(--u)) calc(20 * var(--u)) calc(18 * var(--u)) calc(22 * var(--u));
+}
+.ovx-gap-txt {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  min-width: 0;
+}
+.ovx-gap-v {
+  margin: 0;
+  font-size: max(24px, calc(36 * var(--u)));
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--ovx-champ);
+  white-space: nowrap;
+}
+.ovx-gap-v small {
+  font-size: 0.72em;
+  font-weight: 500;
+}
+.ovx-gap-d {
+  margin: 0;
+  font-size: max(12px, calc(15 * var(--u)));
+  line-height: 1.4;
+  color: var(--ovx-ink-2);
+}
+.ovx-gap-img {
+  display: block;
+  width: calc(124 * var(--u));
+  min-width: 84px;
+  aspect-ratio: 100 / 104;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  overflow: hidden;
+  background: none;
+  cursor: pointer;
+}
+.ovx-pivots {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ovx-pivots .track {
+  stroke: rgba(70, 55, 35, 0.5);
+  stroke-width: 1.2;
+  fill: none;
+}
+.ovx-pivots .plot {
+  fill: rgba(120, 140, 80, 0.4);
+}
+.ovx-pivots .run circle {
+  stroke: rgba(30, 50, 25, 0.6);
+  stroke-width: 0.6;
+}
+.ovx-pivots .spoke line {
+  stroke: rgba(200, 225, 170, 0.35);
+  stroke-width: 0.5;
+}
+.ovx-pivots .seen-not {
+  fill: rgba(150, 125, 85, 0.35);
+  stroke: rgba(250, 245, 230, 0.85);
+  stroke-width: 1;
+  stroke-dasharray: 3 2.4;
+}
+
+/* ── foot ── */
+.ovx-foot {
+  display: flex;
+  align-items: center;
+  gap: calc(18 * var(--u));
+  flex: none;
+  margin-top: calc(24 * var(--u));
+  min-height: 26px;
+  font-size: max(12px, calc(15 * var(--u)));
+  color: var(--ovx-ink-2);
+}
+.ovx-foot > i {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.ovx-foot .sp {
+  flex: 1;
+}
+.ovx-glyph {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  min-width: 20px;
+  min-height: 20px;
+}
+.ovx-glyph path {
+  fill: none;
+  stroke: var(--ovx-champ);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.ovx-foot .bw-btn {
+  height: 30px;
+  margin: 0;
+  padding-inline: 12px;
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--ovx-ink-2);
+  border-radius: 8px;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* ── the briefing in full ── */
+.drawer.bd .bd-by {
+  margin: 0 0 10px;
+  color: var(--text-3);
+  font-size: var(--fs-13);
+}
+.bd-agents {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.bd-agents li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  font-size: var(--fs-13);
+}
+.bd-agents li > svg {
+  margin-top: 2px;
+  color: var(--ovx-champ, #dcc28f);
+}
+.bd-agents b {
+  display: block;
+  font-weight: 600;
+}
+.bd-agents small {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--fs-12);
+}
+.bd-agents bdi {
+  color: var(--text-3);
+  font-size: var(--fs-12);
+}
+.bd-items {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bd-items li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.bd-item b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+}
+.bd-item p {
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.bd-src {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 8px;
+  font-size: var(--fs-12);
+  color: var(--text-3);
+}
+.bd-src .ovx-link {
+  font-size: var(--fs-13);
+  color: #dcc28f;
+}
+.bd-drop {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.bd-drop:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+}
+.bd-act {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.bd-to {
+  color: var(--text-3);
+  font-size: var(--fs-13);
+}
+.bd-done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #bfe6b0;
+  font-size: var(--fs-13);
+}
+
+/* on this page the landscape is shown exactly as supplied: no shading over it, no grain */
+body:has(.ovx) .backdrop {
+  background: url('../assets/photos/terrain.webp') center top / cover no-repeat, rgb(var(--deep));
+}
+body:has(.ovx) .backdrop::after {
+  display: none;
+}
+
+/* ───────────────────────── V9 ─────────────────────────
+   The figures and the briefing stay frosted glass on the landscape; the panels read closely (ministries, the
+   lower row) are smoked teal, so their type holds its contrast wherever the picture is bright. The briefing
+   is the one thing on the page an officer acts on, so it carries the accent edge and the most weight. */
+.ovx-min.ovx-glass,
+.ovx-low > .ovx-glass {
+  background: linear-gradient(180deg, rgb(var(--tint) / 0.045) 0%, rgb(var(--tint) / 0) 120px), rgb(10 25 26 / 0.86);
+  border-color: rgb(var(--tint) / 0.11);
+  -webkit-backdrop-filter: blur(16px) saturate(110%);
+  backdrop-filter: blur(16px) saturate(110%);
+}
+.ovx {
+  --ovx-ink-2: #d0d7d3;
+  --ovx-ink-3: #aab5b1;
+}
+.ovx-brief.ovx-glass {
+  background:
+    radial-gradient(120% 60% at 0% 0%, rgb(220 194 143 / 0.16), transparent 62%),
+    linear-gradient(160deg, rgba(190, 205, 195, 0.16) 0%, rgba(15, 34, 38, 0.8) 100%);
+  border-color: rgb(220 194 143 / 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgb(220 194 143 / 0.08),
+    0 26px 60px -22px rgba(2, 10, 12, 0.75),
+    0 0 46px -18px rgb(220 194 143 / 0.35);
+}
+[dir='rtl'] .ovx-brief.ovx-glass {
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgb(220 194 143 / 0.16), transparent 62%),
+    linear-gradient(200deg, rgba(190, 205, 195, 0.16) 0%, rgba(15, 34, 38, 0.8) 100%);
+}
+.ovx-brief .ovx-ph h2 {
+  font-size: max(16px, calc(23 * var(--u)));
+}
+.ovx-brief-by {
+  margin: calc(4 * var(--u)) calc(22 * var(--u)) 0;
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--ovx-ink-2);
+}
+.ovx-brief-by b {
+  color: var(--ovx-champ);
+  font-weight: 600;
+}
+.ovx-ins-t b {
+  font-size: max(13.5px, calc(17 * var(--u)));
+}
+
+/* the price check */
+.ovx-price {
+  display: flex;
+  flex-direction: column;
+  gap: calc(9 * var(--u));
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: calc(8 * var(--u)) calc(22 * var(--u)) calc(16 * var(--u));
+}
+.ovx-price .ovx-gap-v {
+  font-size: max(22px, calc(32 * var(--u)));
+  line-height: 1.1;
+  color: var(--ovx-ahead);
+}
+.ovx-price-k {
+  font-size: max(12px, calc(14.5 * var(--u)));
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--ovx-ink-2);
+}
+.ovx-price .ovx-gap-d {
+  color: var(--ovx-ink);
+  line-height: 1.35;
+}
+.ovx-price-bars {
+  display: grid;
+  gap: calc(6 * var(--u));
+  margin-top: auto;
+}
+.ovx-price-row {
+  display: grid;
+  grid-template-columns: calc(150 * var(--u)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--ovx-ink-2);
+}
+.ovx-price-row span {
+  white-space: nowrap;
+}
+.ovx-price-row i {
+  display: block;
+  height: calc(10 * var(--u));
+  min-height: 7px;
+  border-radius: 3px;
+  background: var(--ovx-ahead);
+}
+.ovx-price-row.cmp i {
+  background: #9aa6a2;
+}
+.ovx-price-row b {
+  min-width: 3ch;
+  font-weight: 600;
+  color: var(--ovx-ink);
+  text-align: end;
+}
+.ovx-price .ovx-link {
+  align-self: flex-start;
+}
+/* Arabic lines stand taller: on a short window the briefing shows two rows, and the drawer has them all */
+@media (max-height: 820px) {
+  [dir='rtl'] .ovx-ins li:nth-child(3) {
+    display: none;
+  }
+}
+/* on the shortest windows the layout stops shrinking to keep its text legible: two rows in either language */
+@media (max-height: 700px) {
+  .ovx-ins li:nth-child(3) {
+    display: none;
+  }
+}
