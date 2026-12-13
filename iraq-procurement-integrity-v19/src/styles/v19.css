@@ -1,0 +1,8 @@
+/* ═════════════════════════ V19 · teal, and a mirrored land in Arabic ═════════════════════════
+   The blues of V15 to V18 are moved to the teal of the photograph behind the pages (the values
+   themselves are changed in the older sheets). This sheet holds what is new. */
+
+/* In Arabic the page reads from the right, so the land is mirrored: the light sits top left. */
+html[dir='rtl'] .backdrop {
+  transform: scaleX(-1);
+}

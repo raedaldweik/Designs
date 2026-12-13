@@ -1,0 +1,124 @@
+/* ═════════════════════════ V11 · Overview: darker, solid, smaller ═════════════════════════
+   The landscape stays, under a dark scrim, so type reads on it. Panels are solid dark teal rather than frosted
+   glass. Type steps down about a sixth; the composition keeps its proportions. */
+
+/* V12: the background is back to its earlier brightness (the V11 scrim read as too dark) */
+
+/* solid panels */
+.ovx .ovx-glass,
+.ovx .ovx-min.ovx-glass,
+.ovx .ovx-low > .ovx-glass,
+.ovx .ovx-brief.ovx-glass {
+  background: rgb(10 23 24 / 0.9);
+  border: 1px solid rgb(var(--tint) / 0.1);
+  box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.85);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.ovx .ovx-brief.ovx-glass {
+  border-color: rgb(214 188 136 / 0.28);
+}
+.ovx .ovx-kpi.ovx-glass {
+  background: rgb(10 23 24 / 0.82);
+}
+
+/* type, a sixth smaller */
+.ovx .ovx-title h1 {
+  font-size: max(22px, calc(29 * var(--u)));
+}
+.ovx .ovx-lede {
+  font-size: max(12.5px, calc(14 * var(--u)));
+}
+.ovx .ovx-eyebrow {
+  font-size: max(11.5px, calc(13 * var(--u)));
+}
+.ovx .ovx-ph h2,
+.ovx .ovx-brief .ovx-ph h2 {
+  font-size: max(14px, calc(17 * var(--u)));
+}
+.ovx .ovx-kpi {
+  height: calc(74 * var(--u));
+}
+.ovx .ovx-kpi-ic {
+  width: calc(38 * var(--u));
+  height: calc(38 * var(--u));
+}
+.ovx .ovx-kpi-ic svg,
+.ovx .ovx-kpi-ic .ovx-ic-svg {
+  width: 100%;
+  height: 100%;
+}
+.ovx .ovx-kpi-v {
+  font-size: max(18px, calc(24 * var(--u)));
+}
+.ovx .ovx-kpi-l,
+.ovx .ovx-min-n,
+.ovx .ovx-bars b,
+.ovx .ovx-pick select,
+.ovx .ovx-link {
+  font-size: max(12px, calc(13.5 * var(--u)));
+}
+.ovx .ovx-chip,
+.ovx .ovx-status li,
+.ovx .ovx-time,
+.ovx .ovx-unit {
+  font-size: max(11.5px, calc(13 * var(--u)));
+}
+.ovx .ovx-status li.total {
+  font-size: max(12px, calc(14 * var(--u)));
+}
+.ovx .ovx-min-ic {
+  width: max(14px, calc(18 * var(--u)));
+  height: max(14px, calc(18 * var(--u)));
+}
+.ovx .ovx-ins-t b {
+  font-size: max(12.5px, calc(14.5 * var(--u)));
+}
+.ovx .ovx-ins-t span,
+.ovx .ovx-brief-by {
+  font-size: max(11.5px, calc(13 * var(--u)));
+}
+.ovx .ovx-ins-ic {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+.ovx .ovx-spark {
+  width: calc(20 * var(--u));
+  height: calc(20 * var(--u));
+}
+.ovx .ovx-cta {
+  height: calc(40 * var(--u));
+  font-size: max(12.5px, calc(14.5 * var(--u)));
+}
+.ovx .ovx-cols b {
+  font-size: max(16px, calc(21 * var(--u)));
+}
+.ovx .ovx-cols span,
+.ovx .ovx-cols small,
+.ovx .ovx-key li,
+.ovx .ovx-price-k,
+.ovx .ovx-price-row,
+.ovx .ovx-gap-d {
+  font-size: max(11.5px, calc(13 * var(--u)));
+}
+.ovx .ovx-gap-v,
+.ovx .ovx-price .ovx-gap-v {
+  font-size: max(20px, calc(27 * var(--u)));
+}
+.ovx .ovx-exec .vlab {
+  font-size: max(12px, calc(14.5 * var(--u)));
+}
+
+/* the map: a governorate under the pointer lights up */
+.ovx .iraq .govs path {
+  cursor: pointer;
+  transition: fill 0.15s, fill-opacity 0.15s, stroke 0.15s;
+}
+.ovx .iraq .govs path.on,
+.ovx .iraq .govs path:hover {
+  fill: #f0dcae;
+  fill-opacity: 0.38;
+  stroke: #fff8e6;
+  stroke-width: 1.6;
+  mix-blend-mode: normal;
+}

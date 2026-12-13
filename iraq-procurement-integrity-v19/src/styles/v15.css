@@ -1,0 +1,413 @@
+/* ═════════════════════════ V15 · the look ═════════════════════════
+   Same pages as V14. Deep ink-blue page with coloured light behind it, glass panels that let the light through,
+   clean saturated accents, heavier charts. */
+
+:root {
+  /* the base palette, moved from green-teal to ink blue */
+  --bg-0: #061314;
+  --bg-1: #091c1d;
+  --bg-2: #0f2c2e;
+  --bg-3: #193c3d;
+  --surface: #112f31;
+  --deep: 5 18 19;
+  --page: 9 28 29;
+  --frost: 23 59 61;
+  --pane: 12 37 38;
+  --pane-hi: 18 50 52;
+  --float: 23 58 59;
+  --float-hi: 33 75 77;
+  --tint: 219 246 244;
+  --shade: 3 9 9;
+  --text: #f6fbfb;
+  --ink: #08191a;
+  /* the accent: clear sky blue */
+  --gold: #4fded4;
+  --gold-hi: #8ce9e3;
+  --gold-lo: #2f817b;
+  --gold-c: 79 222 212;
+  --gold-hi-c: 140 233 227;
+  --chosen: linear-gradient(180deg, #f4fdfd, #d8f3f2);
+  --key-a: 25 83 87;
+  --key-b: 15 49 51;
+  --better: #4fe0a0;
+  --o1: #215e62;
+  --o2: #367b76;
+  --o3: #44b0a8;
+  --o4: #8ce9e3;
+  --node: #113234;
+  --node-hi: #1b4a4d;
+  --node-lo: #0c2526;
+  --smoke: 8 25 26;
+  --solid-2: rgb(18 50 52 / 0.97);
+  --frosted: linear-gradient(160deg, rgb(144 221 216 / 0.13), rgb(14 44 46 / 0.72));
+  --ovx-paid: #4fe0a0;
+  --ovx-ok: #46d68c;
+  --ovx-warn: #ffc24d;
+  --ovx-bad: #ff6a6a;
+  --ovx-ahead: #ff9a4d;
+  --ok13: #4fe0a0;
+  --warn13: #ffc24d;
+  --bad13: #ff7b7b;
+  --gm-card: linear-gradient(180deg, rgb(128 219 213 / 0.08), rgb(128 219 213 / 0.02) 150px), rgb(17 53 55 / 0.62);
+
+  --page14: #07191a;
+  --g13: linear-gradient(180deg, rgb(128 219 213 / 0.1), rgb(128 219 213 / 0.035) 110px), rgb(17 53 55 / 0.5);
+  --g13-edge: rgb(128 219 213 / 0.16);
+  --g13-blur: blur(26px) saturate(1.5);
+  --g13-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 26px 50px -30px rgb(0 0 0 / 0.75);
+  --text-2: #e1eceb;
+  --text-3: #aac2c0;
+  --acc14: #f0c869;
+  --k-blue: #42dbd1;
+  --k-amber: #ffb443;
+  --k-red: #ff6a6a;
+  --k-violet: #a98bff;
+  --k-green: #4fe0a0;
+  --k-teal: #35d9d2;
+}
+
+/* light behind the glass: the landscape is a texture at the very top, nothing more */
+body[data-bg='head'] .backdrop {
+  background:
+    radial-gradient(42% 46% at 4% 2%, rgb(55 183 174 / 0.42), transparent 70%),
+    radial-gradient(38% 40% at 96% -2%, rgb(240 180 90 / 0.24), transparent 70%),
+    radial-gradient(46% 50% at 62% 108%, rgb(52 216 205 / 0.3), transparent 70%),
+    radial-gradient(36% 44% at 0% 100%, rgb(40 210 190 / 0.2), transparent 70%),
+    radial-gradient(30% 36% at 100% 70%, rgb(130 100 255 / 0.16), transparent 70%),
+    linear-gradient(180deg, rgb(7 25 26 / 0.82), rgb(7 25 26 / 0.97) 46%),
+    url('../assets/photos/terrain.webp') center top / cover no-repeat,
+    var(--page14);
+}
+body[data-bg='plain'] .backdrop {
+  background:
+    radial-gradient(46% 42% at 50% 36%, rgb(55 183 174 / 0.2), transparent 72%),
+    radial-gradient(40% 40% at 96% -4%, rgb(240 180 90 / 0.16), transparent 70%),
+    radial-gradient(42% 44% at 2% 0%, rgb(55 183 174 / 0.26), transparent 72%),
+    radial-gradient(44% 46% at 30% 108%, rgb(52 216 205 / 0.24), transparent 70%),
+    linear-gradient(180deg, #081c1d, #071617);
+}
+
+/* ───────────────────────── figures strip: bare coloured icons, bigger numbers ───────────────────────── */
+.ks14-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--kc, var(--k-teal)) 55%, transparent));
+}
+.ks14-ic svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 1.5;
+}
+.ks14-v {
+  font-size: 28px;
+  font-weight: 600;
+}
+.ks14-chip {
+  background: none;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ks14-l {
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+}
+.ks14 > * + *::before {
+  background: linear-gradient(180deg, transparent, rgb(128 219 213 / 0.22), transparent);
+  top: 14%;
+  bottom: 14%;
+}
+
+/* ───────────────────────── card titles: small caps with the accent bar ───────────────────────── */
+[dir='ltr'] .c13 > header h2,
+[dir='ltr'] .ovx .ovx-ph h2 {
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* ───────────────────────── bars ───────────────────────── */
+.b14 .bt {
+  height: 12px;
+  border-radius: 6px;
+  background: rgb(128 219 213 / 0.09);
+  overflow: visible;
+}
+.b14 .bt i {
+  border-radius: 6px;
+  background: linear-gradient(90deg, #36aaa2, #55dfd6);
+  box-shadow: 0 0 14px -2px rgb(66 219 209 / 0.65);
+}
+[dir='rtl'] .b14 .bt i {
+  background: linear-gradient(270deg, #36aaa2, #55dfd6);
+}
+.b14.is-amber .bt i {
+  background: linear-gradient(90deg, #f08a24, #ffd166);
+  box-shadow: 0 0 14px -2px rgb(255 180 67 / 0.6);
+}
+[dir='rtl'] .b14.is-amber .bt i {
+  background: linear-gradient(270deg, #f08a24, #ffd166);
+}
+.ovx .ovx-track i {
+  background: linear-gradient(90deg, #36aaa2, #55dfd6);
+  box-shadow: 0 0 12px -2px rgb(66 219 209 / 0.6);
+}
+[dir='rtl'] .ovx .ovx-track i {
+  background: linear-gradient(270deg, #36aaa2, #55dfd6);
+}
+
+/* table head */
+.t13 th {
+  background: rgb(25 69 71);
+  color: var(--text-2);
+}
+
+/* card titles on Spending and Projects match the rest */
+[dir='ltr'] .spending .panel > header.ph h2,
+[dir='ltr'] .projects .panel > header.ph h2,
+[dir='ltr'] .projects .panel > header h2 {
+  font-size: 12.5px;
+  font-weight: 650;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/* ───────────────────────── the tender pop-up and the Gemini panel ───────────────────────── */
+.md14 {
+  background: rgb(4 12 12 / 0.7);
+}
+.md14-box {
+  background:
+    radial-gradient(50% 60% at 0% 0%, rgb(55 183 174 / 0.2), transparent 70%),
+    radial-gradient(50% 50% at 100% 0%, rgb(240 180 90 / 0.1), transparent 70%),
+    linear-gradient(180deg, #123c3f, #0c2627);
+  border-color: rgb(128 219 213 / 0.22);
+}
+.gd14 {
+  --gm-card: linear-gradient(180deg, #144346, #0d2c2e);
+}
+.fb14-sel select option {
+  background: #103335;
+}
+.gm-compose {
+  background: rgb(21 61 63 / 0.82);
+}
+.gm-chip {
+  background: rgb(21 61 63 / 0.6);
+}
+.gm-sql {
+  background: rgb(8 25 26 / 0.5);
+}
+.wi13-range::-webkit-slider-thumb {
+  border-color: #103335;
+}
+.wi13-range::-moz-range-thumb {
+  border-color: #103335;
+}
+
+/* ───────────────────────── Tenders table: score badge, status pill ───────────────────────── */
+.t13 .risk {
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  height: 28px;
+  padding-inline: 6px;
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text-2);
+  background: rgb(128 219 213 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(128 219 213 / 0.16);
+}
+.t13 .risk.is-hi {
+  color: #ff8e8e;
+  background: rgb(255 106 106 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 106 106 / 0.4);
+}
+.t13 .risk.is-mid {
+  color: #ffcc66;
+  background: rgb(255 180 67 / 0.13);
+  box-shadow: inset 0 0 0 1px rgb(255 180 67 / 0.38);
+}
+.t13 .st {
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--text-2);
+  background: rgb(128 219 213 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(128 219 213 / 0.14);
+}
+.t13 .st.is-award {
+  color: #ffd27a;
+  background: rgb(255 180 67 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 180 67 / 0.36);
+}
+.t13 .st.is-open {
+  color: #79e5de;
+  background: rgb(66 219 209 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(66 219 209 / 0.36);
+}
+.t13 .st.is-open i {
+  background: var(--k-blue);
+}
+.t13 tbody tr:hover td {
+  background: rgb(128 219 213 / 0.05);
+}
+
+/* ───────────────────────── Overview: the two bars at the bottom ───────────────────────── */
+.ovx-bl-track {
+  height: 26px;
+  border-radius: 7px;
+  background: rgb(128 219 213 / 0.09);
+}
+.ovx-bl-track i {
+  border-radius: 7px;
+}
+.ovx-bl-track .bl-range {
+  background: rgb(79 224 160 / 0.16);
+}
+.ovx-bl-track .bl-fore {
+  background: repeating-linear-gradient(135deg, rgb(79 224 160 / 0.5) 0 4px, rgb(79 224 160 / 0.14) 4px 8px);
+}
+.ovx-bl-track .bl-paid {
+  background: linear-gradient(90deg, #17b97c, #5cf0b2);
+  box-shadow: 0 0 18px -3px rgb(79 224 160 / 0.6);
+}
+[dir='rtl'] .ovx-bl-track .bl-paid {
+  background: linear-gradient(270deg, #17b97c, #5cf0b2);
+}
+.ovx-bl-track .bl-plan {
+  border-inline-start-color: #fff;
+}
+.ovx-stack {
+  box-shadow: none;
+  border-radius: 8px;
+  gap: 3px;
+  overflow: visible;
+}
+.ovx-stack i {
+  border-radius: 4px;
+  box-shadow: 0 0 16px -4px var(--c, transparent);
+}
+.ovx-stack i:first-child {
+  background: linear-gradient(90deg, #17b97c, #5cf0b2) !important;
+  --c: rgb(79 224 160 / 0.7);
+}
+
+/* ───────────────────────── supplier graph: one colour per kind of thing ───────────────────────── */
+:root {
+  --sp9-node: #0e2f31;
+}
+.sp9-mark .body {
+  stroke: var(--k-blue);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 8px rgb(66 219 209 / 0.45));
+}
+.sp9-mark .ico {
+  color: #c7f7f4;
+}
+.sp9-mark.k-person .body {
+  stroke: var(--k-violet);
+  filter: drop-shadow(0 0 8px rgb(169 139 255 / 0.45));
+}
+.sp9-mark.k-person .ico {
+  color: #d9ccff;
+}
+.sp9-mark.k-phone .body,
+.sp9-mark.k-address .body,
+.sp9-mark.k-account .body {
+  stroke: var(--k-amber);
+  filter: drop-shadow(0 0 8px rgb(255 180 67 / 0.4));
+}
+.sp9-mark.k-phone .ico,
+.sp9-mark.k-address .ico,
+.sp9-mark.k-account .ico {
+  color: #ffe0a3;
+}
+.sp9-link.tie .ln {
+  stroke: rgb(128 219 213 / 0.42);
+}
+.sp14-tags rect {
+  fill: #103335;
+  stroke: rgb(255 180 67 / 0.6);
+}
+.sp14-tags text {
+  fill: #ffe0a3;
+}
+.su14-tabs button[aria-pressed='true'] {
+  background:
+    linear-gradient(180deg, rgb(240 200 105 / 0.14), rgb(240 200 105 / 0.03)),
+    rgb(17 53 55 / 0.6);
+}
+.su13-legend i.k-co {
+  box-shadow: inset 0 0 0 2px var(--k-blue);
+}
+.su13-legend i.k-pe {
+  box-shadow: inset 0 0 0 2px var(--k-violet);
+}
+.su13-legend i.k-de {
+  box-shadow: inset 0 0 0 2px var(--k-amber);
+}
+
+/* Overview keeps its own colour names: the same clean set */
+.ovx {
+  --ovx-paid: #4fe0a0;
+  --ovx-ok: #46d68c;
+  --ovx-warn: #ffc24d;
+  --ovx-bad: #ff6a6a;
+  --ovx-ahead: #ff9a4d;
+  --ovx-champ: #f0c869;
+}
+.ovx .ovx-ins-ic {
+  color: var(--k-blue);
+  background: rgb(66 219 209 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(66 219 209 / 0.3);
+}
+.ovx .ovx-ins-ic.is-bad {
+  color: #ff8e8e;
+  background: rgb(255 106 106 / 0.13);
+  box-shadow: inset 0 0 0 1px rgb(255 106 106 / 0.34);
+}
+.ovx .ovx-ins-ic.is-warn {
+  color: #ffcc66;
+  background: rgb(255 180 67 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 180 67 / 0.32);
+}
+/* the three cards at the bottom: content sits in the middle of the card, not at its top */
+.ovx .ovx-low > .ovx-glass > :not(header) {
+  margin-block: auto;
+}
+
+/* figures strip on a laptop: nothing runs into its neighbour */
+.ks14-t {
+  flex: 1;
+}
+.ks14-v {
+  min-width: 0;
+}
+.ks14-chip {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1500px) {
+  .ks14-ic {
+    width: 30px;
+    height: 34px;
+  }
+  .ks14-ic svg {
+    width: 27px;
+    height: 27px;
+  }
+  .ks14-v {
+    font-size: 24px;
+    gap: 6px;
+  }
+  .ks14-chip {
+    font-size: 11px;
+  }
+}
