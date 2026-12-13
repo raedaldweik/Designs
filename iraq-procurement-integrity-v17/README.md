@@ -25,14 +25,16 @@ Projects closes the loop: payments compared with what satellite images show on s
 
 ## What V17 changes: the header, and everything answers
 
-Same pages, data and click path as V16 (`src/styles/v17.css`).
+Same pages, data and click path as V16, in V15's colours (`src/styles/v17.css`).
 
 - **Header in two rows.** The page's question sits beside the state emblem, followed by the gradient rule;
   the tabs run underneath, with the page's one line of context at the far end. Each page hands its title
   to the bar through `BarHead` (`src/components/BarHead.tsx`), so nothing is repeated in the page.
 - **The open tab is a colour, not a bubble.** Cyan text with a thin lit underline that slides between tabs.
-- **Colours are V16's, unchanged.** A landscape photograph behind the working pages was tried and taken
-  out again: it turned the whole page blue.
+- **Colours are V15's again.** Ink-blue page, sky-blue bars, champagne accents, and the country in its own
+  sand colour. V16's blue-and-violet family is not used here; from V16 this version keeps only the budget
+  dial, the projects ring and the motion (`src/styles/v16.css`).
+- **The landscape shows a little more** behind the top of the working pages, in its own colours.
 - **Everything answers the pointer.** One readout for the whole app (`src/components/HoverTip.tsx`):
   any element carrying `hint(...)` shows what the figure means on hover or keyboard focus, and says what a
   click will do.

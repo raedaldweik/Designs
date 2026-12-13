@@ -31,16 +31,16 @@
   padding: 0 13px 0 10px;
   border: 1px solid rgb(var(--gm-accent-c, 214 188 136) / 0.4);
   border-radius: 999px;
-  background: rgb(var(--acc-c) / 0.1);
+  background: rgb(214 188 136 / 0.1);
   font: inherit;
   font-size: 12.5px;
   font-weight: 600;
-  color: rgb(var(--acc-hi-c));
+  color: #ecd9ae;
   cursor: pointer;
   white-space: nowrap;
 }
 .bar-back:hover {
-  background: rgb(var(--acc-c) / 0.2);
+  background: rgb(214 188 136 / 0.2);
   color: #fff;
 }
 

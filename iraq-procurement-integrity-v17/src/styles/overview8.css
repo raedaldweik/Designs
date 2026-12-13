@@ -15,13 +15,13 @@
   --ovx-warn: #f2c46d;
   --ovx-bad: #f26a66;
   --ovx-ahead: #ef9459;
-  --ovx-sand: rgb(var(--acc-lo-c));
+  --ovx-sand: #cdb891;
   --ovx-s1: #5f9b5f;
   --ovx-s2: #a8cf95;
-  --ovx-s3: rgb(var(--acc-hi-c));
+  --ovx-s3: #e6cd93;
   --ovx-s4: #bfa77f;
   --ovx-s5: #87918d;
-  --ovx-champ: rgb(var(--acc-c));
+  --ovx-champ: #dcc28f;
   --ovx-ink: #f3f6f4;
   --ovx-ink-2: #c3cbc7;
   --ovx-ink-3: #9aa6a2;
@@ -104,7 +104,7 @@
   white-space: nowrap;
 }
 .ovx-link:hover {
-  color: rgb(var(--acc-hi-c));
+  color: #f0dcae;
 }
 .ovx-link:focus-visible,
 .ovx button:focus-visible,
@@ -185,7 +185,7 @@
     rgba(14, 26, 27, 0.42);
 }
 .ovx-kpi:hover {
-  border-color: rgb(var(--acc-c) / 0.4);
+  border-color: rgba(220, 194, 143, 0.4);
 }
 .ovx-kpi-ic {
   display: grid;
@@ -690,7 +690,7 @@
   font-weight: 550;
   color: #f2e4c2;
   background: rgba(10, 22, 22, 0.8);
-  border: 1px solid rgb(var(--acc-c) / 0.5);
+  border: 1px solid rgba(220, 194, 143, 0.5);
   box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.6);
   transform: translateY(-50%);
   pointer-events: none;
@@ -862,7 +862,7 @@
   stroke-dasharray: 3 4;
 }
 .ovx-exec .band {
-  fill: rgb(var(--acc-c) / 0.17);
+  fill: rgba(220, 194, 143, 0.17);
 }
 .ovx-exec .fc {
   fill: none;
@@ -898,7 +898,7 @@
   cursor: pointer;
 }
 .ovx-exec .end .ring {
-  fill: rgb(var(--acc-c) / 0.15);
+  fill: rgb(220 194 143 / 0.15);
   stroke: var(--ovx-champ);
   stroke-width: 2;
 }
@@ -945,7 +945,7 @@
   height: 11px;
   border: 0;
   border-radius: 3px;
-  background: rgb(var(--acc-c) / 0.35);
+  background: rgba(220, 194, 143, 0.35);
 }
 
 /* allocation by sector */
@@ -1223,7 +1223,7 @@
 }
 .bd-agents li > svg {
   margin-top: 2px;
-  color: var(--ovx-champ, rgb(var(--acc-c)));
+  color: var(--ovx-champ, #dcc28f);
 }
 .bd-agents b {
   display: block;
@@ -1278,7 +1278,7 @@
 }
 .bd-src .ovx-link {
   font-size: var(--fs-13);
-  color: rgb(var(--acc-c));
+  color: #dcc28f;
 }
 .bd-drop {
   display: grid;
@@ -1339,18 +1339,18 @@ body:has(.ovx) .backdrop::after {
 }
 .ovx-brief.ovx-glass {
   background:
-    radial-gradient(120% 60% at 0% 0%, rgb(var(--acc-c) / 0.16), transparent 62%),
+    radial-gradient(120% 60% at 0% 0%, rgb(220 194 143 / 0.16), transparent 62%),
     linear-gradient(160deg, rgba(190, 205, 195, 0.16) 0%, rgba(15, 34, 38, 0.8) 100%);
-  border-color: rgb(var(--acc-c) / 0.42);
+  border-color: rgb(220 194 143 / 0.42);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 0 0 1px rgb(var(--acc-c) / 0.08),
+    0 0 0 1px rgb(220 194 143 / 0.08),
     0 26px 60px -22px rgba(2, 10, 12, 0.75),
-    0 0 46px -18px rgb(var(--acc-c) / 0.35);
+    0 0 46px -18px rgb(220 194 143 / 0.35);
 }
 [dir='rtl'] .ovx-brief.ovx-glass {
   background:
-    radial-gradient(120% 60% at 100% 0%, rgb(var(--acc-c) / 0.16), transparent 62%),
+    radial-gradient(120% 60% at 100% 0%, rgb(220 194 143 / 0.16), transparent 62%),
     linear-gradient(200deg, rgba(190, 205, 195, 0.16) 0%, rgba(15, 34, 38, 0.8) 100%);
 }
 .ovx-brief .ovx-ph h2 {

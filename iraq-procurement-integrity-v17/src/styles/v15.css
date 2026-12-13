@@ -57,7 +57,7 @@
   --g13-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 26px 50px -30px rgb(0 0 0 / 0.75);
   --text-2: #dfe9ee;
   --text-3: #c3d2da;
-  --acc14: rgb(var(--acc-c));
+  --acc14: #f0c869;
   --k-blue: #45b4ff;
   --k-amber: #ffb443;
   --k-red: #ff6a6a;
@@ -340,7 +340,7 @@ body[data-bg='plain'] .backdrop {
 }
 .su14-tabs button[aria-pressed='true'] {
   background:
-    linear-gradient(180deg, rgb(var(--acc-c) / 0.14), rgb(var(--acc-c) / 0.03)),
+    linear-gradient(180deg, rgb(240 200 105 / 0.14), rgb(240 200 105 / 0.03)),
     rgb(14 40 58 / 0.6);
 }
 .su13-legend i.k-co {
@@ -360,7 +360,7 @@ body[data-bg='plain'] .backdrop {
   --ovx-warn: #ffc24d;
   --ovx-bad: #ff6a6a;
   --ovx-ahead: #ff9a4d;
-  --ovx-champ: rgb(var(--acc-c));
+  --ovx-champ: #f0c869;
 }
 .ovx .ovx-ins-ic {
   color: var(--k-blue);

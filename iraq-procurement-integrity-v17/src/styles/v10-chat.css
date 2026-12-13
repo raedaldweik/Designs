@@ -5,7 +5,7 @@
 
 .ch {
   --ch-col: 880px;
-  --ch-champ: rgb(var(--acc-c));
+  --ch-champ: #dcc28f;
   --ch-champ-c: 220 194 143;
   gap: 18px;
 }
@@ -30,7 +30,7 @@
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgb(var(--acc-hi-c));
+  color: #ead6a6;
 }
 [dir='rtl'] .ch-eyebrow {
   letter-spacing: 0;
@@ -198,7 +198,7 @@
 .ch-ava.is-bot {
   border: 1px solid rgb(var(--ch-champ-c) / 0.5);
   background: linear-gradient(150deg, rgb(var(--ch-champ-c) / 0.3), rgb(var(--ch-champ-c) / 0.06));
-  color: rgb(var(--acc-hi-c));
+  color: #f1dfb6;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 8px 20px -10px rgb(var(--ch-champ-c) / 0.7);
 }
 .ch-user {
@@ -931,7 +931,7 @@ button.ch-think-head:focus-visible {
   height: 40px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(180deg, rgb(var(--acc-hi-c)), rgb(var(--acc-c)) 55%, rgb(var(--acc-lo-c)));
+  background: linear-gradient(180deg, #f1dfb6, #d8bd86 55%, #c3a46b);
   color: #1d1a12;
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 24px -10px rgb(var(--ch-champ-c) / 0.75);
@@ -982,7 +982,7 @@ button.ch-think-head:focus-visible {
   border-radius: 16px;
   border: 1px solid rgb(var(--ch-champ-c) / 0.5);
   background: linear-gradient(150deg, rgb(var(--ch-champ-c) / 0.26), rgb(var(--ch-champ-c) / 0.05));
-  color: rgb(var(--acc-hi-c));
+  color: #f1dfb6;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 0 0 6px rgb(var(--ch-champ-c) / 0.05), 0 16px 40px -14px rgb(var(--ch-champ-c) / 0.6);
 }
 .ch-hello-t {
@@ -1054,7 +1054,7 @@ button.ch-think-head:focus-visible {
   border-radius: 12px;
   border: 1px solid rgb(var(--ch-champ-c) / 0.32);
   background: linear-gradient(150deg, rgb(var(--ch-champ-c) / 0.2), rgb(var(--ch-champ-c) / 0.04));
-  color: rgb(var(--acc-hi-c));
+  color: #ecd9ad;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
 }
 .ch-card-txt {

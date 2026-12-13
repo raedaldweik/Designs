@@ -30,8 +30,8 @@
   --gold-hi: #bfe2b5;
   --gold-lo: #4c7a4c;
   /* champagne, for the main action and the figure that matters most */
-  --cta: rgb(var(--acc-c));
-  --cta-hi: rgb(var(--acc-hi-c));
+  --cta: #d6bc88;
+  --cta-hi: #ecdcb4;
   --cta-c: 214 188 136;
   --chosen: linear-gradient(180deg, #eef4ea, #d8e5d1);
   --key-a: 34 70 48;

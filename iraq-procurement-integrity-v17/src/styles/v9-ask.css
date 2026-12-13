@@ -1323,10 +1323,10 @@ button.ak9-step-b[disabled] {
 .ak9-hand-b.is-primary {
   color: var(--ink);
   border-color: transparent;
-  background: linear-gradient(180deg, rgb(var(--acc-hi-c)), rgb(var(--acc-c)) 58%, rgb(var(--acc-lo-c)));
+  background: linear-gradient(180deg, #f0dfb1, #d3ae63 58%, #c49d52);
 }
 .ak9-hand-b.is-primary:hover {
-  background: linear-gradient(180deg, #f6e8c0, rgb(var(--acc-c)) 58%, rgb(var(--acc-lo-c)));
+  background: linear-gradient(180deg, #f6e8c0, #dcb970 58%, #cea85c);
 }
 .ak9-hand-b.is-primary > svg,
 .ak9-hand-b.is-primary small {

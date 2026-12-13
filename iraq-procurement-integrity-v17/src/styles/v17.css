@@ -35,7 +35,7 @@
   flex: none;
   width: 1px;
   height: 30px;
-  background: linear-gradient(180deg, transparent, rgb(150 190 255 / 0.5), transparent);
+  background: linear-gradient(180deg, transparent, rgb(215 235 250 / 0.5), transparent);
 }
 .b17-title {
   flex: 1;
@@ -49,11 +49,11 @@
   flex: 1;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--b1), var(--b2) 30%, var(--b3) 55%, transparent);
+  background: linear-gradient(90deg, rgb(226 194 117 / 0.9), rgb(226 194 117 / 0.25) 60%, transparent);
   opacity: 0.6;
 }
 [dir='rtl'] .b17-title:empty::after {
-  background: linear-gradient(270deg, var(--b1), var(--b2) 30%, var(--b3) 55%, transparent);
+  background: linear-gradient(270deg, rgb(226 194 117 / 0.9), rgb(226 194 117 / 0.25) 60%, transparent);
 }
 .b17-title h1,
 .b17-title .b17-h {
@@ -83,7 +83,7 @@
   align-items: center;
   gap: 14px;
   height: 40px;
-  border-bottom: 1px solid rgb(150 180 255 / 0.13);
+  border-bottom: 1px solid rgb(215 235 250 / 0.13);
 }
 .b17-sub {
   margin-inline-start: auto;
@@ -110,17 +110,17 @@
   border-radius: 0;
   font-size: 14.5px;
   font-weight: 500;
-  color: rgb(214 226 255 / 0.72);
+  color: rgb(226 238 248 / 0.72);
 }
 .b17 .nav a:hover {
   color: #fff;
 }
 .b17 .nav a[aria-current='page'] {
-  color: #7fdcff;
+  color: #ecd292;
   font-weight: 600;
 }
 .b17 .nav a[aria-current='page'] svg {
-  color: #7fdcff;
+  color: #ecd292;
 }
 .b17 .nav-thumb {
   top: auto;
@@ -128,8 +128,8 @@
   height: 2px;
   border: 0;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--b1), var(--b2));
-  box-shadow: 0 0 12px rgb(53 200 255 / 0.9);
+  background: #e2c275;
+  box-shadow: 0 0 12px rgb(226 194 117 / 0.75);
 }
 .b17 .bar-back {
   margin-inline-start: 6px;
@@ -157,7 +157,7 @@
   transform: translate(-50%, 12px);
 }
 .tip .tip-act {
-  color: #8fdcff;
+  color: #ecd292;
 }
 .tip .tip-p {
   margin: 2px 0 4px;
@@ -175,7 +175,7 @@
 }
 .ks14 > [data-tip]:hover,
 .ks14 > button:hover {
-  background: rgb(150 180 255 / 0.08);
+  background: rgb(215 235 250 / 0.08);
 }
 .ks14 > [data-tip]:hover .ks14-ic svg,
 .ks14 > button:hover .ks14-ic svg {
@@ -196,10 +196,10 @@
 }
 .is-act:hover,
 .is-act:focus-visible {
-  background: rgb(150 180 255 / 0.08);
+  background: rgb(215 235 250 / 0.08);
 }
 .is-act:focus-visible {
-  outline: 2px solid rgb(112 198 255 / 0.8);
+  outline: 2px solid rgb(226 194 117 / 0.8);
   outline-offset: -2px;
 }
 .tp13-why li.is-act,
@@ -215,7 +215,7 @@
   cursor: default;
 }
 .su13-tenders li.is-here {
-  color: #8fdcff;
+  color: #ecd292;
 }
 .md14-k > div[data-tip] {
   border-radius: 8px;
@@ -224,7 +224,7 @@
   transition: background 0.15s;
 }
 .md14-k > div[data-tip]:hover {
-  background: rgb(150 180 255 / 0.08);
+  background: rgb(215 235 250 / 0.08);
 }
 [data-tip] {
   -webkit-tap-highlight-color: transparent;
@@ -243,11 +243,11 @@
 /* a document and what was read from it light each other */
 .dc13-docs li.is-on,
 .dc13-facts > div.is-on {
-  background: rgb(77 141 255 / 0.16);
-  box-shadow: inset 0 0 0 1px rgb(112 198 255 / 0.55);
+  background: rgb(87 199 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(226 194 117 / 0.55);
 }
 .dc13-docs li.is-on svg {
-  color: #7fdcff;
+  color: #ecd292;
 }
 .dc13-facts > div.is-dim,
 .c13.is-dim {
@@ -257,13 +257,13 @@
   transition: opacity 0.2s, box-shadow 0.25s;
 }
 .c13.is-hot {
-  box-shadow: 0 0 0 1px rgb(112 198 255 / 0.6), 0 0 36px -8px rgb(77 141 255 / 0.8);
+  box-shadow: 0 0 0 1px rgb(226 194 117 / 0.6), 0 0 36px -8px rgb(87 199 255 / 0.5);
 }
 .m13 tbody tr:hover > * {
-  background-color: rgb(150 180 255 / 0.07);
+  background-color: rgb(215 235 250 / 0.07);
 }
 .m13 td[data-tip]:hover {
-  box-shadow: inset 0 0 0 1px rgb(112 198 255 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(226 194 117 / 0.55);
 }
 
 /* Overview: the dial, its key and the legend total */
@@ -282,7 +282,7 @@
 }
 .ovx-dial-key > div[data-tip]:hover,
 .ovx-legend li.total[data-tip]:hover {
-  background: rgb(150 180 255 / 0.08);
+  background: rgb(215 235 250 / 0.08);
 }
 .su14-t .mk[data-tip] {
   transition: transform 0.15s;
@@ -310,10 +310,10 @@
   transition: background 0.15s, color 0.15s;
 }
 .su13-legend li > button:hover {
-  background: rgb(150 180 255 / 0.1);
+  background: rgb(215 235 250 / 0.1);
 }
 .su13-legend li > button.is-on {
-  background: rgb(77 141 255 / 0.2);
+  background: rgb(87 199 255 / 0.2);
   color: #fff;
 }
 .su13-graph .sp9-mark,
@@ -349,10 +349,10 @@ button.pj-pin-key {
   transition: background 0.15s, color 0.15s;
 }
 button.pj-pin-key:hover {
-  background: rgb(150 180 255 / 0.1);
+  background: rgb(215 235 250 / 0.1);
 }
 button.pj-pin-key.is-on {
-  background: rgb(77 141 255 / 0.2);
+  background: rgb(87 199 255 / 0.2);
   color: #fff;
 }
 .pj-key-bar[data-tip],
@@ -361,4 +361,16 @@ button.pj-pin-key.is-on {
 }
 .pj-ramp > span[data-tip]:hover i {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+
+/* the land behind the pages: V15's backdrop with the photograph let through a little more at the top */
+body[data-bg='head'] .backdrop {
+  background:
+    radial-gradient(42% 46% at 4% 2%, rgb(40 170 230 / 0.3), transparent 70%),
+    radial-gradient(38% 40% at 96% -2%, rgb(240 180 90 / 0.2), transparent 70%),
+    radial-gradient(46% 50% at 62% 108%, rgb(50 120 255 / 0.22), transparent 70%),
+    radial-gradient(36% 44% at 0% 100%, rgb(40 210 190 / 0.16), transparent 70%),
+    linear-gradient(180deg, rgb(5 17 28 / 0.6), rgb(5 17 28 / 0.8) 30%, rgb(5 17 28 / 0.9) 70%, rgb(5 17 28 / 0.95)),
+    url('../assets/photos/terrain.webp') center top / cover no-repeat,
+    var(--page14);
 }

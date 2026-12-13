@@ -1373,7 +1373,7 @@ li.cd-tile.done {
 .dec-confirm .dec-actions .btn.primary[disabled] {
   opacity: 0.5;
   color: var(--ink);
-  background: linear-gradient(180deg, rgb(var(--acc-hi-c)), rgb(var(--acc-c)) 58%, rgb(var(--acc-lo-c)));
+  background: linear-gradient(180deg, #f0dfb1, #d3ae63 58%, #c49d52);
   border: 1px solid transparent;
 }
 .dec-fine {

@@ -20,7 +20,7 @@
   height: 28px;
   border-radius: 8px;
   color: #13201f;
-  background: linear-gradient(135deg, rgb(var(--acc-hi-c)), rgb(var(--acc-c)));
+  background: linear-gradient(135deg, #f0dcae, #d6bc88);
 }
 .wi-head h2 {
   flex: 1;
@@ -79,7 +79,7 @@
 }
 .wi-slider b {
   font-size: 13px;
-  color: rgb(var(--acc-hi-c));
+  color: #ecd9ae;
 }
 .wi-range {
   --v: 25%;
@@ -94,10 +94,10 @@
 .wi-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgb(var(--acc-c)) var(--v), rgb(var(--tint) / 0.14) var(--v));
+  background: linear-gradient(90deg, #d6bc88 var(--v), rgb(var(--tint) / 0.14) var(--v));
 }
 [dir='rtl'] .wi-range::-webkit-slider-runnable-track {
-  background: linear-gradient(270deg, rgb(var(--acc-c)) var(--v), rgb(var(--tint) / 0.14) var(--v));
+  background: linear-gradient(270deg, #d6bc88 var(--v), rgb(var(--tint) / 0.14) var(--v));
 }
 .wi-range::-moz-range-track {
   height: 4px;
@@ -107,7 +107,7 @@
 .wi-range::-moz-range-progress {
   height: 4px;
   border-radius: 2px;
-  background: rgb(var(--acc-c));
+  background: #d6bc88;
 }
 .wi-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -117,7 +117,7 @@
   border-radius: 50%;
   background: #f3e6c4;
   border: 0;
-  box-shadow: 0 0 0 4px rgb(var(--acc-c) / 0.22), 0 2px 6px rgb(0 0 0 / 0.5);
+  box-shadow: 0 0 0 4px rgb(214 188 136 / 0.22), 0 2px 6px rgb(0 0 0 / 0.5);
 }
 .wi-range::-moz-range-thumb {
   width: 16px;
@@ -125,13 +125,13 @@
   border-radius: 50%;
   background: #f3e6c4;
   border: 0;
-  box-shadow: 0 0 0 4px rgb(var(--acc-c) / 0.22);
+  box-shadow: 0 0 0 4px rgb(214 188 136 / 0.22);
 }
 .wi-range:focus-visible {
   outline: none;
 }
 .wi-range:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 4px rgb(var(--acc-c) / 0.5);
+  box-shadow: 0 0 0 4px rgb(214 188 136 / 0.5);
 }
 .wi-scale {
   display: flex;
@@ -171,15 +171,15 @@
   border-radius: 4px 0 0 4px;
 }
 .wi-bar.is-now {
-  background: linear-gradient(90deg, rgb(var(--acc-c) / 0.55), rgb(var(--acc-c)));
+  background: linear-gradient(90deg, rgb(227 167 111 / 0.55), #e3a76f);
 }
 .wi-bar.is-cap {
   background: linear-gradient(90deg, rgb(143 196 137 / 0.55), #8fc489);
 }
 .wi-bar.is-gap {
   border-radius: 4px;
-  background: repeating-linear-gradient(135deg, rgb(var(--acc-c) / 0.28) 0 4px, transparent 4px 8px);
-  border: 1px dashed rgb(var(--acc-c) / 0.55);
+  background: repeating-linear-gradient(135deg, rgb(227 167 111 / 0.28) 0 4px, transparent 4px 8px);
+  border: 1px dashed rgb(227 167 111 / 0.55);
 }
 .wi-v {
   font-size: 13px;

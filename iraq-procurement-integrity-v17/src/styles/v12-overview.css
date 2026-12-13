@@ -101,7 +101,7 @@
   top: -5px;
   bottom: -5px;
   width: 0;
-  border-inline-start: 2px solid rgb(var(--acc-hi-c));
+  border-inline-start: 2px solid #f0dcae;
 }
 .ovx-bl-scale {
   display: flex;
@@ -136,7 +136,7 @@
 .ovx-bl-figs .k-plan {
   width: 2px !important;
   border-radius: 0 !important;
-  background: rgb(var(--acc-hi-c));
+  background: #f0dcae;
 }
 .ovx-bl-figs dd {
   margin: 2px 0 0;

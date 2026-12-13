@@ -16,7 +16,7 @@
   backdrop-filter: blur(10px);
 }
 .ovx .ovx-brief.ovx-glass {
-  border-color: rgb(var(--acc-c) / 0.28);
+  border-color: rgb(214 188 136 / 0.28);
 }
 .ovx .ovx-kpi.ovx-glass {
   background: rgb(10 23 24 / 0.82);
@@ -116,7 +116,7 @@
 }
 .ovx .iraq .govs path.on,
 .ovx .iraq .govs path:hover {
-  fill: rgb(var(--acc-hi-c));
+  fill: #f0dcae;
   fill-opacity: 0.38;
   stroke: #fff8e6;
   stroke-width: 1.6;

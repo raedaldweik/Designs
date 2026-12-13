@@ -4,7 +4,7 @@
 
 .gm {
   --gm-col: 760px;
-  --gm-accent: rgb(var(--acc-c));
+  --gm-accent: #d6bc88;
   --gm-accent-c: 214 188 136;
   --gm-card: rgb(11 24 25 / 0.94);
   --gm-edge: rgb(var(--tint) / 0.1);
@@ -33,7 +33,7 @@
   margin-bottom: 18px;
   border-radius: 16px;
   color: #10201f;
-  background: linear-gradient(135deg, rgb(var(--acc-hi-c)) 0%, var(--gm-accent) 45%, #8fc489 100%);
+  background: linear-gradient(135deg, #f0dcae 0%, var(--gm-accent) 45%, #8fc489 100%);
   box-shadow: 0 10px 30px -10px rgb(var(--gm-accent-c) / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.5);
 }
 .gm-hello h1 {
@@ -117,7 +117,7 @@
   border: 0;
   border-radius: 10px;
   color: #13201f;
-  background: linear-gradient(135deg, rgb(var(--acc-hi-c)), var(--gm-accent));
+  background: linear-gradient(135deg, #f0dcae, var(--gm-accent));
   cursor: pointer;
   transition: opacity 0.15s, transform 0.15s;
 }
@@ -206,7 +206,7 @@
   width: 3px;
   height: 16px;
   border-radius: 2px;
-  background: linear-gradient(180deg, rgb(var(--acc-hi-c)), var(--gm-accent));
+  background: linear-gradient(180deg, #f0dcae, var(--gm-accent));
 }
 .gm-top h1 {
   flex: 1;
@@ -289,7 +289,7 @@
 }
 .gm-ava.is-bot {
   color: #13201f;
-  background: linear-gradient(135deg, rgb(var(--acc-hi-c)), var(--gm-accent) 50%, #8fc489);
+  background: linear-gradient(135deg, #f0dcae, var(--gm-accent) 50%, #8fc489);
 }
 .gm-user {
   display: flex;
@@ -410,13 +410,13 @@
   background: currentColor;
 }
 .gm-agent.is-coord i {
-  background: rgb(var(--acc-hi-c));
+  background: #f0dcae;
 }
 .gm-agent.is-data i {
   background: #7fb8d8;
 }
 .gm-agent.is-price i {
-  background: rgb(var(--acc-c));
+  background: #e3a76f;
 }
 .gm-agent.is-docs i {
   background: #b9a2e0;
@@ -425,7 +425,7 @@
   background: #8fc489;
 }
 .gm-agent.is-analyst i {
-  background: rgb(var(--acc-c));
+  background: #d6bc88;
 }
 .gm-agent.is-gov i {
   background: #9fb0ab;
@@ -547,7 +547,7 @@
   border: 1px solid rgb(var(--gm-accent-c) / 0.35);
   font-size: 11.5px;
   font-weight: 600;
-  color: rgb(var(--acc-hi-c));
+  color: #ecd9ae;
   background: rgb(var(--gm-accent-c) / 0.06);
   text-decoration: none;
 }

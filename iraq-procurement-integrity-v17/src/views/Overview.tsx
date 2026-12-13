@@ -478,9 +478,9 @@ function BudgetBullet() {
         <svg viewBox="0 0 200 112" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
           <defs>
             <linearGradient id="ovx-dial-g" gradientUnits="userSpaceOnUse" x1={100 - R} y1="0" x2={100 + R} y2="0">
-              <stop offset="0" stopColor="#35e0ff" />
-              <stop offset="0.55" stopColor="#4d8dff" />
-              <stop offset="1" stopColor="#8a6bff" />
+              <stop offset="0" stopColor="#9af3cb" />
+              <stop offset="0.55" stopColor="#4fe0a0" />
+              <stop offset="1" stopColor="#2aa97c" />
             </linearGradient>
           </defs>
           <path d={arc} pathLength={100} className="dl-track" />

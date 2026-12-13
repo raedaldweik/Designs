@@ -1063,7 +1063,7 @@ small.unit {
 .btn.primary {
   color: var(--ink);
   font-weight: 620;
-  background: linear-gradient(180deg, rgb(var(--acc-hi-c)), rgb(var(--acc-c)) 58%, rgb(var(--acc-lo-c)));
+  background: linear-gradient(180deg, #f0dfb1, #d3ae63 58%, #c49d52);
   border-color: transparent;
   box-shadow:
     inset 0 1px 0 rgb(255 248 226 / 0.85),
@@ -1071,7 +1071,7 @@ small.unit {
     0 12px 30px -12px rgb(var(--cta-c) / 0.55);
 }
 .btn.primary:hover {
-  background: linear-gradient(180deg, #f6e8c0, rgb(var(--acc-c)) 58%, rgb(var(--acc-lo-c)));
+  background: linear-gradient(180deg, #f6e8c0, #dcb970 58%, #cea85c);
 }
 .btn.gold {
   color: var(--gold-hi);
