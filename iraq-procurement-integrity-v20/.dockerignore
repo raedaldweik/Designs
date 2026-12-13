@@ -1,0 +1,9 @@
+.git
+frontend/node_modules
+frontend/dist
+frontend/dist-single
+backend/data/procurement.sqlite
+backend/data/runtime.sqlite
+backend/.env
+backend/.venv
+**/__pycache__

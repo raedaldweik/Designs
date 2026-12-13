@@ -1,0 +1,190 @@
+/* ═════════════════════════ V18 · plain charts, more than one kind ═════════════════════════
+   Ranked lists of names stay as horizontal bars. Two charts become ordinary vertical columns:
+   flagged value by ministry, and the price check in the tender pop-up. */
+
+/* ───────────────────────── Tenders: flagged value by ministry, as columns ───────────────────────── */
+.vc18 {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  height: 100%;
+  min-height: 150px;
+  align-items: stretch;
+}
+.vc18-c {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 2px 5px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.vc18-c:hover {
+  background: rgb(219 246 244 / 0.06);
+}
+.vc18-c b {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #fff;
+}
+.vc18-bar {
+  display: flex;
+  align-items: flex-end;
+  width: min(44px, 62%);
+  height: 100%;
+  min-height: 40px;
+}
+.vc18-bar i {
+  display: block;
+  width: 100%;
+  height: calc(var(--v) * 100%);
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, #f0b04c, #c98222);
+  transform-origin: bottom;
+  animation: v18-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.15s + var(--k) * 0.05s) both;
+  transition: filter 0.15s;
+}
+.vc18-c:hover .vc18-bar i {
+  filter: brightness(1.15);
+}
+.vc18-l {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 2.5em;
+  font-size: 11.5px;
+  line-height: 1.25;
+  text-align: center;
+  color: rgb(219 246 244 / 0.82);
+  overflow-wrap: anywhere;
+}
+/* a ministry picked as the filter: the others step back */
+.vc18:has([aria-pressed='true']) .vc18-c:not([aria-pressed='true']) .vc18-bar i {
+  opacity: 0.35;
+}
+.vc18-c[aria-pressed='true'] .vc18-l {
+  color: #fff;
+  font-weight: 600;
+}
+.vc18-c:focus-visible {
+  outline: 2px solid #ecd292;
+  outline-offset: 1px;
+}
+@media (max-height: 800px) {
+  .vc18 {
+    min-height: 128px;
+  }
+  .vc18-bar {
+    min-height: 30px;
+  }
+}
+
+/* ───────────────────────── tender pop-up: price as columns against one line ───────────────────────── */
+.pc18 {
+  --plot: 124px;
+  --ph: calc(var(--plot) - 24px);
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 10px 0 12px;
+  padding-inline: 6px;
+}
+.pc18-c {
+  display: grid;
+  grid-template-rows: var(--plot) auto;
+  justify-items: center;
+  gap: 7px;
+  border-radius: 8px;
+  cursor: default;
+}
+.pc18-c > b {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: end;
+  margin-bottom: calc(var(--v) * var(--ph) + 5px);
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+.pc18-bar {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: end;
+  width: min(100%, 78px);
+  height: calc(var(--v) * var(--ph));
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--k-blue), #3d8f89);
+  overflow: hidden;
+  transform-origin: bottom;
+  animation: v18-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+.pc18-c.is-est .pc18-bar {
+  background: linear-gradient(180deg, #7e9f9d, #59706f);
+}
+.pc18-c.is-bid:not(.is-over) .pc18-bar {
+  background: linear-gradient(180deg, #7fe0b6, #3aa57d);
+}
+/* a bid above the price of similar contracts is plain red */
+.pc18-bar i {
+  display: none;
+}
+.pc18-c.is-over .pc18-bar {
+  background: linear-gradient(180deg, #ff8a8a, #e25555);
+}
+.pc18-l {
+  font-size: 12.5px;
+  color: var(--text-2);
+  text-align: center;
+  line-height: 1.25;
+}
+.pc18-ref {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--plot) - var(--r) * var(--ph));
+  border-top: 1px dashed rgb(255 255 255 / 0.5);
+  pointer-events: none;
+}
+.pc18-c:hover .pc18-bar {
+  filter: brightness(1.15);
+}
+@keyframes v18-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (max-height: 800px) {
+  .pc18 {
+    --plot: 92px;
+    margin: 4px 0 8px;
+  }
+  .pc18-c {
+    gap: 4px;
+  }
+  .pc18-c > b {
+    font-size: 13.5px;
+  }
+  .pc18-l {
+    font-size: 12px;
+  }
+}
+@media (max-height: 700px) {
+  .pc18 {
+    --plot: 70px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc18-bar i,
+  .pc18-bar {
+    animation: none;
+  }
+}

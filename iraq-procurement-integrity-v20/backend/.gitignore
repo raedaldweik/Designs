@@ -1,0 +1,5 @@
+data/procurement.sqlite
+data/runtime.sqlite
+.env
+__pycache__/
+.venv/

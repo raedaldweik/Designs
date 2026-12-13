@@ -1,0 +1,331 @@
+/* ═════════════════════════ V16 pieces kept in V17 ═════════════════════════
+   V17 wears V15's colours (ink, sky blue, champagne on the Overview, the land in its own sand).
+   From V16 it keeps only the shapes: the budget dial, the projects ring, and the motion. */
+
+.iraq .land .tint {
+  display: none;
+}
+
+/* ───────────────────────── Overview: a dial for the budget, a ring for the projects ───────────────────────── */
+.ovx-dial,
+.ovx-ring {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: calc(20 * var(--u));
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: calc(4 * var(--u)) calc(22 * var(--u)) calc(14 * var(--u));
+}
+.ovx-ring {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  flex-direction: row;
+}
+.ovx-dial-fig,
+.ovx-ring-fig {
+  position: relative;
+  align-self: stretch;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.ovx-dial-fig svg,
+.ovx-ring-fig svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ovx-dial-fig {
+  aspect-ratio: 200 / 112;
+  align-self: center;
+  width: 100%;
+  max-height: 100%;
+  justify-self: center;
+}
+[dir='rtl'] .ovx-dial-fig svg {
+  transform: scaleX(-1);
+}
+.ovx-dial-fig path {
+  fill: none;
+  stroke-width: 15;
+}
+.dl-track {
+  stroke: rgb(219 246 244 / 0.11);
+  stroke-linecap: round;
+}
+.dl-range {
+  stroke: rgb(79 224 160 / 0.2);
+  stroke-width: 5 !important;
+}
+.dl-fore {
+  stroke: rgb(79 224 160 / 0.4);
+  stroke-linecap: round;
+}
+.dl-paid {
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 7px rgb(79 224 160 / 0.55));
+}
+.dl-plan {
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.8));
+}
+.ovx-dial-mid,
+.ovx-ring-mid {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  line-height: 1.1;
+  pointer-events: none;
+}
+.ovx-dial-mid {
+  align-self: end;
+  padding-bottom: 1%;
+}
+.ovx-dial-mid b,
+.ovx-ring-mid b {
+  font-size: max(22px, calc(32 * var(--u)));
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.ovx-ring-mid b {
+  font-size: max(19px, calc(27 * var(--u)));
+}
+.ovx-dial-mid span,
+.ovx-ring-mid span {
+  font-size: max(11.5px, calc(12.5 * var(--u)));
+  color: var(--text-3);
+}
+.ovx-dial-key {
+  display: flex;
+  flex-direction: column;
+  gap: calc(9 * var(--u));
+  margin: 0;
+}
+.ovx-dial-key > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: calc(8 * var(--u));
+  border-bottom: 1px solid rgb(219 246 244 / 0.1);
+}
+.ovx-dial-key > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.ovx-dial-key dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: max(12px, calc(13.5 * var(--u)));
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.ovx-dial-key dt i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.ovx-dial-key .k-paid {
+  background: var(--ovx-paid);
+}
+.ovx-dial-key .k-fore {
+  background: rgb(79 224 160 / 0.36);
+}
+.ovx-dial-key .k-plan {
+  width: 3px;
+  height: 12px;
+  margin-inline: 3.5px;
+  border-radius: 2px;
+  background: #fff;
+}
+.ovx-dial-key dd {
+  margin: 0;
+  font-size: max(16px, calc(21 * var(--u)));
+  font-weight: 620;
+  color: var(--text);
+}
+
+.rg-track,
+.rg-arc {
+  fill: none;
+  stroke-width: 13;
+}
+.rg-track {
+  stroke: rgb(219 246 244 / 0.08);
+}
+.rg-arc {
+  cursor: pointer;
+  filter: drop-shadow(0 0 5px currentColor);
+  transition: stroke-width 0.2s var(--ease);
+}
+.rg-arc:hover {
+  stroke-width: 16;
+}
+.ovx-ring-key {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ovx-ring-key li + li {
+  border-top: 1px solid rgb(219 246 244 / 0.1);
+}
+.ovx-ring-key li.also {
+  border-top-style: dashed;
+  border-top-color: rgb(219 246 244 / 0.26);
+}
+.ovx-ring-key button {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto 3.2em;
+  align-items: baseline;
+  column-gap: 10px;
+  width: 100%;
+  padding: calc(6.5 * var(--u)) 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ovx-ring-key button:hover {
+  background: rgb(219 246 244 / 0.08);
+}
+.ovx-ring-key i {
+  align-self: center;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+.ovx-ring-key span {
+  font-size: max(12px, calc(13.5 * var(--u)));
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.ovx-ring-key small {
+  font-size: max(12px, calc(13 * var(--u)));
+  color: var(--text-3);
+}
+.ovx-ring-key b {
+  text-align: end;
+  font-size: max(15px, calc(19 * var(--u)));
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+
+/* ───────────────────────── motion ───────────────────────── */
+@keyframes v16-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes v16-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes v16-draw {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes v16-sheen {
+  to {
+    background-position: 0 0, 200% 0;
+  }
+}
+.main > * > * {
+  animation: v16-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.main > * > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+.main > * > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+.main > * > :nth-child(4) {
+  animation-delay: 0.18s;
+}
+.main > * > :nth-child(n + 5) {
+  animation-delay: 0.24s;
+}
+.b14 .bt i,
+.ovx .ovx-track i {
+  transform-origin: left center;
+  animation: v16-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both;
+}
+[dir='rtl'] .b14 .bt i,
+[dir='rtl'] .ovx .ovx-track i {
+  transform-origin: right center;
+}
+.dl-paid,
+.dl-fore,
+.rg-arc {
+  animation: v16-draw 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both;
+}
+.rg-arc {
+  animation-delay: calc(0.3s + var(--i) * 0.12s);
+}
+
+/* short windows: the Overview bottom row tightens */
+@media (max-height: 800px) {
+  .ovx-dial,
+  .ovx-ring {
+    padding-block: 0 8px;
+  }
+  .ovx-ring-key button {
+    padding-block: 3px;
+    line-height: 1.25;
+  }
+  .ovx-dial-key {
+    gap: 5px;
+  }
+  .ovx-dial-key > div {
+    padding-bottom: 5px;
+  }
+}
+@media (max-height: 700px) {
+  .ovx-ring-key button {
+    padding-block: 1px;
+  }
+  .ovx-ring-key b,
+  .ovx-dial-key dd {
+    font-size: 14px;
+  }
+  .ovx-ring-key span,
+  .ovx-ring-key small,
+  .ovx-dial-key dt {
+    font-size: 12px;
+  }
+  .ovx-dial-key {
+    gap: 3px;
+  }
+  .ovx-dial-key > div {
+    padding-bottom: 3px;
+  }
+  .ovx-dial-mid b,
+  .ovx-ring-mid b {
+    font-size: 18px;
+  }
+}
+
+.ovx-dial,
+.ovx-ring {
+  overflow: hidden;
+}
