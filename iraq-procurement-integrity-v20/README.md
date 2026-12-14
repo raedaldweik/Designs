@@ -44,8 +44,9 @@ analysis built into the page. `/api/health` says which mode is running.
 from `backend/data/seed.json` and a fixed random seed:
 
 - 18,420 tenders across 12 ministries, 66,508 bids, 63,000 companies
-- 3,615 risk flags on 1,204 tenders, from 18 rules in `backend/services/risk.py`; running the rules on the
-  data finds exactly the flags the generator planted
+- 3,615 risk flags on 1,204 tenders, from 24 indicators in `backend/services/risk.py`: 13 are rules computed
+  from the raw rows, 11 are signals loaded as if from a document reader, a registry matcher and a payments
+  system. Running the checks on the data finds exactly the flags stored with it
 - 9 groups of connected companies, found from shared directors, owners, addresses, phones and accounts
 - 4,180 projects, 214 of them paid ahead of the work seen
 - 96,400 documents (1.9 million pages) with 9,826 searchable passages in Arabic and English
@@ -111,7 +112,7 @@ backend/
   routers/data.py         every page's data, the what-ifs, recorded steps, audit trail
   routers/chat.py         the assistant, streamed line by line
   services/store.py       the two databases
-  services/risk.py        the 18 checks
+  services/risk.py        the checks: 13 rules and 11 loaded signals
   services/tenders.py     list, filters, one tender
   services/insights.py    projects, companies, linked groups, document search
   services/whatif.py      the price cap and the spending scenario
