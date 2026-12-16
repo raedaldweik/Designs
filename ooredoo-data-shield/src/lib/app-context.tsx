@@ -1,9 +1,14 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api, ApiError, subscribeRunEvents } from './api';
+import { api, ApiError, setActingUser, subscribeRunEvents } from './api';
 import { isActive } from './meta';
-import type { Health, Run, RunEvent } from './types';
+import type { Health, Run, RunEvent, UserId } from './types';
+
+/** The analyst's screens. Everything else is the on-prem side. */
+export const ANALYST_PATHS = ['/ask', '/insights', '/graph'];
+export const isAnalystPath = (pathname: string | null) => ANALYST_PATHS.some((p) => (pathname ?? '').startsWith(p));
 
 type Tone = 'ok' | 'bad' | 'info' | 'warn';
 export interface Toast {
@@ -14,6 +19,12 @@ export interface Toast {
 }
 
 interface AppCtx {
+  /** who the client is acting as: the analyst on the analyst's screens, the chosen on-prem identity elsewhere */
+  user: UserId;
+  side: 'protect' | 'analyse';
+  /** the on-prem identity used on the Protect side */
+  onPrem: 'privacy' | 'engineer';
+  setOnPrem: (id: 'privacy' | 'engineer') => void;
   health: Health | null;
   backend: 'unknown' | 'up' | 'down';
   runId: string | null;
@@ -35,8 +46,31 @@ interface AppCtx {
 
 const Ctx = createContext<AppCtx | null>(null);
 const RUN_KEY = 'ds.currentRunId';
+const ONPREM_KEY = 'ds.onPrem';
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [onPrem, setOnPremState] = useState<'privacy' | 'engineer'>('privacy');
+  const side: AppCtx['side'] = isAnalystPath(pathname) ? 'analyse' : 'protect';
+  const user: UserId = side === 'analyse' ? 'analyst' : onPrem;
+  // set while rendering, so every request a screen makes when it mounts already carries the right identity
+  setActingUser(user);
+  const setOnPrem = useCallback((id: 'privacy' | 'engineer') => {
+    try {
+      window.localStorage.setItem(ONPREM_KEY, id);
+    } catch {
+      /* storage unavailable */
+    }
+    setOnPremState(id);
+  }, []);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(ONPREM_KEY) === 'engineer') setOnPremState('engineer');
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+
   const [health, setHealth] = useState<Health | null>(null);
   const [backend, setBackend] = useState<'unknown' | 'up' | 'down'>('unknown');
   const [runId, setRunId] = useState<string | null>(null);
@@ -215,6 +249,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppCtx>(
     () => ({
+      user,
+      side,
+      onPrem,
+      setOnPrem,
       health,
       backend,
       runId,
@@ -232,6 +270,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       fail,
     }),
     [
+      user,
+      side,
+      onPrem,
+      setOnPrem,
       health,
       backend,
       runId,

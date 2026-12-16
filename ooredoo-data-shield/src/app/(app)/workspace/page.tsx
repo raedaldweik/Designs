@@ -33,9 +33,11 @@ import {
   LockKeyhole,
   Mail,
   MapPin,
+  PencilLine,
   Phone,
   Plus,
   Receipt,
+  RefreshCw,
   RotateCcw,
   ScanSearch,
   Server,
@@ -43,17 +45,16 @@ import {
   Smartphone,
   Sparkles,
   User,
-  Waypoints,
   Wifi,
   XCircle,
   type LucideIcon,
 } from 'lucide-react';
-import { Chip, Drawer, MaskedText, Notice, Select, SkeletonRows } from '@/components/ui';
+import { Chip, Drawer, MaskedText, Notice, Select, SkeletonRows, Switch } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
 import { cx, dateTime, num, shortHash } from '@/lib/format';
 import { ACTION_DONE, ACTION_LABEL, METHODS, METHOD_META, infoTypeLabel, infoTypeName, isActive, reached } from '@/lib/meta';
-import type { Action, Method, Policy, PolicyRule, PreviewCell, PreviewColumn, ProtectedCell, SourceSummary } from '@/lib/types';
+import type { Action, Method, Policy, PolicyRule, PreviewCell, PreviewColumn, ProtectedCell, RiskReport, RunSchedule, SourceSummary } from '@/lib/types';
 
 const METHOD_ICON: Record<Method, LucideIcon> = { HASH: Hash, MASK: EyeOff, ENCRYPT: LockKeyhole };
 const TYPE_ICON: Record<string, LucideIcon> = {
@@ -163,8 +164,8 @@ function Popover({ anchor, onClose, children }: { anchor: HTMLElement; onClose: 
 /* ───────────────────────────── page ───────────────────────────── */
 
 export default function WorkspacePage() {
-  const { run, backend, health, adoptRun, refreshRun, fail, toast } = useApp();
-  const { data: sources } = useAsync(() => api.sources(), [run?.id], backend === 'up');
+  const { run, backend, health, user, adoptRun, refreshRun, fail, toast } = useApp();
+  const { data: sources, reload: reloadSources } = useAsync(() => api.sources(), [run?.id, run?.state], backend === 'up');
 
   const [draft, setDraft] = useState(false);
   const [sourceId, setSourceId] = useState<string | null>(null);
@@ -178,6 +179,8 @@ export default function WorkspacePage() {
   const [openCol, setOpenCol] = useState<{ name: string; el: HTMLElement } | null>(null);
   const [destView, setDestView] = useState<'rows' | 'passport'>('rows');
   const [checksOpen, setChecksOpen] = useState(false);
+  // a written copy can be brought up to date, or written again with other methods
+  const [updateOpen, setUpdateOpen] = useState(false);
   // protected columns come first so they are visible without scrolling
   const sensFirst = true;
   // the original value can be shown above the protected one (needs a policy, see below)
@@ -255,6 +258,8 @@ export default function WorkspacePage() {
         return await fn();
       } catch (e) {
         if (e instanceof ApiError && e.code === 'POLICY_VIOLATION') toast('bad', 'Not allowed by policy', e.message);
+        else if (e instanceof ApiError && e.code === 'FORBIDDEN_ROLE') toast('bad', 'Needs the Privacy Office', e.message);
+        else if (e instanceof ApiError && e.code === 'FOUR_EYES') toast('bad', 'Needs a second person', e.message);
         else fail(e);
         return null;
       } finally {
@@ -310,6 +315,32 @@ export default function WorkspacePage() {
       adoptRun(await api.transform(run.id, { auto_publish: true }));
     });
   const retry = () => guard('retry', async () => run && adoptRun(await api.retry(run.id)));
+  /* a written copy: reopen its plan, read the source again, or let it keep itself current */
+  const reopen = () =>
+    guard('reopen', async () => {
+      if (!run) return;
+      const next = await api.reopen(run.id);
+      setUpdateOpen(false);
+      setChecksOpen(false);
+      setOpenCol(null);
+      adoptRun(next);
+      toast('info', 'Plan reopened', 'The copy already written stays in place until a new one passes its checks.');
+    });
+  const refreshCopy = () =>
+    guard('refresh', async () => {
+      if (!run) return;
+      const next = await api.refreshRun(run.id);
+      setUpdateOpen(false);
+      adoptRun(next);
+    });
+  const setStanding = (on: boolean) => guard('standing', async () => run && adoptRun(await api.standingApproval(run.id, on)));
+  const setEvery = (every: RunSchedule['every']) => guard('schedule', async () => run && adoptRun(await api.schedule(run.id, every)));
+  const grow = () =>
+    guard('grow', async () => {
+      const g = await api.growSource(250);
+      await reloadSources();
+      toast('ok', `${num(g.customers_added)} customers added to the source`, `${num(g.rows_added)} new rows across its tables. The copy does not have them yet.`);
+    });
   const cancel = () => guard('cancel', async () => run && adoptRun(await api.cancel(run.id)));
 
   /* ───── derived ───── */
@@ -349,6 +380,19 @@ export default function WorkspacePage() {
   // the Graph tab reads the written copy of the customer database; offer it only when this run is that copy
   const { data: graphInfo } = useAsync(() => api.graph(run!.id), [run?.id, written], written && !!run);
   const graphReady = written && !!graphInfo?.available && graphInfo.run_id === run?.id;
+  // what the source holds now, against what this copy was written from
+  const sourceRows = useMemo(() => {
+    const mine = new Set(run?.tables.map((t) => t.name));
+    return (source?.tables ?? []).filter((t) => mine.has(t.name)).reduce((n, t) => n + t.row_count, 0);
+  }, [source, run]);
+  const copyRows = stats?.publish?.rows ?? 0;
+  const behind = written && sourceRows > copyRows ? sourceRows - copyRows : 0;
+  const approver = user === 'privacy';
+  // this run has a copy in the destination and its plan is open again
+  const earlier = !setup && !written ? run?.previous_publication ?? null : null;
+  // this run reads the source again for a copy that is already written
+  const refreshing = !setup && !written && !earlier ? run?.refresh ?? null : null;
+  const { data: risk } = useAsync<RiskReport>(() => api.risk(run!.id), [run?.id, run?.state], written && checksOpen && !!run);
 
   const agentLine = (() => {
     if (setup) return 'Reads every row, tags sensitive columns and proposes a method for each. Nothing is written until it is approved.';
@@ -498,7 +542,7 @@ export default function WorkspacePage() {
       {/* ───── column method popover ───── */}
       {openCol && openColumn && (
         <Popover anchor={openCol.el} onClose={() => setOpenCol(null)}>
-          <ColumnMethods column={openColumn} editable={editable} busy={busy} onPick={(ruleId, action) => setRule(ruleId, action)} />
+          <ColumnMethods column={openColumn} editable={editable} busy={busy} onPick={(ruleId, action) => setRule(ruleId, action)} onReopen={written ? reopen : undefined} />
         </Popover>
       )}
 
@@ -522,6 +566,7 @@ export default function WorkspacePage() {
             ))}
           </ul>
           <Notice tone={validation.residual.unprotected_findings ? 'bad' : 'ok'}>{validation.residual.statement}</Notice>
+          {written && risk?.available && risk.headline && <RiskBlock risk={risk} onChange={reopen} busy={busy === 'reopen'} />}
           <div className="inset" style={{ padding: 14 }}>
             <div className="label" style={{ marginBottom: 8 }}>
               Limitations
@@ -534,6 +579,83 @@ export default function WorkspacePage() {
                 ))}
             </ul>
           </div>
+        </Drawer>
+      )}
+
+      {/* ───── a written copy: keep it current, or write it again with other methods ───── */}
+      {updateOpen && written && run && (
+        <Drawer
+          title="Update this copy"
+          sub={`Written ${dateTime(stats?.publish?.published_at ?? run.approval?.approved_at)} · ${num(copyRows)} rows · policy v${run.approval?.policy_version ?? run.policy_version}`}
+          icon={<RefreshCw size={19} style={{ color: 'var(--text-2)', marginTop: 3 }} />}
+          onClose={() => setUpdateOpen(false)}
+        >
+          <section className="upd">
+            <div className="label">New rows in the source</div>
+            <div className="upd-state">
+              <b className="tnum">{behind > 0 ? `${num(behind)} rows behind` : 'Up to date'}</b>
+              <span className="tnum">
+                {behind > 0
+                  ? `The source now holds ${num(sourceRows)} rows. This copy was written from ${num(copyRows)}.`
+                  : `The source holds the same ${num(copyRows)} rows this copy was written from.`}
+              </span>
+            </div>
+            <button className={cx('btn btn-block', behind > 0 ? 'btn-primary' : 'btn-ghost')} onClick={refreshCopy} disabled={!!busy}>
+              {busy === 'refresh' ? <LoaderCircle size={15} className="spin" /> : <RefreshCw size={15} />} Refresh now
+            </button>
+            <p className="upd-p">The source is read again and scanned again. The copy in place is replaced only when the new one has passed every check.</p>
+            <div className="set-row">
+              <div className="grow">
+                <b>Standing approval</b>
+                <small>
+                  {run.standing_approval?.enabled
+                    ? `Given by ${run.standing_approval.by}, ${dateTime(run.standing_approval.at)}. New rows are written under this plan without asking again. It ends by itself when a new column or a new kind of sensitive data appears.`
+                    : approver
+                      ? 'Write new rows under this plan without asking again. It ends by itself when a new column or a new kind of sensitive data appears.'
+                      : 'Only the Privacy Office can give it. Without it, every refresh waits for approval.'}
+                </small>
+              </div>
+              <Switch checked={!!run.standing_approval?.enabled} onChange={setStanding} label="Standing approval" disabled={!approver || !!busy} />
+            </div>
+            <div className="set-row">
+              <div className="grow">
+                <b>Schedule</b>
+                <small className="tnum">
+                  {run.schedule.every === 'off'
+                    ? 'Refresh on a timer instead of by hand.'
+                    : `Next run ${dateTime(run.schedule.next_run_at)}. ${run.standing_approval?.enabled ? 'Written without asking while nothing new appears.' : 'Each run waits for approval before it is written.'}`}
+                </small>
+              </div>
+              <div className="ins-tabs" role="tablist" aria-label="Schedule">
+                {(['off', 'hourly', 'daily'] as const).map((e) => (
+                  <button key={e} role="tab" aria-selected={run.schedule.every === e} className={cx(run.schedule.every === e && 'on')} disabled={!!busy} onClick={() => setEvery(e)}>
+                    {e === 'off' ? 'Off' : e === 'hourly' ? 'Hourly' : 'Daily'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {source?.kind === 'sqlite_seeded' && (
+              <div className="set-row">
+                <div className="grow">
+                  <b>Built-in source</b>
+                  <small>This source only grows on request. Add customers to it, then refresh.</small>
+                </div>
+                <button className="btn btn-ghost btn-sm" onClick={grow} disabled={!!busy}>
+                  {busy === 'grow' ? <LoaderCircle size={13} className="spin" /> : <Plus size={13} />} 250 customers
+                </button>
+              </div>
+            )}
+          </section>
+          <section className="upd">
+            <div className="label">A different method</div>
+            <p className="upd-p">
+              A hash or a mask cannot be undone on the copy itself. The source still holds the originals, so a wrong choice is fixed by choosing again and writing the copy again. The copy in place stays readable until the new one has passed its checks.
+            </p>
+            <button className="btn btn-ghost btn-block" onClick={reopen} disabled={!!busy || behind > 0} title={behind > 0 ? 'The source has changed. Refresh first: the methods can be changed in the refresh.' : undefined}>
+              {busy === 'reopen' ? <LoaderCircle size={15} className="spin" /> : <PencilLine size={15} />} Change methods
+            </button>
+            {behind > 0 && <p className="upd-p faint">The source has changed since this copy was written. Refresh it, and change the methods in the refresh.</p>}
+          </section>
         </Drawer>
       )}
     </>
@@ -937,10 +1059,17 @@ export default function WorkspacePage() {
               </>
             ) : written ? (
               <>
-                <h2>Written</h2>
+                <div className="wsx-h">
+                  <h2>Written</h2>
+                  <button className="btn btn-ghost btn-sm" onClick={() => setUpdateOpen(true)} aria-haspopup="dialog" title={behind ? `The source has ${num(behind)} rows this copy does not` : 'Refresh this copy or change its methods'}>
+                    <RefreshCw size={13} /> Update
+                    {behind > 0 && <i className="wsx-new" aria-hidden />}
+                  </button>
+                </div>
                 <p className="wsx-p wsx-by" title={`Policy v${run?.approval?.policy_version}`}>
                   <span>
-                    Approved by <b>{run?.approval?.reviewer}</b>
+                    {run?.approval?.standing ? 'Standing approval by ' : 'Approved by '}
+                    <b>{run?.approval?.reviewer}</b>
                   </span>
                   <span className="tnum">{dateTime(run?.approval?.approved_at)}</span>
                 </p>
@@ -996,8 +1125,8 @@ export default function WorkspacePage() {
                   </a>
                 </div>
                 {graphReady && (
-                  <Link href="/graph" className="btn btn-ghost btn-block wsx-graph">
-                    <Waypoints size={15} /> Explore as a graph <ArrowRight size={15} />
+                  <Link href="/ask" className="btn btn-ghost btn-block wsx-graph">
+                    <Sparkles size={15} /> Analyse this copy <ArrowRight size={15} />
                   </Link>
                 )}
                 <button className="btn btn-ghost btn-lg btn-block" onClick={() => setDraft(true)}>
@@ -1105,10 +1234,40 @@ export default function WorkspacePage() {
               </>
             ) : (
               <>
-                <h2>Ready to write</h2>
+                <h2>{earlier ? 'Ready to rewrite' : refreshing ? 'Ready to refresh' : 'Ready to write'}</h2>
                 <p className="wsx-p">
-                  {num(protectedCols)} column{protectedCols === 1 ? '' : 's'} across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected{keptCols > 0 ? `, ${num(keptCols)} kept as ${keptCols === 1 ? 'it is' : 'they are'}` : ''}. Nothing is written until you approve.
+                  {num(protectedCols)} column{protectedCols === 1 ? '' : 's'} across {num(run?.tables.length)} table{run?.tables.length === 1 ? '' : 's'} will be protected{keptCols > 0 ? `, ${num(keptCols)} kept as ${keptCols === 1 ? 'it is' : 'they are'}` : ''}.{' '}
+                  {earlier || refreshing ? 'The copy in place is replaced only after you approve and the checks pass.' : 'Nothing is written until you approve.'}
                 </p>
+                {earlier && (
+                  <p className="wsx-note">
+                    <PencilLine size={14} aria-hidden />
+                    <span>
+                      <b>Changing a written copy.</b> Pick a column in the table to choose its method again. The copy written {dateTime(earlier.published_at)} stays readable meanwhile.
+                    </span>
+                  </p>
+                )}
+                {refreshing && (
+                  <p className="wsx-note">
+                    <RefreshCw size={14} aria-hidden />
+                    <span>
+                      <b className="tnum">{num(refreshing.new_rows)} new rows</b> in the source.{' '}
+                      {refreshing.drift.length
+                        ? `${refreshing.drift.length} thing${refreshing.drift.length === 1 ? '' : 's'} changed since the last approval:`
+                        : 'Same columns and the same kinds of data as before, so the earlier decisions are filled in.'}
+                    </span>
+                  </p>
+                )}
+                {refreshing && refreshing.drift.length > 0 && (
+                  <ul className="wsx-drift">
+                    {refreshing.drift.slice(0, 4).map((d, i) => (
+                      <li key={i}>
+                        <b className="mono">{d.column ? `${d.table}.${d.column}` : d.table}</b>
+                        <span>{d.detail}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {warnings.length > 0 && (
                   <p className="wsx-warn">
                     <CircleAlert size={14} /> {warnings[0].detail || warnings[0].label}
@@ -1116,7 +1275,17 @@ export default function WorkspacePage() {
                 )}
                 {sideTables('ready')}
                 <div className="grow" />
-                <button className="btn btn-primary btn-lg btn-block" onClick={approveAndWrite} disabled={!policy?.can_approve || !!busy || active || run?.state !== 'AWAITING_APPROVAL'} title={policy?.blocking.join(' · ') || undefined}>
+                {!approver && (
+                  <p className="wsx-cap wsx-keys">
+                    <LockKeyhole size={12} aria-hidden /> Only the Privacy Office can approve
+                  </p>
+                )}
+                <button
+                  className="btn btn-primary btn-lg btn-block"
+                  onClick={approveAndWrite}
+                  disabled={!approver || !policy?.can_approve || !!busy || active || run?.state !== 'AWAITING_APPROVAL'}
+                  title={!approver ? 'Data Engineering prepares the plan. The Privacy Office approves it.' : policy?.blocking.join(' · ') || undefined}
+                >
                   {busy === 'write' ? <LoaderCircle size={16} className="spin" /> : null}
                   Approve &amp; write <ArrowRight size={17} />
                 </button>
@@ -1130,6 +1299,79 @@ export default function WorkspacePage() {
 
 }
 
+/* ───────────────────────────── singling-out count ───────────────────────────── */
+
+const pct = (v: number) => `${v >= 99.95 || v === 0 ? Math.round(v) : v.toFixed(1)}%`;
+
+/** How many rows are alone in their combination of readable columns. Information for the reviewer, not a check. */
+function RiskBlock({ risk, onChange, busy }: { risk: RiskReport; onChange: () => void; busy: boolean }) {
+  const h = risk.headline!;
+  const table = risk.tables.find((t) => t.table === h.table);
+  const drivers = (table?.drivers ?? []).filter((d) => d.banded_unique_pct_without < h.banded_unique_pct - 0.5).slice(0, 3);
+  const top = drivers[0];
+  return (
+    <section className="rk" aria-label="Singling out">
+      <header>
+        <div className="label">Singling out</div>
+        <span className="rk-tag">Information, not a check</span>
+      </header>
+      <p className="rk-lead">
+        In <b className="mono">{h.table}</b>, <b className="tnum">{num(h.unique_rows)}</b> of {num(h.rows)} rows are the only row with their combination of the {h.quasi_identifiers} columns left readable.
+      </p>
+      <dl className="rk-figs">
+        <div>
+          <dt>Smallest group</dt>
+          <dd className="tnum">
+            k = {num(h.k)}
+          </dd>
+        </div>
+        <div>
+          <dt>Unique rows</dt>
+          <dd className="tnum">{pct(h.unique_pct)}</dd>
+        </div>
+        <div>
+          <dt>Values in bands</dt>
+          <dd className="tnum">{pct(h.banded_unique_pct)}</dd>
+        </div>
+      </dl>
+      {drivers.length > 0 && (
+        <>
+          <div className="rk-sub">Unique rows if one column were not readable</div>
+          <ul className="rk-bars">
+            {drivers.map((d) => (
+              <li key={d.column}>
+                <span className="mono">{d.column}</span>
+                <i aria-hidden>
+                  <b style={{ width: `${Math.max(1.5, d.banded_unique_pct_without)}%` }} />
+                </i>
+                <em className="tnum">{pct(d.banded_unique_pct_without)}</em>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="rk-note">
+        This copy is pseudonymised, not anonymous. Someone who already knows these facts about a person could pick out that person&apos;s row.
+        {top ? ` Storing ${top.column} another way would move this the most.` : ''}
+      </p>
+      <div className="rk-foot">
+        <button className="btn btn-ghost btn-sm" onClick={onChange} disabled={busy}>
+          {busy ? <LoaderCircle size={13} className="spin" /> : <PencilLine size={13} />} Change methods
+        </button>
+        <details>
+          <summary>How this is counted</summary>
+          <p>{risk.method_note}</p>
+          <ul className="limits">
+            {risk.limits.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        </details>
+      </div>
+    </section>
+  );
+}
+
 /* ───────────────────────────── column popover body ───────────────────────────── */
 
 function ColumnMethods({
@@ -1137,13 +1379,24 @@ function ColumnMethods({
   editable,
   busy,
   onPick,
+  onReopen,
 }: {
   column: PreviewColumn;
   editable: boolean;
   busy: string | null;
   onPick: (ruleId: string, action: Action) => void;
+  /** set on a written copy: the way to choose again is to reopen the plan */
+  onReopen?: () => void;
 }) {
   const single = column.rules.length === 1 ? column.rules[0] : null;
+  const again = onReopen && (
+    <div className="mpop-again">
+      <span>Written with this method. To change it, the copy is written again from the source.</span>
+      <button className="btn btn-ghost btn-sm" onClick={onReopen} disabled={busy === 'reopen'}>
+        {busy === 'reopen' ? <LoaderCircle size={13} className="spin" /> : <PencilLine size={13} />} Change methods
+      </button>
+    </div>
+  );
 
   if (single) {
     const options: Action[] = [...METHODS.filter((m) => single.allowed.includes(m)), ...(single.allowed.includes('RETAIN') ? (['RETAIN'] as Action[]) : [])];
@@ -1191,7 +1444,7 @@ function ColumnMethods({
             );
           })}
         </div>
-        <footer>{single.explanation}</footer>
+        {again ?? <footer>{single.explanation}</footer>}
       </>
     );
   }
@@ -1222,6 +1475,7 @@ function ColumnMethods({
           </div>
         ))}
       </div>
+      {again}
     </>
   );
 }

@@ -3,6 +3,7 @@ tests can point the whole backend at a temporary data directory."""
 from __future__ import annotations
 
 import os
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,13 +25,37 @@ def _identity_env(name: str, default: str) -> str:
     return text or default
 
 
-def reviewer_name() -> str:
-    """Who reviews and approves. One identity per deployment (DATASHIELD_REVIEWER_NAME)."""
+# Who is acting in the current request, set by identity.IdentityMiddleware: (name, role label).
+# Unset outside a request (start-up, tests calling functions directly) ⇒ the deployment's approver.
+_acting: ContextVar[tuple[str, str] | None] = ContextVar("datashield_acting", default=None)
+
+
+def approver_name() -> str:
+    """The approver identity of this deployment (DATASHIELD_REVIEWER_NAME)."""
     return _identity_env("DATASHIELD_REVIEWER_NAME", DEFAULT_REVIEWER_NAME)
 
 
-def reviewer_role() -> str:
+def approver_role() -> str:
     return _identity_env("DATASHIELD_REVIEWER_ROLE", DEFAULT_REVIEWER_ROLE)
+
+
+def set_acting(name: str, role: str):
+    return _acting.set((name, role))
+
+
+def reset_acting(token) -> None:
+    _acting.reset(token)
+
+
+def reviewer_name() -> str:
+    """Who is acting now: the identity of the current request, else the deployment's approver."""
+    acting = _acting.get()
+    return acting[0] if acting else approver_name()
+
+
+def reviewer_role() -> str:
+    acting = _acting.get()
+    return acting[1] if acting else approver_role()
 
 
 def __getattr__(name: str):

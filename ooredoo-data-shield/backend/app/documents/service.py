@@ -9,6 +9,12 @@ Everything about a document lives in ``<data dir>/documents/<id>/``:
 
 Original values are read from ``original.pdf`` when a replacement needs them and
 are never written to metadata, the manifest, the audit trail or logs.
+
+Pages without a text layer and pictures on text pages are read with OCR when the
+optional OCR engine is installed (see ``ocr.py`` for what it can and cannot read).
+What OCR read is treated like the text layer: kept in memory only, and read again
+from ``original.pdf`` when it is needed. Without the engine a scanned page blocks
+the document and pictures on text pages are left uninspected, as before.
 """
 from __future__ import annotations
 
@@ -33,13 +39,14 @@ from ..db import now_iso
 from ..detectors.engine import DETECTOR_VERSION
 from ..errors import ApiError, not_found
 from ..transforms import crypto
-from . import engine, pdfio
-from .sample import ensure_sample_pdf, write_sample_pdf
+from . import engine, ocr, pdfio
+from .sample import ensure_sample_file, ensure_sample_pdf, write_sample_pdf
 
 log = logging.getLogger("datashield.documents")
 
 MAX_DOCUMENT_MB = 10
 MAX_PAGES = 40
+OCR_MAX_PAGES = 20                 # scanned pages read per document (a page takes one to three seconds)
 ALLOWED_EXTENSION = ".pdf"
 METHODS = engine.METHODS
 
@@ -123,6 +130,16 @@ def ensure_sample() -> Path:
     return ensure_sample_pdf()
 
 
+def sample_file(kind: str = "text") -> Path:
+    """A generated example: ``text`` (the default sample), ``scanned`` or ``picture``."""
+    if kind == "text":
+        return ensure_sample_pdf()
+    try:
+        return ensure_sample_file(kind)
+    except KeyError:
+        raise ApiError(422, "VALIDATION_ERROR", "kind must be text, scanned or picture.") from None
+
+
 # ───────────────────────── policy ─────────────────────────
 
 def recommended_method(info_type: str) -> str:
@@ -177,6 +194,55 @@ def summary(meta: dict) -> dict:
         "approval": meta.get("approval"),
         "output": meta.get("output"),
         "error": meta.get("error"),
+        "ocr": _ocr_view(meta),
+    }
+
+
+def _ocr_record() -> dict:
+    """What OCR did for a document (stored in meta.json; counts and page numbers only)."""
+    return {"used": False, "engine": None, "pages": [], "image_pages": [], "images_inspected": 0,
+            "images_skipped": 0, "findings": 0, "needs_review": 0, "unread_regions": 0, "unread_pages": [],
+            "empty_pages": []}
+
+
+def _ocr_view(meta: dict) -> dict:
+    """OCR facts of a document, plus whether OCR can be used on this server right now."""
+    now = ocr.status()
+    record = {**_ocr_record(), **(meta.get("ocr") or {})}
+    return {
+        "available": now["available"],
+        "engine": record["engine"] or now["engine"],
+        "used": bool(record["used"]),
+        "pages": record["pages"],                          # pages without a text layer, read in full
+        "image_pages": record["image_pages"],              # text pages whose pictures were read
+        "images_inspected": record["images_inspected"],    # pictures on text pages that were read
+        "images_skipped": record["images_skipped"],        # pictures left uninspected because OCR is unavailable
+        "findings": record["findings"],                    # findings that come from OCR
+        "needs_review": record["needs_review"],            # … of which below the confidence threshold
+        "unread_regions": record["unread_regions"],        # lines OCR located but could not read reliably
+        "unread_pages": record["unread_pages"],
+        "empty_pages": record["empty_pages"],              # scanned pages on which OCR found no text at all
+        "review_below": ocr.REVIEW_CONFIDENCE,
+        "reason": now["reason"],                           # why OCR is unavailable, else null
+    }
+
+
+def capabilities() -> dict:
+    """Limits of the documents engine and the state of the optional OCR engine."""
+    now = ocr.status()
+    return {
+        "max_mb": MAX_DOCUMENT_MB,
+        "max_pages": MAX_PAGES,
+        "ocr": {
+            "available": now["available"],
+            "engine": now["engine"],
+            "reason": now["reason"],
+            "max_pages": OCR_MAX_PAGES,
+            "review_below": ocr.REVIEW_CONFIDENCE,
+            "reads": "Printed Latin letters and digits on scanned pages and in pictures.",
+            "does_not_read": ["Arabic script", "handwriting", "signatures", "stamps", "faces and photos",
+                              "rotated or strongly skewed text", "very small or low-resolution print"],
+        },
     }
 
 
@@ -208,6 +274,9 @@ def _public_finding(finding: dict, meta: dict) -> dict:
         "rects": finding["rects"],
         "certainty": finding["certainty"],
         "method": _method(meta, finding["info_type"]),
+        "needs_review": bool(finding.get("needs_review")),
+        "source": finding.get("source", "text"),           # "text" (text layer) or "ocr"
+        "confidence": finding.get("confidence"),           # OCR score of the least certain character; null for text
     }
 
 
@@ -228,6 +297,62 @@ def get_page(doc_id: str, page: int) -> dict:
         "height": height,
         "findings": [_public_finding(f, meta) for f in _findings(doc_id) if f["page"] == page],
     }
+
+
+# ───────────────────────── OCR ─────────────────────────
+
+def _ocr_plan(pdf, index: int, page: pdfio.PageText) -> tuple[str, list]:
+    """What the text layer of a page does not cover.
+
+    ``("page", [])`` for a page with content but no text, ``("pictures", rects)`` for the pictures on a text
+    page, ``("none", [])`` otherwise. Text drawn as vector outlines on a text page is not found.
+    """
+    if page.visible_chars == 0:
+        return ("page", []) if page.objects else ("none", [])
+    rects = pdfio.picture_regions(pdf, index)
+    return ("pictures", rects) if rects else ("none", [])
+
+
+def _stored_plan(pdf, meta: dict, page: int) -> tuple[str, list]:
+    """The plan that was used when the document was scanned (from meta.json)."""
+    record = meta.get("ocr") or {}
+    if page in record.get("pages", ()):
+        return "page", []
+    if page in record.get("image_pages", ()):
+        return "pictures", pdfio.picture_regions(pdf, page - 1)
+    return "none", []
+
+
+def _ocr_boxes(plan: tuple[str, list], size: tuple[int, int]) -> tuple[list[tuple[int, int, int, int]], int]:
+    """Pixel boxes of a page image that OCR reads under a plan, and the number of pictures they cover."""
+    kind, rects = plan
+    if kind == "page":
+        return [(0, 0, size[0], size[1])], 0
+    if kind == "pictures":
+        return ocr.plan_regions(rects, size)
+    return [], 0
+
+
+def _ocr_lines(image: Image.Image, boxes: list[tuple[int, int, int, int]]) -> list[tuple[int, int, list]]:
+    whole = (0, 0, image.width, image.height)
+    return [(box[0], box[1], ocr.recognise(image if box == whole else image.crop(box))) for box in boxes]
+
+
+def _read_ocr(pdf, page: pdfio.PageText, plan: tuple[str, list],
+              scale: float | None = None) -> tuple[pdfio.PageText | None, dict]:
+    """Read what a plan names from the rendered page — the same pixels the output is made of.
+
+    Returns the text (None when no region is large enough to hold text) and counts. What was recognised
+    exists only in the returned object; it is not logged or stored.
+    """
+    image = pdfio.render_page(pdf, page.index, scale)
+    boxes, pictures = _ocr_boxes(plan, image.size)
+    info = {"pictures": pictures, "unread": 0}
+    if not boxes:
+        return None, info
+    parts = _ocr_lines(image, boxes)
+    info["unread"] = sum(1 for _, _, lines in parts for line in lines if line.score < ocr.UNREAD_SCORE)
+    return ocr.page_text(page.index, page.width_pt, page.height_pt, image.size, parts), info
 
 
 # ───────────────────────── upload + scan ─────────────────────────
@@ -265,19 +390,54 @@ def create(filename: str, data: bytes, attestation: bool) -> dict:
         findings: list[dict] = []
         page_sizes: list[list[float]] = []
         text_lengths: list[int] = []
-        unreadable: list[int] = []          # pages with content but no text to inspect
+        ocr_lengths: list[int] = []
+        unreadable: list[int] = []          # pages with content but no text, and no OCR to read them
+        ocr_failed: list[int] = []          # pages OCR should have read but could not
+        record = _ocr_record()
+        layers: dict[int, dict] = {}        # what OCR read, kept for the first preview (memory only)
         annotations = 0
         try:
+            texts = []
             for index in range(pages):
                 page = pdfio.extract_page(pdf, index)
+                texts.append((page, _ocr_plan(pdf, index, page)))
+                annotations += pdfio.annotation_count(pdf, index)
+            scanned = sum(1 for _, (kind, _) in texts if kind == "page")
+            use_ocr = any(kind != "none" for _, (kind, _) in texts) and ocr.ensure()
+            if use_ocr and scanned > OCR_MAX_PAGES:
+                raise _reject(413, "FILE_TOO_LARGE", f"The document has {scanned} scanned pages; OCR reads up to "
+                                                     f"{OCR_MAX_PAGES} scanned pages per document.")
+            for page, plan in texts:
+                number = page.index + 1
                 page_sizes.append([page.width_pt, page.height_pt])
                 text_lengths.append(len(page.text))
-                annotations += pdfio.annotation_count(pdf, index)
-                if page.visible_chars == 0:
-                    if page.objects:
-                        unreadable.append(index + 1)
-                    continue
-                findings.extend(engine.scan_page(page, disabled))
+                found = engine.scan_page(page, disabled) if page.visible_chars else []
+                read = None
+                if plan[0] != "none" and not use_ocr:
+                    if plan[0] == "page":
+                        unreadable.append(number)
+                    else:
+                        record["images_skipped"] += len(plan[1])        # left uninspected, as before OCR existed
+                elif plan[0] != "none":
+                    try:
+                        read, info = _read_ocr(pdf, page, plan)
+                    except Exception as exc:  # noqa: BLE001 - the page then counts as not read
+                        log.error("OCR failed on page %d (%s)", number, type(exc).__name__)
+                        ocr_failed.append(number)
+                    else:
+                        record["images_inspected"] += info["pictures"]
+                        if read is not None:
+                            record["pages" if plan[0] == "page" else "image_pages"].append(number)
+                            if info["unread"]:
+                                record["unread_regions"] += info["unread"]
+                                record["unread_pages"].append(number)
+                            if plan[0] == "page" and read.visible_chars == 0:
+                                record["empty_pages"].append(number)      # a photo, handwriting or a blank sheet
+                            found += engine.without_duplicates(engine.scan_page(read, disabled), found)
+                            layers[number] = {"text": page, "ocr": read}
+                ocr_lengths.append(len(read.text) if read is not None else 0)
+                findings.extend(found)
+            del texts
             source = {
                 "sha256": hashlib.sha256(data).hexdigest(),
                 "metadata_fields": sorted(pdfio.metadata_fields(pdf)),
@@ -285,6 +445,7 @@ def create(filename: str, data: bytes, attestation: bool) -> dict:
                 "annotations": annotations,
                 "has_form": pdfio.form_type(pdf) != 0,
                 "text_lengths": text_lengths,
+                "ocr_lengths": ocr_lengths,
             }
         except ApiError:
             raise
@@ -302,19 +463,31 @@ def create(filename: str, data: bytes, attestation: bool) -> dict:
     for entry in types:
         entry["recommended"] = recommended_method(entry["info_type"])
 
+    record["used"] = bool(record["pages"] or record["image_pages"])
+    record["engine"] = ocr.status()["engine"] if record["used"] else None
+    record["findings"] = sum(1 for f in findings if f["source"] == "ocr")
+    record["needs_review"] = sum(1 for f in findings if f["source"] == "ocr" and f["needs_review"])
+
     error = None
     state = "SCANNED"
-    if unreadable:
+    if unreadable or ocr_failed:
         state = "FAILED"
-        if len(unreadable) == pages:
-            message = ("This PDF has no text layer (it looks like a scan), so its content cannot be checked. "
-                       "Reading scanned pages (OCR) is not supported yet.")
+        pages_off = unreadable or ocr_failed
+        plural = len(pages_off) > 1
+        listed = ", ".join(str(p) for p in pages_off[:8]) + ("…" if len(pages_off) > 8 else "")
+        if ocr_failed:
+            error = {"code": "OCR_FAILED",
+                     "message": f"Page{'s' if plural else ''} {listed} could not be read by OCR, so the content "
+                                "cannot be checked and nothing can be written."}
         else:
-            listed = ", ".join(str(p) for p in unreadable[:8]) + ("…" if len(unreadable) > 8 else "")
-            message = (f"Page{'s' if len(unreadable) > 1 else ''} {listed} ha{'ve' if len(unreadable) > 1 else 's'} "
-                       "no text layer (scanned or image-only), so the content cannot be checked. "
-                       "Reading scanned pages (OCR) is not supported yet.")
-        error = {"code": "NO_TEXT_LAYER", "message": message}
+            why = ocr.status()["reason"] or "OCR is not available."
+            if len(unreadable) == pages:
+                message = ("This PDF has no text layer (it looks like a scan), so its content cannot be checked. "
+                           + why)
+            else:
+                message = (f"Page{'s' if plural else ''} {listed} ha{'ve' if plural else 's'} no text layer "
+                           "(scanned or image-only), so the content cannot be checked. " + why)
+            error = {"code": "NO_TEXT_LAYER", "message": message}
 
     doc_id = "doc_" + secrets.token_hex(6)
     meta = {
@@ -324,7 +497,9 @@ def create(filename: str, data: bytes, attestation: bool) -> dict:
         "size_bytes": len(data),
         "created_at": now_iso(),
         "state": state,
-        "has_text_layer": not unreadable,
+        # Kept under its old name for the UI: true when every page could be read, through its text layer or
+        # by OCR. ``ocr.pages`` lists the pages that had no text layer.
+        "has_text_layer": not unreadable and not ocr_failed,
         "findings_total": len(findings),
         "types": types,
         "policy": {t["info_type"]: t["recommended"] for t in types},
@@ -332,6 +507,7 @@ def create(filename: str, data: bytes, attestation: bool) -> dict:
         "approval": None,
         "output": None,
         "error": error,
+        "ocr": record,
         "page_sizes": page_sizes,
         "dpi": pdfio.RENDER_DPI,
         "source": source,
@@ -343,12 +519,27 @@ def create(filename: str, data: bytes, attestation: bool) -> dict:
         (folder / "original.pdf").write_bytes(data)
         _write_json(folder / "findings.json", findings)
         _save(meta)
+        if state == "SCANNED":
+            for number, read in list(layers.items())[:_TEXT_CACHE_PAGES]:
+                _TEXT_CACHE[(doc_id, number)] = read
+            while len(_TEXT_CACHE) > _TEXT_CACHE_PAGES:
+                _TEXT_CACHE.popitem(last=False)
+    if state == "SCANNED":
+        message = f"Document {doc_id} scanned: {pages} page(s), {len(findings)} finding(s) of {len(types)} type(s)"
+        if record["used"]:
+            message += (f"; OCR read {len(record['pages'])} page(s) without a text layer and "
+                        f"{record['images_inspected']} picture(s)")
+        message += "."
+    elif ocr_failed:
+        message = f"Document {doc_id}: OCR could not read every page, so it cannot be checked."
+    else:
+        message = f"Document {doc_id} has pages without a text layer and cannot be checked."
     audit.log_now(
-        "document.uploaded", status="ok" if state == "SCANNED" else "blocked",
-        message=(f"Document {doc_id} scanned: {pages} page(s), {len(findings)} finding(s) of {len(types)} type(s)."
-                 if state == "SCANNED" else f"Document {doc_id} has pages without a text layer and cannot be checked."),
+        "document.uploaded", status="ok" if state == "SCANNED" else "blocked", message=message,
         counts={"pages": pages, "findings": len(findings), "info_types": len(types),
-                "attachments_ignored": source["attachments"], "annotations_ignored": annotations},
+                "attachments_ignored": source["attachments"], "annotations_ignored": annotations,
+                "ocr_pages": len(record["pages"]), "ocr_pictures": record["images_inspected"],
+                "ocr_findings": record["findings"], "pictures_not_inspected": record["images_skipped"]},
         policy_version=1)
     return summary(meta)
 
@@ -382,7 +573,7 @@ def _close(pdf) -> None:
         pdf.close()
 
 
-_TEXT_CACHE: OrderedDict[tuple[str, int], pdfio.PageText] = OrderedDict()   # recently read pages, memory only
+_TEXT_CACHE: OrderedDict[tuple[str, int], dict] = OrderedDict()   # recently read pages, memory only
 _TEXT_CACHE_PAGES = 48
 
 
@@ -392,27 +583,69 @@ def _forget_text(doc_id: str | None = None) -> None:
             del _TEXT_CACHE[key]
 
 
+def _changed(detail: str = "The stored document no longer matches its scan.") -> ApiError:
+    return ApiError(500, "ORIGINAL_CHANGED", detail)
+
+
+def _layers(pdf, meta: dict, page: int, with_ocr: bool, fresh: bool = False) -> dict:
+    """Text of one page by source: ``text`` (the text layer) and, when asked for, ``ocr``.
+
+    Read from the stored PDF and kept in memory only. ``fresh=True`` always reads the file again."""
+    key = (meta["id"], page)
+    with _LOCK:
+        cached = None if fresh else _TEXT_CACHE.get(key)
+    layers = dict(cached) if cached else {}
+    if "text" not in layers:
+        layers["text"] = pdfio.extract_page(pdf, page - 1)
+    if with_ocr and "ocr" not in layers:
+        unavailable = ApiError(503, "OCR_UNAVAILABLE", "This document was read with OCR, which is not available "
+                                                       "on this server now, so its values cannot be read again.")
+        if not ocr.ensure():
+            raise unavailable
+        try:
+            read, _ = _read_ocr(pdf, layers["text"], _stored_plan(pdf, meta, page),
+                                pdfio.render_scale(*meta["page_sizes"][page - 1]))
+        except ocr.OcrUnavailable:
+            raise unavailable from None
+        except Exception as exc:  # noqa: BLE001
+            log.error("OCR failed on page %d of a stored document (%s)", page, type(exc).__name__)
+            raise ApiError(500, "OCR_FAILED", "The page could not be read by OCR again.") from None
+        if read is None:
+            raise _changed()
+        layers["ocr"] = read
+    if not fresh and (cached is None or len(layers) != len(cached)):
+        with _LOCK:
+            _TEXT_CACHE[key] = layers
+            _TEXT_CACHE.move_to_end(key)
+            while len(_TEXT_CACHE) > _TEXT_CACHE_PAGES:
+                _TEXT_CACHE.popitem(last=False)
+    if len(layers["text"].text) != meta["source"]["text_lengths"][page - 1]:
+        raise _changed()
+    if "ocr" in layers and len(layers["ocr"].text) != (meta["source"].get("ocr_lengths") or [])[page - 1]:
+        raise _changed("OCR did not read the stored document the way it did at upload. Upload it again.")
+    return layers
+
+
 def _raw_values(pdf, meta: dict, findings: list[dict], page: int, fresh: bool = False) -> dict[str, str]:
     """Original text of the findings on one page, read from the stored PDF and kept in memory only.
 
-    ``fresh=True`` always reads the file again (used by the output checks)."""
+    Values found by OCR are obtained by reading the page with OCR again. ``fresh=True`` always reads the
+    file again (used by the output checks)."""
     wanted = [f for f in findings if f["page"] == page]
     if not wanted:
         return {}
-    key = (meta["id"], page)
-    with _LOCK:
-        text = None if fresh else _TEXT_CACHE.get(key)
-    if text is None:
-        text = pdfio.extract_page(pdf, page - 1)
-        if not fresh:
-            with _LOCK:
-                _TEXT_CACHE[key] = text
-                _TEXT_CACHE.move_to_end(key)
-                while len(_TEXT_CACHE) > _TEXT_CACHE_PAGES:
-                    _TEXT_CACHE.popitem(last=False)
-    if len(text.text) != meta["source"]["text_lengths"][page - 1]:
-        raise ApiError(500, "ORIGINAL_CHANGED", "The stored document no longer matches its scan.")
-    return {f["id"]: engine.raw_value(text, f["span"][0], f["span"][1]) for f in wanted}
+    layers = _layers(pdf, meta, page, any(f.get("source") == "ocr" for f in wanted), fresh)
+    out: dict[str, str] = {}
+    for f in wanted:
+        if f.get("source") == "ocr":
+            layer = layers["ocr"]
+            # same characters in the same places as at upload, or the boxes would not belong to this text
+            if [[s, e] for s, e, _ in pdfio.fragments(layer, f["span"][0], f["span"][1])] != f["spans"]:
+                raise _changed("OCR did not read the stored document the way it did at upload. Upload it again.")
+        else:
+            layer = layers["text"]
+        out[f["id"]] = engine.raw_value(layer, f["span"][0], f["span"][1])
+    return out
 
 
 def _replacements(meta: dict, findings: list[dict], raws: dict[str, str], encrypt: bool) -> dict:
@@ -445,8 +678,8 @@ def protected_png(doc_id: str, page: int) -> bytes:
         except OSError:
             raise ApiError(500, "OUTPUT_MISSING", "The stored output page is missing.") from None
     if not meta["has_text_layer"]:
-        raise ApiError(409, "INVALID_STATE", "There is no protected version: this document has no text layer.",
-                       {"state": meta["state"]})
+        raise ApiError(409, "INVALID_STATE", "There is no protected version: this document has pages that could "
+                                             "not be read.", {"state": meta["state"]})
     findings = [f for f in _findings(doc_id) if f["page"] == page]
     pdf = _open_original(doc_id)
     try:
@@ -467,8 +700,8 @@ def patch_policy(doc_id: str, changes: list[dict] | None, apply_all: str | None)
             raise ApiError(409, "INVALID_STATE", "The protected document has been written; its methods can no longer "
                                                  "be changed.", {"state": meta["state"]})
         if not meta["has_text_layer"]:
-            raise ApiError(409, "INVALID_STATE", "This document has no text layer, so there is nothing to protect.",
-                           {"state": meta["state"]})
+            raise ApiError(409, "INVALID_STATE", "This document has pages that could not be read, so there is "
+                                                 "nothing to protect.", {"state": meta["state"]})
         if not changes and not apply_all:
             raise ApiError(422, "VALIDATION_ERROR", "Send changes or apply_all.")
         known = {t["info_type"]: t for t in meta["types"]}
@@ -507,6 +740,11 @@ def patch_policy(doc_id: str, changes: list[dict] | None, apply_all: str | None)
 
 def _check(check_id: str, label: str, passed: bool, detail: str) -> dict:
     return {"id": check_id, "label": label, "status": "pass" if passed else "fail", "detail": detail}
+
+
+def _squash(text: str) -> str:
+    """Text without whitespace and case, for comparing what OCR read (it drops and adds spaces)."""
+    return "".join(text.split()).casefold()
 
 
 def _encodings(value: str) -> list[bytes]:
@@ -558,6 +796,9 @@ def _run_checks(meta: dict, findings: list[dict], output_path: Path, manifest: d
         uncovered = 0
         identical = True
         still_original = 0
+        record = meta.get("ocr") or {}
+        ocr_pages = set(record.get("pages", ())) | set(record.get("image_pages", ()))
+        read_back: dict[int, str] = {}       # what OCR reads in the written page, memory only
         for index in range(min(out_pages, pages)):
             rendered = pdfio.render_page(out_pdf, index, scales[index])
             with Image.open(page_files[index]) as stored:
@@ -568,6 +809,10 @@ def _run_checks(meta: dict, findings: list[dict], output_path: Path, manifest: d
             on_page = [f for f in findings if f["page"] == index + 1]
             if not on_page:
                 continue
+            if index + 1 in ocr_pages:
+                boxes, _ = _ocr_boxes(_stored_plan(pdf, meta, index + 1), rendered.size)
+                read_back[index + 1] = _squash(" ".join(line.text for _, _, lines in _ocr_lines(rendered, boxes)
+                                                        for line in lines))
             original = pdfio.render_page(pdf, index, scales[index])      # a fresh render of the uploaded page
             with Image.open(io.BytesIO(masks[index])) as stored:
                 mask = stored.convert("L")
@@ -645,6 +890,19 @@ def _run_checks(meta: dict, findings: list[dict], output_path: Path, manifest: d
     checks.append(_check("residual", "No detected value in the output file or manifest", leaks == 0,
                          f"{len(values)} distinct value(s) searched for as bytes in {where} and in the manifest; "
                          "none found." if leaks == 0 else f"{leaks} detected value(s) still present."))
+
+    # 7 — documents read with OCR only: the written pages are read with OCR again, and no detected value of a
+    # page may still be legible there. The byte search above cannot see inside page images; this one can, within
+    # the limits of OCR. It does not prove that a person could not make out part of a value.
+    if ocr_pages:
+        wanted = {(f["page"], _squash(fresh[f["id"]])) for f in findings if f["page"] in read_back}
+        wanted = {(page, value) for page, value in wanted if len(value) >= 5}
+        legible = sum(1 for page, value in wanted if value in read_back[page])
+        checks.append(_check(
+            "ocr_residual", "No detected value can be read back with OCR", legible == 0,
+            f"{len(read_back)} written page(s) read again with OCR and searched for {len(wanted)} detected "
+            "value(s); none found." if legible == 0
+            else f"{legible} detected value(s) can still be read in the written pages."))
     return checks
 
 
@@ -656,8 +914,8 @@ def approve(doc_id: str) -> dict:
             raise ApiError(409, "INVALID_STATE", "This document has already been approved and written.",
                            {"state": meta["state"]})
         if not meta["has_text_layer"]:
-            raise ApiError(409, "INVALID_STATE", "This document has no text layer, so it cannot be checked or "
-                                                 "protected.", {"state": meta["state"]})
+            raise ApiError(409, "INVALID_STATE", "This document has pages that could not be read, so it cannot "
+                                                 "be checked or protected.", {"state": meta["state"]})
         started = time.perf_counter()
         reviewer, role = _reviewer()
         approved_at = now_iso()
@@ -703,7 +961,10 @@ def approve(doc_id: str) -> dict:
                 rep = replacements[finding["id"]]
                 methods[rep.method] += 1
                 entry = {"id": finding["id"], "page": finding["page"], "info_type": finding["info_type"],
-                         "method": rep.method, "label": rep.drawn, "rects": finding["rects"]}
+                         "method": rep.method, "label": rep.drawn, "rects": finding["rects"],
+                         "source": finding.get("source", "text")}
+                if entry["source"] == "ocr":
+                    entry["confidence"] = finding.get("confidence")
                 if rep.method == "HASH":
                     entry["token"] = rep.token
                 elif rep.method == "ENCRYPT":
@@ -718,7 +979,8 @@ def approve(doc_id: str) -> dict:
                 "methods": {t["info_type"]: _method(meta, t["info_type"]) for t in meta["types"]},
                 "output": {"sha256": hashlib.sha256(tmp.read_bytes()).hexdigest(), "size_bytes": tmp.stat().st_size,
                            "pages": meta["pages"], "dpi": meta["dpi"]},
-                "engine": {"detectors": DETECTOR_VERSION, **pdfio.versions()},
+                "engine": {"detectors": DETECTOR_VERSION, **pdfio.versions(),
+                           **({"ocr": meta["ocr"]["engine"]} if (meta.get("ocr") or {}).get("used") else {})},
                 "replacements": entries,
             }
             checks = _run_checks(meta, findings, tmp, manifest, page_files, masks, replacements)

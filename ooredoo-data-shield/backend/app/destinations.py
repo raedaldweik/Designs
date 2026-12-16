@@ -4,13 +4,14 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
 import re
 import sqlite3
 import threading
 import zipfile
 from pathlib import Path
 
-from . import audit, jobs
+from . import audit, jobs, run_keys
 from .config import get_config
 from .db import meta, now_iso, open_meta
 from .errors import ApiError, invalid_state
@@ -106,10 +107,23 @@ def auto_publish_after_validation(run_id: str, cancel: threading.Event) -> bool:
     return True
 
 
+def _warm_models() -> None:
+    """The analyst's models are trained on the written copy, so start on a new copy as soon as it exists
+    rather than when the first question arrives. A convenience: it never affects the publish."""
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return
+    try:
+        from . import ml
+        ml.warm_async()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def publish_job(run_id: str, cancel: threading.Event) -> None:
     conn = open_meta()
     try:
         _publish(conn, run_id)
+        _warm_models()
     except Exception as exc:  # noqa: BLE001
         conn.rollback()
         err = jobs.safe_error(exc, "publish")
@@ -204,7 +218,10 @@ def _publish(conn: sqlite3.Connection, run_id: str) -> None:
         "INSERT OR REPLACE INTO publish_results (run_id, published_at, rows, tables, verified, transaction_id, tables_json, replays) "
         "VALUES (?, ?, ?, ?, 1, ?, ?, 0)",
         (run_id, published_at, rows, len(tables), transaction_id, json.dumps(verified_counts)))
-    transition(conn, run_id, "PUBLISHED", expect={"PUBLISHING"}, publish_json=json.dumps(result), finished_at=now_iso())
+    run_keys.mark_published(conn, run_id, run["attempt"], published_at)    # which key version this copy carries
+    # this publish replaced whatever the dataset held, including an earlier copy of this same run
+    transition(conn, run_id, "PUBLISHED", expect={"PUBLISHING"}, publish_json=json.dumps(result), finished_at=now_iso(),
+               previous_publication_json=None)
     emit(conn, run_id, "publish.completed", "publish",
          f"Protected dataset ready: {rows:,} records in {len(tables)} table(s) published and verified in “{dataset}”.",
          level="success", counts={"rows": rows, "tables": len(tables)})
@@ -212,6 +229,8 @@ def _publish(conn: sqlite3.Connection, run_id: str) -> None:
               message=f"Published {rows:,} records in {len(tables)} table(s) to {destination_label(run['dest_type'])} "
                       f"dataset “{dataset}” (transaction {transaction_id}); row counts verified.",
               counts={"rows": rows, "tables": len(tables)})
+    from . import refresh                              # a refresh that is now the current copy takes over the schedule
+    refresh.after_publish(conn, run_id, verified_counts)
     conn.commit()
 
 
@@ -233,15 +252,49 @@ def _manifest(dataset: str) -> dict[str, dict]:
     return {r[0]: {"dest_table": r[1], "run_id": r[2], "rows": r[3], "published_at": r[4]} for r in rows}
 
 
+# Runs that can have a written copy in the destination: PUBLISHED, or reopened from a written copy
+# (policy_service.revise) whose copy stays in place until the rewrite publishes. For SQL over ``runs``.
+WRITTEN_COPY_SQL = "(state = 'PUBLISHED' OR previous_publication_json IS NOT NULL)"
+
+
+def has_written_copy(run: sqlite3.Row) -> bool:
+    """PUBLISHED, or back in review after a publish (the earlier copy is still the dataset's publication)."""
+    return run["state"] == "PUBLISHED" or bool(run["previous_publication_json"])
+
+
 def owns_destination(run: sqlite3.Row) -> bool:
-    if run["state"] != "PUBLISHED":
+    """True while this run's tables are the current publication of its dataset."""
+    if not has_written_copy(run):
         return False
     manifest = _manifest(run["dest_dataset"])
     tables = run_tables(run)
     return bool(manifest) and all(t in manifest and manifest[t]["run_id"] == run["id"] for t in tables)
 
 
+def _written_methods(dataset: str, run_id: str) -> dict[tuple[str, str], str]:
+    """Column methods of the copy this run has in the destination, from the passport stored next to it."""
+    path = get_config().protected_db
+    if not path.exists():
+        return {}
+    conn = open_readonly(path)
+    try:
+        row = conn.execute("SELECT passport_json FROM _ds_passport WHERE dataset = ? AND run_id = ?",
+                           (dataset, run_id)).fetchone()
+        doc = json.loads(row[0]) if row else {}
+    except (sqlite3.Error, ValueError):
+        return {}
+    finally:
+        conn.close()
+    return {(t.get("name"), c.get("name")): str(c.get("method") or "RETAIN")
+            for t in doc.get("tables", []) for c in t.get("columns", [])}
+
+
 def destination_view(run_id: str, table: str | None, page: int, page_size: int, idempotent_replay: bool = False) -> dict:
+    """What this run has in the destination.
+
+    While a published run is back in review (``under_revision``), the copy it wrote earlier is still
+    the dataset's publication: it is shown, with the methods it was written with, and can be exported,
+    until the rewrite is published and replaces it."""
     cfg = get_config()
     with meta() as conn:
         run = load_run(conn, run_id)
@@ -250,10 +303,16 @@ def destination_view(run_id: str, table: str | None, page: int, page_size: int, 
         pub = conn.execute("SELECT * FROM publish_results WHERE run_id = ?", (run_id,)).fetchone()
     tables = [r["name"] for r in tables_rows]
     dataset = run["dest_dataset"]
-    published = run["state"] == "PUBLISHED" and pub is not None
+    published = has_written_copy(run) and pub is not None
+    under_revision = published and run["state"] != "PUBLISHED"
     current = owns_destination(run) if published else False
     published_counts = json.loads(pub["tables_json"]) if pub else {}
     actions = column_actions(rules)
+    written_version = run["policy_version"]
+    if under_revision:                               # the plan may have changed since: label the copy as written
+        actions = _written_methods(dataset, run_id) or actions
+        previous = json.loads(run["previous_publication_json"])
+        written_version = previous.get("policy_version") or written_version
 
     staged: dict[str, int | None] = {t: None for t in tables}
     columns_n: dict[str, int] = {}
@@ -305,6 +364,8 @@ def destination_view(run_id: str, table: str | None, page: int, page_size: int, 
         }
     return {
         "published": published,
+        # true while the plan is reopened: what is shown is the copy written earlier, still in place
+        "under_revision": under_revision,
         "destination": {"type": run["dest_type"], "label": destination_label(run["dest_type"]),
                         "dataset": dataset, "location": location},
         "tables": [{
@@ -317,7 +378,7 @@ def destination_view(run_id: str, table: str | None, page: int, page_size: int, 
         "publish": {
             "published_at": pub["published_at"], "rows": pub["rows"], "tables": pub["tables"],
             "verified": bool(pub["verified"]), "idempotent_replay": bool(idempotent_replay or pub["replays"]),
-            "transaction": pub["transaction_id"],
+            "transaction": pub["transaction_id"], "policy_version": written_version,
         } if published else None,
         "exports": [
             {"format": "xlsx", "label": "Protected workbook (.xlsx)", "available": bool(published and current),
@@ -358,7 +419,7 @@ def build_export(run_id: str, fmt: str) -> tuple[Path, str, str]:
     cfg = get_config()
     with meta() as conn:
         run = load_run(conn, run_id)
-    if run["state"] != "PUBLISHED":
+    if not has_written_copy(run):          # a reopened run still exports the copy it has in place
         raise invalid_state("Protected exports are available only after a verified publish.", run["state"])
     if not owns_destination(run):
         raise ApiError(409, "DESTINATION_SUPERSEDED",

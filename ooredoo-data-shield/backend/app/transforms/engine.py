@@ -14,7 +14,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import audit, jobs
+from .. import audit, jobs, run_keys
 from ..config import get_config
 from ..db import open_meta
 from ..detectors.engine import ColumnContext, as_text, detect, schema_hint
@@ -25,7 +25,7 @@ from ..policy_service import approval_binding_ok, load_rules
 from ..sources.adapter import is_text_type, q
 from ..sources.registry import get_source
 from ..state import load_run, run_tables, transition
-from .crypto import REDACTED, domain_for, encrypt_deterministic, encrypt_value, pseudonym
+from .crypto import REDACTED, KeyIds, active_key_ids, domain_for, encrypt_deterministic, encrypt_value, pseudonym
 from .masking import mask_text
 
 _CACHE_LIMIT = 50_000
@@ -114,15 +114,19 @@ def scan_rules_off(run: sqlite3.Row) -> frozenset[str]:
         return frozenset()
 
 
-def protect_token(action: str, info_type: str, raw: str, deterministic: bool) -> str:
-    """One protected token for one raw value (the single place the three methods are applied)."""
+def protect_token(action: str, info_type: str, raw: str, deterministic: bool, key_ids: KeyIds | None = None) -> str:
+    """One protected token for one raw value (the single place the three methods are applied).
+
+    ``key_ids``: the key version to use, i.e. the one a run fixed when its transformation started or
+    the one an existing copy was written with. Default: the active version (previews, examples)."""
     if action == "REDACT":
         return REDACTED
     if action == "MASK":
         return mask_text(info_type, raw)
     if action == "HASH":
-        return pseudonym(domain_for(info_type), raw)
-    return encrypt_deterministic(raw) if deterministic else encrypt_value(raw)
+        return pseudonym(domain_for(info_type), raw, key_ids.pseudonym if key_ids else None)
+    enc_id = key_ids.encryption if key_ids else None
+    return encrypt_deterministic(raw, enc_id) if deterministic else encrypt_value(raw, enc_id)
 
 
 def cell_parts(value, cp: ColumnPlan, ctx: ColumnContext, disabled: frozenset[str]):
@@ -165,7 +169,7 @@ def nulls_out(cp: ColumnPlan, action: str, whole: bool) -> bool:
 
 
 def transform_cell(value, cp: ColumnPlan, ctx: ColumnContext, disabled: frozenset[str], counts: Counter,
-                   rule_counts: Counter):
+                   rule_counts: Counter, key_ids: KeyIds | None = None):
     """→ (new_value, deterministic). Raises on failure (row is then quarantined)."""
     parts = cell_parts(value, cp, ctx, disabled)
     if parts is None:
@@ -186,7 +190,7 @@ def transform_cell(value, cp: ColumnPlan, ctx: ColumnContext, disabled: frozense
             continue
         if action == "ENCRYPT" and not det:
             deterministic = False
-        out.append(protect_token(action, info_type, raw, det))
+        out.append(protect_token(action, info_type, raw, det, key_ids))
     if null_out:
         return None, True
     return "".join(out), deterministic
@@ -250,6 +254,9 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
     hints_off = scan_rules_off(run)
     chunk_size = max(50, min(int(get_settings()["chunk_size"]), 5000))
     rows_total = sum(r[0] for r in conn.execute("SELECT row_count FROM run_tables WHERE run_id = ?", (run_id,)))
+    # One key version for the whole attempt, fixed now and recorded with the run: pseudonyms do not
+    # name their key, so validation, the passport and re-identification read it back from there.
+    key_ids = active_key_ids()
 
     ok, reason = approval_binding_ok(conn, run)
     if not ok:
@@ -257,6 +264,7 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
 
     conn.execute("BEGIN IMMEDIATE")
     conn.execute("DELETE FROM transformation_results WHERE run_id = ? AND attempt = ?", (run_id, attempt))
+    run_keys.record(conn, run_id, attempt, key_ids)
     conn.execute("UPDATE run_tables SET transformed_rows = 0, transform_status = 'pending' WHERE run_id = ?", (run_id,))
     emit(conn, run_id, "transform.started", "transform",
          f"Applying approved policy v{run['policy_version']} to {rows_total:,} record(s) in {len(tables)} table(s) → staging.",
@@ -312,14 +320,14 @@ def _transform(conn, run_id: str, cancel: threading.Event, inject_fault: bool) -
                                     rule_counts.update(hit[2])
                                     continue
                                 c1, r1 = Counter(), Counter()
-                                new_value, deterministic = transform_cell(value, cp, ctxs[ci], disabled, c1, r1)
+                                new_value, deterministic = transform_cell(value, cp, ctxs[ci], disabled, c1, r1, key_ids)
                                 counts.update(c1)
                                 rule_counts.update(r1)
                                 if deterministic and len(caches[ci]) < _CACHE_LIMIT:
                                     caches[ci][value] = (new_value, c1, r1)
                                 out[ci] = new_value
                             else:
-                                out[ci], _ = transform_cell(value, cp, ctxs[ci], disabled, counts, rule_counts)
+                                out[ci], _ = transform_cell(value, cp, ctxs[ci], disabled, counts, rule_counts, key_ids)
                         out_rows.append((row_id, *out))
                     except Exception as exc:  # noqa: BLE001 - isolate the failing record, never drop it silently
                         bad.append((t, row_id, type(exc).__name__,

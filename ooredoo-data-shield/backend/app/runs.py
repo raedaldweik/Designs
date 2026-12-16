@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from . import audit, jobs, policy_service, validation
 from .config import get_config, reviewer_name
 from .db import meta, now_iso
-from .destinations import publish_job, sanitize_dataset
+from .destinations import owns_destination, publish_job, sanitize_dataset
 from .enums import ACTIONS, ACTIVE_STATES, OBJECTIVES, STAGES
 from .errors import ApiError, invalid_state
 from .events import emit
@@ -159,6 +159,8 @@ def _stage_statuses(run: sqlite3.Row, tables: list[sqlite3.Row], stats: dict, va
     records_total = stats.get("records_total", sum(t["row_count"] for t in tables))
     transform = json.loads(run["transform_json"]) if run["transform_json"] else None
     publish = json.loads(run["publish_json"]) if run["publish_json"] else None
+    previous = policy_service.previous_publication(run)     # the copy still in place while the plan is reopened
+    standing_note = " (standing approval)" if approval and approval.get("standing") is not None else ""
 
     details = {
         "source": f"{len(tables)} table(s) · {records_total:,} records · {run['engine_label']}",
@@ -167,7 +169,7 @@ def _stage_statuses(run: sqlite3.Row, tables: list[sqlite3.Row], stats: dict, va
         if stats and (stats.get("records_scanned") or state not in ("DRAFT", "SOURCE_READY")) else "Not started",
         "recommend": (f"{rules_total} field rule(s) · {run['provider_mode']} mode" if rules_total else "Not started"),
         "review": ("Not started" if not rules_total else
-                   f"Approved v{approval['policy_version']} by {approval['reviewer']}" if approval else
+                   f"Approved v{approval['policy_version']} by {approval['reviewer']}{standing_note}" if approval else
                    "Rejected — revision required" if state == "REJECTED" else
                    f"{pending_reviews} decision(s) pending · policy v{run['policy_version']}" if pending_reviews else
                    f"Policy v{run['policy_version']} awaiting approval"),
@@ -176,6 +178,8 @@ def _stage_statuses(run: sqlite3.Row, tables: list[sqlite3.Row], stats: dict, va
                       + (f" · {validation_counts['passed']}/{validation_counts['total']} checks passed"
                          if validation_counts["total"] else "")),
         "publish": (f"{publish['rows']:,} records in {publish['tables']} table(s) · {run['dest_dataset']}" if publish
+                    else f"The copy written under v{previous['policy_version']} stays in place "
+                         f"({int(previous.get('rows') or 0):,} records) until this one is published" if previous
                     else "Blocked until validation passes" if state == "VALIDATION_FAILED" else "Not started"),
     }
     out = []
@@ -218,6 +222,16 @@ def _waiting_on(run: sqlite3.Row, tables: list[sqlite3.Row], pending_reviews: in
     if state == "AWAITING_APPROVAL":
         msg = (f"{pending_reviews} decision(s) need your review before policy v{v} can be approved." if pending_reviews
                else f"Policy v{v} is ready for your approval.")
+        previous = policy_service.previous_publication(run)
+        if previous:
+            msg += f" The copy written under v{previous['policy_version']} stays in place until this one is approved and written."
+        elif run["refreshed_from"]:
+            from . import refresh
+            drift = (refresh.refresh_of(run) or {}).get("drift") or []
+            msg += (f" This refresh found {len(drift)} difference(s) the approved plan does not cover; "
+                    "the copy in place is not replaced until you approve." if drift else
+                    " This is a refresh: the approved methods are filled in and the copy in place is not replaced "
+                    "until you approve.")
         return {"actor": "analyst", "message": msg, "cta": {"action": "review", "label": "Review policy"}}
     if state == "REJECTED":
         return {"actor": "analyst", "message": f"Policy v{v} was rejected. Revise the plan and resubmit.",
@@ -302,6 +316,12 @@ def serialize_run(conn: sqlite3.Connection, run: sqlite3.Row) -> dict:
         except ValueError:
             duration = None
     objective = OBJECTIVES.get(run["objective"], OBJECTIVES["custom"])
+    from . import refresh                                    # refresh imports this module
+    previous = policy_service.previous_publication(run)
+    if previous:
+        # in_place: the earlier copy is still the dataset's publication (nothing else replaced it meanwhile)
+        previous = {"published_at": previous.get("published_at"), "policy_version": previous.get("policy_version"),
+                    "rows": previous.get("rows"), "tables": previous.get("tables"), "in_place": owns_destination(run)}
     return {
         "id": run_id, "short_id": run["short_id"],
         "source": {"id": run["source_id"], "name": run["source_name"], "kind": run["source_kind"],
@@ -319,6 +339,10 @@ def serialize_run(conn: sqlite3.Connection, run: sqlite3.Row) -> dict:
         "state": run["state"], "failed_stage": run["failed_stage"],
         "error": json.loads(run["error_json"]) if run["error_json"] and run["state"] in ("FAILED", "CANCELLED") else None,
         "snapshot_hash": run["snapshot_hash"], "policy_version": run["policy_version"], "approval": approval,
+        # set while a published run is back in review: the copy it wrote earlier is still the one in the destination
+        "previous_publication": previous,
+        # refresh (this run refreshes a copy) · standing_approval / schedule (on a written copy) · refreshed_by
+        **refresh.run_fields(conn, run),
         "stages": _stage_statuses(run, tables, stage_stats, vcounts, pending, rules_total, approval),
         "waiting_on": _waiting_on(run, tables, pending),
         "stats": stats,
@@ -341,18 +365,30 @@ def list_runs(limit: int = 50) -> list[dict]:
 
 # ───────────────────────── actions ─────────────────────────
 
-def start_scan(run_id: str) -> None:
+def begin_scan(run_id: str) -> None:
+    """Move the run to SCANNING (the caller runs or submits the scan job)."""
     with meta(write=True) as conn:
         run = load_run(conn, run_id)
         transition(conn, run_id, "SCANNING", expect={"SOURCE_READY"}, action="Starting a scan",
                    started_at=run["started_at"] or now_iso(), failed_stage=None, error_json=None)
         audit.log(conn, "scan.started", run_id,
                   message=f"Scan started ({run_options(run)['scan_mode']} mode) on {len(run_tables(run))} table(s).")
+
+
+def start_scan(run_id: str) -> None:
+    begin_scan(run_id)
     jobs.submit(run_id, scan_job)
 
 
 def start_transform(run_id: str, inject_fault: bool = False, auto_publish: bool = False) -> None:
     """``auto_publish``: the analyst pressed "Approve & write" — publish as soon as validation passes."""
+    begin_transform(run_id, inject_fault, auto_publish)
+    jobs.submit(run_id, transform_job, bool(inject_fault), bool(auto_publish))
+
+
+def begin_transform(run_id: str, inject_fault: bool = False, auto_publish: bool = False) -> None:
+    """Every gate of a transformation start (approval binding, unchanged source), then TRANSFORMING.
+    The caller runs or submits the transform job; a refresh (refresh.py) runs it in its own job."""
     if inject_fault and not get_settings()["fault_injection_enabled"]:
         raise ApiError(409, "FAULT_INJECTION_DISABLED",
                        "The validation self-test is switched off. Enable it in Settings before using it.")
@@ -380,7 +416,6 @@ def start_transform(run_id: str, inject_fault: bool = False, auto_publish: bool 
                    fault_injected=0, transform_json=None, failed_stage=None, error_json=None,
                    auto_publish=1 if auto_publish else 0)
         conn.execute("UPDATE run_tables SET transformed_rows = 0, transform_status = 'pending' WHERE run_id = ?", (run_id,))
-    jobs.submit(run_id, transform_job, bool(inject_fault), bool(auto_publish))
 
 
 def start_publish(run_id: str, confirm: bool) -> bool:
@@ -459,7 +494,9 @@ def retry_run(run_id: str) -> None:
                 raise invalid_state("Publishing can only be retried after a passed validation.", state)
             transition(conn, run_id, "READY_TO_PUBLISH", action="Retrying the publish", failed_stage=None, error_json=None)
     if target == "scan":
-        start_scan(run_id)
+        from . import refresh
+        if not refresh.resume(run_id):       # a refresh runs its whole job again, not only the scan
+            start_scan(run_id)
     elif target == "transform":
         start_transform(run_id, False, auto_publish)
     else:

@@ -6,7 +6,7 @@ import sqlite3
 
 from .config import get_config
 from .db import meta
-from .destinations import _manifest, dest_table
+from .destinations import WRITTEN_COPY_SQL, _manifest, dest_table, has_written_copy
 from .sources.adapter import open_readonly, q
 from .state import run_tables
 
@@ -56,12 +56,12 @@ def churn_analytics(run_id: str | None) -> dict:
                 return _unavailable("Run was not found.", run_id)
         else:
             run = conn.execute(
-                "SELECT * FROM runs WHERE state = 'PUBLISHED' AND source_kind = 'sqlite_seeded' "
+                f"SELECT * FROM runs WHERE {WRITTEN_COPY_SQL} AND source_kind = 'sqlite_seeded' "
                 "ORDER BY finished_at DESC, created_at DESC LIMIT 1").fetchone()
             if not run:
                 return _unavailable("No published run on the customer database yet. Publish a protected dataset first.")
     run_id, dataset = run["id"], run["dest_dataset"]
-    if run["state"] != "PUBLISHED":
+    if not has_written_copy(run):       # a reopened run's earlier copy is still in place and still read
         return _unavailable("This run is not published. Analytics read only from approved, published destination tables.", run_id, dataset)
     if run["source_kind"] != "sqlite_seeded":
         return _unavailable("Churn analytics is defined for the built-in customer database only.", run_id, dataset)

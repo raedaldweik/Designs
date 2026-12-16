@@ -10,6 +10,24 @@ reportlab==5.0.1                # writes the sample PDF only (BSD)
 httpx==0.29.0
 pytest==9.1.1
 
+# The analyst side: churn model, segments and the numbers behind Ask and Insights. Trained in-process on
+# the protected copy only (app/ml.py); no model file is downloaded and nothing leaves the machine.
+numpy==2.5.3                    # arrays (BSD-3-Clause)
+pandas==3.0.5                   # feature table built from the protected tables (BSD-3-Clause)
+scikit-learn==1.10.0            # logistic regression, boosted trees, k-means (BSD-3-Clause)
+
+# Optional: OCR for scanned PDF pages and for pictures inside PDF pages. Comment these two lines out to run
+# without it: the documents engine then reports "OCR is not installed", refuses to write scanned pages and
+# counts pictures as not inspected. Adds about 300 MB of native wheels (ONNX Runtime, OpenCV, Shapely).
+# The three PP-OCR model files (Apache-2.0, PaddleOCR) ship inside the rapidocr wheel under rapidocr/models/.
+# They are loaded by path after a SHA-256 check and the package's downloader is disabled, so nothing is
+# fetched when the server runs (app/documents/ocr.py).
+# Pulled in with rapidocr: opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg libraries, LGPL),
+# shapely (BSD-3-Clause; bundles GEOS, LGPL-2.1), pyclipper (MIT), omegaconf (BSD-3-Clause), colorlog (MIT),
+# tqdm (MPL-2.0 AND MIT), requests (Apache-2.0), PyYAML (MIT), numpy (BSD-3-Clause). No GPL/AGPL packages.
+rapidocr==3.10.1                # OCR pipeline + bundled models (Apache-2.0)
+onnxruntime==1.29.0             # runs the models on CPU (MIT)
+
 # Optional connector drivers — install only the ones you need (a connector shows "needs setup" without its driver):
 # psycopg[binary]==3.3.9          # PostgreSQL snapshot import (verified live against PostgreSQL 16)
 # pymysql                         # MySQL / MariaDB snapshot import (not verified against a live server)

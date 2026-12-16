@@ -17,6 +17,7 @@ import {
   Hash,
   LoaderCircle,
   LockKeyhole,
+  ScanText,
   Sparkles,
   Trash2,
   Upload,
@@ -68,6 +69,9 @@ export default function DocumentsPage() {
     setPage(1);
   }, [docId, docs]);
 
+  // what this machine can read: scanned pages and pictures need the local OCR engine
+  const { data: caps } = useAsync(() => api.docCapabilities(), [], backend === 'up');
+  const ocrOn = !!caps?.ocr.available;
   const { data: pageInfo } = useAsync(() => api.documentPage(doc!.id, page), [doc?.id, page, doc?.policy_version], !!doc && doc.has_text_layer);
 
   const act = async (name: string, fn: () => Promise<DocumentSummary>) => {
@@ -100,13 +104,14 @@ export default function DocumentsPage() {
       if (input.current) input.current.value = '';
     }
   };
-  const useExample = async () => {
-    setBusy('upload');
+  const useExample = async (kind: 'text' | 'scanned' | 'picture' = 'text') => {
+    setBusy(`upload-${kind}`);
     setError(null);
     try {
-      const res = await fetch(api.sampleDocumentUrl());
+      const res = await fetch(api.sampleDocumentUrl(kind));
       if (!res.ok) throw new Error('The example document is not available.');
-      const d = await api.uploadDocument(new File([await res.blob()], 'customer_complaint.pdf', { type: 'application/pdf' }));
+      const name = kind === 'scanned' ? 'scanned_service_request.pdf' : kind === 'picture' ? 'letter_with_id_card.pdf' : 'customer_complaint.pdf';
+      const d = await api.uploadDocument(new File([await res.blob()], name, { type: 'application/pdf' }));
       await reload();
       setDocId(d.id);
     } catch (e) {
@@ -193,15 +198,30 @@ export default function DocumentsPage() {
               >
                 <Upload size={26} strokeWidth={1.5} style={{ color: 'var(--brand-soft)' }} />
                 <b>Add a PDF</b>
-                <span>Drop a file here or choose one. Up to 10 MB and 40 pages. Scanned pages are not read yet.</span>
+                <span>
+                  Drop a file here or choose one. Up to {caps?.max_mb ?? 10} MB and {caps?.max_pages ?? 40} pages.{' '}
+                  {ocrOn ? `Scanned pages and pictures are read on this machine, up to ${caps!.ocr.max_pages} pages.` : 'Scanned pages cannot be read on this machine.'}
+                </span>
                 <span className="row" style={{ gap: 8, marginTop: 6 }}>
-                  <button className="btn btn-primary btn-sm" onClick={() => input.current?.click()} disabled={busy === 'upload'}>
+                  <button className="btn btn-primary btn-sm" onClick={() => input.current?.click()} disabled={!!busy}>
                     Choose file
                   </button>
-                  <button className="btn btn-ghost btn-sm" onClick={useExample} disabled={busy === 'upload'}>
-                    {busy === 'upload' && !file ? <LoaderCircle size={13} className="spin" /> : null} Use the example
+                  <button className="btn btn-ghost btn-sm" onClick={() => useExample('text')} disabled={!!busy}>
+                    {busy === 'upload-text' ? <LoaderCircle size={13} className="spin" /> : null} Use the example
                   </button>
                 </span>
+                {ocrOn && (
+                  <span className="doc-more">
+                    or try{' '}
+                    <button className="link-btn" onClick={() => useExample('scanned')} disabled={!!busy}>
+                      {busy === 'upload-scanned' && <LoaderCircle size={12} className="spin" />} a scanned page
+                    </button>{' '}
+                    or{' '}
+                    <button className="link-btn" onClick={() => useExample('picture')} disabled={!!busy}>
+                      {busy === 'upload-picture' && <LoaderCircle size={12} className="spin" />} a letter with a photographed ID
+                    </button>
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -225,7 +245,7 @@ export default function DocumentsPage() {
                   <Upload size={13} /> Add PDF
                 </button>
               ) : (
-                <span className="faint">PDF · text layer required</span>
+                <span className="faint">{ocrOn ? 'PDF · text or scanned' : 'PDF · text layer required'}</span>
               )}
             </span>
             {doc && (
@@ -266,7 +286,7 @@ export default function DocumentsPage() {
             {!doc
               ? 'Add a PDF to scan it.'
               : !doc.has_text_layer
-                ? 'This PDF has no text layer.'
+                ? 'This PDF could not be read.'
                 : doc.state === 'FAILED'
                   ? `Not written. ${doc.error?.message ?? ''}`
                 : written
@@ -278,6 +298,18 @@ export default function DocumentsPage() {
                   )
                   : `${num(doc.findings_total)} sensitive values on ${doc.pages} page${doc.pages === 1 ? '' : 's'} · ${onPage} on this page.`}
           </p>
+
+          {doc?.ocr?.used && (
+            <p className="doc-ocr" title={doc.ocr.engine ?? undefined}>
+              <ScanText size={13} aria-hidden />
+              <span>
+                Read from the image, not from text: {num(doc.ocr.findings)} of these value{doc.ocr.findings === 1 ? '' : 's'}.
+                {doc.ocr.needs_review > 0 && ` ${num(doc.ocr.needs_review)} read with low confidence, check ${doc.ocr.needs_review === 1 ? 'it' : 'them'}.`}
+                {doc.ocr.unread_regions > 0 &&
+                  ` ${num(doc.ocr.unread_regions)} line${doc.ocr.unread_regions === 1 ? '' : 's'} on page ${doc.ocr.unread_pages.join(', ')} could not be read reliably and ${doc.ocr.unread_regions === 1 ? 'is' : 'are'} left as ${doc.ocr.unread_regions === 1 ? 'it is' : 'they are'}: look at ${doc.ocr.unread_regions === 1 ? 'it' : 'them'} yourself.`}
+              </span>
+            </p>
+          )}
 
           {doc && doc.rules.length > 0 && (
             <ul className="found" aria-label="Found in this document">
@@ -370,7 +402,7 @@ export default function DocumentsPage() {
             ) : (
               <div className="doc-drop">
                 <b>{doc ? 'Nothing to write' : 'Nothing written yet'}</b>
-                <span>{doc ? 'Scanned pages cannot be read without OCR, so this document was not processed.' : 'The protected version of the page appears here.'}</span>
+                <span>{doc ? 'Some pages could not be read, so this document was not processed.' : 'The protected version of the page appears here.'}</span>
               </div>
             )}
           </div>
@@ -402,7 +434,7 @@ export default function DocumentsPage() {
       {error && <Notice tone="bad">{error}</Notice>}
       {doc && !doc.has_text_layer && (
         <Notice tone="warn">
-          <b>No text layer.</b> {doc.error?.message ?? 'This looks like a scanned document. OCR is not available yet, so nothing was detected and nothing can be written.'}
+          <b>Could not be read.</b> {doc.error?.message ?? doc.ocr?.reason ?? 'Some pages have no text and could not be read on this machine, so nothing was detected and nothing can be written.'}
         </Notice>
       )}
 
@@ -420,7 +452,7 @@ export default function DocumentsPage() {
             ))}
           </ul>
           <Notice tone="info">
-            Pages are rebuilt as images, so the removed text is not in the file. The detectors can miss values they do not recognise; read the result before sharing it.
+            Pages are rebuilt as images, so the removed text is not in the file. The detectors can miss values they do not recognise{doc.ocr?.used ? ', and text read from an image can be misread or missed (Arabic script, handwriting, stamps and signatures are not read)' : ''}; read the result before sharing it.
           </Notice>
         </Drawer>
       )}

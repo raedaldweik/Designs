@@ -273,10 +273,16 @@ def _note(rng: random.Random, category: str, cust: dict, customers: list[dict]) 
     return template.format(email=_email(rng, cust["first"], cust["last"]))
 
 
-def generate(counts: dict, seed: int = SEED) -> dict[str, list[tuple]]:
-    """Build every table in memory from one seeded RNG."""
+def generate(counts: dict, seed: int = SEED, start: dict | None = None) -> dict[str, list[tuple]]:
+    """Build every table in memory from one seeded RNG.
+
+    ``start``: how many customers / billing / usage / tickets / devices rows already exist, so the
+    identifiers of an appended batch continue after them (see ``append_customers``). It only shifts
+    the identifiers; with no ``start`` the output is exactly the seed."""
     rng = random.Random(seed)
     n = counts["customers"]
+    start = start or {}
+    first_customer = int(start.get("customers", 0))
 
     customers: list[dict] = []
     for i in range(1, n + 1):
@@ -294,7 +300,7 @@ def generate(counts: dict, seed: int = SEED) -> dict[str, list[tuple]]:
         email_value = None if r < 0.03 else email.upper() if r < 0.05 else email
         net_quality = rng.betavariate(5, 2)
         customers.append({
-            "sub": f"SUB-{i:05d}", "first": first, "last": last, "full_name": full_name,
+            "sub": f"SUB-{first_customer + i:05d}", "first": first, "last": last, "full_name": full_name,
             "local": local, "mobile": None if rng.random() < 0.015 else _format_phone(rng, local),
             "email": email_value,
             "national_id": None if rng.random() < 0.02 else _qid(rng, year),
@@ -323,7 +329,7 @@ def generate(counts: dict, seed: int = SEED) -> dict[str, list[tuple]]:
         base, rem = divmod(total, n)
         return [base + (1 if i < rem else 0) for i in range(n)]
 
-    billing_rows, seq, prev_ref = [], 0, None
+    billing_rows, seq, prev_ref = [], int(start.get("billing", 0)), None
     months = ("2026-03", "2026-04", "2026-05", "2026-02", "2026-01")
     for c, k in zip(customers, spread(counts["billing"])):
         for j in range(k):
@@ -340,7 +346,7 @@ def generate(counts: dict, seed: int = SEED) -> dict[str, list[tuple]]:
             billing_rows.append((f"TXN-{seq:07d}", c["sub"], f"{months[j % len(months)]}-{rng.randint(1, 28):02d}",
                                  round(c["spend"] * rng.uniform(0.85, 1.2), 2), method, ref, status, card))
 
-    usage_rows, seq = [], 0
+    usage_rows, seq = [], int(start.get("usage", 0))
     usage_months = ("2026-01", "2026-02", "2026-03", "2026-04", "2026-05")
     for c, k in zip(customers, spread(counts["usage"])):
         lam = 0.4 + 7.0 * (1 - c["net_quality"]) ** 1.5
@@ -353,7 +359,7 @@ def generate(counts: dict, seed: int = SEED) -> dict[str, list[tuple]]:
                                _doc_ip(rng) if rng.random() < 0.12 else None))
 
     ticket_rows = []
-    for seq, idx in enumerate(owners, start=1):
+    for seq, idx in enumerate(owners, start=1 + int(start.get("tickets", 0))):
         c = customers[idx]
         category = _weighted(rng, CATEGORIES)
         sat_mean = 4.4 - 2.2 * (1 - c["net_quality"]) - 0.25 * min(c["tickets"], 4) - (0.5 if c["churned"] else 0.0)
@@ -368,7 +374,7 @@ def generate(counts: dict, seed: int = SEED) -> dict[str, list[tuple]]:
     for seq in range(1, counts["devices"] + 1):
         c = customers[seq - 1] if seq <= direct else rng.choice(customers)
         body = "00" + _digits(rng, 12)
-        device_rows.append((f"DEV-{seq:06d}", c["sub"], body + _luhn_check_digit(body),
+        device_rows.append((f"DEV-{int(start.get('devices', 0)) + seq:06d}", c["sub"], body + _luhn_check_digit(body),
                             "427" + rng.choice(("01", "02")) + _digits(rng, 10),
                             rng.choice(DEVICE_MODELS), rng.choice(OS_VERSIONS),
                             f"{rng.randint(2021, 2026)}-{rng.randint(1, 5):02d}-{rng.randint(1, 28):02d}"))
@@ -396,6 +402,62 @@ def write_database(path: Path, counts: dict, seed: int = SEED) -> dict:
     os.replace(str(tmp), str(path))
     return {"tables": len(TABLE_ORDER), "rows": sum(len(v) for v in data.values()),
             "per_table": {t: len(data[t]) for t in TABLE_ORDER}}
+
+
+# id column of each table (prefix + running number) and the key it has in ``counts`` / ``start``
+_ID_COLUMNS = {"customer_profiles": ("subscriber_id", "customers"), "billing_transactions": ("transaction_id", "billing"),
+               "network_usage": ("usage_id", "usage"), "support_tickets": ("ticket_id", "tickets"),
+               "device_inventory": ("device_id", "devices")}
+
+
+def table_counts(path: Path) -> dict[str, int]:
+    conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=30)
+    try:
+        return {t: conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in TABLE_ORDER}
+    finally:
+        conn.close()
+
+
+def append_customers(path: Path, customers: int) -> dict:
+    """Append ``customers`` new synthetic customers and their related rows to a seeded source database.
+
+    This is the one place the engine writes to the built-in source, and it only ever appends
+    synthetic rows: nothing that is already there is changed or removed. The rows come from the same
+    generator and distributions as the seed, in the same proportions (3 bills, 5 usage records and
+    1 device per customer, 1 ticket per 2 customers). Identifiers continue after the highest one
+    present, so they cannot collide, and the RNG seed is derived from the number of rows already in
+    the database, so the same growth from the same state always produces the same rows. It exists so
+    the demo can show a refresh picking up new data (refresh.grow_seeded_source); a workspace reset
+    rebuilds the source at its original size."""
+    n = int(customers)
+    if n < 1:
+        raise ValueError("customers must be at least 1")
+    conn = sqlite3.connect(str(path), timeout=30, isolation_level=None)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            before = {t: conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in TABLE_ORDER}
+            start = {}
+            for table, (column, key) in _ID_COLUMNS.items():
+                # every identifier is a 4-character prefix ("SUB-", "TXN-", …) and a running number
+                start[key] = conn.execute(f'SELECT COALESCE(MAX(CAST(SUBSTR("{column}", 5) AS INTEGER)), 0) '
+                                          f'FROM "{table}"').fetchone()[0]
+            counts = {"customers": n, "billing": 3 * n, "usage": 5 * n, "tickets": n // 2, "devices": n}
+            data = generate(counts, seed=SEED + sum(before.values()), start=start)
+            for table in TABLE_ORDER:
+                rows = data[table]
+                if rows:
+                    marks = ",".join("?" * len(rows[0]))
+                    conn.executemany(f'INSERT INTO "{table}" VALUES ({marks})', rows)
+            after = {t: conn.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0] for t in TABLE_ORDER}
+            conn.execute("COMMIT")
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+    finally:
+        conn.close()
+    return {"tables": len(TABLE_ORDER), "rows": sum(after.values()), "per_table": after,
+            "added": {t: after[t] - before[t] for t in TABLE_ORDER}}
 
 
 def counts_for(mode: str) -> dict:

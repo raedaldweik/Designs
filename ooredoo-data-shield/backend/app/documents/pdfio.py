@@ -43,6 +43,9 @@ class PageText:
     pieces of text on a line are far apart (table cells). ``boxes[i]`` is the box
     of ``text[i]`` as page fractions, or ``None`` for characters with no ink.
     ``breaks`` are the indexes in ``text`` that stand for a line break.
+
+    ``source`` is ``"text"`` for the PDF text layer and ``"ocr"`` for text read from the page image; in the
+    second case ``confidence[i]`` is the recogniser's score for ``text[i]`` and the boxes are approximate.
     """
     index: int
     width_pt: float
@@ -52,6 +55,8 @@ class PageText:
     breaks: list[int] = field(default_factory=list)
     visible_chars: int = 0
     objects: int = 0
+    source: str = "text"
+    confidence: list[float] | None = None
 
 
 def open_pdf(source: Path | bytes) -> pdfium.PdfDocument:
@@ -178,20 +183,17 @@ def extract_page(pdf: pdfium.PdfDocument, index: int) -> PageText:
     return out
 
 
-def _read_chars(page, textpage) -> tuple[list[str], list[Rect | None]]:
-    count = pdfium_c.FPDFText_CountChars(textpage)
-    chars: list[str] = []
-    boxes: list[Rect | None] = []
-    left, right, bottom, top = ctypes.c_double(), ctypes.c_double(), ctypes.c_double(), ctypes.c_double()
-    loose = pdfium_c.FS_RECTF()
+def _fraction_map(page):
+    """Page space → fractions of the displayed page (handles rotation and crop boxes).
+
+    The mapping is affine, so three reference points give it exactly and every point is then plain arithmetic.
+    """
     dx, dy = ctypes.c_int(), ctypes.c_int()
 
     def device(x: float, y: float) -> tuple[int, int]:
         pdfium_c.FPDF_PageToDevice(page, 0, 0, _VIRTUAL, _VIRTUAL, 0, x, y, dx, dy)
         return dx.value, dy.value
 
-    # Page space → fractions of the displayed page (handles rotation and crop boxes). The mapping is
-    # affine, so three reference points give it exactly and every character is then plain arithmetic.
     (ox, oy), (ax, ay), (bx, by) = device(0, 0), device(1000, 0), device(0, 1000)
     unit = 1000.0 * _VIRTUAL
     x_o, x_a, x_b = ox / _VIRTUAL, (ax - ox) / unit, (bx - ox) / unit
@@ -199,6 +201,49 @@ def _read_chars(page, textpage) -> tuple[list[str], list[Rect | None]]:
 
     def to_fraction(x: float, y: float) -> tuple[float, float]:
         return x_o + x_a * x + x_b * y, y_o + y_a * x + y_b * y
+
+    return to_fraction
+
+
+def picture_regions(pdf: pdfium.PdfDocument, index: int) -> list[Rect]:
+    """Where pictures are drawn on a page: one rectangle (page fractions) per image object.
+
+    An image inside a form XObject is reported with the bounds of its outermost form, which are in page
+    space and at least as large as the picture. A picture that cannot be located counts as the whole page.
+    Text drawn as vector outlines is not a picture and is not found here.
+    """
+    with LOCK:
+        page = pdf[index]
+        try:
+            to_fraction = _fraction_map(page)
+            out: list[Rect] = []
+            for obj in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_IMAGE], max_depth=8):
+                outer = obj
+                while outer.container is not None:
+                    outer = outer.container
+                try:
+                    left, bottom, right, top = outer.get_bounds()
+                except pdfium.PdfiumError:
+                    out.append((0.0, 0.0, 1.0, 1.0))
+                    continue
+                corners = [to_fraction(x, y) for x, y in ((left, bottom), (right, bottom), (right, top), (left, top))]
+                x0, x1 = min(c[0] for c in corners), max(c[0] for c in corners)
+                y0, y1 = min(c[1] for c in corners), max(c[1] for c in corners)
+                rect = (max(0.0, x0), max(0.0, y0), min(1.0, x1), min(1.0, y1))
+                if rect[2] > rect[0] and rect[3] > rect[1]:          # something of it is on the page
+                    out.append(rect)
+            return out
+        finally:
+            page.close()
+
+
+def _read_chars(page, textpage) -> tuple[list[str], list[Rect | None]]:
+    count = pdfium_c.FPDFText_CountChars(textpage)
+    chars: list[str] = []
+    boxes: list[Rect | None] = []
+    left, right, bottom, top = ctypes.c_double(), ctypes.c_double(), ctypes.c_double(), ctypes.c_double()
+    loose = pdfium_c.FS_RECTF()
+    to_fraction = _fraction_map(page)
 
     for i in range(max(0, count)):
         code = pdfium_c.FPDFText_GetUnicode(textpage, i)
@@ -330,6 +375,20 @@ def pad_rect(rect: Rect, page: PageText, x_pt: float = 0.7, y_pt: float = 0.6) -
     px, py = x_pt / page.width_pt, y_pt / page.height_pt
     return (round(max(0.0, rect[0] - px), 5), round(max(0.0, rect[1] - py), 5),
             round(min(1.0, rect[2] + px), 5), round(min(1.0, rect[3] + py), 5))
+
+
+def pad_ocr_rect(rect: Rect, page: PageText, characters: int = 0) -> Rect:
+    """Padding for a box that comes from OCR (``characters`` = inked characters inside it).
+
+    OCR places characters by the recogniser's column positions, which were off by up to about a quarter of
+    the line height in tests. The box is therefore widened by half the line height at both ends (it may
+    take the neighbouring space and part of the next character with it) and slightly in the other direction.
+    """
+    width = (rect[2] - rect[0]) * page.width_pt
+    height = (rect[3] - rect[1]) * page.height_pt
+    if characters >= 3 and height > 1.5 * width:              # text running up or down the page
+        return pad_rect(rect, page, x_pt=max(1.0, 0.10 * width), y_pt=max(2.0, 0.5 * width))
+    return pad_rect(rect, page, x_pt=max(2.0, 0.5 * height), y_pt=max(1.0, 0.10 * height))
 
 
 def write_image_pdf(page_files: list[Path], scales: list[float], path: Path) -> None:

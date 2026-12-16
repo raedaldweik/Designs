@@ -118,9 +118,9 @@ test('read one table, choose Hash / Mask / Encrypt, approve, write one table', a
   await expect(page.getByRole('region', { name: 'Review' }).getByRole('button', { name: /16 of 16 checks passed/i })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Review' })).toContainText(/0 unprotected values found/i);
   await expect(page.getByRole('region', { name: 'Review' })).toContainText(/approved by/i);
-  // the count is in columns and accounts for every sensitive one; the written copy leads on to the Graph tab
+  // the count is in columns and accounts for every sensitive one; the written copy leads on to the analyst's side
   await expect(page.getByRole('region', { name: 'Review' })).toContainText(/16 columns protected · 2 kept readable/);
-  await expect(page.getByRole('link', { name: /explore as a graph/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /analyse this copy/i })).toBeVisible();
 
   // the metadata passport describes what was done to every column
   await destination(page).getByRole('button', { name: /passport/i }).click();
@@ -180,6 +180,61 @@ test('the protected copy reads as a graph that answers questions about relations
   await expect(page.getByRole('dialog')).toContainText('CREATE OR REPLACE PROPERTY GRAPH churn_analytics.CustomerGraph');
 });
 
+test('the analyst asks in plain words: charts from the protected copy, identities only through a request', async ({ page, request }) => {
+  const as = (user: string) => ({ headers: { 'X-DS-User': user } });
+
+  await page.goto('/ask');
+  await expect(page.getByRole('heading', { name: 'What would you like to know?' })).toBeVisible();
+  // the answer is computed from the protected tables and drawn, with the steps it took on request
+  await page.getByRole('button', { name: /why are customers leaving/i }).click();
+  const turn = page.locator('.ask-turn').last();
+  await expect(turn.locator('.viz').first()).toBeVisible({ timeout: 90_000 });
+  await expect(turn).toContainText(/How I got this/i);
+
+  // asked who the people are, it has nothing to give: the list goes through the Privacy Office
+  await page.getByRole('textbox', { name: 'Ask a question' }).fill('Give me their names and phone numbers');
+  await page.keyboard.press('Enter');
+  const refusal = page.locator('.ask-turn').last();
+  await expect(refusal.getByRole('textbox', { name: 'Purpose of the request' })).toBeVisible({ timeout: 60_000 });
+  await refusal.getByRole('textbox', { name: 'Purpose of the request' }).fill('Retention call list for December');
+  await refusal.locator('form').getByRole('button').click();
+  await expect(refusal).toContainText(/waiting for the privacy office/i);
+
+  // the analyst cannot read a source or decide the request…
+  expect((await request.get(`${API}/api/sources/seeded/tables/customer_profiles/preview`, as('analyst'))).status()).toBe(403);
+  const pending = (await (await request.get(`${API}/api/reid/requests`, as('privacy'))).json()).requests.find((r: { status: string }) => r.status === 'pending');
+  expect(pending).toBeTruthy();
+  expect((await request.post(`${API}/api/reid/requests/${pending.id}/approve`, { ...as('analyst'), data: {} })).status()).toBe(403);
+  // …and Data Engineering prepares a plan but cannot approve one
+  const draft = await (await request.post(`${API}/api/runs`, {
+    ...as('engineer'),
+    data: { source_id: 'seeded', tables: ['support_tickets'], objective: 'churn_analytics', destination: { type: 'sqlite', dataset: 'e2e_roles' } },
+  })).json();
+  expect((await request.post(`${API}/api/runs/${draft.id}/approve`, { ...as('engineer'), data: { policy_version: 1 } })).status()).toBe(403);
+
+  // the Privacy Office decides, on-prem, and only then are the names resolved
+  await page.goto('/requests');
+  await expect(page.getByRole('region', { name: 'Requests' })).toContainText('Retention call list for December');
+  await page.getByRole('button', { name: /approve and resolve/i }).click();
+  await page.getByRole('button', { name: /show the list/i }).click();
+  await expect(page.locator('.rq-result tbody tr').first()).toBeVisible();
+  const log = await (await request.get(`${API}/api/audit?limit=200`)).json();
+  expect((log.events ?? log).some((e: { type: string }) => e.type === 'reid.approved')).toBeTruthy();
+  const chain = await (await request.get(`${API}/api/audit/verify`)).json();
+  expect(chain.ok).toBe(true);
+});
+
+test('the churn dashboard is trained on the protected copy', async ({ page, request }) => {
+  const model = await (await request.get(`${API}/api/insights/churn`, { headers: { 'X-DS-User': 'analyst' } })).json();
+  expect(model.available).toBe(true);
+  await page.goto('/insights');
+  await expect(page.getByRole('heading', { name: 'Customer churn' })).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByRole('region', { name: 'Headline figures' })).toContainText(/%/);
+  await expect(page.locator('.viz').first()).toBeVisible();
+  // nothing on the analyst's screens is a source value
+  await expect(page.locator('main')).not.toContainText(/@[a-z0-9-]+\.(com|qa|net)/i);
+});
+
 test('a new spreadsheet goes through the same agent and can be downloaded protected', async ({ page, request }) => {
   const sample = await request.get(`${API}/api/sample-spreadsheet`);
   expect(sample.ok()).toBeTruthy();
@@ -214,8 +269,8 @@ test('a new spreadsheet goes through the same agent and can be downloaded protec
   expect(done.state).toBe('PUBLISHED');
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /excel/i }).click()]);
-  // an uploaded sheet is not the customer database, so it is not offered as a graph
-  await expect(page.getByRole('link', { name: /explore as a graph/i })).toHaveCount(0);
+  // an uploaded sheet is not the customer database, so it is not handed to the analyst's side
+  await expect(page.getByRole('link', { name: /analyse this copy/i })).toHaveCount(0);
   const out = join(tmpdir(), 'protected_export.xlsx');
   await download.saveAs(out);
   expect(statSync(out).size).toBeGreaterThan(2000);
@@ -299,3 +354,64 @@ test('a PDF is scanned, approved and written with the sensitive text actually re
   expect(written.state).toBe('WRITTEN');
   expect(written.output.checks.every((c: { status: string }) => c.status === 'pass')).toBeTruthy();
 });
+
+test('a scanned PDF is read from its pixels and written with the values removed', async ({ page, request }) => {
+  const caps = await (await request.get(`${API}/api/documents/capabilities`)).json();
+  test.skip(!caps.ocr.available, 'OCR is not installed on this machine');
+  for (const d of (await (await request.get(`${API}/api/documents`)).json()).documents ?? []) await request.delete(`${API}/api/documents/${d.id}`);
+
+  await page.goto('/documents');
+  await page.getByRole('button', { name: /a scanned page/i }).click();
+  await expect(page.locator('.doc-ocr')).toContainText(/read from the image/i, { timeout: 120_000 });
+  await page.getByRole('button', { name: /approve & write/i }).click();
+  await expect(page.getByRole('link', { name: /download pdf/i })).toBeVisible({ timeout: 120_000 });
+  const doc = ((await (await request.get(`${API}/api/documents`)).json()).documents ?? [])[0];
+  const written = await (await request.get(`${API}/api/documents/${doc.id}`)).json();
+  expect(written.ocr.used).toBe(true);
+  expect(written.output.checks.length).toBe(9);
+  expect(written.output.checks.every((c: { status: string }) => c.status === 'pass')).toBeTruthy();
+});
+
+test('a written copy is not final: new rows are refreshed in and a method can be chosen again', async ({ page, request }) => {
+  // back on the customer database copy written earlier
+  const runs = (await (await request.get(`${API}/api/runs?limit=20`)).json()).runs as { id: string; short_id: string; state: string; source: { id: string }; tables: unknown[] }[];
+  const copy = runs.find((r) => r.state === 'PUBLISHED' && r.source.id === 'seeded' && r.tables.length === 5)!;
+  expect(copy).toBeTruthy();
+  await page.goto('/history');
+  await page.locator('tr', { hasText: copy.short_id }).getByRole('button', { name: /open/i }).click();
+  await page.waitForURL('**/workspace');
+  const review = page.getByRole('region', { name: 'Review' });
+  await expect(review.getByRole('heading', { name: 'Written' })).toBeVisible();
+
+  // the rescan is not the whole story: how many rows could still be singled out is counted and shown
+  await review.getByRole('button', { name: /checks passed/i }).click();
+  await expect(page.getByRole('region', { name: 'Singling out' })).toContainText(/pseudonymised, not anonymous/i);
+  await page.keyboard.press('Escape');
+
+  // the source grows; the copy says it is behind and reads the source again
+  await review.getByRole('button', { name: /update/i }).click();
+  await page.getByRole('button', { name: /250 customers/i }).click();
+  await expect(page.getByRole('dialog')).toContainText(/2,625 rows behind/);
+  await page.getByRole('button', { name: /refresh now/i }).click();
+  await expect(review.getByRole('heading', { name: 'Ready to refresh' })).toBeVisible({ timeout: 120_000 });
+  await expect(review).toContainText(/2,625 new rows/);
+  await review.getByRole('button', { name: /approve & write/i }).click();
+  await expect(review.getByRole('heading', { name: 'Written' })).toBeVisible({ timeout: 150_000 });
+  await expect(page.getByRole('region', { name: 'Agent' })).toContainText(/55,125 rows written/);
+
+  // a wrong method is fixed by choosing again: the copy is rewritten from the source after a new approval
+  await destination(page).locator('.colbtn', { hasText: 'mobile_number' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /change methods/i }).click();
+  await expect(review.getByRole('heading', { name: 'Ready to rewrite' })).toBeVisible({ timeout: 30_000 });
+  await destination(page).locator('.colbtn', { hasText: 'mobile_number' }).click();
+  await page.locator('.mpop').getByRole('radio', { name: /hash/i }).click();
+  await expect(destination(page).locator('.colbtn', { hasText: 'mobile_number' })).toContainText(/hash/i);
+  await page.keyboard.press('Escape');
+  await review.getByRole('button', { name: /approve & write/i }).click();
+  await expect(review.getByRole('heading', { name: 'Written' })).toBeVisible({ timeout: 150_000 });
+  const done = await latestRun(request);
+  expect(done.state).toBe('PUBLISHED');
+  expect(done.stats.validation.failed).toBe(0);
+  await expect(destination(page).locator('tbody .pv.HASH', { hasText: 'psn:v1:phone:' }).first()).toBeVisible();
+});
+

@@ -1,6 +1,6 @@
 # Ooredoo · Data Protection
 
-**An agent reads one table or document, protects what is sensitive, and writes a protected copy after a person approves.**
+**An agent reads one table or document, protects what is sensitive, and writes a protected copy after a person approves. An analyst then works on that copy: asks questions in plain words, gets charts and models, and never sees who anyone is.**
 
 > **Read this first.** This is a concept build for a presales conversation. All data in it is synthetic. It runs wherever you start it, so the on-premises boundary is not enforced here. It is not an official Ooredoo product, an approved architecture, or a privacy, compliance or residency guarantee, and the branding is concept artwork. Never load real customer data into it.
 >
@@ -8,16 +8,24 @@
 
 ![Tables: the agent's proposal waiting for approval](design/screenshots/02-agent-proposal.jpg)
 
+The app has two sides, switched at the top right. **Privacy Office** is the on-prem side that protects the data. **Analyst** is the cloud side that uses the protected copy. They are roles, not logins (see [§6](#6-limits)).
+
 Screens (captures in [`design/screenshots/`](design/screenshots/)):
 
-| Screen | What it does |
-|---|---|
-| **Tables** | One bar across the top holds the source, the agent and the protected copy; the line between them fills as each step runs. Below it is one table of the protected output and a review panel. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**; click a column to change just that one. Nothing is written until **Approve & write**. |
-| **Documents** | The same thing for PDFs. Original page on the left, protected page on the right. Sensitive regions are removed from the page, not covered. |
-| **Graph** | The protected copy drawn as a graph: subscribers with their devices, tickets and payments, joined to plans and regions. Ask a question beside it and the graph redraws around the answer, with the same question shown as GQL for BigQuery. |
-| **Policy** | The infoType catalogue (how each type is detected, its sensitivity, tier and default method), metadata rules, the tier map, and the classification of any dataset. |
-| **Connectors** | Add datasets from a database or a file. |
-| **History** | Runs, who approved each one, and the audit log. |
+| Side | Screen | What it does |
+|---|---|---|
+| Privacy Office | **Tables** | One bar across the top holds the source, the agent and the protected copy; the line between them fills as each step runs. Below it is one table of the protected output and a review panel. One switch flips every sensitive column between **Hash**, **Mask** and **Encrypt**; click a column to change just that one. Nothing is written until **Approve & write**. A written copy is not final: **Update** refreshes it when the source has new rows, and any column's method can be chosen again. |
+| | **Documents** | The same thing for PDFs. Original page on the left, protected page on the right. Sensitive regions are removed from the page, not covered. Scanned pages and pictures inside a page are read with OCR on this machine. |
+| | **Policy** | The infoType catalogue (how each type is detected, its sensitivity, tier and default method), metadata rules, the tier map, and the classification of any dataset. |
+| | **Connectors** | Add datasets from a database or a file. |
+| | **Requests** | The analyst cannot see who a customer is. When a business action needs names (a retention call list), the analyst asks, and the Privacy Office approves or refuses here. Only an approved request is resolved, on-prem, and every step is logged. |
+| | **History** | Runs, who did what, and the audit log. The log is a hash chain and the page says whether it holds. |
+| | **Settings** (gear) | Who you are working as, the two-person rule, the keys (versions, rotation, opening one encrypted value) and the optional local model. |
+| Analyst | **Ask** | One input in the middle of the page. A question is answered from the protected copy with text, charts and tables, and the steps it took can be opened. Asked for names or numbers, it refuses and offers a request to the Privacy Office instead. |
+| | **Insights** | A churn dashboard trained on the protected copy: headline figures, what drives churn, the risk distribution, the model's quality, customer segments, who is most likely to leave next (as hashed IDs), and expected loss by plan, region and tenure. |
+| | **Graph** | The protected copy drawn as a graph: subscribers with their devices, tickets and payments, joined to plans and regions. Ask a question beside it and the graph redraws around the answer, with the same question shown as GQL for BigQuery. |
+
+**Why this belongs on Google Cloud.** The on-prem side does only what must happen next to the source: read, detect, protect, approve, hold the keys. Everything after that is analytics on data that no longer names anyone, which is what BigQuery, BigQuery ML, BigQuery Graph and Gemini are for. In this build the analyst's side runs locally on the protected copy so the whole story can be shown without a cloud account; each model and each graph question also shows the BigQuery statement that would do the same there (as text, not executed).
 
 **Design.** One light theme. The whole app sits in a single clear glass window on a warm cream ground, with the navigation as the window's top edge. The panels inside are the same clear glass as the window, so the ground's light and shade runs unbroken behind all of them; a panel is its rim, not a fill. Everything that opens on top of a page (column popover, menus, drawers, dialogs, toasts) is a denser sheet of the same material so text stays readable. The ground is cream at the upper left and sand at the lower right, with a very faint cool pearl as its counter and one faint red light at the top right. The agent is one tile from the same family as the other icon tiles, carrying the Gemini mark in its own colours (`public/assets/gemini/gemini-icon.svg`, Google's 2025 Gemini icon as published on Wikimedia Commons; a Google trademark); a thin light runs round it only while it works. The mark is branding only: this build makes no Gemini call, the agent runs on the rules engine, and the status label beside it reports that. On Tables the bar across the top is the whole story in one line, read left to right as three labelled stages: the source on-prem, the agent, the protected copy in the cloud. One arrow runs from each stage to the next: dashed until its step has run, filling in red with the real progress while it runs, solid once it has. The agent's stage is labelled "Agent · on-prem": it reads the source where the source is, and only the protected copy leaves. The stage names describe the target deployment; in this build the copy is written to the local protected database listed on Connectors, and BigQuery is the optional cloud destination. Once a run is written the panel beside the table leads with the proof rather than the status: who approved it and when, then the result of the rescan ("0 unprotected values found", with the number of checks passed, opening the full list), the values hashed, masked and encrypted, and a count that accounts for every sensitive column (so "18 sensitive" on the bar is answered by "16 protected · 2 kept readable" here). A last line says the keys stay on-prem and are never in the copy; the passport carries the key ids only. The approver's name also appears on History (with the policy version), on the Passport tab and on a written document. It is the deployment's reviewer identity (`DATASHIELD_REVIEWER_NAME`, default "Privacy Office"), not a login. There is no landing page: `/` opens Tables.
 
@@ -62,11 +70,18 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 1. **Tables → Scan with agent.** Columns get infoType tags as it reads.
 2. Flip **Hash / Mask / Encrypt** and watch the right-hand table change. Click a column for a per-column choice with a real value under each method.
 3. Open `support_tickets`: phone numbers and e-mails inside free-text `notes` are protected in place.
-4. Resolve what the agent was unsure about in the bottom bar, then **Approve & write**. Download the result; open **Passport** to see what was done to every column.
-5. **Graph**: the copy you just wrote, as a graph. Pick *Who had a failed payment and a billing ticket?* and the matching pattern lights up; then ask it who those subscribers are.
-6. **Documents → Example PDF**, add it, switch methods, **Approve & write**, download. Try to select text in the result: there is none.
-7. **Policy**: change a default method, switch a metadata rule off, open **Classification** to compare a dataset's declared tier with what its content says.
-8. **Connectors → Excel / CSV file**: upload the sample spreadsheet (generic headers) and run the same flow.
+4. Resolve what the agent was unsure about in the review panel, then **Approve & write**. Download the result; open **Passport** to see what was done to every column.
+5. Click the green proof line. Under the checks, **Singling out** counts how many rows are still unique on the columns left readable, and which column contributes most. It is information, not a pass mark.
+6. Switch to **Analyst** (top right, or *Analyse this copy*). On **Ask**, pick *Why are customers leaving?*, then *How much revenue is at risk, by plan?*. Open *How I got this* under an answer.
+7. Ask *Give me their names and phone numbers*. It refuses, and offers a request. Give a purpose and send it.
+8. Switch back to **Privacy Office → Requests**. Approve the request and open the list: names and numbers, resolved on-prem, logged.
+9. **Insights**: the churn model, its quality, the segments, and the BigQuery ML statement for the same model.
+10. **Graph**: the copy as a graph. Pick *Who had a failed payment and a billing ticket?* and the matching pattern lights up.
+11. Back on **Tables → Update**: add 250 customers to the source, **Refresh now**, approve. Switch **Standing approval** on first and the same refresh writes without asking, as long as nothing new appears.
+12. A month later the mask on `mobile_number` turns out to be the wrong choice: click the column, **Change methods**, pick Hash, **Approve & write**. The earlier copy stays in place until the new one has passed its checks. Open *Singling out* again and compare.
+13. **Documents**: try *a scanned page*. The values are found in the picture of the page. **Approve & write**, download, and try to select text in the result: there is none.
+14. **Policy**: change a default method, switch a metadata rule off, open **Classification** to compare a dataset's declared tier with what its content says.
+15. **Connectors → Excel / CSV file**: upload the sample spreadsheet (generic headers) and run the same flow.
 
 ---
 
@@ -80,7 +95,7 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 
 - **Why the hash is keyed ("hash with a seed").** There are at most 100 million eight-digit Qatar mobile numbers. A plain SHA-256 of every one can be computed in seconds, so an unkeyed hash is a lookup table away from the number. With a secret key, nobody without the key can recompute a token. Same key and value give the same token, so tables still join.
 - **One hard rule.** A sensitive value can never be written as-is. Everything else is the reviewer's choice, and the Policy screen cannot switch this off.
-- Keys never appear in a response, log, export or the browser. There is no decrypt endpoint.
+- Keys never appear in a response, log, export or the browser. Decrypting a value and turning a hashed ID back into a customer are separate, audited actions of the Privacy Office on the on-prem side (`/api/keys/decrypt`, `/api/reid`).
 - Hashed and encrypted output is *pseudonymised*. It is still personal data.
 
 ---
@@ -91,7 +106,17 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 |---|---|
 | Detection, masking, hashing, encryption, validation, write, export, audit | **Real.** Every number on screen comes from the engine |
 | Policy catalogue, metadata rules, tier map, dataset classification | **Real.** Changes are versioned and apply to the next scan |
-| PDF de-identification | **Real** for PDFs with a text layer. Scanned pages are refused (no OCR yet) |
+| PDF de-identification | **Real**, for text and for scanned pages and pictures inside a page (local OCR: RapidOCR with the PP-OCR models, nothing is sent anywhere). The OCR reads printed Latin letters and digits. It does not read Arabic script, handwriting, signatures or stamps |
+| Ask: answers, charts, tables | **Real** numbers, every one computed from the protected tables by a fixed set of tools. The planner that picks the tools is **rules, not a model**, by default, and the label on screen says so |
+| Ask with Gemini | **Written, not run against Google.** If a Gemini API key is set, Gemini chooses the tools and writes the text; it still only receives tool results from the protected copy. This path was tested with a stand-in for the Gemini service only, never against the real one. Requests for identities are refused by a rule before any model is called |
+| Churn model, segments | **Real.** Logistic regression and boosted trees compared by cross-validation, k-means segments, trained in the backend on the protected copy with scikit-learn. On synthetic data, so the figures show the method, not Ooredoo's churn |
+| BigQuery ML statements | **Text only**, not executed |
+| Re-identification on request | **Real.** Request, approve or refuse, resolve on-prem from the source by hashed key, log |
+| Change a method after writing, refresh, standing approval, schedule | **Real.** A rewrite or a refresh re-reads the source, runs every check again and replaces the copy in one transaction |
+| Singling-out count | **Real**: k-anonymity and uniqueness over the readable columns of the written copy. One measure of one risk |
+| Keys | **Real** versions and rotation on local key files. Cloud KMS / HSM is **not connected** and the screen says so |
+| Roles | **Roles, not authentication.** The app trusts the identity the client claims. Put single sign-on in front for real use |
+| Audit log | **Real** hash chain: an edited or removed entry is detected. Not keyed and not anchored outside this machine |
 | Seeded SQLite source, Excel / CSV upload | **Real** |
 | PostgreSQL connector | **Real**, verified against a live PostgreSQL 16 server (needs `pip install "psycopg[binary]"`) |
 | MySQL / MariaDB connector | Written, **not verified** against a server |
@@ -103,7 +128,7 @@ Optional settings are in [`.env.example`](.env.example). Reset everything from *
 | Local model | **Optional.** Off by default; any OpenAI-compatible endpoint (see §5) |
 | ADK | **Not yet.** The agent is a plain Python pipeline today. The ADK design is in the architecture write-up |
 | On-premises boundary | **Not enforced here.** This build runs wherever you start it |
-| SSO and roles, HSM key management, Kubernetes packaging, OCR | **Not built** |
+| SSO, HSM key management, Kubernetes packaging | **Not built** |
 
 ---
 
@@ -138,13 +163,13 @@ Summary of the target:
 
 | Suite | Result |
 |---|---|
-| `npm run test:backend` | **147 passed** |
-| `npm run test:e2e` | **8 passed** |
+| `npm run test:backend` | **217 passed** |
+| `npm run test:e2e` | **12 passed** |
 
 What the suites cover:
 
-- **Engine.** Detectors, masking per infoType, AES-GCM and AES-SIV round-trip and tamper, keyed-hash joins, the policy gate, approval binding, validation including a deliberately injected failure, transactional write, formula-safe export, connectors, the local-model stub, no keys or raw values in logs, the policy catalogue (versioning, the keep-raw rule refused, metadata rules, tier map, dataset classification) PDF handling (scan, per-type methods, approve, eight output checks, rotated pages, encrypted and oversized files refused, no original value in the output bytes or the manifest), and the graph (read only from a written copy, counts equal to the source, every child row still linked by the hashed key, each answer's figures recomputed from the protected tables, no source name, number, e-mail or ID in any graph response, a masked key refused as unlinkable).
-- **Browser.** The full table flow on the seeded database (all three methods, a single-column change, the keep-raw rule rejected, approve and write, passport, reload), a new spreadsheet end to end with download, an unsafe upload rejected, the engine refusing to write without approval, a policy default changed and reverted, a PDF scanned, approved, written and downloaded, and the graph (hover shows protected values, an answer redraws the graph and shows its GQL, the identity question is refused, an unknown question is declined).
+- **Engine.** Detectors, masking per infoType, AES-GCM and AES-SIV round-trip and tamper, keyed-hash joins, the policy gate, approval binding, validation including a deliberately injected failure, transactional write, formula-safe export, connectors, the local-model stub, no keys or raw values in logs, the policy catalogue (versioning, the keep-raw rule refused, metadata rules, tier map, dataset classification) PDF handling (scan, per-type methods, approve, eight output checks, rotated pages, encrypted and oversized files refused, no original value in the output bytes or the manifest), and the graph (read only from a written copy, counts equal to the source, every child row still linked by the hashed key, each answer's figures recomputed from the protected tables, no source name, number, e-mail or ID in any graph response, a masked key refused as unlinkable). Added with the analyst's side: the three identities and what each may call, the two-person rule, the Ask tools and the identity refusal (including with a stand-in for Gemini that tries to obtain identities), the churn model and segments (trained only from the written copy, no source value in any response), re-identification requests (who may ask, who may decide, what is logged), key versions and rotation (old copies still open with their own key), reopening a written copy, refresh with and without a standing approval and what ends one, the schedule, the audit hash chain (an edit, a removal and an insertion are each detected), the singling-out count, and OCR (a scanned page, a picture inside a page, low-confidence text flagged, the written file read again with OCR).
+- **Browser.** The full table flow on the seeded database (all three methods, a single-column change, the keep-raw rule rejected, approve and write, passport, reload), a new spreadsheet end to end with download, an unsafe upload rejected, the engine refusing to write without approval, a policy default changed and reverted, a PDF scanned, approved, written and downloaded, and the graph (hover shows protected values, an answer redraws the graph and shows its GQL, the identity question is refused, an unknown question is declined). Added: the analyst asks a question and gets a chart; a request for names is refused and becomes a request that the Privacy Office approves and opens; the analyst is refused a source preview and Data Engineering is refused an approval; the dashboard renders from the trained model; a scanned PDF is read, approved and written with nine checks; and a written copy is refreshed with new rows, then reopened, one column changed to Hash, and written again.
 
 Checked separately by hand: the written PDF has zero extractable characters, contains only image objects, has no attachments or form, and none of the known sample values appear in its bytes or in the manifest.
 
@@ -157,12 +182,18 @@ Measured on the full seed (4 vCPU): scan and proposal about 4 s; approve and wri
 ## 6. Limits
 
 - Detectors miss unusual formats, other languages and names they have not seen. "No unprotected values found" is not proof that none exist. Names and addresses in running prose need a model; the rules mostly find structured identifiers.
-- Protected is not anonymous. Hashed keys stay linkable, and columns that are kept can identify people in combination. Nothing here measures re-identification risk on the output yet (k-anonymity, uniqueness).
+- Protected is not anonymous. Hashed keys stay linkable, and columns that are kept can identify people in combination. The *Singling out* count (under the checks of a written copy) measures one part of this: how many rows are unique on the readable columns of one table. On the recommended plan almost every customer row is unique, mostly because the masked phone number keeps its last digits. It does not measure what the rows of one person reveal together across tables, what free text holds, or what someone could add from other data. It informs the reviewer; it does not block a write.
+- The two sides are roles, not security. The client says who it is (a header) and the server believes it. Links that download a file act as the Privacy Office. The role checks show who would be allowed to do what; single sign-on and network separation are what would enforce it.
+- Ask answers a fixed range of questions by keyword unless a Gemini key is set. With a key, Gemini picks the tools and writes the text, and that path has only been tested against a stand-in for the service. Either way the answer can only contain what the tools return from the protected copy.
+- The churn model is trained on about 5,000 synthetic customers whose churn was generated from a formula, so its drivers and its accuracy describe that formula. Features come only from columns the plan left readable or hashed; a column that is masked or encrypted gives the model nothing. The models retrain in a few seconds each time the copy is rewritten; nothing is stored or versioned.
+- A hash or a mask cannot be undone on the copy. "Changing a method" means writing the copy again from the source after a new approval, which needs the source to be unchanged (otherwise it is a refresh). Encryption is the only method that can be reversed, one value at a time, by the Privacy Office.
+- A refresh re-reads the whole source and rewrites the whole copy; it is not incremental. A standing approval covers exactly the plan it was given on and ends by itself when a column or a kind of sensitive data appears that the plan did not cover. The schedule runs only while the backend process runs.
+- Key rotation gives new copies a new key and keeps old keys to read old copies. It does not re-encrypt copies already written, and the keys are files on this machine, not a KMS or HSM.
 - The graph makes the previous point visible. Relationships survive protection on purpose, and a pattern of relationships can single a person out (the one subscriber in a small region with eight tickets) to anyone who already knows that about them. Sharing a protected graph is still sharing linkable data.
 - The Graph page answers a fixed set of questions with rules. It draws a small neighbourhood (13 of the 5,000 subscribers, or the subscribers an answer is about), not the whole graph. The GQL and the graph definition were written from Google's documentation and not executed; per that documentation GQL needs an Enterprise or Enterprise Plus reservation, and the plan and region nodes need the two small views the definition creates. The graph is defined for the built-in customer database only.
-- PDFs: text-layer documents only. Output pages are images (about 170 KB per A4 page), so they are larger and not searchable. A picture embedded in a text page is **not inspected** and passes through unchanged, so a photographed ID inside a letter would survive. Comments and typed form values are dropped without being inspected. Text converted to outlines, multi-column layouts and names split across table cells can be missed. Faces, signatures, stamps and handwriting are not detected.
+- PDFs: output pages are images (about 170 KB per A4 page), so they are larger and not searchable. Scanned pages and pictures inside a page are read with OCR, which can misread or miss text; values read with low confidence are flagged for a look, and the written file is read again with OCR as a ninth check. The OCR does not read Arabic script, handwriting, signatures, stamps, or rotated and very small print, and scans are limited to 20 pages. Comments and typed form values are dropped without being inspected. Text converted to outlines, multi-column layouts and names split across table cells can be missed. Faces, signatures, stamps and handwriting are not detected.
 - Every connector takes a snapshot onto this machine, which is wrong for very large tables.
-- One local reviewer identity. The audit log is append-only by convention, not tamper-evident.
+- The audit log is a hash chain: changing, removing or inserting an entry breaks it and History says so. The chain is not keyed and not anchored anywhere else, so someone who can rewrite the whole database file can rebuild it. Export the head hash somewhere else to close that.
 - AES-SIV is not on NIST's approved-modes list. If FIPS-approved modes are required, the deterministic method needs replacing.
 - Visuals were checked at 1440, 1536 and 1920 px wide. Phones were not a target.
 - In the stylesheets write `backdrop-filter` only. The build adds the `-webkit-` form itself; when both are written by hand it drops the standard one and Chrome renders no blur.

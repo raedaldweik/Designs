@@ -21,11 +21,16 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import (analytics, assistant, audit, connectors, dataset_classification, destinations, graph, jobs, passport,
+from . import ask as ask_engine
+from . import ml
+from . import (analytics, assistant, audit, connectors, dataset_classification, destinations, graph, identity, jobs, passport,
                policy_catalog, policy_service, recommendations, runs, sample_sheet, seeding, settings_store, validation,
                views)
+from . import risk
+from . import refresh
 from .config import (ALLOWED_EXTENSIONS, ENVIRONMENT_LABEL, SAMPLE_FILENAME, VERSION, get_config, reviewer_name,
                      reviewer_role)
+from . import lake
 from .db import init_meta, meta, wipe_meta
 from .documents import service as documents
 from .documents.router import router as documents_router
@@ -33,6 +38,8 @@ from .detectors.engine import SPEC_BY_ID, SPECS
 from .enums import OBJECTIVES
 from .errors import ApiError
 from .events import list_events
+from .keys_api import router as keys_router
+from .reid import router as reid_router
 from .sources import registry
 from .sources.upload import ingest_upload
 from .state import load_run
@@ -57,7 +64,11 @@ def bootstrap() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     bootstrap()
+    if "PYTEST_CURRENT_TEST" not in os.environ:
+        ml.warm_async()             # train on the current copy in the background, so the analyst's first screen is ready
+    refresh.start_scheduler()       # refresh schedules; off under pytest and with DATASHIELD_SCHEDULER=0
     yield
+    refresh.stop_scheduler()
 
 
 app = FastAPI(title="Ooredoo Data Protection API", version=VERSION, lifespan=lifespan,
@@ -93,7 +104,10 @@ class UploadSizeGuard:
 
 
 app.include_router(documents_router)
+app.include_router(keys_router)          # key versions, rotation, on-prem decrypt
+app.include_router(reid_router)          # re-identification requests
 app.add_middleware(UploadSizeGuard)
+app.add_middleware(identity.IdentityMiddleware)
 app.add_middleware(  # added last ⇒ outermost, so every response (including early rejections) carries CORS headers
     CORSMiddleware, allow_origins=list(get_config().cors_origins), allow_methods=["*"], allow_headers=["*"],
     expose_headers=["Content-Disposition"],
@@ -204,6 +218,18 @@ class PublishIn(BaseModel):
     confirm: bool = False
 
 
+class StandingApprovalIn(BaseModel):
+    enabled: bool
+
+
+class ScheduleIn(BaseModel):
+    every: str = Field(pattern="^(off|hourly|daily)$")
+
+
+class GrowIn(BaseModel):
+    customers: int = Field(default=refresh.DEFAULT_GROW, ge=1, le=refresh.MAX_GROW)
+
+
 class AssistantIn(BaseModel):
     intent: str = "summary"
     rule_id: str | None = None
@@ -219,6 +245,19 @@ class GraphAskIn(BaseModel):
     run_id: str | None = Field(default=None, max_length=64)
 
 
+class AskTurnIn(BaseModel):
+    question: str = Field(max_length=500)
+    answer: str = Field(max_length=4000)
+
+
+class AskIn(BaseModel):
+    question: str = Field(max_length=500)
+    run_id: str | None = Field(default=None, max_length=64)
+    context: dict | None = None
+    history: list[AskTurnIn] | None = Field(default=None, max_length=8)
+    provider: str | None = Field(default=None, max_length=12)
+
+
 class DetectorToggleIn(BaseModel):
     id: str
     enabled: bool
@@ -230,6 +269,7 @@ class SettingsPatchIn(BaseModel):
     sample_size: int | None = None
     chunk_size: int | None = None
     fault_injection_enabled: bool | None = None
+    four_eyes: bool | None = None
     detectors: list[DetectorToggleIn] | None = None
 
 
@@ -288,6 +328,19 @@ def _slm_integration(ai: dict) -> dict:
             "detail": f"{cfg['model']} is configured and its local endpoint is reachable; it is consulted on the next scan."}
 
 
+def _analyst_model() -> dict:
+    """The planner behind Ask on the analyst side. The on-prem agent never uses it."""
+    p = ask_engine.provider()
+    if p["id"] == "rules":
+        return {"status": "not_configured", "label": "Analyst assistant model",
+                "detail": "No model key is configured on the server, so Ask answers with the rules engine. "
+                          "The on-prem agent does not use a cloud model in any configuration."}
+    return {"status": "active", "label": "Analyst assistant model",
+            "detail": f"{p['label']} ({p['model']}) plans the tool calls for Ask and words the answers. It is sent the "
+                      "question and results from the protected copy over the internet; never a source value, an "
+                      "encrypted value or a key. The on-prem agent does not use it."}
+
+
 @app.get("/api/health")
 def health():
     cfg = get_config()
@@ -304,8 +357,17 @@ def health():
                         "detail": "The engine makes no outbound calls; the optional model is a local endpoint. Network isolation is the job of the environment the engine is deployed in; the engine does not enforce it."},
             "bigquery": {"status": "not_configured", "label": "Google BigQuery",
                          "detail": next(c["status_detail"] for c in connectors.catalog() if c["id"] == "bigquery")},
+            "analyst_model": _analyst_model(),
         },
     }
+
+
+@app.get("/api/identity")
+def identity_get(request: Request):
+    """Who is acting in this request and who else there is. Roles, not authentication."""
+    return {"acting": identity.acting(request), "identities": identity.identities(),
+            "authentication": "none",
+            "note": "Identities are chosen by the client and trusted. Put single sign-on in front for real use."}
 
 
 @app.get("/api/overview")
@@ -336,6 +398,13 @@ def destination_list():
 @app.get("/api/sources")
 def sources_list():
     return {"sources": [registry.source_summary(s) for s in registry.list_sources()]}
+
+
+@app.post("/api/sources/seeded/grow")
+def sources_grow(body: GrowIn | None = None):
+    """Demo aid: append synthetic customers (and their related rows) to the built-in source,
+    so that a refresh of a written copy has new data to pick up."""
+    return refresh.grow_seeded_source(body.customers if body else refresh.DEFAULT_GROW)
 
 
 @app.post("/api/sources/upload")
@@ -502,6 +571,25 @@ def runs_recommend(run_id: str):
 def runs_revise(run_id: str):
     policy_service.revise(run_id)
     return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/standing-approval")
+def runs_standing_approval(run_id: str, body: StandingApprovalIn):
+    """Give (or withdraw) the approval in advance for refreshes of this written copy under this exact plan."""
+    refresh.set_standing_approval(run_id, body.enabled)
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/schedule")
+def runs_schedule(run_id: str, body: ScheduleIn):
+    refresh.set_schedule(run_id, body.every)
+    return runs.get_run(run_id)
+
+
+@app.post("/api/runs/{run_id}/refresh")
+def runs_refresh(run_id: str):
+    """Start a refresh of this written copy; returns the new run at once (a background job works on it)."""
+    return runs.get_run(refresh.start_refresh(run_id))
 
 
 @app.get("/api/runs/{run_id}/events")
@@ -674,9 +762,56 @@ def audit_export(run_id: str | None = None):
                              headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+@app.get("/api/audit/verify")
+def audit_verify():
+    """Walk the audit hash chain. Tamper-evident, not tamper-proof: ``ok`` does not cover a rewrite with
+    recomputed hashes or entries cut off the end; compare ``head`` with a copy kept elsewhere for those."""
+    return audit.verify()
+
+
+@app.get("/api/runs/{run_id}/risk")
+def runs_risk(run_id: str):
+    """Re-identification risk of the published protected tables: k-anonymity and uniqueness over the columns
+    kept readable. Informational; not a validation check and not a guarantee."""
+    return risk.run_risk(run_id)
+
+
 @app.get("/api/analytics/churn")
 def analytics_churn(run_id: str | None = None):
     return analytics.churn_analytics(run_id or None)
+
+
+@app.get("/api/insights/churn")
+def insights_churn(run_id: str | None = None):
+    """The churn dashboard: models trained on the protected copy, and what they found."""
+    return ml.insights(run_id or None)
+
+
+@app.get("/api/insights/cohort")
+def insights_cohort(top: int | None = None, min_risk: float | None = None, plan: str | None = None,
+                    region: str | None = None, segment: str | None = None, run_id: str | None = None):
+    """Active subscribers by risk, as tokens: what an analyst sends on-prem for re-identification."""
+    ctx, gone = lake.open_copy(run_id or None)
+    if gone:
+        return {**gone, "rows": [], "count": 0, "tokens": []}
+    try:
+        if top is None and min_risk is None:
+            min_risk = ml.HIGH
+        return {**ml.cohort(ctx, top=top, min_risk=min_risk, plan=plan or None, region=region or None,
+                            segment=segment or None), "run_id": ctx.run_id, "dataset": ctx.dataset}
+    finally:
+        ctx.conn.close()
+
+
+@app.get("/api/ask")
+def ask_status(run_id: str | None = None):
+    ml.warm_async()
+    return ask_engine.status(run_id or None)
+
+
+@app.post("/api/ask")
+def ask_post(body: AskIn):
+    return ask_engine.answer(body.model_dump())
 
 
 @app.get("/api/graph")
@@ -697,6 +832,7 @@ def _settings_payload() -> dict:
         "slm": {**recommendations.slm_config(), "reachable": recommendations.slm_reachable()},
         "scan_mode": raw["scan_mode"], "sample_size": int(raw["sample_size"]), "chunk_size": int(raw["chunk_size"]),
         "fault_injection_enabled": bool(raw["fault_injection_enabled"]),
+        "four_eyes": bool(raw["four_eyes"]),
         "detectors": [{"id": s.id, "version": s.version, "kind": s.kind, "label": s.label, "info_type": s.info_type,
                        "enabled": s.id not in disabled, "custom": s.custom, "description": s.description}
                       for s in SPECS],
@@ -735,6 +871,8 @@ def settings_patch(body: SettingsPatchIn):
         changes["chunk_size"] = body.chunk_size
     if body.fault_injection_enabled is not None:
         changes["fault_injection_enabled"] = body.fault_injection_enabled
+    if body.four_eyes is not None:
+        changes["four_eyes"] = body.four_eyes
     toggled: list[str] = []
     if body.detectors is not None:
         disabled = set(settings_store.get_raw()["detectors_disabled"])
@@ -780,6 +918,7 @@ def demo_reset(body: ResetIn):
     result = seeding.seed_source()
     sample_sheet.write_sample()
     documents.wipe()
+    lake.reset_cache()
     recommendations.reset_ai_state()
     policy_catalog.ensure_initialised()
     audit.log_now("demo.reset", status="info",

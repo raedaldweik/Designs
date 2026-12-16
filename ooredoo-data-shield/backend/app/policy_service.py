@@ -62,21 +62,50 @@ def policy_digest(run: sqlite3.Row, rules: list[dict]) -> str:
     return hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def plan_scope_digest(run: sqlite3.Row, rules: list[dict]) -> str:
+    """What a plan covers, independent of the run that carries it: objective, destination, options and,
+    for every column, the kind of data found there and the method chosen for it.
+
+    Unlike ``policy_digest`` it contains no rule ids and no source snapshot, so two runs over the same
+    dataset have the same scope digest exactly when the scan found the same columns and the same kinds
+    of sensitive data and every one of them is protected the same way. A standing approval is given for
+    one scope digest and can never bind a plan with another (see ``approval_binding_ok``)."""
+    canonical = {
+        "objective": run["objective"], "destination": destination_string(run), "options": run_options(run),
+        "rules": sorted([[r["table"], r["column"], r["info_type"], r["scope"], r["action"]] for r in rules]),
+    }
+    return hashlib.sha256(json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def current_approval(conn: sqlite3.Connection, run: sqlite3.Row) -> dict | None:
     row = conn.execute(
         "SELECT * FROM approvals WHERE run_id = ? AND valid = 1 AND policy_version = ? ORDER BY id DESC LIMIT 1",
         (run["id"], run["policy_version"])).fetchone()
     if not row:
         return None
+    standing = None
+    if row["standing_json"]:
+        try:
+            standing = json.loads(row["standing_json"])
+        except ValueError:
+            standing = {}                 # unreadable ⇒ still a standing approval, and it can bind nothing
     return {
         "policy_version": row["policy_version"], "reviewer": row["reviewer"], "role": row["role"],
         "approved_at": row["approved_at"], "policy_digest": row["policy_digest"],
         "snapshot_hash": row["snapshot_hash"], "destination": row["destination"], "note": row["note"],
+        # None for an approval a person gave on this run; for a standing approval applied by a refresh:
+        # {"from_run", "plan_digest", "scope_digest", "given_by", "given_at"}
+        "standing": standing,
     }
 
 
 def approval_binding_ok(conn: sqlite3.Connection, run: sqlite3.Row) -> tuple[bool, str]:
-    """Is there an approval bound to exactly this policy version, rule set, snapshot and destination?"""
+    """Is there an approval bound to exactly this policy version, rule set, snapshot and destination?
+
+    A standing approval (applied by a refresh, see refresh.py) has to pass the same four comparisons
+    against this run's own digest, snapshot and destination, and two more: the plan must still have
+    exactly the scope the person approved in advance, and until the copy is written the standing
+    approval must still be in force where it was given."""
     approval = current_approval(conn, run)
     if not approval:
         return False, "No valid approval exists for the current policy version."
@@ -87,6 +116,18 @@ def approval_binding_ok(conn: sqlite3.Connection, run: sqlite3.Row) -> tuple[boo
         return False, "The approval was given for a different source snapshot."
     if approval["destination"] != destination_string(run):
         return False, "The approval was given for a different destination."
+    standing = approval["standing"]
+    if standing is not None:
+        if not standing.get("scope_digest") or standing["scope_digest"] != plan_scope_digest(run, rules):
+            return False, "The standing approval does not cover this plan: its columns, findings or methods differ."
+        if run["state"] != "PUBLISHED":
+            from .refresh import standing_in_force
+            ok, why = standing_in_force(conn, run, standing)
+            if not ok:
+                return False, why
+        return True, (f"Standing approval given by {standing.get('given_by')} on {str(standing.get('given_at'))[:10]} "
+                      f"for plan digest {str(standing.get('plan_digest'))[:12]}… covers policy "
+                      f"v{approval['policy_version']}: same scope, this snapshot and destination.")
     return True, f"Approval v{approval['policy_version']} by {approval['reviewer']} matches policy, snapshot and destination."
 
 
@@ -259,7 +300,9 @@ def _open_for_edit(conn: sqlite3.Connection, run_id: str):
     run = load_run(conn, run_id)
     state = run["state"]
     if state == "PUBLISHED":
-        raise invalid_state("The run is published; its policy is read-only. Start a new run to change the plan.", state)
+        # one explicit step: a written copy is changed only after it was reopened (POST …/revise)
+        raise invalid_state("The run is published; its policy is read-only. Reopen the plan first to change "
+                            "the written copy.", state)
     if state not in EDITABLE_STATES or run["policy_version"] < 1:
         raise invalid_state("The policy cannot be edited in the current run state.", state)
     if state in ("FAILED", "CANCELLED") and run["failed_stage"] == "scan":
@@ -435,6 +478,18 @@ def approve(run_id: str, policy_version: int, note: str | None) -> None:
                            f"You reviewed policy v{policy_version} but the current version is v{run['policy_version']}. "
                            "Reload and review the current version.",
                            {"current_version": run["policy_version"]})
+        # four-eyes (optional): whoever last changed this version of the plan cannot be the one who approves it
+        if settings_store.read(conn).get("four_eyes"):
+            author = conn.execute("SELECT actor FROM policy_versions WHERE run_id = ? AND version = ?",
+                                  (run_id, run["policy_version"])).fetchone()
+            if author and author["actor"] == reviewer_name():
+                audit.log(conn, "policy.blocked", run_id, status="blocked", policy_version=run["policy_version"],
+                          message="Approval blocked by four-eyes: the approver made the last change to this plan.")
+                conn.commit()
+                raise ApiError(409, "FOUR_EYES",
+                               f"{reviewer_name()} made the last change to this plan, so someone else has to approve it. "
+                               "Have the plan prepared by Data Engineering, or switch four-eyes off in Settings.",
+                               {"last_changed_by": author["actor"]})
         ctx = context_for(run)
         rules = load_rules(conn, run_id)
         pending = [r for r in rules if r["review_status"] == "pending"]
@@ -490,7 +545,88 @@ def reject(run_id: str, reason: str) -> None:
                   message=f"Policy v{run['policy_version']} rejected. Reviewer note recorded ({len(reason)} chars).")
 
 
+def previous_publication(run: sqlite3.Row) -> dict | None:
+    """The copy a reopened run wrote earlier: ``{published_at, policy_version, rows, tables}``.
+    Set by ``revise`` on a published run and cleared by the publish that replaces the copy."""
+    try:
+        return json.loads(run["previous_publication_json"]) if run["previous_publication_json"] else None
+    except (ValueError, IndexError, KeyError):
+        return None
+
+
+def _reopen_written(run_id: str) -> None:
+    """Reopen the plan of a PUBLISHED run so its written copy can be changed.
+
+    The run goes back to AWAITING_APPROVAL with the same plan and its approval is invalidated; a
+    standing approval given on the copy ends, because the plan it covered is open again. The copy
+    itself is not touched: it stays in the destination, readable, until the next publish of this
+    run replaces it in one transaction (destinations._publish). Nothing can be rewritten without a
+    new approval of the plan as it then stands."""
+    import time
+
+    from . import jobs, refresh
+    from .destinations import owns_destination
+
+    with meta() as conn:
+        run = load_run(conn, run_id)
+    if run["state"] != "PUBLISHED":
+        raise invalid_state("There is no reviewed plan to reopen in the current run state.", run["state"])
+    patience = time.monotonic() + 2.0            # the job that published may still be returning
+    while jobs.is_running(run_id) and time.monotonic() < patience:
+        time.sleep(0.02)
+    if jobs.is_running(run_id):
+        raise ApiError(409, "RUN_BUSY", "A job of this run is still running. Wait for it to finish, then reopen the plan.")
+    if not owns_destination(run):
+        raise ApiError(409, "NOT_CURRENT_COPY",
+                       "This copy was replaced by a later write to the same dataset. Change the current copy instead.")
+    try:
+        unchanged = get_source(run["source_id"]).adapter().snapshot_hash(run_tables(run)) == run["snapshot_hash"]
+    except ApiError:
+        raise ApiError(409, "SOURCE_MISSING", "The source this copy was written from is no longer available, "
+                                              "so the copy cannot be rewritten.") from None
+    if not unchanged:
+        raise ApiError(409, "SOURCE_CHANGED",
+                       "The source has changed since this copy was written, so this run can no longer rewrite it. "
+                       "Refresh the copy instead: the refresh re-reads the source and waits for your approval, "
+                       "and the methods can be changed there.")
+    with meta(write=True) as conn:
+        run = load_run(conn, run_id)
+        if run["state"] != "PUBLISHED":
+            raise invalid_state("There is no reviewed plan to reopen in the current run state.", run["state"])
+        busy = refresh.running_refresh(conn, run_id)
+        if busy:
+            raise ApiError(409, "RUN_BUSY", f"A refresh of this copy is running ({busy['short_id']}). "
+                                            "Wait for it to finish or cancel it, then reopen the plan.",
+                           {"run_id": busy["id"]})
+        v = run["policy_version"]
+        publish = json.loads(run["publish_json"]) if run["publish_json"] else {}
+        previous = {"published_at": publish.get("published_at"), "policy_version": v,
+                    "rows": publish.get("rows"), "tables": publish.get("tables")}
+        conn.execute("UPDATE approvals SET valid = 0 WHERE run_id = ?", (run_id,))
+        ended = refresh.end_standing(conn, run, "the plan was reopened")
+        # finished_at is kept: it stays the time the copy in place was written until the rewrite finishes
+        transition(conn, run_id, "AWAITING_APPROVAL", expect={"PUBLISHED"}, action="Reopening the plan",
+                   failed_stage=None, error_json=None, rejected_json=None, publish_json=None,
+                   previous_publication_json=json.dumps(previous))
+        discard_staging(conn, run_id)
+        tail = " The standing approval for refreshes of this copy ended with it." if ended else ""
+        emit(conn, run_id, "policy.reopened", "review",
+             f"Policy v{v} reopened from a written copy. The copy written under v{v} stays in place until a new one "
+             f"is approved, validated and published; the earlier approval no longer counts.{tail}",
+             level="info", counts={"version": v, "rows_in_place": previous["rows"] or 0})
+        audit.log(conn, "policy.revised", run_id, status="info", policy_version=v,
+                  message=f"Plan reopened from a written copy (policy v{v}, published {previous['published_at']}): "
+                          f"approval invalidated, staging discarded; the written copy ({previous['rows'] or 0:,} records) "
+                          f"stays in place until the next publish replaces it.{tail}",
+                  counts={"rows_in_place": previous["rows"] or 0, "standing_approval_ended": 1 if ended else 0})
+
+
 def revise(run_id: str) -> None:
+    with meta() as conn:
+        written = load_run(conn, run_id)["state"] == "PUBLISHED"
+    if written:                      # a written copy: its own gates, and the copy stays in place
+        _reopen_written(run_id)
+        return
     with meta(write=True) as conn:
         run = load_run(conn, run_id)
         state = run["state"]

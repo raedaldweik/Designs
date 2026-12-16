@@ -2,11 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ArrowRight, Download } from 'lucide-react';
+import { ArrowRight, Download, Link2, LoaderCircle, Unlink } from 'lucide-react';
 import { Card, CardHead, Chip, Empty, SkeletonRows } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useApp, useAsync } from '@/lib/app-context';
-import { cx, dateTime, num } from '@/lib/format';
+import { cx, dateTime, num, shortHash } from '@/lib/format';
 import { STATE_LABEL, stateTone } from '@/lib/meta';
 import { History as HistoryIcon } from 'lucide-react';
 
@@ -17,6 +17,8 @@ export default function HistoryPage() {
   const { data: runs } = useAsync(() => api.runs(50), [run?.id, run?.state], backend === 'up');
   const shown = focus ?? run?.id ?? null;
   const { data: events } = useAsync(() => api.audit({ run_id: shown ?? undefined, limit: 300 }), [shown, run?.state, run?.policy_version], backend === 'up');
+  // every entry carries the hash of the one before it; the check walks the whole log, not only this run
+  const { data: chain, loading: checking, reload: recheck } = useAsync(() => api.auditVerify(), [run?.id, run?.state, run?.policy_version], backend === 'up');
 
   return (
     <>
@@ -103,7 +105,25 @@ export default function HistoryPage() {
         </Card>
 
         <Card solid>
-          <CardHead title="Log" sub={shown ? `Run ${shown.replace(/^run_/, '')}` : 'All activity'} />
+          <CardHead
+            title="Log"
+            sub={shown ? `Run ${shown.replace(/^run_/, '')}` : 'All activity'}
+            right={
+              <button
+                className={cx('chain', chain && !chain.ok && 'bad')}
+                onClick={() => void recheck()}
+                disabled={checking}
+                title={
+                  chain
+                    ? `Each entry carries the hash of the one before it, so a changed or removed entry shows. Head ${shortHash(chain.head ?? '', 12)}, checked ${dateTime(chain.checked_at)}. Click to check again.`
+                    : undefined
+                }
+              >
+                {checking ? <LoaderCircle size={13} className="spin" /> : chain && !chain.ok ? <Unlink size={13} /> : <Link2 size={13} />}
+                {!chain ? 'Checking the chain' : chain.ok ? `Chain intact · ${num(chain.entries)} entries` : `Chain broken at entry ${chain.first_broken_id}`}
+              </button>
+            }
+          />
           <div className="card-body">
             {!events ? (
               <SkeletonRows rows={6} />
@@ -119,9 +139,8 @@ export default function HistoryPage() {
                     <i aria-hidden />
                     <div>
                       <b>{e.label}</b>
-                      <span>
-                        {e.message}
-                      </span>
+                      {e.actor && e.actor !== 'system' && <em>{e.actor}</em>}
+                      <span>{e.message}</span>
                     </div>
                   </li>
                 ))}

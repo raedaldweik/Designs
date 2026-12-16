@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from . import audit
+from . import audit, run_keys
 from .config import get_config
 from .db import meta
 from .destinations import column_actions, dest_table, owns_destination
@@ -286,8 +286,9 @@ def _dry_cell(value, cp, ctx: ColumnContext, disabled: frozenset[str]) -> dict:
     return _assemble(parts, cp, [protect_token(p[2], p[3], p[1], p[4]) for p in toks])
 
 
-def _align(text: str, parts: list[tuple]) -> list[str] | None:
-    """Token text of every planned token in a written cell, or None when the cell is not what the plan produces."""
+def _align(text: str, parts: list[tuple], key_ids=None) -> list[str] | None:
+    """Token text of every planned token in a written cell, or None when the cell is not what the plan produces.
+    ``key_ids``: the key version the cell was written with (a run's own, also after a key rotation)."""
     pos, found = 0, []
     for p in parts:
         if p[0] == "lit":
@@ -302,7 +303,7 @@ def _align(text: str, parts: list[tuple]) -> list[str] | None:
                 return None
             token = m.group()
         else:
-            token = protect_token(action, info_type, raw, det)
+            token = protect_token(action, info_type, raw, det, key_ids)
             if not text.startswith(token, pos):
                 return None
         found.append(token)
@@ -310,7 +311,7 @@ def _align(text: str, parts: list[tuple]) -> list[str] | None:
     return found if pos == len(text) else None
 
 
-def _protected_cell(staged, source_value, cp, ctx: ColumnContext, disabled: frozenset[str]) -> dict:
+def _protected_cell(staged, source_value, cp, ctx: ColumnContext, disabled: frozenset[str], key_ids=None) -> dict:
     """A cell read back from staging / the destination, with its protected tokens located."""
     parts = cell_parts(source_value, cp, ctx, disabled) if source_value is not None else None
     if staged is None:
@@ -323,7 +324,7 @@ def _protected_cell(staged, source_value, cp, ctx: ColumnContext, disabled: froz
     if not isinstance(staged, str):
         return {"value": staged, "display": str(staged), "action": "RETAIN", "tokens": []}
     if parts:
-        tokens_text = _align(staged, parts)
+        tokens_text = _align(staged, parts, key_ids)
         if tokens_text is not None:
             return _assemble(parts, cp, tokens_text)
     # Not what the plan produces (e.g. the self-test fault): show well-formed tokens only, claim nothing else.
@@ -437,6 +438,7 @@ def run_preview(run_id: str, table: str | None, page: int, page_size: int, revea
         rules = load_rules(conn, run_id)
         counts = {r["name"]: r["row_count"] for r in conn.execute(
             "SELECT name, row_count FROM run_tables WHERE run_id = ?", (run_id,))}
+        written_keys = run_keys.for_attempt(conn, run)      # key version of what this run has written
     tables = run_tables(run)
     target = table or tables[0]
     if target not in tables:
@@ -482,7 +484,7 @@ def run_preview(run_id: str, table: str | None, page: int, page_size: int, revea
             rows.append({
                 "row_id": r[0],
                 "original": [_original_cell(v, plan[i], ctxs[i], disabled, reveal) for i, v in enumerate(original)],
-                "protected": [_protected_cell(r[1 + i], original[i], plan[i], ctxs[i], disabled)
+                "protected": [_protected_cell(r[1 + i], original[i], plan[i], ctxs[i], disabled, written_keys)
                               for i in range(len(columns))],
             })
     else:
@@ -525,6 +527,7 @@ def comparison(run_id: str, table: str | None, page: int, page_size: int, reveal
     with meta() as conn:
         run = load_run(conn, run_id)
         rules = load_rules(conn, run_id)
+        written_keys = run_keys.for_attempt(conn, run)      # key version of what this run has written
     tables = run_tables(run)
     target = table or tables[0]
     if target not in tables:
@@ -579,7 +582,7 @@ def comparison(run_id: str, table: str | None, page: int, page_size: int, reveal
         rows.append({
             "row_id": row_id,
             "original": [_preview_cell(v, ctxs[i], disabled, reveal) for i, v in enumerate(original)],
-            "protected": [_protected_cell(staged[i], original[i], plan[i], ctxs[i], disabled)
+            "protected": [_protected_cell(staged[i], original[i], plan[i], ctxs[i], disabled, written_keys)
                           for i in range(len(columns))],
         })
     if reveal:

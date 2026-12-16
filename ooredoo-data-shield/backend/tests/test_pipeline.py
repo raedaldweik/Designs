@@ -616,7 +616,7 @@ def test_events_are_monotonic_metadata_and_stream_as_sse(client):
 def test_no_raw_values_or_key_material_leak_into_metadata_or_api(client):
     run = published(client)
     rid = run["id"]
-    keys = json.loads(get_config().keys_file.read_text())
+    keys = json.loads(get_config().keys_file.read_text())["versions"][0]     # the key ring's only version
     src = source_conn()
     secrets_raw = set()
     for table, col in (("customer_profiles", "full_name"), ("customer_profiles", "email"),
@@ -783,7 +783,10 @@ def test_churn_analytics_reads_only_published_protected_tables(client):
 def test_settings_and_health_report_real_integration_status(client):
     health = client.get("/api/health").json()
     assert health["ai"] == {**health["ai"], "mode": "rules", "active": False, "label": "Rules only", "model": None}
-    assert set(health["integrations"]) == {"sqlite", "slm", "on_prem", "bigquery"}       # fully on-prem: no cloud model
+    # the on-prem engine has no cloud model; the analyst side reports its planner, which is rules until a key is set
+    assert set(health["integrations"]) == {"sqlite", "slm", "on_prem", "bigquery", "analyst_model"}
+    assert health["integrations"]["analyst_model"]["status"] == "not_configured"
+    assert "rules engine" in health["integrations"]["analyst_model"]["detail"]
     assert health["integrations"]["bigquery"]["status"] == "not_configured"
     assert health["integrations"]["slm"]["status"] == "not_configured"
     assert health["integrations"]["on_prem"]["status"] == "simulated"

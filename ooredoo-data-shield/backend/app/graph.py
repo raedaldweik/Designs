@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from .config import get_config
 from .db import meta
-from .destinations import _manifest, dest_table
+from .destinations import WRITTEN_COPY_SQL, _manifest, dest_table, has_written_copy
 from .sources.adapter import open_readonly, q
 from .state import run_tables
 
@@ -116,12 +116,12 @@ def _open(run_id: str | None) -> tuple[Ctx | None, dict | None]:
                 return None, _unavailable("Run was not found.", run_id)
         else:
             run = conn.execute(
-                "SELECT * FROM runs WHERE state = 'PUBLISHED' AND source_kind = 'sqlite_seeded' "
+                f"SELECT * FROM runs WHERE {WRITTEN_COPY_SQL} AND source_kind = 'sqlite_seeded' "
                 "ORDER BY finished_at DESC, created_at DESC LIMIT 1").fetchone()
             if not run:
                 return None, _unavailable("There is no protected copy of the customer database yet.")
     rid, dataset = run["id"], run["dest_dataset"]
-    if run["state"] != "PUBLISHED":
+    if not has_written_copy(run):       # a reopened run's earlier copy is still in place and still read
         return None, _unavailable("This run has not been written. The graph reads only approved, written tables.", rid, dataset)
     if run["source_kind"] != "sqlite_seeded":
         return None, _unavailable("The graph is defined for the built-in customer database only.", rid, dataset)

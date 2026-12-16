@@ -111,6 +111,8 @@ export interface Health {
     slm: IntegrationStatus;
     on_prem: IntegrationStatus;
     bigquery: IntegrationStatus;
+    /** the planner behind Ask on the analyst side: rules until a model key is configured */
+    analyst_model?: IntegrationStatus;
   };
 }
 
@@ -314,6 +316,41 @@ export interface Approval {
   snapshot_hash: string;
   destination: string;
   note: string | null;
+  /** set when this approval was applied from a standing approval, not given by a person for this run */
+  standing: { from_run: string; plan_digest: string; scope_digest: string; given_by: string; given_at: string } | null;
+}
+
+/** What a refresh of a written copy found and did. */
+export interface RefreshInfo {
+  from_run: string;
+  standing_approval: boolean;
+  standing_available: boolean;
+  drift: { kind: string; table: string; column: string | null; info_type: string | null; detail: string }[];
+  rows_before: number;
+  rows_after: number;
+  new_rows: number;
+  tables: { name: string; rows_before: number; rows_after: number; new_rows: number }[];
+  status: 'running' | 'published' | 'needs_review' | 'validation_failed' | 'failed' | 'cancelled';
+  reason: string | null;
+  trigger: 'manual' | 'schedule';
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface StandingApproval {
+  enabled: boolean;
+  by: string;
+  at: string;
+  plan_digest: string;
+  ended: string | null;
+  moved_to: string | null;
+}
+
+export interface RunSchedule {
+  every: 'off' | 'hourly' | 'daily';
+  next_run_at: string | null;
+  last_run_at: string | null;
+  last_result: string | null;
 }
 
 export interface RunStats {
@@ -373,6 +410,23 @@ export interface Run {
   finished_at: string | null;
   duration_ms: number | null;
   actor: string;
+  /** a written copy that was reopened to change methods: the earlier copy stays in place until the next write */
+  previous_publication: { published_at: string; policy_version: number; rows: number; tables: number; in_place: boolean } | null;
+  /** set on a run that was made by refreshing an earlier copy */
+  refresh: RefreshInfo | null;
+  /** the newer run that replaced this copy, if any */
+  refreshed_by: string | null;
+  standing_approval: StandingApproval | null;
+  schedule: RunSchedule;
+}
+
+export interface GrowResult {
+  ok: boolean;
+  customers_added: number;
+  rows_added: number;
+  added: Record<string, number>;
+  row_counts: Record<string, number>;
+  rows: number;
 }
 
 export interface RunEvent {
@@ -759,6 +813,8 @@ export interface ValidationReport {
 
 export interface DestinationView {
   published: boolean;
+  /** true while a reopened plan is being changed: what is shown is still the earlier copy */
+  under_revision?: boolean;
   destination: { type: DestinationType; label: string; dataset: string; location: string };
   tables: {
     name: string;
@@ -802,6 +858,68 @@ export interface AuditEvent {
   policy_version: number | null;
   message: string;
   counts: Record<string, number>;
+  /** each entry carries the hash of the one before it */
+  prev_hash?: string;
+  hash?: string;
+}
+
+export interface AuditVerify {
+  ok: boolean;
+  entries: number;
+  head: string | null;
+  first_broken_id: number | null;
+  checked_at: string;
+}
+
+/* ───────────────────────────── re-identification risk ───────────────────────────── */
+
+export interface RiskCount {
+  combinations: number;
+  k: number;
+  unique_rows: number;
+  unique_pct: number;
+  below_5_rows: number;
+  below_5_pct: number;
+}
+
+export interface RiskTable {
+  table: string;
+  dest_table: string;
+  rows: number;
+  subject_level: boolean;
+  quasi_identifiers: { column: string; stored_as: string; detail: string | null; distinct: number }[];
+  not_counted: { column: string; stored_as: string; detail: string | null }[];
+  exact: RiskCount;
+  banded: RiskCount & { bands: Record<string, string> };
+  drivers: { column: string; k_without: number; unique_pct_without: number; banded_k_without: number; banded_unique_pct_without: number }[];
+}
+
+export interface RiskReport {
+  available: boolean;
+  reason: string | null;
+  run_id: string;
+  dataset: string | null;
+  method_note: string;
+  limits: string[];
+  small_group: number;
+  subject_table: string | null;
+  tables: RiskTable[];
+  headline: {
+    table: string;
+    basis: string;
+    rows: number;
+    quasi_identifiers: number;
+    k: number;
+    unique_rows: number;
+    unique_pct: number;
+    below_5_pct: number;
+    banded_k: number;
+    banded_unique_rows: number;
+    banded_unique_pct: number;
+    banded_below_5_pct: number;
+    top_driver: { column: string; banded_unique_pct_without: number; unique_pct_without: number } | null;
+  } | null;
+  statement: string | null;
 }
 
 export type AssistantIntent =
@@ -951,6 +1069,8 @@ export interface Settings {
   sample_size: number;
   chunk_size: number;
   fault_injection_enabled: boolean;
+  /** when on, whoever last edited a plan cannot be the one who approves it */
+  four_eyes: boolean;
   detectors: (DetectorInfo & {
     info_type: InfoType;
     enabled: boolean;
@@ -1090,6 +1210,31 @@ export interface DocumentSummary {
   approval: { reviewer: string; approved_at: string } | null;
   output: { size_bytes: number; pages: number; written_at: string; checks: DocCheck[] } | null;
   error: { code: string; message: string } | null;
+  /** what OCR read: pages without a text layer, and pictures on pages that have one */
+  ocr?: DocOcr;
+}
+
+export interface DocOcr {
+  available: boolean;
+  engine: string | null;
+  used: boolean;
+  pages: number[];
+  image_pages: number[];
+  images_inspected: number;
+  images_skipped: number;
+  findings: number;
+  needs_review: number;
+  unread_regions: number;
+  unread_pages: number[];
+  empty_pages: number[];
+  review_below: number;
+  reason: string | null;
+}
+
+export interface DocCapabilities {
+  max_mb: number;
+  max_pages: number;
+  ocr: { available: boolean; engine: string | null; reason: string | null; max_pages: number; review_below: number; reads: string; does_not_read: string[] };
 }
 
 export interface DocFinding {
@@ -1103,6 +1248,10 @@ export interface DocFinding {
   rects: [number, number, number, number][];
   certainty: Certainty;
   method: Method;
+  /** where the value was read from */
+  source?: 'text' | 'ocr';
+  confidence?: number | null;
+  needs_review?: boolean;
 }
 
 export interface DocPage {
@@ -1115,4 +1264,317 @@ export interface DocPage {
 export interface DocPolicyPatch {
   changes?: { info_type: InfoType; method: Method }[];
   apply_all?: Method | 'RECOMMENDED';
+}
+
+/* ───────────────────────────── identities ───────────────────────────── */
+
+export type UserId = 'privacy' | 'engineer' | 'analyst';
+
+export interface Identity {
+  id: UserId;
+  name: string;
+  role: 'approver' | 'engineer' | 'analyst';
+  role_label: string;
+  side: 'on_prem' | 'cloud';
+  can: string;
+}
+
+export interface IdentityInfo {
+  acting: Identity;
+  identities: Identity[];
+  authentication: 'none';
+  note: string;
+}
+
+/* ───────────────────────────── analyst side: models ───────────────────────────── */
+
+export interface ChurnBin {
+  label: string;
+  customers: number;
+  churn_rate: number | null;
+}
+
+export interface ChurnDriver {
+  feature: string;
+  label: string;
+  unit: string;
+  kind: 'num' | 'cat';
+  source: string;
+  how: string;
+  importance: number | null;
+  auc_drop: number | null;
+  direction: 'higher' | 'lower' | 'mixed' | 'varies';
+  bins: ChurnBin[];
+  spread: number | null;
+}
+
+export interface ChurnGroup {
+  label: string;
+  customers: number;
+  churn_rate: number | null;
+  active: number;
+  avg_risk: number | null;
+  high_risk: number;
+  expected_loss: number | null;
+}
+
+export interface ChurnCandidate {
+  id: string;
+  name: string;
+  auc: number;
+  average_precision: number;
+  brier: number;
+  chosen: boolean;
+}
+
+export interface ChurnSummary {
+  available: boolean;
+  reason: string | null;
+  run_id: string;
+  dataset: string;
+  trained_at: string;
+  customers: number;
+  reference_date: string;
+  features_missing: { feature: string; label: string; column: string; reason: string }[];
+  model: {
+    id: string;
+    name: string;
+    candidates: ChurnCandidate[];
+    validation: string;
+    auc: number;
+    average_precision: number;
+    brier: number;
+    holdout_auc: number;
+    lift_top_decile: number;
+    precision_top_decile: number;
+    captured_top_2_deciles: number;
+    base_rate: number;
+    rows: number;
+    positives: number;
+    features: { feature: string; label: string; source: string; how: string }[];
+    seconds: number;
+  };
+  kpis: {
+    customers: number;
+    churned: number;
+    churn_rate: number;
+    active: number;
+    high_risk: number;
+    medium_risk: number;
+    avg_risk: number | null;
+    monthly_revenue: number | null;
+    monthly_revenue_at_risk: number | null;
+    high_risk_monthly_spend: number | null;
+  };
+  bands: { id: 'high' | 'medium' | 'low'; label: string; customers: number; share: number | null; monthly_spend: number | null; expected_loss: number | null }[];
+  risk_histogram: { label: string; from: number; customers: number }[];
+  gains: { decile: number; customers: number; churn_rate: number; lift: number | null; captured: number | null }[];
+  drivers: ChurnDriver[];
+  by_plan: ChurnGroup[];
+  by_region: ChurnGroup[];
+  by_tenure: ChurnGroup[];
+  thresholds: { high: number; medium: number };
+  bqml: { note: string; sql: string };
+}
+
+export interface Segment {
+  id: string;
+  rank: number;
+  name: string;
+  customers: number;
+  share: number;
+  churn_rate: number | null;
+  avg_risk: number | null;
+  high_risk: number | null;
+  avg_spend: number | null;
+  expected_loss: number | null;
+  traits: { feature: string; label: string; z: number; value: string; typical: string; text: string }[];
+  play: string | null;
+}
+
+export interface SegmentSummary {
+  available: boolean;
+  reason: string | null;
+  k: number;
+  silhouette: number;
+  tried: { k: number; silhouette: number }[];
+  features: { feature: string; label: string }[];
+  segments: Segment[];
+  play_note: string;
+  bqml: { note: string; sql: string };
+}
+
+export interface RiskRow {
+  token: string;
+  short: string;
+  risk: number;
+  plan?: string;
+  region?: string;
+  tenure?: number | null;
+  spend?: number | null;
+  tickets?: number | null;
+  dropped_calls?: number | null;
+  late_payments?: number | null;
+  reasons: string[];
+}
+
+export interface Insights {
+  available: boolean;
+  reason: string | null;
+  run_id: string | null;
+  dataset: string | null;
+  churn: ChurnSummary;
+  segments: SegmentSummary;
+  top_at_risk: RiskRow[];
+  copy: { tables: string[]; columns: number; methods: Record<string, number>; joined_on: string; identifiers_readable: number };
+  fingerprint: string;
+}
+
+export interface CohortSpec {
+  top?: number;
+  min_risk?: number;
+  plan?: string;
+  region?: string;
+  segment?: string;
+}
+
+export interface Cohort {
+  available: boolean;
+  reason: string | null;
+  count: number;
+  avg_risk: number | null;
+  monthly_spend: number | null;
+  expected_loss: number | null;
+  rows: RiskRow[];
+  tokens: string[];
+  run_id?: string;
+}
+
+/* ───────────────────────────── analyst side: Ask ───────────────────────────── */
+
+export type ValueFormat = 'text' | 'int' | 'pct' | 'qar' | 'num1' | 'num2' | 'num3' | 'auto' | 'token' | 'risk' | 'months' | 'list' | 'wrap' | 'code' | 'method' | 'chosen';
+
+export interface AskColumn {
+  key: string;
+  label: string;
+  format: ValueFormat;
+}
+
+export interface ChartSpec {
+  type: 'chart';
+  form: 'bar' | 'hbar' | 'line';
+  title: string;
+  subtitle: string | null;
+  x: string;
+  y: { key: string; label: string; format: ValueFormat }[];
+  data: Record<string, string | number | null>[];
+  reference: { value: number; label: string } | null;
+  note: string | null;
+}
+
+export type AskBlock =
+  | { type: 'stats'; items: { label: string; value: string; sub: string | null }[] }
+  | ChartSpec
+  | { type: 'table'; title: string | null; columns: AskColumn[]; rows: Record<string, unknown>[]; note: string | null }
+  | { type: 'graph'; graph: GraphData; focus: string[]; caption: string | null }
+  | { type: 'code'; title: string; lang: 'sql' | 'gql'; text: string }
+  | { type: 'action'; kind: 'reid'; count: number; cohort: CohortSpec; title: string; text: string }
+  | { type: 'note'; tone: 'info' | 'warn'; text: string };
+
+export interface AskStep {
+  tool: string;
+  title: string;
+  args: Record<string, unknown>;
+  summary: string;
+  ms: number;
+  ok: boolean;
+  code: { lang: 'sql' | 'gql'; label: string; text: string } | null;
+}
+
+export interface AskProvider {
+  id: 'rules' | 'gemini';
+  label: string;
+  model: string | null;
+  note: string;
+  gate?: string;
+  fallback?: string;
+}
+
+export interface AskAnswer {
+  id: string;
+  question: string;
+  available: boolean;
+  provider: AskProvider;
+  answer: string;
+  blocks: AskBlock[];
+  trace: AskStep[];
+  suggestions: string[];
+  refused: boolean;
+  context: Record<string, unknown> | null;
+  run_id: string | null;
+  dataset: string | null;
+  ms: number;
+}
+
+export interface AskStatus {
+  available: boolean;
+  reason: string | null;
+  run_id: string | null;
+  dataset: string | null;
+  provider: AskProvider;
+  gemini: { configured: boolean; model: string | null };
+  starters: string[];
+  copy: { tables: number; rows: number; columns: number; methods: Record<string, number>; protected: number } | null;
+}
+
+/* ───────────────────────────── the way back: keys and re-identification ───────────────────────────── */
+
+export interface ReidRequest {
+  id: string;
+  created_at: string;
+  requested_by: string;
+  purpose: string;
+  label: string;
+  run_id: string;
+  run_short_id: string;
+  dataset: string;
+  count: number;
+  status: 'pending' | 'approved' | 'rejected';
+  decided_by: string | null;
+  decided_at: string | null;
+  decision_note: string | null;
+  resolved_count: number | null;
+  hmac_key_id: string;
+}
+
+export interface ReidResult {
+  request: ReidRequest;
+  columns: string[];
+  rows: Record<string, string | null>[];
+  resolved: number;
+  unresolved: number;
+}
+
+export interface KeyVersion {
+  version: number;
+  encryption_key_id: string;
+  hmac_key_id: string;
+  created_at: string | null;
+  status: 'active' | 'retired';
+  retired_at: string | null;
+  runs: number;
+}
+
+export interface KeyRing {
+  source: 'env' | 'generated_demo_file';
+  can_rotate: boolean;
+  active: { encryption_key_id: string; hmac_key_id: string };
+  versions: KeyVersion[];
+  kms: IntegrationStatus;
+}
+
+export interface DecryptResult {
+  plaintext: string;
+  key_id: string;
+  deterministic: boolean;
 }

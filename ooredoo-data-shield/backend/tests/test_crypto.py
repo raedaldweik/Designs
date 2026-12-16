@@ -67,7 +67,8 @@ def test_keys_are_separate_private_and_never_exposed():
     assert info == {"encryption_key_id": "k1", "hmac_key_id": "h1", "source": "generated_demo_file"}
     path = get_config().keys_file
     assert stat.S_IMODE(os.stat(path).st_mode) == 0o600
-    data = json.loads(path.read_text())
+    (data,) = json.loads(path.read_text())["versions"]               # a key ring with one version
+    assert (data["encryption_key_id"], data["hmac_key_id"], data["status"]) == ("k1", "h1", "active")
     assert data["encryption_key"] != data["hmac_key"]
     assert data["encryption_key"] not in json.dumps(info) and data["hmac_key"] not in json.dumps(info)
 

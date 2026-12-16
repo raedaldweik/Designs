@@ -1,6 +1,7 @@
 """Bounded background job execution with cooperative cancellation."""
 from __future__ import annotations
 
+import contextvars
 import logging
 import threading
 import traceback
@@ -49,8 +50,10 @@ def submit(run_id: str, fn, *args) -> None:
             where = " <- ".join(f"{f.name}:{f.lineno}" for f in frames[-4:])
             log.error("job crashed run=%s type=%s at=%s", run_id, type(exc).__name__, where)
 
+    # the job acts as whoever started it, so its audit entries carry that identity
+    ctx = contextvars.copy_context()
     with _lock:
-        _futures[run_id] = _executor.submit(runner)
+        _futures[run_id] = _executor.submit(ctx.run, runner)
 
 
 def wait_idle(timeout: float = 60.0) -> None:

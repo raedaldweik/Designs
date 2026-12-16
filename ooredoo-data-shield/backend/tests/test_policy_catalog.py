@@ -113,7 +113,7 @@ def test_catalog_shape_is_read_from_the_engine_and_examples_are_real(client):
     assert "joins survive" in rules["key.relationships"]["effect"] and "Not scanned as text" in rules["type.numeric"]["effect"]
     assert [h["id"] for h in cat["hard_rules"]] == ["no_raw_sensitive", "approval_binding", "validate_before_write", "keys_stay_inside"]
     assert all(h["label"] and h["detail"] for h in cat["hard_rules"])
-    keys = json.loads(get_config().keys_file.read_text())
+    keys = json.loads(get_config().keys_file.read_text())["versions"][0]     # the key ring's only version
     blob = json.dumps(cat)
     assert keys["encryption_key"] not in blob and keys["hmac_key"] not in blob
 

@@ -118,7 +118,7 @@ Pillow (drawing). No AGPL dependency.
 | `GET /api/documents/{id}/pages/{n}/original.png[?reveal=true]` | Page image with sensitive regions blurred; `reveal` is written to the audit log |
 | `GET /api/documents/{id}/pages/{n}/protected.png` | Exactly the page that will be written under the current policy |
 | `PATCH /api/documents/{id}/policy` `{apply_all?, changes?}` | Method per infoType (`HASH`, `MASK`, `ENCRYPT`). Keeping a value is refused |
-| `POST /api/documents/{id}/approve` | Rebuild every page as an image, write the PDF, run eight output checks |
+| `POST /api/documents/{id}/approve` | Rebuild every page as an image, write the PDF, run eight output checks (nine when OCR was used: the written pages are read again with OCR) |
 | `GET /api/documents/{id}/download`, `/manifest` | The protected PDF, and a list of replacements without original values |
 | `GET /api/sample-document` | A generated two-page example |
 
@@ -127,9 +127,87 @@ replacement drawn in place, and the new PDF holds only those images. The checks 
 the same page count, no extractable text, nothing but image objects, full coverage of every finding, no carried-over
 document properties, a complete manifest, valid tokens, and no original value in the bytes.
 
-Limits: text-layer PDFs only (no OCR; a page with content but no text blocks the document). Pictures embedded in
-a text page are not inspected. Annotations and form values are dropped, not inspected. Encrypted PDFs, more than
+Scanned pages and pictures inside a page are read with a local OCR engine (`app/documents/ocr.py`: RapidOCR with
+the PP-OCR models, ONNX Runtime on CPU, model files checked by hash, nothing downloaded at run time).
+`GET /api/documents/capabilities` says whether it is installed and what it reads; `GET /api/sample-document?kind=scanned|picture`
+serves two samples. A document JSON carries an `ocr` block (pages read, findings, values read with low confidence,
+lines that could not be read). Without the OCR packages a page with content but no text blocks the document.
+
+Limits: the OCR reads printed Latin letters and digits only (no Arabic script, handwriting, signatures, stamps,
+rotated or very small print) and can misread or miss text; at most 20 scanned pages. Annotations and form values
+are dropped, not inspected. Encrypted PDFs, more than
 40 pages or more than the upload limit are refused. Approve is synchronous.
+
+## Keys and the way back (`/api/keys`, `/api/reid`)
+
+Keys are a **key ring** in `data/keys/keys.json` (chmod 600): versions `k1`/`h1`, `k2`/`h2`, … (one AES-256 key and
+one separate HMAC key each), exactly one `active`, the others `retired` and kept. A key file written by the first
+release (one key pair at the top level) is read and rewritten as version 1 with the same keys. Keys from the
+environment are a single version managed outside the engine and cannot be rotated here. Wrapping the key file with
+a KMS / HSM key is not implemented.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/keys` | source, active ids, every version with `created_at`, `status` and the number of published runs written with it. Never key material |
+| `POST /api/keys/rotate` `{"confirm": "ROTATE"}` | adds a version and retires the previous one. `409` while a run is transforming or when the keys come from the environment. Audited (`keys.rotated`, ids only) |
+| `POST /api/keys/decrypt` `{"token"}` or `{"tokens": [...]}` (≤ 200) | decrypts envelopes of any known version. Bad input is a `422` with `MALFORMED_TOKEN`, `UNKNOWN_KEY` or `AUTHENTICATION_FAILED`. Audited (`keys.decrypted`: key ids and counts, no value, no envelope) |
+| `POST /api/reid/requests` `{run_id?, tokens, purpose, label?}` | an analyst hands back 1–5,000 hashed subscriber IDs (`psn:v1:sub:…`) of a published run with a purpose |
+| `GET /api/reid/requests` | the requests, newest first, without tokens or identities |
+| `POST /api/reid/requests/{id}/approve` `{note?}`, `…/reject` `{reason}` | the decision; only a pending request can be decided |
+| `GET /api/reid/requests/{id}/result[?format=csv]` | approved requests only: the customers behind the tokens, resolved at that moment |
+
+What a rotation means: an envelope names its key, so values encrypted under a retired version still decrypt. A
+pseudonym does not, and a new HMAC key gives every value a new token: **a copy written before a rotation and one
+written after it no longer join on hashed (or deterministically encrypted) columns, and existing copies are not
+re-keyed**; that takes a new run. Each transformation therefore fixes one key version when it starts and records
+it (`run_keys`: run, attempt, key ids, published or not). The passport (`engine.key_ids`), the validation gate, the
+written-table preview and re-identification all use the version recorded for that run, not the active one.
+
+Re-identification resolves on demand and stores nothing: the source is opened read-only, every `subscriber_id` in
+`customer_profiles` is hashed with the HMAC version of that run and matched against the requested tokens. The
+metadata database keeps the tokens, the purpose, the decision and counts; the audit trail keeps request id, purpose
+and counts (`reid.requested`, `.approved`, `.rejected`, `.viewed`, `.exported`). It works for the built-in customer
+database only. Roles are enforced in `identity.py`: the POST routes under `/api/keys`, the decision and the result
+are for the approver; the analyst may file and list requests and nothing else here.
+
+## Two sides: identities and the analyst's API
+
+Every request acts as one of three identities, named by the `X-DS-User` header (`GET /api/identity` lists them):
+
+| Header value | Who | May |
+|---|---|---|
+| `privacy` (default when the header is missing) | Privacy Office, on-prem | Everything: prepare, approve, hold keys, decide re-identification requests |
+| `engineer` | Data Engineering, on-prem | Connect sources, scan, edit a plan, refresh. Not approve, not keys, not decisions: 403 `FORBIDDEN_ROLE` |
+| `analyst` | Analytics, cloud side | Read the written copy only: `/api/ask`, `/api/insights`, `/api/graph`, file a re-identification request. No source, no original value, no key |
+
+This is separation of roles, **not authentication**: the client states who it is and the server believes it. With
+the two-person rule on (`PATCH /api/settings {"four_eyes": true}`), the identity that last changed a plan cannot
+approve it (409 `FOUR_EYES`).
+
+`POST /api/ask {"question"}` answers from the written copy with a fixed set of tools (`app/ask/tools.py`: counts,
+breakdowns, the churn model, segments, a cohort of hashed IDs, graph patterns). The planner is keyword rules by
+default; with `DATASHIELD_GEMINI_API_KEY` set, Gemini picks the tools and writes the text, and falls back to the
+rules on any error. A question asking who people are is refused by a rule before any model call and answered with
+an offer to file a request. The response carries the answer, typed blocks (stats, chart, table, graph, code,
+action) and a trace of the tools that ran. The question text itself is not logged.
+
+`GET /api/insights/churn` returns the dashboard: logistic regression and boosted trees compared on out-of-fold
+predictions, permutation importance, a risk score per hashed subscriber, k-means segments chosen by silhouette,
+and the BigQuery ML statements for the same models as text (not executed). Models are trained in-process with
+scikit-learn the first time they are needed after a copy is written (`app/ml.py`), from columns the plan left
+readable or hashed.
+
+## Keeping a written copy current, and changing it
+
+| Call | Effect |
+|---|---|
+| `POST /api/runs/{id}/revise` on a written run | Reopens its plan. The copy stays in place and readable; the next approved write replaces it in one transaction. Refused if the source changed since (409 `SOURCE_CHANGED`: refresh instead) |
+| `POST /api/runs/{id}/refresh` | A new run that reads the source again with the approved methods filled in. It waits for approval unless a standing approval covers it |
+| `POST /api/runs/{id}/standing-approval {"enabled"}` | Privacy Office only. Later refreshes are written under this exact plan without asking, and it ends by itself when a column or a kind of sensitive data appears that the plan did not cover |
+| `POST /api/runs/{id}/schedule {"every": "off"\|"hourly"\|"daily"}` | Refresh on a timer, inside the backend process |
+| `POST /api/sources/seeded/grow {"customers"}` | Appends generated customers to the built-in source, so a refresh has something to pick up |
+| `GET /api/runs/{id}/risk` | k-anonymity and uniqueness over the readable columns of each written table, exact and with values in bands, and which column contributes most. Informational |
+| `GET /api/audit/verify` | Walks the audit hash chain: `{ok, entries, head, first_broken_id}` |
 
 ## Flow shortcuts used by the one-screen workspace
 
@@ -184,9 +262,13 @@ OpenAI-compatible **local** chat endpoint (Ollama, vLLM, llama.cpp server, LM St
 | Validation gate: independent recomputation of masks and pseudonyms, decrypt round-trip, join checks, residual rescan | real |
 | Transactional publish to `protected.sqlite`, data passport, formula-safe XLSX/CSV export | real |
 | Policy catalogue (versioned defaults, tier mapping, switchable name rules and detectors), dataset classification from metadata and content | real |
-| Run events (persisted, SSE), append-only audit | real |
+| Run events (persisted, SSE), hash-chained audit (`GET /api/audit/verify`) | real |
+| Roles (`X-DS-User: privacy` \| `engineer` \| `analyst`), two-person rule | real checks on a **claimed** identity: no authentication |
+| Analyst side: `POST /api/ask`, `GET /api/insights/churn` (models trained on the written copy) | real; the Gemini planner is optional and was only tested with a stand-in |
+| Re-identification requests, key versions and rotation, decrypting one value | real |
+| Reopen a written copy (`/revise`), refresh, standing approval, schedule, `GET /api/runs/{id}/risk` | real |
 | On-premises boundary, telecom production data | **simulated** |
-| Kubernetes / CI-CD packaging, key management service, RBAC/SSO (one reviewer identity from the environment, no login) | **not part of this build** |
+| Kubernetes / CI-CD packaging, key management service, SSO (identities are chosen by the client and trusted) | **not part of this build** |
 
 ## Layout
 
@@ -202,7 +284,9 @@ app/policy_catalog.py  versioned catalogue: infoTypes, defaults, tier mapping, n
 app/dataset_classification.py  tier per column / table / dataset from keys, names and scan content
 app/policy_service.py  propose / edit / apply-all / approve
 app/recommendations/   rules provider + optional LOCAL SLM client (suggestions only)
-app/transforms/        crypto.py (HMAC, AES-GCM, AES-SIV) · masking.py · engine.py (transform job → staging)
+app/transforms/        crypto.py (key ring, HMAC, AES-GCM, AES-SIV) · masking.py · engine.py (transform job → staging)
+app/run_keys.py        key version per run and attempt             app/keys_api.py        key ring, rotation, decrypt
+app/reid.py            re-identification requests (analyst asks, approver decides, resolved on-prem)
 app/validation.py      validation gate                             app/destinations.py    publish, export
 app/views.py           schema, masked preview, live run preview, findings, comparison
 app/passport.py        data passport                               app/connectors.py      catalog + snapshot importers
@@ -232,6 +316,9 @@ skip binary columns and model single-column foreign keys only. Detectors are det
 unusual formats and unknown names; the local model only looks at columns with no findings at all.
 Masking keeps some characters by design (e.g. the last two digits of a phone number) and keeps length.
 Keyed-hash pseudonyms and deterministic (AES-SIV) envelopes reveal which values are equal and remain linkable
-personal data. Keys live in a local file (or the environment); production key management and rotation,
-RBAC/SSO, tamper-evident audit and network isolation are out of scope. The classification is a computed
+personal data. Keys live in a local file (or the environment); key versions and rotation exist, a key management
+service or HSM and re-keying of existing copies do not. Authentication, SSO and network isolation are out of
+scope: the role checks act on the identity the client claims. The audit chain detects an edited, removed or
+inserted entry but is not keyed or anchored outside this machine. The singling-out count is one measure of one
+risk and never blocks a write. A refresh rewrites the whole copy; it is not incremental. The classification is a computed
 floor from detected infoTypes and column names; it is not a legal determination of a dataset's tier.

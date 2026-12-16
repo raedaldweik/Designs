@@ -92,7 +92,8 @@ HARD_RULES = [
                "isolated staging area. One failed check blocks the write."},
     {"id": "keys_stay_inside", "label": "Keys never leave the engine",
      "detail": "Encryption and hashing keys are never returned by the API or written to logs, exports or the audit "
-               "trail, and there is no decrypt endpoint."},
+               "trail. Decrypting a value or turning a hashed ID back into a customer is a separate, audited action "
+               "of the approver on the on-prem side."},
 ]
 
 

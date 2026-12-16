@@ -383,7 +383,7 @@ def test_passport_describes_the_dataset_and_travels_with_it(client):
     assert r.headers["content-disposition"] == f'attachment; filename="data-passport-{rid}.json"' and r.json()["run_id"] == rid
     # metadata only: no values, no key material
     blob = json.dumps(final) + stored[1]
-    keys = json.loads(get_config().keys_file.read_text())
+    keys = json.loads(get_config().keys_file.read_text())["versions"][0]     # the key ring's only version
     assert keys["encryption_key"] not in blob and keys["hmac_key"] not in blob and "psn:v1:sub:" not in blob
     for (value,) in source_conn().execute("SELECT full_name FROM customer_profiles"):
         assert value not in blob

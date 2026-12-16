@@ -13,7 +13,7 @@ import sqlite3
 import threading
 from collections import Counter
 
-from . import audit, jobs
+from . import audit, jobs, run_keys
 from .db import now_iso
 from .detectors.engine import ColumnContext, as_text, detect, schema_hint
 from .enums import NON_SENSITIVE_TYPES
@@ -35,7 +35,7 @@ LIMITATIONS = [
     "Deterministic encryption of join keys reveals which rows share a value — that is what keeps joins working.",
     "Retained quasi-identifiers (region, plan, spend, dates) can enable re-identification when combined.",
     "Encrypted values are recoverable by anyone holding the encryption key. Keys come from the environment or a local key file, not from an HSM or key-management service.",
-    "The audit trail is append-only by convention in a local SQLite file; it is not tamper-evident storage.",
+    "The audit trail is a hash chain in a local SQLite file: an edited or removed entry shows when the chain is checked. The chain is not keyed or anchored outside this machine, so it is tamper-evident, not tamper-proof.",
 ]
 
 
@@ -55,6 +55,7 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
     disabled = scan_disabled(run)
     hints_off = scan_rules_off(run)
     sample_mode = run_options(run).get("scan_mode") == "sample"
+    key_ids = run_keys.for_attempt(conn, run)       # the key version this attempt was written with
 
     conn.execute("BEGIN IMMEDIATE")
     conn.execute("DELETE FROM validation_checks WHERE run_id = ? AND attempt = ?", (run_id, attempt))
@@ -215,7 +216,7 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
                         hit = caches[ci].get(key) if key is not None else None
                         if hit is None:
                             delta: Counter = Counter()
-                            found = _check_cell(value, sval, cp, ctxs[ci], disabled, delta)
+                            found = _check_cell(value, sval, cp, ctxs[ci], disabled, delta, key_ids)
                             hit = (delta, found)
                             if key is not None and len(caches[ci]) < 20_000:
                                 caches[ci][key] = hit
@@ -277,13 +278,16 @@ def run_validation(conn: sqlite3.Connection, run_id: str, cancel: threading.Even
             f"{_n(stats['hash'] - stats['hash_fail'])} verified, {_n(stats['hash_fail'])} failed",
             "A staged pseudonym does not match the keyed hash of its source value." if stats["hash_fail"]
             else ("Stable, versioned psn:v1 tokens; identical source values map to identical pseudonyms within a join domain."
+                  f" Recomputed with HMAC key {key_ids.pseudonym}, the version recorded for this run."
                   if stats["hash"] else "No keyed-hash action in this plan."))
         add("encryption_roundtrip", "Encrypted envelopes decrypt to the source (AES-256-GCM / AES-SIV)", "crypto",
             "fail" if stats["enc_fail"] else "pass",
             f"{_n(stats['enc'])} envelope(s) authenticate and round-trip",
             f"{_n(stats['enc'] - stats['enc_fail'])} verified, {_n(stats['enc_fail'])} failed",
-            "An envelope is malformed, failed authentication or decrypts to a different value." if stats["enc_fail"]
-            else ("Round-trip verified inside the validation process only; no decrypt endpoint is exposed."
+            "An envelope is malformed, failed authentication, names another key than the one recorded for this run "
+            "or decrypts to a different value." if stats["enc_fail"]
+            else (f"Round-trip verified inside the validation process with key {key_ids.encryption}, the version recorded "
+                  "for this run. Outside it, decrypting a value is an audited action of the approver."
                   + (f" {_n(stats['enc_det'])} join-key value(s) use deterministic AES-SIV so equal keys stay equal."
                      if stats["enc_det"] else "")
                   if stats["enc"] else "No encryption action in this plan."))
@@ -391,9 +395,12 @@ def _residual(text, ctx, disabled) -> tuple[str, ...]:
     return tuple(m.info_type for m in detect(text, ctx, disabled))
 
 
-def _check_cell(value, sval, cp, ctx, disabled, stats: Counter) -> tuple[str, ...]:
+def _check_cell(value, sval, cp, ctx, disabled, stats: Counter, key_ids=None) -> tuple[str, ...]:
     """Independently rebuild what the staged cell must contain, compare it token by token,
     and return the infoTypes still detectable in the staged cell (residual findings).
+
+    ``key_ids``: the key version the run recorded for this attempt. Pseudonyms and deterministic
+    envelopes are recomputed with it, and every envelope must name its encryption key.
 
     Protected tokens are recognised individually and only where the approved plan puts them;
     everything else in the cell is rescanned with the same detectors."""
@@ -433,13 +440,14 @@ def _check_cell(value, sval, cp, ctx, disabled, stats: Counter) -> tuple[str, ..
             m = ENC_TOKEN_RE.match(text, pos)
             good = False
             if m:
+                enc_id = key_ids.encryption if key_ids else None
                 try:
-                    good = decrypt_value(m.group()) == raw
+                    good = (enc_id is None or m.group(2) == enc_id) and decrypt_value(m.group()) == raw
                 except DecryptionError:
                     good = False
                 if good and det:
                     stats["enc_det"] += 1
-                    good = m.group() == encrypt_deterministic(raw)      # join keys must be deterministic
+                    good = m.group() == encrypt_deterministic(raw, enc_id)      # join keys must be deterministic
             if good:
                 blanked.append(" " * (m.end() - pos))
                 pos = m.end()
@@ -447,7 +455,7 @@ def _check_cell(value, sval, cp, ctx, disabled, stats: Counter) -> tuple[str, ..
                 stats["enc_fail"] += 1
                 aligned = False
         else:
-            expected = protect_token(action, info_type, raw, det)
+            expected = protect_token(action, info_type, raw, det, key_ids)
             if text.startswith(expected, pos):
                 blanked.append(" " * len(expected))
                 pos += len(expected)

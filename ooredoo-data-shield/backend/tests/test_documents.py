@@ -4,6 +4,8 @@ from __future__ import annotations
 import io
 import json
 import re
+import sys
+from collections import Counter
 
 import pypdfium2 as pdfium
 import pytest
@@ -110,12 +112,52 @@ def _canvas_pdf(draw, **kwargs) -> bytes:
     return buffer.getvalue()
 
 
-def _image_only_pdf() -> bytes:
+def _image_only_pdf(pages: int = 1) -> bytes:
     image = Image.new("RGB", (800, 1100), "white")
     ImageDraw.Draw(image).text((60, 80), f"Scanned letter for {S.CUSTOMER}, mobile {S.MOBILE}", fill="black")
     buffer = io.BytesIO()
-    image.save(buffer, "PDF", resolution=100)
+    image.save(buffer, "PDF", resolution=100, save_all=True, append_images=[image] * (pages - 1))
     return buffer.getvalue()
+
+
+def _squash(text: str) -> str:
+    return "".join(text.split()).casefold()
+
+
+def _inside(inner, outer, slack: float = 0.0005) -> bool:
+    return (outer[0] - slack <= inner[0] and outer[1] - slack <= inner[1]
+            and inner[2] <= outer[2] + slack and inner[3] <= outer[3] + slack)
+
+
+@pytest.fixture()
+def no_ocr():
+    """The server as it is without the optional OCR package: importing it fails."""
+    from app.documents import ocr
+
+    loaded = ocr._engine                              # keep the loaded models for the tests that follow
+    missing = object()
+    real = sys.modules.get("rapidocr", missing)
+    sys.modules["rapidocr"] = None                    # "import rapidocr" and find_spec now fail
+    ocr.reset()
+    yield
+    if real is missing:
+        del sys.modules["rapidocr"]
+    else:
+        sys.modules["rapidocr"] = real
+    ocr.reset()
+    ocr._engine = loaded
+
+
+@pytest.fixture()
+def ocr_engine():
+    """The OCR engine; tests that need it are skipped when the optional package is not installed."""
+    pytest.importorskip("rapidocr")
+    pytest.importorskip("onnxruntime")
+    from app.documents import ocr
+
+    if not ocr.ensure():
+        pytest.skip(ocr.status()["reason"])
+    return ocr
 
 
 # ───────────────────────── sample document ─────────────────────────
@@ -392,13 +434,19 @@ def test_policy_patch_and_apply_all(client):
 
 # ───────────────────────── documents that cannot be read ─────────────────────────
 
-def test_image_only_pdf_is_accepted_but_not_protected(client):
+def test_without_ocr_an_image_only_pdf_is_accepted_but_not_protected(client, no_ocr):
+    caps = client.get("/api/documents/capabilities").json()
+    assert caps["ocr"]["available"] is False and caps["ocr"]["engine"] is None
+    assert "not installed" in caps["ocr"]["reason"]
+
     r = _upload(client, _image_only_pdf(), "scan.pdf")
     assert r.status_code == 200, r.text
     doc = r.json()
     assert doc["has_text_layer"] is False and doc["findings_total"] == 0 and doc["rules"] == []
     assert doc["state"] == "FAILED" and doc["error"]["code"] == "NO_TEXT_LAYER"
-    assert "OCR" in doc["error"]["message"] and "not supported" in doc["error"]["message"]
+    assert "OCR is not installed" in doc["error"]["message"]
+    assert doc["ocr"]["available"] is False and doc["ocr"]["used"] is False and doc["ocr"]["pages"] == []
+    assert "not installed" in doc["ocr"]["reason"]
     base = f"/api/documents/{doc['id']}"
     assert client.get(f"{base}/pages/1").json()["findings"] == []
     assert client.get(f"{base}/pages/1/original.png").status_code == 200
@@ -407,7 +455,7 @@ def test_image_only_pdf_is_accepted_but_not_protected(client):
         assert r.status_code == 409 and r.json()["detail"]["code"] == "INVALID_STATE"
 
 
-def test_a_scanned_page_inside_a_text_document_blocks_it(client, tmp_path):
+def test_without_ocr_a_scanned_page_inside_a_text_document_blocks_it(client, tmp_path, no_ocr):
     scan = tmp_path / "scan.png"
     image = Image.new("RGB", (600, 300), "white")
     ImageDraw.Draw(image).text((20, 20), f"ID card {S.QATAR_ID}", fill="black")
@@ -424,6 +472,260 @@ def test_a_scanned_page_inside_a_text_document_blocks_it(client, tmp_path):
     assert doc["error"]["code"] == "NO_TEXT_LAYER" and "Page 2" in doc["error"]["message"]
     assert doc["findings_total"] == 1                      # the text page was still inspected
     assert client.post(f"/api/documents/{doc['id']}/approve").status_code == 409
+
+
+def test_without_ocr_pictures_on_a_text_page_are_left_uninspected_and_counted(client, no_ocr):
+    doc = _upload(client, client.get("/api/sample-document?kind=picture").content, "identity.pdf").json()
+    assert doc["state"] == "SCANNED" and doc["has_text_layer"] is True         # as before OCR existed
+    assert doc["findings_total"] == 2
+    assert doc["ocr"]["used"] is False and doc["ocr"]["images_skipped"] == 1 and doc["ocr"]["images_inspected"] == 0
+    page = client.get(f"/api/documents/{doc['id']}/pages/1").json()
+    assert {f["source"] for f in page["findings"]} == {"text"}
+    done = client.post(f"/api/documents/{doc['id']}/approve").json()
+    assert done["state"] == "WRITTEN"
+    assert "ocr_residual" not in {c["id"] for c in done["output"]["checks"]}
+
+
+# ───────────────────────── OCR: scanned pages and pictures ─────────────────────────
+
+def test_ocr_samples_are_what_they_claim_to_be(client):
+    scanned = client.get("/api/sample-document?kind=scanned")
+    assert scanned.status_code == 200 and S.SCAN_DOC_FILENAME in scanned.headers["content-disposition"]
+    info = _read_pdf(scanned.content)
+    assert info["pages"] == 1 and info["text"][0].strip() == "" and info["objects"] == [[3]]   # one picture, no text
+    assert {value for value, _ in S.scanned_marks()} == set(S.SCAN_VALUES)
+
+    picture = client.get("/api/sample-document?kind=picture")
+    assert picture.status_code == 200 and S.PICTURE_DOC_FILENAME in picture.headers["content-disposition"]
+    info = _read_pdf(picture.content)
+    text = " ".join(info["text"][0].split())
+    assert all(value in text for value in S.PICTURE_TEXT_VALUES)
+    assert not any(value in text for value in S.CARD_VALUES)                  # these exist only as pixels
+    assert info["objects"][0].count(3) == 1
+    assert [value for value, _ in S.picture_marks()] == list(S.CARD_VALUES)
+    for value, box in S.scanned_marks() + S.picture_marks():
+        assert 0 < box[0] < box[2] < 1 and 0 < box[1] < box[3] < 1, value
+
+    r = client.get("/api/sample-document?kind=fax")
+    assert r.status_code == 422 and r.json()["detail"]["code"] == "VALIDATION_ERROR"
+    assert client.get("/api/sample-document").content == _sample(client)       # the default is unchanged
+
+
+def test_ocr_loads_and_reads_without_any_network_access(monkeypatch):
+    import socket
+
+    pytest.importorskip("rapidocr")
+    pytest.importorskip("onnxruntime")
+    from PIL import ImageFont
+    from rapidocr.utils.download_file import DownloadFile
+
+    from app.documents import ocr
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("OCR tried to open a network connection")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    ocr.reset()                                              # load the models (again), this time with no way out
+    if not ocr.ensure():
+        pytest.skip(ocr.status()["reason"])
+    assert ocr.status()["available"] is True and ocr.status()["engine"].startswith("RapidOCR")
+    image = Image.new("RGB", (900, 160), "white")
+    ImageDraw.Draw(image).text((30, 50), "Reference 4482 received", fill="black", font=ImageFont.load_default(size=40))
+    assert "reference4482received" in _squash(" ".join(line.text for line in ocr.recognise(image)))
+    with pytest.raises(RuntimeError, match="downloads are disabled"):       # RapidOCR's own downloader is off
+        DownloadFile.run(None)
+
+
+def test_scanned_page_is_read_detected_and_removed(client, ocr_engine):
+    from app.documents import service
+    from app.transforms import crypto
+
+    caps = client.get("/api/documents/capabilities").json()
+    assert caps["ocr"]["available"] is True and caps["ocr"]["engine"].startswith("RapidOCR")
+    assert caps["ocr"]["reason"] is None and "handwriting" in caps["ocr"]["does_not_read"]
+
+    doc = _upload(client, client.get("/api/sample-document?kind=scanned").content, "request.pdf").json()
+    assert doc["state"] == "SCANNED" and doc["error"] is None
+    assert doc["has_text_layer"] is True                    # "can be read": the UI treats it like a text document
+    assert doc["ocr"]["used"] is True and doc["ocr"]["pages"] == [1] and doc["ocr"]["image_pages"] == []
+    assert doc["ocr"]["engine"] == caps["ocr"]["engine"] and doc["ocr"]["findings"] == doc["findings_total"]
+    assert doc["ocr"]["unread_regions"] == 0 and doc["ocr"]["empty_pages"] == []
+    rules = {r["info_type"]: r for r in doc["rules"]}
+    assert {"CUSTOM_QATAR_ID", "PHONE_NUMBER", "EMAIL_ADDRESS", "CUSTOM_SUBSCRIBER_ID", "PERSON_NAME"} <= set(rules)
+    assert rules["CUSTOM_QATAR_ID"]["findings"] == 2 and rules["PHONE_NUMBER"]["findings"] == 2
+    assert rules["EMAIL_ADDRESS"]["findings"] == 2 and rules["CUSTOM_SUBSCRIBER_ID"]["findings"] == 2
+
+    base = f"/api/documents/{doc['id']}"
+    page = client.get(f"{base}/pages/1").json()
+    findings = page["findings"]
+    assert len(findings) == doc["findings_total"]
+    for f in findings:
+        assert f["source"] == "ocr" and 0 < f["confidence"] <= 1
+        assert f["needs_review"] == (f["confidence"] < doc["ocr"]["review_below"])
+    # every sensitive value drawn on the page lies completely inside a box (the marks are the true ink boxes)
+    rects = [rect for f in findings for rect in f["rects"]]
+    for value, ink in S.scanned_marks():
+        assert any(_inside(ink, rect) for rect in rects), value
+    # nothing the API returns carries a value that was read
+    blob = json.dumps([doc, page, client.get("/api/documents").json()])
+    for value in S.SCAN_VALUES:
+        assert value not in blob, value
+
+    revealed = _image(client.get(f"{base}/pages/1/original.png?reveal=true"))
+    blurred = _image(client.get(f"{base}/pages/1/original.png"))
+    preview = _image(client.get(f"{base}/pages/1/protected.png"))
+    assert _same(_blank_boxes(blurred, findings), _blank_boxes(revealed, findings))
+    assert _same(_blank_boxes(preview, findings), _blank_boxes(revealed, findings))
+
+    done = client.post(f"{base}/approve").json()
+    assert done["state"] == "WRITTEN" and done["error"] is None
+    checks = {c["id"]: c for c in done["output"]["checks"]}
+    assert set(checks) == {"opens", "no_text", "content", "coverage", "metadata", "manifest", "crypto", "residual",
+                           "ocr_residual"}
+    assert all(c["status"] == "pass" for c in checks.values()), checks
+
+    output = client.get(f"{base}/download").content
+    info = _read_pdf(output)
+    assert info["pages"] == 1 and info["text"][0].strip() == "" and info["objects"] == [[3]]
+    written = _render(output, 0)
+    assert _same(written, preview)                          # what was previewed is what was written
+    # the pixels of every value are gone: inside the true ink box nothing of the original page is left
+    for value, ink in S.scanned_marks():
+        box = _box(ink, written.size)
+        assert not _same(written.crop(box), revealed.crop(box)), value
+        assert written.crop(box).convert("L").getextrema()[0] < 80      # … it is inside a dark replacement box
+    # and reading the written page with OCR again finds none of them, while the rest of the page is still there
+    read = _squash(" ".join(line.text for line in ocr_engine.recognise(written)))
+    for value in S.SCAN_VALUES:
+        assert _squash(value) not in read, value
+    assert "servicerequest" in read and "customercare" in read
+
+    manifest = client.get(f"{base}/manifest").json()
+    assert manifest["engine"]["ocr"] == doc["ocr"]["engine"]
+    entries = manifest["replacements"]
+    assert [e["id"] for e in entries] == [f["id"] for f in findings]
+    assert all(e["source"] == "ocr" and 0 < e["confidence"] <= 1 for e in entries)
+    # the values OCR read are the values on the page: the envelope decrypts to the e-mail address and the
+    # pseudonym is the one a table gets for the same subscriber ID
+    assert {crypto.decrypt_value(e["envelope"]) for e in entries if e["method"] == "ENCRYPT"} == {S.SCAN_EMAIL}
+    assert {e["token"] for e in entries if e["info_type"] == "CUSTOM_SUBSCRIBER_ID"} == {
+        crypto.pseudonym(crypto.domain_for("CUSTOM_SUBSCRIBER_ID"), S.SCAN_SUBSCRIBER)}
+
+    # nothing that was read is in the audit trail, the manifest, or the files next to the document
+    events = client.get("/api/audit").json()["events"]
+    uploaded = next(e for e in events if e["type"] == "document.uploaded")
+    assert uploaded["counts"]["ocr_pages"] == 1 and uploaded["counts"]["ocr_findings"] == len(findings)
+    folder = service.documents_dir() / doc["id"]
+    stored = b"".join((folder / name).read_bytes() for name in ("meta.json", "findings.json", "manifest.json",
+                                                                 "output.pdf"))
+    for value in S.SCAN_VALUES:
+        assert value not in json.dumps(events) and value not in json.dumps(manifest), value
+        assert not _contains(stored, value), value
+
+
+def test_picture_inside_a_text_page_is_read_detected_and_removed(client, ocr_engine):
+    doc = _upload(client, client.get("/api/sample-document?kind=picture").content, "identity.pdf").json()
+    assert doc["state"] == "SCANNED" and doc["has_text_layer"] is True
+    assert doc["ocr"]["used"] is True and doc["ocr"]["pages"] == [] and doc["ocr"]["image_pages"] == [1]
+    assert doc["ocr"]["images_inspected"] == 1 and doc["ocr"]["images_skipped"] == 0 and doc["ocr"]["findings"] == 3
+
+    base = f"/api/documents/{doc['id']}"
+    findings = client.get(f"{base}/pages/1").json()["findings"]
+    # the text of the letter comes from the text layer, the card from OCR; nothing is reported twice
+    assert Counter((f["info_type"], f["source"]) for f in findings) == Counter({
+        ("CUSTOM_SUBSCRIBER_ID", "text"): 1, ("EMAIL_ADDRESS", "text"): 1,
+        ("PERSON_NAME", "ocr"): 1, ("CUSTOM_QATAR_ID", "ocr"): 1, ("PHONE_NUMBER", "ocr"): 1})
+    assert all(f["confidence"] is None for f in findings if f["source"] == "text")
+    from_ocr = [rect for f in findings if f["source"] == "ocr" for rect in f["rects"]]
+    for value, ink in S.picture_marks():
+        assert any(_inside(ink, rect) for rect in from_ocr), value
+
+    revealed = _image(client.get(f"{base}/pages/1/original.png?reveal=true"))
+    done = client.post(f"{base}/approve").json()
+    assert done["state"] == "WRITTEN"
+    checks = {c["id"]: c["status"] for c in done["output"]["checks"]}
+    assert checks["ocr_residual"] == "pass" and set(checks.values()) == {"pass"}
+
+    output = client.get(f"{base}/download").content
+    written = _render(output, 0)
+    assert _same(_blank_boxes(written, findings), _blank_boxes(revealed, findings))    # nothing else was touched
+    for value, ink in S.picture_marks():
+        box = _box(ink, written.size)
+        assert not _same(written.crop(box), revealed.crop(box)), value
+    read = _squash(" ".join(line.text for line in ocr_engine.recognise(written)))
+    for value in S.CARD_VALUES + S.PICTURE_TEXT_VALUES:
+        assert _squash(value) not in read, value
+    assert "customeridentitycard" in read and "identitycheck" in read       # the rest is still legible
+    for value in S.CARD_VALUES + S.PICTURE_TEXT_VALUES:
+        assert not _contains(output, value)
+        assert value not in client.get(f"{base}/manifest").text
+
+
+def test_text_drawn_over_a_picture_is_reported_once(client, ocr_engine, tmp_path):
+    paper = tmp_path / "paper.png"
+    Image.new("RGB", (1000, 1400), (238, 240, 244)).save(paper)
+
+    def draw(c):
+        c.drawImage(str(paper), 0, 0, width=595, height=842)          # a background picture under ordinary text
+        c.setFont("Helvetica", 13)
+        c.drawString(72, 700, f"Send the statement to {S.EMAIL} by Friday.")
+        c.showPage()
+
+    doc = _upload(client, _canvas_pdf(draw), "letterhead.pdf").json()
+    assert doc["state"] == "SCANNED" and doc["ocr"]["used"] is True and doc["ocr"]["image_pages"] == [1]
+    assert doc["findings_total"] == 1 and doc["ocr"]["findings"] == 0   # OCR read the same line; the text layer wins
+    (finding,) = client.get(f"/api/documents/{doc['id']}/pages/1").json()["findings"]
+    assert finding["info_type"] == "EMAIL_ADDRESS" and finding["source"] == "text"
+
+
+def test_scanned_page_limit_is_checked_before_reading(client, ocr_engine, monkeypatch):
+    from app.documents import service
+
+    monkeypatch.setattr(service, "OCR_MAX_PAGES", 1)
+    monkeypatch.setattr(service, "_read_ocr", lambda *a, **k: pytest.fail("OCR ran on a rejected upload"))
+    r = _upload(client, _image_only_pdf(pages=2), "long-scan.pdf")
+    assert r.status_code == 413 and r.json()["detail"]["code"] == "FILE_TOO_LARGE"
+    assert "2 scanned pages" in r.json()["detail"]["message"]
+    assert client.get("/api/documents").json() == {"documents": []}
+
+
+def test_low_confidence_ocr_findings_need_review_and_get_wider_boxes():
+    # no OCR engine needed: the lines are given directly
+    from app.documents import engine, ocr
+
+    def line(text: str, y: float, uncertain: str = "") -> ocr.Line:
+        chars = [None if ch == " " else (100 + 14.0 * i, y, 114 + 14.0 * i, y + 28) for i, ch in enumerate(text)]
+        confs = [1.0 if ch == " " else (0.55 if ch in uncertain else 0.99) for ch in text]
+        return ocr.Line(text=text, score=0.97, box=(100, y, 100 + 14.0 * len(text), y + 28), chars=chars, confs=confs)
+
+    page = ocr.page_text(0, 595.0, 842.0, (1190, 1684),
+                         [(0, 0, [line(f"Qatar ID {S.QATAR_ID}", 200), line(f"Mobile {S.MOBILE}", 300, uncertain="5")])])
+    assert page.source == "ocr" and page.text == f"Qatar ID {S.QATAR_ID} Mobile {S.MOBILE}" and page.breaks == [20]
+    qid, phone = engine.scan_page(page)
+    assert (qid["info_type"], qid["source"], qid["confidence"], qid["needs_review"]) == ("CUSTOM_QATAR_ID", "ocr", 0.99, False)
+    assert (phone["info_type"], phone["confidence"], phone["needs_review"]) == ("PHONE_NUMBER", 0.55, True)
+    assert engine.summarise([qid, phone])[1]["needs_review"] is True
+    # the box reaches half a line height past the first and last character, on a 28 px line
+    x0, y0, x1, y1 = qid["rects"][0]
+    first, last = 100 + 14 * 9, 100 + 14 * 20
+    assert x0 * 1190 <= first - 13 and x1 * 1190 >= last + 13 and y0 * 1684 <= 200 and y1 * 1684 >= 228
+    assert S.QATAR_ID not in json.dumps([qid, phone]) and S.MOBILE not in json.dumps([qid, phone])
+
+
+def test_picture_regions_are_merged_filtered_or_replaced_by_the_whole_page():
+    from app.documents import ocr
+
+    size = (1000, 1400)
+    strips = [(0.1, 0.10 + 0.02 * i, 0.5, 0.12 + 0.02 * i) for i in range(5)]          # a picture cut into strips
+    assert ocr.plan_regions(strips, size) == ([(100, 140, 500, 280)], 5)
+    assert ocr.plan_regions([(0.1, 0.1, 0.12, 0.11), (0.5, 0.5, 0.9, 0.505)], size) == ([], 0)    # too small for text
+    apart = [(0.1, 0.1, 0.3, 0.2), (0.6, 0.75, 0.9, 0.85)]
+    assert ocr.plan_regions(apart, size) == ([(100, 140, 300, 280), (600, 1050, 900, 1190)], 2)
+    assert ocr.plan_regions([(0.0, 0.0, 1.0, 0.6)], size) == ([(0, 0, 1000, 1400)], 1)        # most of the page
+    assert ocr.plan_regions([], size) == ([], 0)
 
 
 def test_rejected_uploads(client):

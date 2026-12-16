@@ -122,16 +122,29 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_events_seq ON events(run_id, seq);
 CREATE TABLE IF NOT EXISTS audit_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, run_id TEXT, actor TEXT NOT NULL, role TEXT NOT NULL,
     type TEXT NOT NULL, label TEXT NOT NULL, status TEXT NOT NULL, policy_version INTEGER,
-    message TEXT NOT NULL, counts TEXT NOT NULL
+    message TEXT NOT NULL, counts TEXT NOT NULL,
+    prev_hash TEXT, hash TEXT          -- hash chain over the entries in id order (audit.py)
 );
 CREATE INDEX IF NOT EXISTS idx_audit_run ON audit_events(run_id, id);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS run_keys (
+    run_id TEXT NOT NULL, attempt INTEGER NOT NULL, encryption_key_id TEXT NOT NULL, hmac_key_id TEXT NOT NULL,
+    recorded_at TEXT NOT NULL, published_at TEXT, PRIMARY KEY (run_id, attempt)
+);
+CREATE TABLE IF NOT EXISTS reid_requests (
+    id TEXT PRIMARY KEY, created_at TEXT NOT NULL, requested_by TEXT NOT NULL, purpose TEXT NOT NULL,
+    label TEXT NOT NULL, run_id TEXT NOT NULL, hmac_key_id TEXT NOT NULL, tokens_json TEXT NOT NULL,
+    count INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', decided_by TEXT, decided_at TEXT,
+    decision_note TEXT, resolved_count INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_reid_created ON reid_requests(created_at, id);
 """
 
 META_TABLES = (
     "sources", "runs", "run_tables", "findings", "column_stats", "field_stats", "policy_rules",
     "policy_versions", "review_decisions", "approvals", "transformation_results", "validation_reports",
     "validation_checks", "publish_results", "events", "audit_events", "settings",
+    "run_keys", "reid_requests",
 )
 
 # Columns added after the first release: applied to metadata databases created by an older build.
@@ -139,6 +152,16 @@ _MIGRATIONS = (
     ("sources", "connector_id", "TEXT"),
     ("sources", "classification", "TEXT"),
     ("runs", "auto_publish", "INTEGER NOT NULL DEFAULT 0"),
+    # change / refresh of a written copy (policy_service.revise, refresh.py)
+    ("runs", "previous_publication_json", "TEXT"),   # the copy still in place while a published run is back in review
+    ("runs", "refreshed_from", "TEXT"),              # run id this run refreshes
+    ("runs", "refresh_json", "TEXT"),                # outcome of the refresh: drift, row deltas, status
+    ("runs", "standing_json", "TEXT"),               # standing approval given on this written copy
+    ("runs", "schedule_json", "TEXT"),               # refresh schedule of this written copy
+    ("approvals", "standing_json", "TEXT"),          # set when the approval is a standing approval applied by a refresh
+    # audit hash chain (audit.py); entries written before it existed are chained in open_meta
+    ("audit_events", "prev_hash", "TEXT"),
+    ("audit_events", "hash", "TEXT"),
 )
 
 _init_lock = threading.Lock()
@@ -165,8 +188,23 @@ def open_meta(path: Path | None = None) -> sqlite3.Connection:
                 if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
             conn.commit()
+            _chain_audit_entries(conn)
             _initialised.add(key)
     return conn
+
+
+def _chain_audit_entries(conn: sqlite3.Connection) -> None:
+    """Audit entries written before the hash chain existed get their place in it, in id order
+    (audit.chain_legacy_rows). Nothing to do on a database created by this build."""
+    if conn.execute("SELECT 1 FROM audit_events WHERE hash IS NULL LIMIT 1").fetchone():
+        from . import audit              # imported here: audit imports this module
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            audit.chain_legacy_rows(conn)
+            conn.commit()
+        except BaseException:
+            conn.rollback()
+            raise
 
 
 @contextmanager

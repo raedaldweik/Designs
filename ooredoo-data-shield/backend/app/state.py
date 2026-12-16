@@ -22,7 +22,8 @@ ALLOWED: dict[str, set[str]] = {
     "VALIDATION_FAILED": {"TRANSFORMING", "AWAITING_APPROVAL"},
     "READY_TO_PUBLISH": {"PUBLISHING", "AWAITING_APPROVAL"},
     "PUBLISHING": {"PUBLISHED", "FAILED"},
-    "PUBLISHED": set(),
+    # only through policy_service.revise: reopen a written copy (the copy stays in place until the rewrite publishes)
+    "PUBLISHED": {"AWAITING_APPROVAL"},
     "FAILED": {"SOURCE_READY", "APPROVED", "READY_TO_PUBLISH", "AWAITING_APPROVAL"},
     "CANCELLED": {"SOURCE_READY", "APPROVED", "AWAITING_APPROVAL"},
 }

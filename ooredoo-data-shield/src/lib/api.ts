@@ -1,5 +1,9 @@
 import type {
   AuditEvent,
+  AuditVerify,
+  DocCapabilities,
+  GrowResult,
+  RiskReport,
   Classification,
   Connector,
   ConnectorImportRequest,
@@ -13,6 +17,17 @@ import type {
   GraphAnswer,
   GraphAskRequest,
   GraphOverview,
+  AskAnswer,
+  AskStatus,
+  Cohort,
+  CohortSpec,
+  DecryptResult,
+  IdentityInfo,
+  Insights,
+  KeyRing,
+  ReidRequest,
+  ReidResult,
+  UserId,
   DestinationView,
   Health,
   Method,
@@ -74,6 +89,32 @@ async function parseError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, code, message, extra);
 }
 
+/**
+ * Who the client is acting as. Sent with every request as X-DS-User; the engine applies that role's
+ * limits. Separation of roles, not authentication: a deployment puts single sign-on in front.
+ */
+let actingUser: UserId = 'privacy';
+export const setActingUser = (id: UserId) => {
+  actingUser = id;
+};
+export const getActingUser = (): UserId => actingUser;
+/** Query-string form of the acting identity, for plain links and downloads that cannot carry a header. */
+export const actingHeader = (): Record<string, string> => ({ 'X-DS-User': actingUser });
+
+/** A download that carries the acting identity, which a plain link cannot. */
+export async function download(path: string, filename: string): Promise<void> {
+  const res = await fetch(`${apiBase()}/api${path}`, { headers: actingHeader(), cache: 'no-store' });
+  if (!res.ok) throw await parseError(res);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -81,6 +122,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init,
       headers: {
         ...(init?.body && !(init.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
+        ...actingHeader(),
         ...(init?.headers ?? {}),
       },
       cache: 'no-store',
@@ -178,13 +220,40 @@ export const api = {
   approveDocument: (id: string) => post<DocumentSummary>(`/documents/${id}/approve`),
   documentDownloadUrl: (id: string) => `${apiBase()}/api/documents/${id}/download`,
   documentManifestUrl: (id: string) => `${apiBase()}/api/documents/${id}/manifest`,
-  sampleDocumentUrl: () => `${apiBase()}/api/sample-document`,
+  sampleDocumentUrl: (kind?: 'text' | 'scanned' | 'picture') => `${apiBase()}/api/sample-document${kind && kind !== 'text' ? `?kind=${kind}` : ''}`,
 
   graph: (runId?: string | null) => request<GraphOverview>(`/graph${qs({ run_id: runId })}`),
   askGraph: (body: GraphAskRequest) => post<GraphAnswer>('/graph/ask', body),
 
+  reopen: (id: string) => post<Run>(`/runs/${id}/revise`),
+  refreshRun: (id: string) => post<Run>(`/runs/${id}/refresh`),
+  standingApproval: (id: string, enabled: boolean) => post<Run>(`/runs/${id}/standing-approval`, { enabled }),
+  schedule: (id: string, every: 'off' | 'hourly' | 'daily') => post<Run>(`/runs/${id}/schedule`, { every }),
+  growSource: (customers = 250) => post<GrowResult>('/sources/seeded/grow', { customers }),
+  risk: (id: string) => request<RiskReport>(`/runs/${id}/risk`),
+  auditVerify: () => request<AuditVerify>('/audit/verify'),
+  docCapabilities: () => request<DocCapabilities>('/documents/capabilities'),
+
+  identity: () => request<IdentityInfo>('/identity'),
+
+  insights: (runId?: string | null) => request<Insights>(`/insights/churn${qs({ run_id: runId })}`),
+  cohort: (spec: CohortSpec) => request<Cohort>(`/insights/cohort${qs({ ...spec })}`),
+  askStatus: () => request<AskStatus>('/ask'),
+  ask: (body: { question: string; context?: Record<string, unknown> | null; history?: { question: string; answer: string }[]; provider?: 'rules' }) =>
+    post<AskAnswer>('/ask', body),
+
+  reidRequests: () => request<{ requests: ReidRequest[] }>('/reid/requests').then((r) => r.requests),
+  createReid: (body: { tokens: string[]; purpose: string; label?: string; run_id?: string | null }) => post<ReidRequest>('/reid/requests', body),
+  approveReid: (id: string, note?: string) => post<ReidRequest>(`/reid/requests/${id}/approve`, { note: note || null }),
+  rejectReid: (id: string, reason: string) => post<ReidRequest>(`/reid/requests/${id}/reject`, { reason }),
+  reidResult: (id: string) => request<ReidResult>(`/reid/requests/${id}/result`),
+
+  keys: () => request<KeyRing>('/keys'),
+  rotateKeys: () => post<KeyRing>('/keys/rotate', { confirm: 'ROTATE' }),
+  decrypt: (token: string) => post<DecryptResult>('/keys/decrypt', { token }),
+
   settings: () => request<Settings>('/settings'),
-  patchSettings: (body: { fault_injection_enabled?: boolean; detectors?: { id: string; enabled: boolean }[] }) =>
+  patchSettings: (body: { fault_injection_enabled?: boolean; four_eyes?: boolean; detectors?: { id: string; enabled: boolean }[] }) =>
     request<Settings>('/settings', { method: 'PATCH', body: JSON.stringify(body) }),
   reset: () => post<{ ok: boolean; seeded: { tables: number; rows: number } }>('/demo/reset', { confirm: 'RESET' }),
 };
@@ -226,7 +295,7 @@ export function subscribeRunEvents(
       try {
         const res = await fetch(api.eventsUrl(runId, last), {
           signal: controller.signal,
-          headers: { Accept: 'text/event-stream' },
+          headers: { Accept: 'text/event-stream', ...actingHeader() },
           cache: 'no-store',
         });
         if (!res.ok || !res.body) throw new Error('stream unavailable');

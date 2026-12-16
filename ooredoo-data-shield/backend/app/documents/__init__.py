@@ -9,4 +9,10 @@ Detection reuses the table detectors (same infoTypes, same overlap resolution)
 and the replacements reuse the existing masking rules, keyed pseudonyms and
 AES-GCM envelopes. Parsing and rendering use PDFium (pypdfium2, BSD/Apache);
 drawing uses Pillow.
+
+Pages without a text layer and pictures on text pages are read with OCR when the
+optional engine is installed (RapidOCR on ONNX Runtime, Apache-2.0 / MIT, models
+bundled, no network use). OCR decides only where the boxes go: the removal itself
+is the same painting of the page image. What OCR cannot read (handwriting,
+signatures, stamps, faces, Arabic script, poor scans) is not detected — see ocr.py.
 """

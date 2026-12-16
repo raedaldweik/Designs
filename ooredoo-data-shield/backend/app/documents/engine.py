@@ -14,7 +14,8 @@ from ..detectors.engine import ColumnContext, Match, detect
 from ..enums import SEVERITY_ORDER
 from ..transforms import crypto
 from ..transforms.masking import mask_text
-from .pdfio import PageText, Rect, fragments, pad_rect
+from .ocr import REVIEW_CONFIDENCE
+from .pdfio import PageText, Rect, fragments, pad_ocr_rect, pad_rect
 
 try:  # the engine's own overlap resolution (highest priority, then longest, then leftmost)
     from ..detectors.engine import _resolve as resolve_overlaps
@@ -84,12 +85,18 @@ def raw_value(page: PageText, start: int, end: int) -> str:
 
 
 def scan_page(page: PageText, disabled: frozenset[str] = frozenset()) -> list[dict]:
-    """Findings of one page. The original text is not part of the result."""
+    """Findings of one page. The original text is not part of the result.
+
+    ``page`` is the text layer or what OCR read (``page.source``). An OCR finding also carries the score of
+    its least certain character, is marked for review below ``REVIEW_CONFIDENCE``, and gets wider boxes
+    because OCR positions are approximate.
+    """
+    from_ocr = page.source == "ocr"
     out = []
     for m in find_matches(page, disabled):
         raw = raw_value(page, m.start, m.end)
         parts = fragments(page, m.start, m.end)
-        out.append({
+        finding = {
             "page": page.index + 1,
             "info_type": m.info_type,
             "severity": m.severity,
@@ -100,8 +107,41 @@ def scan_page(page: PageText, disabled: frozenset[str] = frozenset()) -> list[di
             "span": [m.start, m.end],
             "spans": [[s, e] for s, e, _ in parts],
             "rects": [list(pad_rect(r, page)) for _, _, r in parts],
-        })
+            "source": page.source,
+        }
+        if from_ocr:
+            scores = [page.confidence[i] for i in range(m.start, min(m.end, len(page.boxes)))
+                      if page.boxes[i] is not None] if page.confidence else []
+            confidence = round(min(scores), 3) if scores else 0.0
+            inked = [sum(1 for i in range(s, e) if page.boxes[i] is not None) for s, e, _ in parts]
+            finding["rects"] = [list(pad_ocr_rect(r, page, n)) for (_, _, r), n in zip(parts, inked)]
+            finding["confidence"] = confidence
+            finding["needs_review"] = finding["needs_review"] or confidence < REVIEW_CONFIDENCE
+        out.append(finding)
     return out
+
+
+def _area(rect) -> float:
+    return max(0.0, rect[2] - rect[0]) * max(0.0, rect[3] - rect[1])
+
+
+def _overlap(a, b) -> float:
+    return _area((max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])))
+
+
+def without_duplicates(ocr_findings: list[dict], text_findings: list[dict]) -> list[dict]:
+    """OCR findings that the text layer has not already found in the same place.
+
+    Text drawn over a picture, or the hidden text of a searchable scan, is read twice: from the text layer
+    and by OCR. An OCR finding is dropped when at least half of each of its boxes lies inside a box of a
+    text-layer finding, whose positions are exact. Anything else OCR finds is kept, also where it
+    contradicts the text layer.
+    """
+    exact = [r for f in text_findings for r in f["rects"]]
+    if not exact:
+        return ocr_findings
+    return [f for f in ocr_findings
+            if not all(any(_overlap(rect, other) >= 0.5 * _area(rect) > 0 for other in exact) for rect in f["rects"])]
 
 
 def summarise(findings: list[dict]) -> list[dict]:

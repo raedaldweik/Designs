@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from . import recommendations, validation
+from . import recommendations, run_keys, validation
 from .config import VERSION, get_config
 from .db import meta, now_iso
 from .destinations import column_actions, dest_table
@@ -18,7 +18,6 @@ from .policies import deterministic_encrypt, is_sensitive, is_whole_field, outpu
 from .policy_service import context_for, current_approval, load_rules
 from .sources.registry import get_source
 from .state import destination_label, load_run, run_tables
-from .transforms.crypto import ENC_KEY_ID, HMAC_KEY_ID
 from .transforms.engine import build_plan, scan_disabled
 
 
@@ -102,7 +101,8 @@ def build_passport(conn: sqlite3.Connection, run: sqlite3.Row, published: bool |
             "encryption": "AES-256-GCM (random nonce); AES-SIV (deterministic) for join keys and subscriber IDs",
             "pseudonym": "HMAC-SHA256 with a secret key, domain-separated (psn:v1)",
             "masking": "Format-preserving masking with * (not reversible)",
-            "key_ids": {"encryption": ENC_KEY_ID, "pseudonym": HMAC_KEY_ID},
+            # the key version this run's output was written with (stays the same after a key rotation)
+            "key_ids": run_keys.for_run(conn, run)._asdict(),
         },
         "tables": [{
             "name": t, "dest_table": dest_table(dataset, t),

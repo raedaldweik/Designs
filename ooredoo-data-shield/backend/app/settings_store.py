@@ -15,6 +15,8 @@ DEFAULTS = {
     "sample_size": 1000,
     "chunk_size": 500,
     "fault_injection_enabled": False,
+    # four-eyes: the person who approves a plan cannot be the person who last changed it
+    "four_eyes": False,
     "detectors_disabled": [],
     # ── policy catalogue (see policy_catalog.py) ──
     "catalog_defaults": {},            # infoType → default method, only where it differs from the built-in default

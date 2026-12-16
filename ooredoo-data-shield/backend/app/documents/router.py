@@ -7,7 +7,6 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from . import service
-from .sample import SAMPLE_DOC_FILENAME
 
 router = APIRouter(prefix="/api", tags=["documents"])
 
@@ -36,6 +35,12 @@ async def documents_upload(file: UploadFile = File(...), attestation: str = Form
 @router.get("/documents")
 def documents_list():
     return {"documents": service.list_documents()}
+
+
+@router.get("/documents/capabilities")
+def documents_capabilities():
+    """Upload limits and whether the optional OCR engine is installed (and what it does not read)."""
+    return service.capabilities()
 
 
 @router.get("/documents/{doc_id}")
@@ -90,5 +95,7 @@ def documents_manifest(doc_id: str, download: bool = False):
 
 
 @router.get("/sample-document")
-def sample_document():
-    return FileResponse(str(service.ensure_sample()), filename=SAMPLE_DOC_FILENAME, media_type="application/pdf")
+def sample_document(kind: str = "text"):
+    """A generated example: ``text`` (default), ``scanned`` (no text layer) or ``picture`` (text with a photo)."""
+    path = service.sample_file(kind)
+    return FileResponse(str(path), filename=path.name, media_type="application/pdf")
